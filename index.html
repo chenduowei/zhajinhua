@@ -1246,7 +1246,7 @@
       isHostMessage(m){ return !!m && this.HOST_TYPES.has(m.t); },
       isAction(a){
         if(!a || typeof a.type !== 'string') return false;
-        if(a.type === 'raise') return Number.isFinite(a.amount);
+        if(a.type === 'raise') return Number.isFinite(a.amount) && a.amount > 0;
         if(a.type === 'compare') return Number.isInteger(a.target);
         return ['look','call','fold'].includes(a.type);
       },
@@ -1501,6 +1501,25 @@
       };
     }
     function engLog(E, msg){ E.log.push(msg); if(E.log.length>60) E.log.shift(); }
+    /* 安全随机整数（洗牌专用）：优先 crypto.getRandomValues，拒绝采样消除模偏差；
+       仅当 WebCrypto 完全不可用（极老旧 WebView）时回落 Math.random——只影响随机强度，不影响规则。
+       AI 决策、音效等非公平敏感场景仍可用 Math.random，不在此列。 */
+    function randBelow(n){
+      const c = (typeof globalThis!=='undefined' && globalThis.crypto && globalThis.crypto.getRandomValues) ? globalThis.crypto : null;
+      if(c){
+        const RANGE = 4294967296; // 2^32
+        const limit = RANGE - (RANGE % n);
+        const buf = new Uint32Array(1);
+        do { c.getRandomValues(buf); } while(buf[0] >= limit);
+        return buf[0] % n;
+      }
+      return (Math.random()*n)|0;
+    }
+    /* Fisher-Yates 洗牌：牌组由构造保证 52 张互不重复（4 花色 × 13 点），此处只打乱顺序 */
+    function shuffleDeck(deck){
+      for(let i=deck.length-1;i>0;i--){ const j = randBelow(i+1); const t = deck[i]; deck[i] = deck[j]; deck[j] = t; }
+      return deck;
+    }
     function alivePlayers(E){ return E.players.filter(p=>p.inHand && !p.folded); }
     function costOf(E, p){ return E.stake * (p.seen ? 2 : 1); }
     function payInto(E, p, amt){
@@ -1515,7 +1534,7 @@
       E.lastCompare = null; E.compareSeq = 0;
       const deck = [];
       for(let s=0;s<4;s++) for(let r=2;r<=14;r++) deck.push({r,s});
-      for(let i=deck.length-1;i>0;i--){ const j=(Math.random()*(i+1))|0; [deck[i],deck[j]]=[deck[j],deck[i]]; }
+      shuffleDeck(deck);
       E.players.forEach(p=>{
         p.cards=[]; p.seen=false; p.folded=false; p.totalBet=0; p.lastAction=''; p.handLabel=''; p.revealedTo=[];
         p.inHand = !p.spectator && p.chips >= S.ante;
@@ -1557,7 +1576,8 @@
       E.turn = t;
       E.turnDeadline = Date.now() + TURN_SECONDS*1000;
       if(E.round > E.settings.maxRounds){
-        // 封顶自动开牌
+        // 封顶自动开牌：只在未弃牌玩家中比大小；出现并列最大时不平分，
+        // 由存活顺序（座位序）最先达到最大牌型者全得底池（筹码守恒，判定见审计用例）
         let best = alive[0];
         alive.forEach(p=>{ if(compareHands(evalHand(p.cards), evalHand(best.cards))>0) best=p; });
         endHand(E, E.players.indexOf(best), '封顶开牌 · ' + evalHand(best.cards).label);
@@ -1593,7 +1613,9 @@
       }
       if(act.type==='raise'){
         const S = E.settings;
-        const add = [S.ante, S.ante*2, S.ante*5].includes(act.amount) ? act.amount : S.ante;
+        // 加注额只接受底注 ×[1,2,5] 三档（与 UI 快选、AI 选档同一口径）；其余一律拒绝，不做静默改写
+        const add = act.amount;
+        if(![S.ante, S.ante*2, S.ante*5].includes(add)) return '加注金额无效';
         if(E.stake + add > S.maxStake) return '已达单注上限';
         E.stake += add;
         const c = costOf(E,p);
@@ -1604,6 +1626,8 @@
         nextTurn(E); return null;
       }
       if(act.type==='compare'){
+        // 首圈不可比牌：引擎强制（不只是 UI 不显示按钮），与各 AI 人格 compareRound≥2 同一口径
+        if(E.round < 2) return '首圈不可比牌';
         const tIdx = act.target;
         const t = E.players[tIdx];
         if(tIdx===actorIdx || !t || !t.inHand || t.folded) return '比牌对象无效';
@@ -1624,8 +1648,9 @@
         E.lastEvent = {type:'compare', player:actorIdx, target:tIdx};
         const loserP = E.players[loserIdx];
         loserP.folded = true; loserP.lastAction = '比牌落败';
-        if(cmp === 0) engLog(E, `${p.name} 与 ${t.name} 比牌亮牌：${ha.label} 对 ${hb.label}，平局，先比牌方落败`);
-        else engLog(E, `${p.name} 与 ${t.name} 比牌亮牌：${ha.label} 对 ${hb.label}，${E.players[winnerIdx].name} 胜`);
+        // 日志对全桌广播，只记胜负不记牌型：双方牌型只经各自 view 下发给参战两人，第三方日志不得泄露
+        if(cmp === 0) engLog(E, `${p.name} 与 ${t.name} 比牌，平局，先比牌方落败`);
+        else engLog(E, `${p.name} 与 ${t.name} 比牌，${E.players[winnerIdx].name} 胜`);
         nextTurn(E);
         // 决胜判定（引擎/房主权威，单点写入）：本次比牌结算后全场恰剩 1 名未弃牌玩家即决胜。
         // 标记随 lastCompare 经 buildView 进入广播状态，客人端据此走延长仪式，禁止各端本地猜测。
@@ -1832,7 +1857,7 @@
           <span class="nm">${esc(p.name)}${disp===0?'（你）':''}</span><span class="chips">${icon('coin','sm')}${p.chips}</span></div>
           ${midRow}
           ${disp===0 && view.phase==='playing' && p.inHand && !p.folded && p.seen && p.handLabel ? `<div class="my-hand-tag">${esc(p.handLabel)}</div>` : ''}
-          ${view.phase==='ended' && p.handLabel && p.inHand ? `<div class="seat-hand-label"><span class="hand-label sm">${p.handLabel}</span></div>`:''}`;
+          ${view.phase==='ended' && p.handLabel && p.inHand ? `<div class="seat-hand-label"><span class="hand-label sm">${esc(p.handLabel)}</span></div>`:''}`;
         if(Game.compareMode && disp!==0 && p.inHand && !p.folded){
           seat.addEventListener('click', ()=>{ AudioFX.click(); doAction({type:'compare', target:seatIdx}); });
         }
@@ -1904,7 +1929,7 @@
       // 倒计时滴答 + 轮到我震动提示（逻辑在 tickCues，轻量 tick 路径共用同一份）
       tickCues(view);
       $('#center-hand').innerHTML = (view.phase==='ended' && view.winLabel)
-        ? `<span class="hand-label">${view.winLabel}</span>` : '';
+        ? `<span class="hand-label">${esc(view.winLabel)}</span>` : '';
       $('#center-msg').textContent = view.centerMsg || '';
       $('#pill-room').textContent = Game.mode==='single' ? '单机练习' : ('房号 ' + Game.code);
       renderActions(view);
@@ -2419,7 +2444,7 @@
           (me && me.folded ? '你已弃牌，观战中…' : `等待 <b>${cur ? esc(cur.name) : ''}</b> 行动…`);
         return;
       }
-      hint.innerHTML = '轮到你了！' + (me.seen ? `你的牌型：<b>${me.handLabel||''}</b>` : '你还在闷牌，看牌后下注 ×2');
+      hint.innerHTML = '轮到你了！' + (me.seen ? `你的牌型：<b>${esc(me.handLabel||'')}</b>` : '你还在闷牌，看牌后下注 ×2');
       const cost = view.stake * (me.seen?2:1);
       /* 操作坞按使用频率重排：看牌（长按）→ 弃牌 ‖分隔线‖ 加注 → 比牌 → 跟注。
          跟注是最常用动作，置于最右侧拇指位且为唯一主色（最高视觉权重，尺寸仍守 .act-btn 红线）；
@@ -2432,7 +2457,7 @@
       if(view.stake >= view.maxStake) raiseBtn.disabled = true;
       bar.appendChild(raiseBtn);
       const others = view.players.filter((p,i)=>i!==view.you && p.inHand && !p.folded);
-      if(others.length>=1 && view.round>=1){
+      if(others.length>=1 && view.round>=2){
         const cmpBtn = mkBtn(icon('swords','sm') + '比牌','warn', ()=>{ Game.compareMode=true; AudioFX.compareSnd(); renderGame(Game.view); }, cost);
         bar.appendChild(cmpBtn);
       }
@@ -2777,10 +2802,26 @@
     function hostSendWelcome(conn, seat){
       try{ conn.send({t:MSG.WELCOME, code:Game.code, seat, settings:Game.settings, hasPwd: !!Game.roomPassword}); }catch(e){}
     }
+    /* 入房密码节流：按客人稳定连接 id 计数，连续错 5 次冷却 15 秒（正常输错一两次不受影响）。
+       轮换连接 id 的爆破在无账号 P2P 体系下无法根除，属已记录的残余风险。 */
+    function pwdGuardFor(peerId){
+      if(!Game.pwdGuard) Game.pwdGuard = {};
+      const now = Date.now();
+      Object.keys(Game.pwdGuard).forEach(k=>{ if(now - (Game.pwdGuard[k].ts||0) > 300000) delete Game.pwdGuard[k]; });
+      if(!Game.pwdGuard[peerId]) Game.pwdGuard[peerId] = { fails:0, until:0, ts:now };
+      Game.pwdGuard[peerId].ts = now;
+      return Game.pwdGuard[peerId];
+    }
     function hostOnData(conn, msg){
+      // 入站防护：非对象 / 超大消息直接丢弃；处理全程兜底，任何畸形消息都不得打断连接处理
+      if(!msg || typeof msg !== 'object') return;
+      try{ if(JSON.stringify(msg).length > 8192) return; }catch(e){ return; }
+      try{ hostOnDataInner(conn, msg); }catch(e){}
+    }
+    function hostOnDataInner(conn, msg){
       if(!Protocol.isClientMessage(msg)) return;
       if(msg.t===MSG.HELLO){
-        const name = (msg.name||'玩家').slice(0,8);
+        const name = (typeof msg.name==='string' && msg.name.trim() ? msg.name : '玩家').slice(0,8);
         // 头像色为向后兼容追加字段：老版本客人没有该字段时给默认头像色，不报错不丢人
         const avatar = AVATAR_COLORS.includes(msg.avatar) ? msg.avatar : AVATAR_COLORS[0];
         // 重连识别：相同稳定 id 已在桌上/名单里 → 复用原座位，不重复入座
@@ -2805,10 +2846,22 @@
         }
         // 房间密码校验（仅新入座；重连复用座位已在上方放行）：
         // 本房无密码 → 直入；密码正确 → 放行；错误或为空 → 拒绝，不入座、不占座位、不登记连接
-        if(Game.roomPassword && msg.pwd !== Game.roomPassword){
-          try{ conn.send({t:MSG.JOIN_DENIED, reason:'password'}); }catch(e){}
-          setTimeout(()=>{ try{ conn.close(); }catch(e){} }, 300);
-          return;
+        if(Game.roomPassword){
+          const guard = pwdGuardFor(conn.peer);
+          if(guard.until && Date.now() < guard.until){
+            // 冷却期内一律拒绝（文案仍走密码不正确，不向尝试者暴露节流细节）
+            try{ conn.send({t:MSG.JOIN_DENIED, reason:'password'}); }catch(e){}
+            setTimeout(()=>{ try{ conn.close(); }catch(e){} }, 300);
+            return;
+          }
+          if(msg.pwd !== Game.roomPassword){
+            guard.fails = (guard.fails||0) + 1;
+            if(guard.fails >= 5){ guard.until = Date.now() + 15000; guard.fails = 0; }
+            try{ conn.send({t:MSG.JOIN_DENIED, reason:'password'}); }catch(e){}
+            setTimeout(()=>{ try{ conn.close(); }catch(e){} }, 300);
+            return;
+          }
+          guard.fails = 0; // 密码正确：清零连续错误计数
         }
         const inGame = !!Game.E;
         const count = inGame ? Game.E.players.length : (Game.roster ? Game.roster.length : 1);
@@ -2839,8 +2892,15 @@
         return;
       }
       if(msg.t===MSG.EMOJI){
-        const seat = hostSeatOf(conn.peer); const em = String(msg.emoji||'😀').slice(0,4);
-        if(seat>=0) showEmojiBubble(seat, em);
+        const seat = hostSeatOf(conn.peer);
+        if(seat<0) return; // 不在桌上的连接不许发表情，也不转发
+        // 表情限频：同一连接 600ms 内只收一个，防洪泛刷屏
+        if(!Game.emojiAt) Game.emojiAt = {};
+        const nowE = Date.now();
+        if(Game.emojiAt[conn.peer] && nowE - Game.emojiAt[conn.peer] < 600) return;
+        Game.emojiAt[conn.peer] = nowE;
+        const em = String(msg.emoji||'😀').slice(0,4);
+        showEmojiBubble(seat, em);
         // 转发给其他客人
         Object.values(Game.conns).forEach(c=>{ if(c!==conn){ try{c.send({t:MSG.EMOJI, seat, emoji:em});}catch(e){} } });
         return;
@@ -2849,6 +2909,12 @@
         const E = Game.E; if(!E) return;
         const seat = hostSeatOf(conn.peer);
         if(seat<0) return;
+        // 动作限频：合法客户端自带 400ms 防连点，同一连接 150ms 内的重复动作直接丢弃；
+        // 即便绕过限频，引擎的回合+阶段校验也会拒绝重放动作，不会重复扣注
+        if(!Game.actAt) Game.actAt = {};
+        const nowA = Date.now();
+        if(Game.actAt[conn.peer] && nowA - Game.actAt[conn.peer] < 150) return;
+        Game.actAt[conn.peer] = nowA;
         if(!Protocol.isAction(msg.act)){ try{ conn.send({t:MSG.TOAST, msg:'未知动作'}); }catch(e){} return; }
         const err = applyAction(E, seat, msg.act);
         if(err){ try{ conn.send({t:MSG.TOAST, msg:err}); }catch(e){} return; }
@@ -3119,6 +3185,12 @@
       scheduleGuestRejoin();
     }
     function guestOnData(msg){
+      // 入站防护同房主侧：非对象 / 超大消息丢弃（STATE 视图体积远小于上限），处理全程兜底不崩
+      if(!msg || typeof msg !== 'object') return;
+      try{ if(JSON.stringify(msg).length > 262144) return; }catch(e){ return; }
+      try{ guestOnDataInner(msg); }catch(e){}
+    }
+    function guestOnDataInner(msg){
       if(!Protocol.isHostMessage(msg)) return;
       if(msg.t===MSG.JOIN_DENIED){
         // 密码不正确：不入座，留在首页改密码重试（复用加入失败的回滚路径，不触发掉线重连）
@@ -3132,6 +3204,7 @@
         return;
       }
       if(msg.t===MSG.WELCOME){
+        if(!Number.isInteger(msg.seat) || msg.seat < 0 || msg.seat > 5) return;
         Game.myIdx = msg.seat;
         if(Game.joining){
           Game.joining = false;
@@ -3160,6 +3233,7 @@
       if(msg.t===MSG.ROOMFULL){ toast('房间已满（最多 6 人）'); leaveToHome(); }
       if(msg.t===MSG.TOAST){ toast(msg.msg); }
       if(msg.t===MSG.LOBBY){
+        if(!Array.isArray(msg.roster)) return;
         if(msg.settings){ const ls3 = $('#lobby-settings'); if(ls3) ls3.innerHTML = settingsLineHTML(msg.settings, msg.hasPwd); }
         const list = $('#lobby-seats'); list.innerHTML = '';
         msg.roster.forEach((r,i)=>{
@@ -3172,9 +3246,12 @@
           const row = document.createElement('div'); row.className='seat-row empty'; row.textContent='虚位以待'; list.appendChild(row);
         }
       }
-      if(msg.t===MSG.EMOJI){ showEmojiBubble(msg.seat, msg.emoji); }
+      if(msg.t===MSG.EMOJI){ if(Number.isInteger(msg.seat)) showEmojiBubble(msg.seat, String(msg.emoji||'').slice(0,4)); }
       if(msg.t===MSG.GAMESTART){ showScreen('screen-game'); hideModal(); AudioFX.shuffle(); keepAwake(); renderEmojiBar(); }
       if(msg.t===MSG.STATE){
+        if(!msg.view || !Array.isArray(msg.view.players)) return;
+        // 时序保护：迟到的旧局状态（handId 回退）直接丢弃，不覆盖当前画面
+        if(Game.view && Number.isInteger(msg.view.handId) && Number.isInteger(Game.view.handId) && msg.view.handId < Game.view.handId) return;
         Game.myIdx = msg.view.you;
         if(msg.view.phase==='playing'){ showScreen('screen-game'); hideModal(); }
         // 房主每秒广播：仅倒计时变化时走轻量刷新，其余状态变化仍全量重绘
@@ -3213,6 +3290,7 @@
       if(Game.wakeLock){ try{ Game.wakeLock.release(); }catch(e){} Game.wakeLock=null; }
       if(Game.peer){ try{ Game.peer.destroy(); }catch(e){} Game.peer = null; }
       Game.conns = {}; Game.hostConn = null; Game.E = null; Game.view = null;
+      Game.pwdGuard = {}; Game.emojiAt = {}; Game.actAt = {};
       Game.mode = 'single'; Game.compareMode = false; Game.endedShownFor = 0; Game.lastHandRendered = 0; Game.compareShownKey = '';
       Game.prevTurn = null; Game.turnSeen = false; Game.lastActAt = 0;
       Game.lastViewSig = null; Game.lastLogStr = null; Game.lastPotChipsPot = null; Game.lastRoundKey = null;
@@ -3226,7 +3304,7 @@
       single:{ ante:10, anteCustom:false, anteVal:'', maxRounds:10, buyIn:1000 },
       host:{ ante:10, anteCustom:false, anteVal:'', maxRounds:10, buyIn:1000 },
     };
-    /* 自定义底注校验：整数 5–200 才有效；非法/越界回落 10，notify 时给用户明确提示 */
+    /* 自定义底注校验：整数 1–50 才有效；非法/越界回落 10，notify 时给用户明确提示 */
     function effAnte(u, notify){
       if(!u.anteCustom) return u.ante;
       const raw = String(u.anteVal).trim();
