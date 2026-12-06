@@ -12,3 +12,4 @@ jobs:
         with:
           node-version: 20
       - run: node scripts/check.mjs
+      - run: node --test tests/*.test.mjs

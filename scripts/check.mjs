@@ -11,6 +11,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
 
 // 4) 文件完整性
 if (html.length > 100000) ok(`index.html 完整（${html.length} 字节）`);
@@ -42,6 +43,12 @@ else bad('发现 coach 引用（AI 教练红线：已明确移除，不得加回
 // 5) 决胜比牌仪式常量
 if (/FINAL_COMPARE_HOLD_MS\s*=\s*12000/.test(html)) ok('决胜比牌仪式 FINAL_COMPARE_HOLD_MS=12000');
 else bad('FINAL_COMPARE_HOLD_MS 不是 12000（决胜比牌 12 秒）');
+
+// 7) 路线图版本与回归测试
+if (/当前版本为 v3\.2(?:[。.]|$)/.test(roadmap)) ok('路线图版本为 v3.2');
+else bad('路线图当前版本未同步为 v3.2');
+if (readFileSync(new URL('../tests/game-protocol.test.mjs', import.meta.url), 'utf8').includes("node:test")) ok('牌局规则与联机消息自动化测试存在');
+else bad('缺少牌局规则与联机消息自动化测试');
 
 // 6) 洗牌使用加密随机源
 if (html.includes('crypto.getRandomValues')) ok('洗牌使用 crypto.getRandomValues 加密随机源');
