@@ -800,7 +800,7 @@
         .pcard.deal-in,.seat .bubble,.modal,.cmp-cards .pcard,.cmp-vs,.cmp-continue,.seat.me .cards.lp-shake{ animation:none !important; }
         .flip-inner{ transition:none; }
         .seat.turn .avatar,.pot-amount.pulse,.seat.turn-in,.seat.turn-in .plate{ animation:none !important; }
-        .toast,.compare-banner,.cmp-side,.cmp-verdict,.cmp-crown,.table.comparing .seat,.timer-ring .fg,.turn-glow,.seat.me .cards{ transition:none !important; }
+        .toast,.compare-banner,.cmp-side,.cmp-verdict,.cmp-crown,.table.comparing .seat,.table.winner-spotlight .seat,.timer-ring .fg,.turn-glow,.seat.me .cards{ transition:none !important; }
       }
       /* 首页标题几何级联修复（必须置于样式表末尾）：基础 .logo-cards .pcard{--w:52px} 位于
          ≤640px 手机块之后、同特异性覆盖了手机 30px 值，导致装饰牌以 52px 渲染压住标题。
@@ -865,6 +865,33 @@
          桌面端同理只向内收，不影响任何座位坐标与舱体尺寸 */
       .seat.pos-left .seat-mid{ transform:translateX(-32%); }
       .seat.pos-right .seat-mid{ transform:translateX(-68%); }
+
+      /* ---------- v3.1.1 长按不选文字 / 不弹系统呼出菜单 ----------
+         根因：长按看牌（及按钮长按/连点）触发浏览器文本选择与 iOS 长按呼出菜单。
+         游戏交互元素统一禁用：全部按钮、折叠标题行、筹码档快选钮、头像选择、牌面、
+         座位舱、底部操作坞、桌心信息区、比牌横幅、顶栏、弹窗等；牌桌与大厅/欢迎容器
+         加 touch-action: manipulation 消除双击缩放延迟。长按看牌手势本身（0.4 秒进度环）不变。
+         硬性例外：input / textarea 显式恢复 text，昵称/房号/密码/自定义底注照常输入、编辑、选中。 */
+      button, [role="button"], .pcard, .pcard .face, .pcard .back, .seat, .seat .plate,
+      .actionbar, .table-center, .compare-banner, .chip, .topbar, .log-ticker, .seat-row,
+      .badge, .emoji-bar, .modal, .toast, .guide-card, .av-pick, .logo-cards{
+        -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+      }
+      .table, .home-card, .lobby-wrap, .welcome-card{ touch-action:manipulation; }
+      input, textarea{
+        -webkit-user-select:text; user-select:text; -webkit-touch-callout:default;
+      }
+      /* 决胜比牌揭示放慢（仅 .final 横幅）：VS 入场放缓、牌面入场更慢、逐张间隔拉大，
+         判定落点由 JS 推迟到 2.9 秒，悬念落在 12 秒横幅内；普通比牌数值一律不变 */
+      .compare-banner.final .cmp-vs{ animation-duration:.85s; }
+      .compare-banner.final .cmp-cards .pcard{ animation-duration:.85s; }
+      .compare-banner.final .cmp-cards .pcard:nth-child(2){ animation-delay:.5s; }
+      .compare-banner.final .cmp-cards .pcard:nth-child(3){ animation-delay:1s; }
+      /* 赢家独亮静场（决胜比牌限定）：横幅关闭后、结算弹窗前约 1.5 秒，
+         桌面聚光只保留赢家座位，其余座位压暗，无弹窗无新操作 */
+      .table.winner-spotlight .seat{ transition:opacity var(--dur-med) var(--ease-io), filter var(--dur-med) var(--ease-io); }
+      .table.winner-spotlight .seat:not(.spot-winner){ opacity:.28; filter:saturate(.45) brightness(.72); }
+      .table.winner-spotlight .seat.spot-winner{ z-index:8; filter:drop-shadow(0 0 16px rgba(255,217,122,.55)); }
     </style>
   </head>
   <body>
@@ -1599,7 +1626,12 @@
         loserP.folded = true; loserP.lastAction = '比牌落败';
         if(cmp === 0) engLog(E, `${p.name} 与 ${t.name} 比牌亮牌：${ha.label} 对 ${hb.label}，平局，先比牌方落败`);
         else engLog(E, `${p.name} 与 ${t.name} 比牌亮牌：${ha.label} 对 ${hb.label}，${E.players[winnerIdx].name} 胜`);
-        nextTurn(E); return null;
+        nextTurn(E);
+        // 决胜判定（引擎/房主权威，单点写入）：本次比牌结算后全场恰剩 1 名未弃牌玩家即决胜。
+        // 标记随 lastCompare 经 buildView 进入广播状态，客人端据此走延长仪式，禁止各端本地猜测。
+        // 封顶开牌摊牌结束时存活 ≥2 人，final 恒为 false，不在本轮改动范围；比牌规则本身一行不动。
+        if(E.lastCompare) E.lastCompare.final = alivePlayers(E).length === 1;
+        return null;
       }
       return '未知动作';
     }
@@ -1890,6 +1922,13 @@
           el.classList.toggle('cmp-focus', s===view.lastCompare.a || s===view.lastCompare.b);
         });
       }
+      // 重绘后恢复赢家独亮静场（同理，静场期间座位被重建时按 spotlightWinner 重新贴上）
+      if(spotlightWinner >= 0){
+        table.classList.add('winner-spotlight');
+        table.querySelectorAll('.seat').forEach(el=>{
+          el.classList.toggle('spot-winner', parseInt(el.dataset.seat,10) === spotlightWinner);
+        });
+      }
       maybeShowCompare(view);
       // 轮次交接提示：回合换到新座位时给该座位一次性 turn-in；首局首次渲染、回合不变、比牌展示期间均不触发
       if(view.phase==='playing'){
@@ -2023,40 +2062,80 @@
     }
     /* 比牌展示节奏（对齐商业棋牌的对决仪式）：
        入场鼓点 → 逐张亮牌 → 0.95s 判定高光 → 精读停留共 9 秒（带进度条与秒数，
-       按住横幅暂停计时，看够了点「继续」立即推进）。决胜比牌时结算弹窗等横幅播完。 */
+       按住横幅暂停计时，看够了点「继续」立即推进）。决胜比牌时结算弹窗等横幅播完。
+       【v3.1.1 决胜比牌】仅当引擎权威标记 lastCompare.final 为真（比牌结算后恰剩 1 名
+       未弃牌玩家、整局由这一比定胜负）时走延长仪式：精读 12 秒、揭示整体放慢（判定
+       落在 2.9 秒）、判定后追加获胜琶音、横幅关闭后留 1.5 秒赢家独亮静场再弹结算。
+       普通比牌（比牌后仍 ≥2 人）一行不变，仍是 9 秒原节奏。 */
     const COMPARE_HOLD_MS = 9000;
+    const FINAL_COMPARE_HOLD_MS = 12000;
+    const FINAL_VERDICT_MS = 2900;
+    const WINNER_SPOTLIGHT_MS = 1500;
     let compareHideTimer = null, compareTickTimer = null, compareStageTimer = null;
     let compareDrumTimer = null, compareFlipTimer = null;
     let compareDeadline = 0, comparePausedLeft = null, compareContext = null;
+    /* 决胜庆祝拍（判定落点时播：庆祝 + 收池飞筹）与赢家独亮静场的调度状态 */
+    let finaleTimer = null, finaleFn = null;
+    let spotlightTimer = null, spotlightWinner = -1;
     function clearCompareTimers(){
       clearTimeout(compareHideTimer); clearTimeout(compareStageTimer); clearInterval(compareTickTimer);
       clearTimeout(compareDrumTimer); clearTimeout(compareFlipTimer);
       compareHideTimer = compareStageTimer = compareTickTimer = compareDrumTimer = compareFlipTimer = null;
     }
+    function clearFinale(){ clearTimeout(finaleTimer); finaleTimer = null; finaleFn = null; }
+    function runFinaleNow(){ const f = finaleFn; clearFinale(); if(f) f(); }
+    function startWinnerSpotlight(winnerIdx, done){
+      endWinnerSpotlight();
+      spotlightWinner = winnerIdx;
+      const table = $('#table');
+      if(table && winnerIdx >= 0){
+        table.classList.add('winner-spotlight');
+        table.querySelectorAll('.seat').forEach(el=>{
+          el.classList.toggle('spot-winner', parseInt(el.dataset.seat,10) === winnerIdx);
+        });
+      }
+      spotlightTimer = setTimeout(()=>{
+        spotlightTimer = null; endWinnerSpotlight();
+        if(done) done();
+      }, WINNER_SPOTLIGHT_MS);
+    }
+    function endWinnerSpotlight(){
+      clearTimeout(spotlightTimer); spotlightTimer = null; spotlightWinner = -1;
+      const table = $('#table');
+      if(table){ table.classList.remove('winner-spotlight'); table.querySelectorAll('.seat.spot-winner').forEach(el=>el.classList.remove('spot-winner')); }
+    }
     function hideCompareBanner(){
       clearCompareTimers(); compareContext = null; comparePausedLeft = null;
-      const b = $('#compare-banner'); if(b){ b.classList.remove('show','stage-verdict'); b.innerHTML=''; }
+      clearFinale(); endWinnerSpotlight();
+      const b = $('#compare-banner'); if(b){ b.classList.remove('show','stage-verdict','final'); b.innerHTML=''; }
       const t = $('#table'); if(t) t.classList.remove('comparing');
       if(t) t.querySelectorAll('.seat.cmp-focus').forEach(el=>el.classList.remove('cmp-focus'));
     }
     function finishCompare(){
-      const wasFinal = !!(compareContext && compareContext.finalShowdown);
+      const wasFinal = !!(compareContext && compareContext.final);
+      const winner = compareContext ? compareContext.winner : -1;
+      // 决胜比牌：提前点「继续」时先补上判定后的庆祝拍（收池飞筹），再进赢家独亮静场
+      if(wasFinal) runFinaleNow();
       hideCompareBanner();
-      // 决胜比牌：横幅一关就接结算，不再额外等待
-      if(wasFinal && Game.resultTimer){ clearTimeout(Game.resultTimer); Game.resultTimer = null; if(Game.view && Game.view.phase==='ended') showResultModal(Game.view); }
+      if(wasFinal){
+        // 静场 1.5 秒（只有赢家座位亮着）之后才弹结算弹窗
+        if(Game.resultTimer){ clearTimeout(Game.resultTimer); Game.resultTimer = null; }
+        startWinnerSpotlight(winner, ()=>{ if(Game.view && Game.view.phase==='ended') showResultModal(Game.view); });
+      }
     }
-    function startCompareCountdown(){
+    function startCompareCountdown(holdMs){
       clearInterval(compareTickTimer);
-      compareDeadline = Date.now() + COMPARE_HOLD_MS; comparePausedLeft = null;
+      const hold = holdMs || COMPARE_HOLD_MS;
+      compareDeadline = Date.now() + hold; comparePausedLeft = null;
       const bar = $('#cmp-bar'), cnt = $('#cmp-count');
       compareTickTimer = setInterval(()=>{
         if(comparePausedLeft != null) return;
         const left = Math.max(0, compareDeadline - Date.now());
-        if(bar) bar.style.transform = `scaleX(${left / COMPARE_HOLD_MS})`;
+        if(bar) bar.style.transform = `scaleX(${left / hold})`;
         if(cnt) cnt.innerHTML = `仔细看牌 · <b>${Math.ceil(left/1000)} 秒</b>后继续`;
         if(left <= 0) finishCompare();
       }, 100);
-      compareHideTimer = setTimeout(finishCompare, COMPARE_HOLD_MS + 400);
+      compareHideTimer = setTimeout(finishCompare, hold + 400);
     }
     function maybeShowCompare(view){
       const ci = view.lastCompare; if(!ci) return;
@@ -2069,7 +2148,9 @@
       const banner = $('#compare-banner'); if(!banner) return;
       clearCompareTimers();
       const winnerIdx = ci.loser===ci.a ? ci.b : ci.a;
-      compareContext = { finalShowdown: view.phase==='ended', winner:winnerIdx };
+      // 决胜与否只认引擎/房主权威标记 ci.final（随状态广播），本端不按 phase 等本地状态猜测
+      const fin = !!ci.final;
+      compareContext = { final: fin, winner:winnerIdx };
       const side = (p, idx)=>{
         const win = ci.loser!==idx;
         return `
@@ -2085,9 +2166,10 @@
         <div class="cmp-kicker">比 牌 对 决</div>
         <div class="cmp-title">亮牌见分晓</div>
         <div class="cmp-row">${side(A,ci.a)}<div class="cmp-vs">VS</div>${side(B,ci.b)}</div>
-        <div class="cmp-foot"><div class="cmp-progress"><i id="cmp-bar"></i></div><span class="cmp-count" id="cmp-count">仔细看牌 · <b>9 秒</b>后继续</span><button class="cmp-continue" id="cmp-continue" type="button">继续对局 ›</button></div>
+        <div class="cmp-foot"><div class="cmp-progress"><i id="cmp-bar"></i></div><span class="cmp-count" id="cmp-count">仔细看牌 · <b>${fin ? 12 : 9} 秒</b>后继续</span><button class="cmp-continue" id="cmp-continue" type="button">继续对局 ›</button></div>
         <div class="cmp-tip">双方牌面已互相亮开，只有你们两人能看见 · 按住横幅可暂停计时</div>`;
       banner.classList.remove('stage-verdict');
+      banner.classList.toggle('final', fin);
       banner.classList.add('show');
       // 桌面聚光：只提亮参战双方
       const table = $('#table');
@@ -2105,15 +2187,20 @@
       const resume = ()=>{ if(comparePausedLeft!=null){ compareDeadline = Date.now() + comparePausedLeft; comparePausedLeft = null; } };
       banner.onpointerup = resume; banner.onpointerleave = resume; banner.onpointercancel = resume;
       // 仪式节奏：触发后先全桌静半拍（约 300ms，无鼓点无翻牌声），再起鼓点、亮牌、判定；
-      // 这 300ms 从原节奏内挪用——判定仍在 0.95s、精读停留仍是 COMPARE_HOLD_MS，总时长不延长
-      compareDrumTimer = setTimeout(()=>{ if(AudioFX.cmpDrum) AudioFX.cmpDrum(); else AudioFX.compareSnd(); }, 300);
-      compareFlipTimer = setTimeout(()=>AudioFX.flip(), 620);
+      // 这 300ms 从原节奏内挪用——判定仍在 0.95s、精读停留仍是 COMPARE_HOLD_MS，总时长不延长。
+      // 决胜比牌整体放慢：鼓点 600ms、翻牌 1.3s、判定 2.9s（FINAL_VERDICT_MS），配合 .final 的
+      // 牌面入场放慢，悬念落在 12 秒横幅时长内；金色进度条/倒计时/按住暂停/继续按钮对 12 秒同样适配。
+      compareDrumTimer = setTimeout(()=>{ if(AudioFX.cmpDrum) AudioFX.cmpDrum(); else AudioFX.compareSnd(); }, fin ? 600 : 300);
+      compareFlipTimer = setTimeout(()=>AudioFX.flip(), fin ? 1300 : 620);
       compareStageTimer = setTimeout(()=>{
         banner.classList.add('stage-verdict');
         if(AudioFX.cmpVerdict) AudioFX.cmpVerdict(winnerIdx===view.you);
         if(winnerIdx===view.you) Haptics.play('compareWin');
-      }, 950);
-      startCompareCountdown();
+        // 决胜比牌：判定音之后追加一记短促庆祝琶音——复用现有获胜琶音 win() 的音色与 result 总线，
+        // 不新造音色；静音/音效开关关掉 AudioFX 时它同样不出声
+        if(fin) setTimeout(()=>AudioFX.win(), 380);
+      }, fin ? FINAL_VERDICT_MS : 950);
+      startCompareCountdown(fin ? FINAL_COMPARE_HOLD_MS : COMPARE_HOLD_MS);
     }
     function onHandEnded(view){
       const me = view.players[view.you];
@@ -2131,19 +2218,39 @@
         if(Game.mode==='single'){ Career.record(view.winner===view.you); refreshThemeLock(); }
         updateHomeStats();
       }
-      if(view.winner>=0) celebrate(view.winner);
+      // 决胜与否只认引擎/房主权威标记 view.lastCompare.final（随状态广播到每一端），不本地猜测
+      const finalCompare = !!(view.lastCompare && view.lastCompare.final);
+      // 横幅此刻是否真在展示这手决胜比牌（重连迟到等情形下横幅可能没弹，庆祝拍需自带音效与静场）
+      const bannerUp = !!(compareContext && compareContext.final);
       const potAmt = parseInt(view.winAmount,10) || 0;
-      if(view.winner>=0 && potAmt>0) collectPot(view.winner);
-      if(view.winner===view.you) AudioFX.win();
-      else if(me && me.inHand && !me.folded) AudioFX.lose();
-      else AudioFX.chipsBig();
+      // 庆祝拍：庆祝粒子 + 底池飞向赢家收池 + 结算音效（普通结束立即播，行为与之前一致）
+      const finale = ()=>{
+        if(view.winner>=0) celebrate(view.winner);
+        if(view.winner>=0 && potAmt>0) collectPot(view.winner);
+        // 横幅在展示时：判定音 + 庆祝琶音已由横幅仪式承担，这里不再叠加胜负音效
+        if(finalCompare && bannerUp) return;
+        if(view.winner===view.you) AudioFX.win();
+        else if(me && me.inHand && !me.folded) AudioFX.lose();
+        else AudioFX.chipsBig();
+      };
+      if(finalCompare){
+        // 决胜比牌：庆祝拍推迟到判定落点（2.9 秒）——判定亮起后底池才飞向赢家，
+        // 收池动效在 12 秒横幅期间内完成；提前点「继续」时由 finishCompare 立即补播
+        finaleFn = finale;
+        finaleTimer = setTimeout(()=>{ finaleTimer = null; const f = finaleFn; finaleFn = null; if(f) f(); }, FINAL_VERDICT_MS);
+      } else {
+        finale();
+      }
       // 结算停留节奏：先在桌上完整摊牌精读，再弹结算。
-      // 普通摊牌留 2.8 秒看清全桌牌面；若本局由比牌决胜且我参与了比牌，
-      // 等比牌横幅精读完（最长 9 秒）再弹结算，点「继续对局」可提前进入。
-      const finalCompare = !!(compareContext && compareContext.finalShowdown);
-      const delay = finalCompare ? COMPARE_HOLD_MS + 500 : 2800;
+      // 普通摊牌留 2.8 秒看清全桌牌面；决胜比牌等 12 秒横幅播完 + 1.5 秒赢家独亮静场再弹结算，
+      // 点「继续对局」可提前进入（finishCompare 会清掉这个兜底计时并接管静场→结算）。
+      const delay = finalCompare ? FINAL_COMPARE_HOLD_MS + 500 + WINNER_SPOTLIGHT_MS : 2800;
       clearTimeout(Game.resultTimer);
       Game.resultTimer = setTimeout(()=>{ Game.resultTimer = null; showResultModal(view); }, delay);
+      if(finalCompare && !bannerUp){
+        // 没看到横幅的客人（未参战/重连迟到）没有横幅可关：结算前同样留 1.5 秒赢家独亮静场，各端节奏一致
+        setTimeout(()=>{ if(Game.view===view && view.phase==='ended') startWinnerSpotlight(view.winner, null); }, Math.max(0, delay - WINNER_SPOTLIGHT_MS));
+      }
     }
     function showResultModal(view){
       clearTimeout(Game.resultTimer); Game.resultTimer = null;
