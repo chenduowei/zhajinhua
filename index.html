@@ -12,7 +12,9 @@
     <style>
       :root{
         color-scheme: dark;
-        --felt:#0d5c38; --felt-deep:#07331f; --felt-edge:#052a18;
+        /* 牌桌主题变量组：经典绿（默认）。午夜蓝 / 绛红只覆盖这一组变量，不动任何布局 */
+        --felt:#0d5c38; --felt-deep:#07331f; --felt-edge:#052a18; --felt-center:#127a46;
+        --bg-glow-a:#14532d; --bg-glow-b:#0a3d24; --bg-top:#071f13; --bg-bottom:#04150c;
         --gold:#e8c15a; --gold-bright:#ffd97a; --gold-dim:#a9853a; --gold-deep:#cfa63f;
         --gold-border:rgba(232,193,90,.28); --gold-border-hi:rgba(232,193,90,.55);
         --ink:#f5efe0; --ink-dim:#c9bfa5; --panel:#10241a; --panel2:#0a1a12;
@@ -44,10 +46,20 @@
         margin:0; color:var(--ink);
         font-family:var(--font-sans);
         background:
-          radial-gradient(1200px 700px at 50% -10%, #14532d 0%, transparent 60%),
-          radial-gradient(900px 600px at 50% 115%, #0a3d24 0%, transparent 55%),
-          linear-gradient(180deg,#071f13,#04150c 70%);
+          radial-gradient(1200px 700px at 50% -10%, var(--bg-glow-a) 0%, transparent 60%),
+          radial-gradient(900px 600px at 50% 115%, var(--bg-glow-b) 0%, transparent 55%),
+          linear-gradient(180deg,var(--bg-top),var(--bg-bottom) 70%);
         min-height:100dvh; overflow-x:hidden;
+      }
+      /* 午夜蓝主题：只换绒面与氛围色 */
+      html[data-theme="blue"]{
+        --felt:#17507e; --felt-deep:#0d3355; --felt-edge:#081f38; --felt-center:#2a6db3;
+        --bg-glow-a:#174a75; --bg-glow-b:#0d3050; --bg-top:#081a2e; --bg-bottom:#04101e;
+      }
+      /* 绛红主题：生涯达到「牌桌老手」后解锁 */
+      html[data-theme="red"]{
+        --felt:#7e1f2c; --felt-deep:#521420; --felt-edge:#380c16; --felt-center:#a8323e;
+        --bg-glow-a:#6e1b28; --bg-glow-b:#47101c; --bg-top:#2a0a12; --bg-bottom:#180409;
       }
       button,[role="button"],select,input:not([type="checkbox"]){ min-height:2.25rem; }
       button{ font-family:inherit; cursor:pointer; touch-action:manipulation; }
@@ -162,6 +174,41 @@
       .sound-row .btn.small{ padding-left:.55rem; padding-right:.55rem; flex:none; }
       #vol-slider{ width:108px; flex:0 1 108px; height:24px; min-height:24px; accent-color:var(--gold); cursor:pointer; }
       #vol-slider:disabled{ opacity:.35; cursor:default; }
+      /* ---------- 开局设置：分段选择器（底注 / 封顶圈数 / 主题共用） ---------- */
+      .set-group{ display:grid; gap:9px; margin:10px 0 4px; }
+      .set-row{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+      .set-label{ font-size:var(--fs-13); color:var(--ink-dim); flex:none; width:64px; }
+      .seg{ display:inline-flex; gap:4px; flex-wrap:wrap; }
+      .seg button{
+        border:1px solid var(--gold-border); background:rgba(0,0,0,.3); color:var(--ink-dim);
+        border-radius:var(--r-pill); padding:.3rem .8rem; min-height:2rem; font-size:var(--fs-13); font-weight:700;
+        display:inline-flex; align-items:center; gap:5px;
+        transition:all var(--dur-fast) var(--ease-io);
+      }
+      .seg button.on{
+        background:linear-gradient(180deg,var(--gold-bright),var(--gold-deep)); color:#241a02;
+        border-color:var(--gold-border-hi); font-weight:900;
+        box-shadow:0 3px 10px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.6);
+      }
+      .seg button:disabled{ opacity:.45; cursor:not-allowed; }
+      .seg button .ic{ width:14px; height:14px; }
+      .pwd-input{ letter-spacing:.35em; text-align:center; font-weight:900; }
+      .theme-row{ display:flex; justify-content:center; align-items:center; gap:8px; margin-top:10px; flex-wrap:wrap; }
+      .theme-row .set-label{ width:auto; }
+      .theme-lock-note{ width:100%; text-align:center; font-size:var(--fs-12); color:var(--ink-dim); margin-top:2px; }
+      .theme-lock-note:empty{ display:none; }
+      /* ---------- 单机生涯面板 ---------- */
+      .career-box{
+        margin-top:12px; padding:11px 12px; border-radius:var(--r-tile);
+        background:rgba(0,0,0,.28); border:1px solid var(--gold-border); text-align:left;
+      }
+      .career-head{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+      .career-head b{ color:var(--gold-bright); font-size:var(--fs-14); display:inline-flex; align-items:center; gap:6px; }
+      .career-head .career-wins{ margin-left:auto; font-size:var(--fs-12); color:var(--ink-dim); white-space:nowrap; }
+      .prog{ height:7px; border-radius:99px; background:rgba(255,255,255,.13); overflow:hidden; margin:9px 0 7px; }
+      .prog i{ display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,var(--gold-dim),var(--gold-bright)); transition:width var(--dur-med) var(--ease-io); }
+      .career-next{ font-size:var(--fs-12); color:var(--ink-dim); line-height:1.55; }
+      #lobby-settings{ text-align:center; margin-top:8px; }
 
       /* ---------- lobby ---------- */
       #screen-lobby{ align-items:center; padding:26px 16px 40px; }
@@ -222,7 +269,7 @@
         position:relative; width:min(97vw,920px); aspect-ratio:1.55/1; max-height:100%;
         border-radius:50%;
         background:
-          radial-gradient(ellipse at 50% 42%, #127a46 0%, var(--felt) 45%, var(--felt-deep) 78%, var(--felt-edge) 100%);
+          radial-gradient(ellipse at 50% 42%, var(--felt-center) 0%, var(--felt) 45%, var(--felt-deep) 78%, var(--felt-edge) 100%);
         box-shadow:
           0 0 0 10px #4a2f16, 0 0 0 13px var(--gold-dim), 0 0 0 16px #2c1a0a,
           0 30px 60px rgba(0,0,0,.65), inset 0 0 90px rgba(0,0,0,.5);
@@ -634,6 +681,7 @@
         <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8.2 7.3 12 12 5.2 16.7 12 21 8.2 19.4 17H4.6L3 8.2z"/><path d="M4.8 20.4h14.4"/></symbol>
         <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21a6.6 6.6 0 0 1-6.6-6.6c0-2.9 1.8-4.9 3.3-6.7C10.1 6.1 11.2 4.6 12 2.8c.7 2.3 2 3.6 3.2 5 1.3 1.5 3.4 3.4 3.4 6.6A6.6 6.6 0 0 1 12 21z"/><path d="M12 21a3.4 3.4 0 0 1-3.4-3.4c0-1.5.9-2.5 1.7-3.4.6-.7 1.2-1.4 1.7-2.4.5 1 .9 1.7 1.6 2.5.7.9 1.8 1.8 1.8 3.3A3.4 3.4 0 0 1 12 21z"/></symbol>
         <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 1 3.4 10.9c-.6.5-.9 1-.9 1.7H9.5c0-.7-.3-1.2-.9-1.7A6 6 0 0 1 12 3z"/><path d="M9.3 18.6h5.4M10.2 21h3.6"/></symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/><path d="M12 14.2v2.3"/></symbol>
         <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v4.8a4 4 0 0 1-8 0V4z"/><path d="M8 5.2H4.6a3.4 3.4 0 0 0 3.5 3.4M16 5.2h3.4a3.4 3.4 0 0 1-3.5 3.4"/><path d="M12 12.8v3.4M8.2 20h7.6M9.8 20v-3.8h4.4V20"/></symbol>
       </defs>
     </svg>
@@ -667,6 +715,11 @@
           <div class="panel">
             <h3><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg>和朋友联机（P2P 直连）</h3>
             <p class="hint-note note-left">你建房当房主，把房号发给朋友，朋友在手机或电脑浏览器打开本页、输入房号即可入座对局，不用注册、不用装任何东西。房主页面需保持打开。</p>
+            <div class="set-group">
+              <div class="set-row"><span class="set-label">底注</span><span class="seg" id="seg-ante-host"></span></div>
+              <div class="set-row"><span class="set-label">封顶圈数</span><span class="seg" id="seg-rounds-host"></span></div>
+              <div class="set-row"><span class="set-label">房间密码</span><input id="inp-room-pwd" class="pwd-input" type="tel" inputmode="numeric" maxlength="4" placeholder="4 位数字 · 留空无密码" autocomplete="off" style="flex:1;min-width:140px" /></div>
+            </div>
             <div class="btn-row start">
               <button class="btn" id="btn-create">创建房间</button>
             </div>
@@ -676,12 +729,19 @@
               <input id="inp-code" type="tel" inputmode="numeric" maxlength="4" placeholder="4位房号" autocomplete="off" />
               <button class="btn ghost join-flex" id="btn-join">加入房间</button>
             </div>
+            <div class="spacer-12"></div>
+            <span class="field-label">房间密码（房主设了密码才需要填）</span>
+            <input id="inp-join-pwd" class="pwd-input" type="tel" inputmode="numeric" maxlength="4" placeholder="4 位数字 · 没设密码可留空" autocomplete="off" />
             <p class="hint-note note-left" id="peer-missing" style="display:none;margin-top:12px">联机组件未加载：请检查网络后刷新页面；单机练习不受影响。</p>
           </div>
 
           <div class="panel">
             <h3><svg class="ic" aria-hidden="true"><use href="#i-robot"/></svg>单机练习</h3>
             <p class="hint-note note-left">和 5 个性格各异的 AI 对局：阿稳保守、大炮激进、闷神爱闷牌、小狐狡猾、豪哥下注大。</p>
+            <div class="set-group">
+              <div class="set-row"><span class="set-label">底注</span><span class="seg" id="seg-ante-single"></span></div>
+              <div class="set-row"><span class="set-label">封顶圈数</span><span class="seg" id="seg-rounds-single"></span></div>
+            </div>
             <button class="btn ghost" id="btn-single">开始单机对局</button>
           </div>
         </div>
@@ -689,17 +749,23 @@
         <div class="panel rules">
           <h3>玩法速览 <button class="btn ghost small h3-link" id="btn-rank">牌型图鉴 ›</button></h3>
           <b>牌型大小：</b>豹子 ＞ 顺金 ＞ 金花 ＞ 顺子 ＞ 对子 ＞ 散牌；A23 是最小顺子，杂牌 235 可以吃豹子。<br />
-          <b>下注：</b>底注 10，单注 10 起；闷牌下注更便宜，看牌后下注 ×2。可以跟注、加注、比牌、弃牌。<br />
-          <b>封顶：</b>打满 5 圈自动开牌比大小。联机时 60 秒不行动自动弃牌。<br />
+          <b>下注：</b>底注可选 10 / 20 / 50（默认 10），单注与底注同额起；闷牌下注更便宜，看牌后下注 ×2。可以跟注、加注、比牌、弃牌。<br />
+          <b>封顶：</b>封顶圈数可选 3 / 5 / 8（默认 5），打满自动开牌比大小。联机时 60 秒不行动自动弃牌。<br />
           <b>比牌与结算：</b>比牌时双方互相亮牌，落败方弃牌；每局结束会摊开所有参局玩家的牌面，谁大谁小一目了然。<br />
           <b>小提示：</b>闷牌成本只有看牌的一半，前期闷牌性价比更高；点牌桌下方表情按钮互动，键盘 L 看牌 / C 跟注 / F 弃牌 / R 加注。
           <div id="home-stats-grid"></div>
+          <div class="career-box" id="career-box"></div>
         </div>
 
         <div class="sound-row">
           <button class="btn ghost small" id="btn-sound"></button>
           <input type="range" id="vol-slider" min="0" max="100" step="1" value="80" aria-label="音量" />
           <button class="btn ghost small" id="btn-haptics">震动：开</button>
+        </div>
+        <div class="theme-row">
+          <span class="set-label">牌桌主题</span>
+          <span class="seg" id="seg-theme"></span>
+          <span class="theme-lock-note" id="theme-lock-note"></span>
         </div>
         <p class="stats-line" id="home-stats"></p>
       </div>
@@ -711,6 +777,7 @@
         <p class="subtitle" id="lobby-subtitle">房间号 · 把它发给朋友</p>
         <div class="room-code" id="lobby-code">----</div>
         <p class="hint-note" id="lobby-hint">朋友在任意设备浏览器打开本页面，输入上面的房号点「加入房间」即可入座。</p>
+        <p class="hint-note" id="lobby-settings"></p>
         <div class="lobby-mid">
           <button class="btn ghost small" id="btn-copy-code">复制房号</button>
           <span class="conn-wrap"><span class="conn-dot" id="conn-dot"></span> <span id="conn-text">正在连接联机服务…</span></span>
@@ -752,9 +819,9 @@
         <div class="turn-hint" id="turn-hint"></div>
         <div class="btn-row" id="action-btns"></div>
         <div class="raise-row" id="raise-row">
-          <button class="act-btn warn" data-raise="10">加注 +10</button>
-          <button class="act-btn warn" data-raise="20">加注 +20</button>
-          <button class="act-btn warn" data-raise="50">加注 +50</button>
+          <button class="act-btn warn" data-mult="1">加注 +10</button>
+          <button class="act-btn warn" data-mult="2">加注 +20</button>
+          <button class="act-btn warn" data-mult="5">加注 +50</button>
           <button class="act-btn fold" id="raise-cancel">取消</button>
         </div>
       </div>
@@ -809,7 +876,16 @@
     const SUITS = ['♠','♥','♣','♦'];
     const RED_SUITS = new Set([1,3]);
     const RANK_TXT = {11:'J',12:'Q',13:'K',14:'A'};
-    const ANTE = 10, BASE_STAKE = 10, MAX_STAKE = 100, MAX_ROUNDS = 5;
+    /* 房间设置（v2.0）：底注 / 封顶圈数开局前可选，引擎一律读 E.settings，不再写死。
+       默认值 = 历史数值（底注 10 · 封顶 5 圈），不选时行为与旧版完全一致。
+       派生关系：单注基数 = 底注；单注上限 = 底注 ×10；救济金 = 底注 ×100；加注档 = 底注 ×[1,2,5]。 */
+    const ANTE_OPTIONS = [10, 20, 50], ROUNDS_OPTIONS = [3, 5, 8];
+    const DEFAULT_SETTINGS = { ante:10, maxRounds:5 };
+    function normSettings(s){
+      const ante = s && ANTE_OPTIONS.includes(s.ante) ? s.ante : DEFAULT_SETTINGS.ante;
+      const maxRounds = s && ROUNDS_OPTIONS.includes(s.maxRounds) ? s.maxRounds : DEFAULT_SETTINGS.maxRounds;
+      return { ante, maxRounds, base:ante, maxStake:ante*10, relief:ante*100 };
+    }
     const START_CHIPS = 1000, TURN_SECONDS = 60;
     const PEER_PREFIX = 'zjinhua-p2p-v1-';
     const AVATAR_COLORS = ['#b3372f','#2471a3','#1e8449','#7d3c98','#ca6f1e','#117a65','#884ea0','#2e4053'];
@@ -841,7 +917,7 @@
 
     /* ---------------- 偏好（音效 / 音量 / 震动，单键持久化） ---------------- */
     const Prefs = {
-      data:{ sound:true, vol:0.8, haptics:true },
+      data:{ sound:true, vol:0.8, haptics:true, theme:'green' },
       load(){
         try{
           const raw = localStorage.getItem('zjh-prefs');
@@ -851,6 +927,7 @@
               if(typeof p.sound==='boolean') this.data.sound = p.sound;
               if(typeof p.vol==='number' && isFinite(p.vol)) this.data.vol = Math.min(1, Math.max(0, p.vol));
               if(typeof p.haptics==='boolean') this.data.haptics = p.haptics;
+              if(['green','blue','red'].includes(p.theme)) this.data.theme = p.theme;
             }
           }
         }catch(e){}
@@ -993,8 +1070,9 @@
 
     /* ---------------- 游戏引擎（房主 / 单机 共用） ---------------- */
     let handSeq = 0;
-    function createEngine(defs){
+    function createEngine(defs, settings){
       return {
+        settings: normSettings(settings),
         phase:'idle', // idle | playing | ended
         players: defs.map((d,i)=>({
           id:d.id, name:d.name, isAI:!!d.isAI, persona:d.persona||null,
@@ -1003,7 +1081,7 @@
           cards:[], seen:false, folded:true, inHand:false, spectator:false,
           totalBet:0, lastAction:'', handLabel:'', connected:true, revealedTo:[],
         })),
-        pot:0, stake:BASE_STAKE, turn:-1, round:1, dealer:0,
+        pot:0, stake:normSettings(settings).base, turn:-1, round:1, dealer:0,
         handId:0, winner:-1, winLabel:'', log:[], lastEvent:null,
         turnDeadline:0, compareSeq:0, lastCompare:null,
       };
@@ -1017,27 +1095,28 @@
       return pay;
     }
     function startHand(E){
+      const S = E.settings;
       E.handId = ++handSeq;
-      E.pot = 0; E.stake = BASE_STAKE; E.round = 1; E.winner = -1; E.winLabel = '';
+      E.pot = 0; E.stake = S.base; E.round = 1; E.winner = -1; E.winLabel = '';
       E.lastCompare = null; E.compareSeq = 0;
       const deck = [];
       for(let s=0;s<4;s++) for(let r=2;r<=14;r++) deck.push({r,s});
       for(let i=deck.length-1;i>0;i--){ const j=(Math.random()*(i+1))|0; [deck[i],deck[j]]=[deck[j],deck[i]]; }
       E.players.forEach(p=>{
         p.cards=[]; p.seen=false; p.folded=false; p.totalBet=0; p.lastAction=''; p.handLabel=''; p.revealedTo=[];
-        p.inHand = !p.spectator && p.chips >= ANTE;
+        p.inHand = !p.spectator && p.chips >= S.ante;
         if(!p.inHand) p.folded = true;
       });
       const inPlayers = E.players.filter(p=>p.inHand);
       if(inPlayers.length < 2){ E.phase='idle'; return false; }
-      inPlayers.forEach(p=>{ payInto(E,p,ANTE); p.cards = [deck.pop(),deck.pop(),deck.pop()]; });
+      inPlayers.forEach(p=>{ payInto(E,p,S.ante); p.cards = [deck.pop(),deck.pop(),deck.pop()]; });
       // 庄家下一位先行动
       let t = E.dealer;
       do { t = (t+1) % E.players.length; } while(!E.players[t].inHand);
       E.turn = t; E.dealer = t; E.anchor = t;
       E.phase='playing';
       E.turnDeadline = Date.now() + TURN_SECONDS*1000;
-      engLog(E, `— 第 ${E.handId} 局开始，${inPlayers.length} 人参局，底注 ${ANTE} —`);
+      engLog(E, `— 第 ${E.handId} 局开始，${inPlayers.length} 人参局，底注 ${S.ante} —`);
       E.lastEvent = {type:'deal'};
       return true;
     }
@@ -1063,7 +1142,7 @@
       if(passedAnchor){ E.round++; E.anchor = t; }
       E.turn = t;
       E.turnDeadline = Date.now() + TURN_SECONDS*1000;
-      if(E.round > MAX_ROUNDS){
+      if(E.round > E.settings.maxRounds){
         // 封顶自动开牌
         let best = alive[0];
         alive.forEach(p=>{ if(compareHands(evalHand(p.cards), evalHand(best.cards))>0) best=p; });
@@ -1099,8 +1178,9 @@
         nextTurn(E); return null;
       }
       if(act.type==='raise'){
-        const add = [10,20,50].includes(act.amount) ? act.amount : 10;
-        if(E.stake + add > MAX_STAKE) return '已达单注上限';
+        const S = E.settings;
+        const add = [S.ante, S.ante*2, S.ante*5].includes(act.amount) ? act.amount : S.ante;
+        if(E.stake + add > S.maxStake) return '已达单注上限';
         E.stake += add;
         const c = costOf(E,p);
         const paid = payInto(E,p,c);
@@ -1150,7 +1230,9 @@
       rich:    { name:'豪哥', lookP:0.55, lookRound:3, foldLine:0.17, raiseP:0.36, bluffP:0.12, raisePLine:0.48, compareP:0.34, compareLine:0.50, compareRound:2, swing:0,    raiseAmts:[50,50,20,50] },
     };
     function pickRaiseAmt(E, per){
-      const arr = (per.raiseAmts || [10,20,50]).filter(a=>E.stake + a <= MAX_STAKE);
+      // PERSONAS.raiseAmts 以底注 10 为基准记档，按当前底注等比换算（×ante/10）
+      const k = E.settings.ante / 10;
+      const arr = (per.raiseAmts || [10,20,50]).map(a=>a*k).filter(a=>E.stake + a <= E.settings.maxStake);
       if(!arr.length) return 0;
       return arr[(Math.random()*arr.length)|0];
     }
@@ -1161,7 +1243,7 @@
       const rnd = Math.random();
       if(!p.seen){
         if(rnd < per.lookP || E.round >= (per.lookRound || 4)) return {type:'look'};
-        if(rnd < per.lookP + per.bluffP && E.stake < MAX_STAKE){
+        if(rnd < per.lookP + per.bluffP && E.stake < E.settings.maxStake){
           const amt = pickRaiseAmt(E, per);
           if(amt) return {type:'raise', amount:amt};
         }
@@ -1169,7 +1251,7 @@
         return {type:'call'};
       }
       const s = handStrength(p.cards);
-      const pressure = E.stake / MAX_STAKE;
+      const pressure = E.stake / E.settings.maxStake;
       const line = per.foldLine + pressure*0.12 - (E.round-1)*0.03;
       if(s < line && rnd > per.bluffP) return {type:'fold'};
       const cmpLine = (per.compareLine || 0.62) + (per.swing ? (Math.random()*2-1)*per.swing : 0);
@@ -1177,7 +1259,7 @@
         const targets = E.players.map((q,i)=>({q,i})).filter(x=>x.i!==idx && x.q.inHand && !x.q.folded);
         if(targets.length) return {type:'compare', target: targets[(Math.random()*targets.length)|0].i};
       }
-      if((s > (per.raisePLine || 0.55) || rnd < per.bluffP*0.6) && rnd < per.raiseP && E.stake < MAX_STAKE){
+      if((s > (per.raisePLine || 0.55) || rnd < per.bluffP*0.6) && rnd < per.raiseP && E.stake < E.settings.maxStake){
         const amt = pickRaiseAmt(E, per);
         if(amt) return {type:'raise', amount:amt};
       }
@@ -1191,6 +1273,7 @@
       mode:'single',           // single | host | guest
       E:null, myIdx:0, view:null,
       peer:null, code:'', conns:{}, hostConn:null,
+      settings:{ ante:10, maxRounds:5 }, roomPassword:'', joinPwd:'', joinDenied:false,
       creating:false, joining:false, rejoining:false, rejoinAttempts:0,
       joinTimer:null, rejoinTimer:null, hostSigTimer:null, hostSigRetries:0, hostSigGraceTimer:null, hostSigFailShown:false,
       guestSigTimer:null, guestSigActive:false, guestSigRetries:0, myName:'',
@@ -1351,10 +1434,12 @@
       potEl.textContent = view.pot;
       if(view.pot !== Game.lastPotChipsPot){ Game.lastPotChipsPot = view.pot; $('#pot-chips').innerHTML = potChipsHTML(view.pot); }
       $('#stake-line').textContent = view.phase==='playing'
-        ? `单注 ${view.stake} · 第 ${view.round} / ${MAX_ROUNDS} 圈${view.players[view.you] && view.players[view.you].seen ? ' · 你已看牌，下注 ×2' : ''}`
+        ? `单注 ${view.stake} · 第 ${view.round} / ${view.maxRounds} 圈${view.players[view.you] && view.players[view.you].seen ? ' · 你已看牌，下注 ×2' : ''}`
         : (view.phase==='ended' ? '本局结束' : '等待开局');
-      const rdKey = view.phase==='playing' ? view.round : -1;
-      if(rdKey !== Game.lastRoundKey){ Game.lastRoundKey = rdKey; const rd = $('#round-dots'); if(rd){ rd.innerHTML = view.phase==='playing' ? Array.from({length:MAX_ROUNDS},(_,i)=>`<i class="${i+1<view.round?'done':(i+1===view.round?'on':'')}"></i>`).join('') : ''; } }
+      // 加注档按钮文案随底注等比（×1 / ×2 / ×5）
+      $$('#raise-row [data-mult]').forEach(b=>{ b.textContent = '加注 +' + (view.ante * parseInt(b.dataset.mult,10)); });
+      const rdKey = view.phase==='playing' ? view.round + '/' + view.maxRounds : -1;
+      if(rdKey !== Game.lastRoundKey){ Game.lastRoundKey = rdKey; const rd = $('#round-dots'); if(rd){ rd.innerHTML = view.phase==='playing' ? Array.from({length:view.maxRounds},(_,i)=>`<i class="${i+1<view.round?'done':(i+1===view.round?'on':'')}"></i>`).join('') : ''; } }
       const me = view.players[view.you];
       // 倒计时滴答 + 轮到我震动提示（逻辑在 tickCues，轻量 tick 路径共用同一份）
       tickCues(view);
@@ -1599,6 +1684,8 @@
           Haptics.play('win');
         } else { Game.stats.streak = 0; }
         Game.stats.profit = me.chips - 1000;
+        // 生涯只统计单机对局：联机结算不累加生涯计数
+        if(Game.mode==='single'){ Career.record(view.winner===view.you); refreshThemeLock(); }
         updateHomeStats();
       }
       if(view.winner>=0) celebrate(view.winner);
@@ -1664,9 +1751,50 @@
       if(Game.mode==='guest') $('#modal-text').innerHTML += '<br>等待房主开始下一局…';
       $('#modal-mask').classList.add('open');
     }
-    function playerLevel(){
-      const w = Game.stats.wins;
-      if(w>=20) return '金花王者'; if(w>=12) return '金花高手'; if(w>=6) return '牌桌老手'; if(w>=3) return '渐入佳境'; if(w>=1) return '初露锋芒'; return '新手上路';
+    /* 称号阶梯（全站唯一一套，本场徽章与单机生涯共用）：按胜场判定 */
+    const LEVEL_LADDER = [
+      { min:0, name:'新手上路' }, { min:1, name:'初露锋芒' }, { min:3, name:'渐入佳境' },
+      { min:6, name:'牌桌老手' }, { min:12, name:'金花高手' }, { min:20, name:'金花王者' },
+    ];
+    /* 绛红主题的解锁门槛：阶梯中档「牌桌老手」 */
+    const RED_UNLOCK = LEVEL_LADDER[3];
+    function levelForWins(w){
+      let cur = LEVEL_LADDER[0], next = null;
+      for(let i=0;i<LEVEL_LADDER.length;i++){
+        if(w >= LEVEL_LADDER[i].min){ cur = LEVEL_LADDER[i]; next = LEVEL_LADDER[i+1] || null; }
+      }
+      return { cur, next };
+    }
+    function playerLevel(){ return levelForWins(Game.stats.wins).cur.name; }
+    /* ---------------- 单机生涯（仅单机对局累加，持久化 zjh-career） ---------------- */
+    const Career = {
+      data:{ hands:0, wins:0 },
+      load(){
+        try{
+          const raw = localStorage.getItem('zjh-career');
+          if(raw){ const c = JSON.parse(raw); if(c){ if(Number.isFinite(c.hands)) this.data.hands = c.hands|0; if(Number.isFinite(c.wins)) this.data.wins = c.wins|0; } }
+        }catch(e){}
+        return this.data;
+      },
+      save(){ try{ localStorage.setItem('zjh-career', JSON.stringify(this.data)); }catch(e){} },
+      record(won){ this.data.hands++; if(won) this.data.wins++; this.save(); },
+      level(){ return levelForWins(this.data.wins); },
+      redUnlocked(){ return this.data.wins >= RED_UNLOCK.min; }
+    };
+    function updateCareerUI(){
+      const box = $('#career-box'); if(!box) return;
+      const { cur, next } = Career.level();
+      const w = Career.data.wins;
+      let progHtml, nextHtml;
+      if(next){
+        const span = next.min - cur.min, done = w - cur.min;
+        progHtml = `<div class="prog"><i style="width:${Math.round(done/span*100)}%"></i></div>`;
+        nextHtml = `距下一级「${next.name}」还差 <b class="gt">${next.min - w}</b> 个胜场`;
+      } else {
+        progHtml = `<div class="prog"><i style="width:100%"></i></div>`;
+        nextHtml = '已达最高称号，继续保持！';
+      }
+      box.innerHTML = `<div class="career-head"><b>${icon('trophy','sm')}单机生涯 · ${cur.name}</b><span class="career-wins">单机 ${Career.data.hands} 局 · ${w} 胜</span></div>${progHtml}<div class="career-next">${nextHtml} · 生涯只统计单机对局</div>`;
     }
     function updateHomeStats(){
       const el = $('#home-stats'); const s = Game.stats;
@@ -1676,6 +1804,7 @@
         el.innerHTML = `本场战绩：打了 <b>${s.hands}</b> 局 · 赢了 <b>${s.wins}</b> 局 · 胜率 <b>${Math.round(s.wins/s.hands*100)}%</b>`;
         if(grid) grid.innerHTML = `<div class="stats-grid"><div class="stat-box"><b>${s.hands}</b><span>总对局</span></div><div class="stat-box"><b>${Math.round(s.wins/Math.max(1,s.hands)*100)}%</b><span>胜率</span></div><div class="stat-box"><b>${s.bestStreak}</b><span>最高连胜</span></div><div class="stat-box"><b>${s.biggestPot||0}</b><span>最大底池</span></div><div class="stat-box"><b>${s.profit>=0?'+':''}${s.profit}</b><span>净盈亏</span></div><div class="stat-box"><b>${Object.keys(s.byLabel).length}</b><span>赢牌牌型种数</span></div></div>`;
       } else { el.textContent=''; if(grid) grid.innerHTML=''; }
+      updateCareerUI();
     }
     /* 表情互动：单机本地展示，联机经房主转发 */
     const EMOJIS = ['😀','😎','😭','🔥','👍','😱','🤔','💪'];
@@ -1714,7 +1843,7 @@
         hint.innerHTML = Game.mode==='guest' ? '本局结束，等待房主开始下一局' : '本局结束';
         if(Game.mode!=='guest'){
           bar.appendChild(mkBtn('下一局','primary', ()=>{ hideModal(); startNextHand(); }));
-          if(me && me.chips < ANTE) bar.appendChild(mkBtn('领取救济金 +1000','warn', ()=>{ relief(); }));
+          if(me && me.chips < view.ante) bar.appendChild(mkBtn('领取救济金 +' + view.reliefAmt,'warn', ()=>{ relief(); }));
         }
         return;
       }
@@ -1735,7 +1864,7 @@
       const cost = view.stake * (me.seen?2:1);
       bar.appendChild(mkBtn('跟注','primary', ()=>doAction({type:'call'}), cost));
       const raiseBtn = mkBtn('加注','warn', ()=>{ $('#raise-row').classList.toggle('open'); AudioFX.click(); }, null);
-      if(view.stake >= MAX_STAKE) raiseBtn.disabled = true;
+      if(view.stake >= view.maxStake) raiseBtn.disabled = true;
       bar.appendChild(raiseBtn);
       const others = view.players.filter((p,i)=>i!==view.you && p.inHand && !p.folded);
       if(others.length>=1 && view.round>=1){
@@ -1758,6 +1887,7 @@
       const ended = E.phase==='ended';
       return {
         you: youIdx, handId: E.handId, phase: E.phase, pot: E.pot, stake: E.stake, dealer: E.dealer,
+        ante: E.settings.ante, maxRounds: E.settings.maxRounds, maxStake: E.settings.maxStake, reliefAmt: E.settings.relief,
         turn: E.turn, round: E.round, winner: E.winner, winLabel: E.winLabel,
         winAmount: ended ? E.players[E.winner] && lastPotAmount : '',
         centerMsg: ended && E.winner>=0 ? `${E.players[E.winner].name} 赢下本局` : '',
@@ -1859,8 +1989,8 @@
       const E = Game.E; if(!E) return;
       hideModal(); hideCompareBanner();
       E.players.forEach(p=>{ if(p.connected) p.spectator = false; });
-      // 破产的 AI 自动补筹码续玩；真人用救济金按钮
-      E.players.forEach(p=>{ if(p.isAI && p.chips < ANTE) p.chips += 500; });
+      // 破产的 AI 自动补筹码续玩（救济金的一半，随底注等比）；真人用救济金按钮
+      E.players.forEach(p=>{ if(p.isAI && p.chips < E.settings.ante) p.chips += E.settings.relief / 2; });
       AudioFX.shuffle();
       if(!startHand(E)){ toast('人数不足，无法开局'); return; }
       E._potBeforeEnd = 0;
@@ -1868,8 +1998,8 @@
     }
     function relief(){
       const E = Game.E; if(!E) return;
-      E.players[Game.myIdx].chips += 1000;
-      toast('已领取救济金 1000');
+      E.players[Game.myIdx].chips += E.settings.relief;
+      toast('已领取救济金 ' + E.settings.relief);
       afterChange();
     }
     // 记录结算前底池（endHand 会清零 pot，提前在 applyAction 前无法预知，改在 endHand 前由引擎保存）
@@ -1899,6 +2029,13 @@
     function hostCreate(retry){
       if(!peerAvailable()) return;
       if(Game.creating) return;               // 进行中守卫：重复点击直接忽略
+      if(!retry){
+        // 建房设置只在开局前读取：底注 / 封顶圈数 / 房间密码（留空 = 无密码，密码不进任何文案与日志）
+        const pwd = ($('#inp-room-pwd').value||'').trim();
+        if(pwd && !/^\d{4}$/.test(pwd)){ toast('房间密码需为 4 位数字，或留空不设密码'); return; }
+        Game.roomPassword = pwd;
+        Game.settings = { ante: uiSettings.host.ante, maxRounds: uiSettings.host.maxRounds };
+      }
       Game.creating = true;
       const createBtn = $('#btn-create'); if(createBtn) createBtn.disabled = true;
       Game.code = genCode();
@@ -2005,6 +2142,9 @@
       if(!Game.E) return -1;
       return Game.E.players.findIndex(p=>p.id===peerId);
     }
+    function hostSendWelcome(conn, seat){
+      try{ conn.send({t:'welcome', code:Game.code, seat, settings:Game.settings, hasPwd: !!Game.roomPassword}); }catch(e){}
+    }
     function hostOnData(conn, msg){
       if(!msg || !msg.t) return;
       if(msg.t==='hello'){
@@ -2017,16 +2157,23 @@
           if(Game.E){
             const E = Game.E, p = E.players[exSeat];
             p.connected = true;   // 已被宽限判弃牌的保持弃牌状态不变，只恢复连接标记
-            conn.send({t:'welcome', code:Game.code, seat:exSeat});
+            hostSendWelcome(conn, exSeat);
             conn.send({t:'gamestart'});
             conn.send({t:'state', view:buildView(E, exSeat)});
             engLog(E, `${p.name} 重新连接`);
             toast(`${p.name} 重新连接`);
             afterChange();
           } else {
-            conn.send({t:'welcome', code:Game.code, seat:exRoster});
+            hostSendWelcome(conn, exRoster);
             broadcastLobby();
           }
+          return;
+        }
+        // 房间密码校验（仅新入座；重连复用座位已在上方放行）：
+        // 本房无密码 → 直入；密码正确 → 放行；错误或为空 → 拒绝，不入座、不占座位、不登记连接
+        if(Game.roomPassword && msg.pwd !== Game.roomPassword){
+          try{ conn.send({t:'join-denied', reason:'password'}); }catch(e){}
+          setTimeout(()=>{ try{ conn.close(); }catch(e){} }, 300);
           return;
         }
         const inGame = !!Game.E;
@@ -2042,7 +2189,7 @@
             inHand:false, spectator: E.phase==='playing', totalBet:0,
             lastAction:'', handLabel:'', connected:true, revealedTo:[],
           });
-          conn.send({t:'welcome', code:Game.code, seat:E.players.length-1});
+          hostSendWelcome(conn, E.players.length-1);
           conn.send({t:'gamestart'});
           conn.send({t:'state', view:buildView(E, E.players.length-1)});
           engLog(E, `${name} 加入牌桌`);
@@ -2050,7 +2197,7 @@
           afterChange();
         } else {
           Game.roster.push({ id:conn.peer, name, isAI:false, persona:null, chips:START_CHIPS });
-          conn.send({t:'welcome', code:Game.code, seat:Game.roster.length-1});
+          hostSendWelcome(conn, Game.roster.length-1);
           renderHostLobby(); broadcastLobby();
           toast(`${name} 加入了房间`);
           AudioFX.turn();
@@ -2103,7 +2250,7 @@
     function broadcastLobby(){
       if(!Game.roster) return;
       const list = Game.roster.map((r,i)=>({ name:r.name, tag: i===0?'房主':(r.isAI?'AI':'玩家') }));
-      Object.values(Game.conns).forEach(c=>{ try{ c.send({t:'lobby', roster:list, code:Game.code}); }catch(e){} });
+      Object.values(Game.conns).forEach(c=>{ try{ c.send({t:'lobby', roster:list, code:Game.code, settings:Game.settings, hasPwd: !!Game.roomPassword}); }catch(e){} });
     }
     function broadcastState(){
       const E = Game.E; if(!E) return;
@@ -2117,6 +2264,7 @@
       $('#lobby-code').textContent = Game.code;
       $('#lobby-subtitle').textContent = '房间号 · 把它发给朋友';
       $('#lobby-hint').textContent = '朋友在任意设备浏览器打开本页面，输入上面的房号点「加入房间」即可入座。开局后你就是本桌裁判，请保持页面打开。';
+      const ls = $('#lobby-settings'); if(ls) ls.innerHTML = settingsLineHTML(Game.settings, !!Game.roomPassword);
       const list = $('#lobby-seats'); list.innerHTML = '';
       const roster = Game.roster || [];
       roster.forEach((r,i)=>{
@@ -2164,7 +2312,7 @@
     }
     function hostStartGame(){
       const defs = Game.roster.map(r=>({ id:r.id, name:r.name, isAI:r.isAI, persona:r.persona, chips:r.chips }));
-      Game.E = createEngine(defs);
+      Game.E = createEngine(defs, Game.settings);
       Game.myIdx = 0;
       Object.values(Game.conns).forEach(c=>{ try{ c.send({t:'gamestart'}); }catch(e){} });
       showScreen('screen-game');
@@ -2211,6 +2359,8 @@
       Game.joining = true;
       const joinBtn = $('#btn-join'); if(joinBtn) joinBtn.disabled = true;
       Game.mode = 'guest'; Game.code = code; Game.myIdx = -1;
+      Game.joinDenied = false;
+      Game.joinPwd = ($('#inp-join-pwd').value||'').trim().slice(0,4);
       Game.myName = defaultName();
       Game.rejoining = false; Game.rejoinAttempts = 0;
       toast('正在连接联机服务…');
@@ -2295,13 +2445,14 @@
     function guestOpenConn(peer){
       const conn = peer.connect(PEER_PREFIX + Game.code, { reliable:true });
       Game.hostConn = conn;
-      conn.on('open', ()=>{ conn.send({t:'hello', name:Game.myName || defaultName()}); });
+      conn.on('open', ()=>{ conn.send({t:'hello', name:Game.myName || defaultName(), pwd: Game.joinPwd || ''}); });
       conn.on('data', msg=>guestOnData(msg));
       conn.on('close', ()=>guestOnHostGone(conn));
       conn.on('error', ()=>guestOnHostGone(conn));
     }
     /* 与房主的数据连接断开：自动重连，最多 3 次、间隔 2 秒，3 次失败才判房主离开 */
     function guestOnHostGone(conn){
+      if(Game.joinDenied) return;             // 密码被拒后房主主动断开：不是掉线，不走重连
       if(Game.mode!=='guest') return;         // 主动离开时 mode 已置 single，不触发重连
       if(Game.hostConn && Game.hostConn !== conn) return;  // 旧连接的迟到事件，忽略
       Game.hostConn = null;
@@ -2334,6 +2485,17 @@
     }
     function guestOnData(msg){
       if(!msg || !msg.t) return;
+      if(msg.t==='join-denied'){
+        // 密码不正确：不入座，留在首页改密码重试（复用加入失败的回滚路径，不触发掉线重连）
+        Game.joinDenied = true;
+        Game.joining = false;
+        clearTimeout(Game.joinTimer); Game.joinTimer = null;
+        const jb2 = $('#btn-join'); if(jb2) jb2.disabled = false;
+        Game.mode = 'single'; Game.hostConn = null;
+        if(Game.peer){ try{ Game.peer.destroy(); }catch(e){} Game.peer = null; }
+        toast('密码不正确，请核对后重试');
+        return;
+      }
       if(msg.t==='welcome'){
         Game.myIdx = msg.seat;
         if(Game.joining){
@@ -2351,6 +2513,7 @@
         $('#lobby-code').textContent = Game.code;
         $('#lobby-subtitle').textContent = '已加入房间';
         $('#lobby-hint').textContent = '等房主开始对局即可。房主关闭页面房间就会解散。';
+        if(msg.settings){ const ls2 = $('#lobby-settings'); if(ls2) ls2.innerHTML = settingsLineHTML(msg.settings, msg.hasPwd); Game.settings = { ante: msg.settings.ante, maxRounds: msg.settings.maxRounds }; }
         $('#conn-text').textContent = '已连接房主';
         $('#lobby-actions').innerHTML = '';
         const lv = document.createElement('button'); lv.className='btn ghost'; lv.textContent='离开房间';
@@ -2362,6 +2525,7 @@
       if(msg.t==='roomfull'){ toast('房间已满（最多 6 人）'); leaveToHome(); }
       if(msg.t==='toast'){ toast(msg.msg); }
       if(msg.t==='lobby'){
+        if(msg.settings){ const ls3 = $('#lobby-settings'); if(ls3) ls3.innerHTML = settingsLineHTML(msg.settings, msg.hasPwd); }
         const list = $('#lobby-seats'); list.innerHTML = '';
         msg.roster.forEach((r,i)=>{
           const row = document.createElement('div'); row.className='seat-row';
@@ -2388,9 +2552,10 @@
     /* ---------- 单机 ---------- */
     function startSingle(){
       Game.mode = 'single'; Game.code = '';
+      Game.settings = { ante: uiSettings.single.ante, maxRounds: uiSettings.single.maxRounds };
       const defs = [{ id:'me', name:defaultName(), isAI:false }];
       Object.keys(PERSONAS).forEach(k=>defs.push({ id:'ai-'+k, name:PERSONAS[k].name, isAI:true, persona:k }));
-      Game.E = createEngine(defs);
+      Game.E = createEngine(defs, Game.settings);
       Game.myIdx = 0;
       showScreen('screen-game');
       AudioFX.shuffle(); keepAwake(); renderEmojiBar();
@@ -2406,7 +2571,7 @@
       clearTimeout(Game.hostSigTimer); Game.hostSigTimer = null;
       clearTimeout(Game.hostSigGraceTimer); Game.hostSigGraceTimer = null; Game.hostSigFailShown = false;
       clearTimeout(Game.guestSigTimer); Game.guestSigTimer = null; Game.guestSigActive = false; Game.guestSigRetries = 0;
-      Game.creating = false; Game.joining = false; Game.rejoining = false; Game.rejoinAttempts = 0;
+      Game.creating = false; Game.joining = false; Game.rejoining = false; Game.rejoinAttempts = 0; Game.joinDenied = false;
       Game.hostSigRetries = 0; Game.hostOpened = false; Game.myName = '';
       const rcb = $('#btn-create'); if(rcb) rcb.disabled = false;
       const rjb = $('#btn-join'); if(rjb) rjb.disabled = false;
@@ -2419,6 +2584,59 @@
       hideModal(); hideCompareBanner();
       showScreen('screen-home');
       updateHomeStats();
+    }
+
+    /* ================= 开局设置 UI（分段选择器）+ 牌桌主题 ================= */
+    const uiSettings = { single:{ ante:10, maxRounds:5 }, host:{ ante:10, maxRounds:5 } };
+    function settingsLineHTML(s, hasPwd){
+      const st = normSettings(s);
+      return `本房设置：底注 ${st.ante} · 封顶 ${st.maxRounds} 圈` + (hasPwd ? ` · ${icon('lock','sm')} 已设密码` : '');
+    }
+    function buildSeg(el, opts, cur, onPick){
+      if(!el) return;
+      el.innerHTML = '';
+      opts.forEach(o=>{
+        const b = document.createElement('button');
+        b.type = 'button'; b.innerHTML = o.label;
+        if(o.value === cur) b.classList.add('on');
+        if(o.disabled){ b.disabled = true; }
+        else b.addEventListener('click', ()=>{ onPick(o.value); });
+        el.appendChild(b);
+      });
+    }
+    function initSettingSegs(){
+      const anteOpts = ANTE_OPTIONS.map(a=>({ value:a, label:String(a) }));
+      const roundOpts = ROUNDS_OPTIONS.map(r=>({ value:r, label:r + ' 圈' }));
+      const draw = ()=>{
+        buildSeg($('#seg-ante-single'), anteOpts, uiSettings.single.ante, v=>{ uiSettings.single.ante = v; draw(); });
+        buildSeg($('#seg-rounds-single'), roundOpts, uiSettings.single.maxRounds, v=>{ uiSettings.single.maxRounds = v; draw(); });
+        buildSeg($('#seg-ante-host'), anteOpts, uiSettings.host.ante, v=>{ uiSettings.host.ante = v; draw(); });
+        buildSeg($('#seg-rounds-host'), roundOpts, uiSettings.host.maxRounds, v=>{ uiSettings.host.maxRounds = v; draw(); });
+      };
+      draw();
+    }
+    const THEME_OPTS = [
+      { value:'green', label:'经典绿' }, { value:'blue', label:'午夜蓝' }, { value:'red', label:'绛红' },
+    ];
+    function buildThemeSeg(){
+      const unlocked = Career.redUnlocked();
+      const opts = THEME_OPTS.map(o=> o.value==='red' && !unlocked
+        ? { value:o.value, label: icon('lock','sm') + '绛红', disabled:true }
+        : o);
+      buildSeg($('#seg-theme'), opts, Prefs.data.theme, v=>applyTheme(v));
+      const note = $('#theme-lock-note');
+      if(note) note.textContent = unlocked ? '' : `绛红主题：生涯达到「${RED_UNLOCK.name}」（单机 ${RED_UNLOCK.min} 胜场）后解锁`;
+    }
+    function refreshThemeLock(){
+      // 生涯新解锁绛红时刷新主题选择器的锁定状态（已在用且被锁定属异常状态，兜底回经典绿）
+      if(Prefs.data.theme==='red' && !Career.redUnlocked()) applyTheme('green');
+      buildThemeSeg();
+    }
+    function applyTheme(name){
+      if(name==='red' && !Career.redUnlocked()) name = 'green';
+      document.documentElement.setAttribute('data-theme', name);
+      Prefs.data.theme = name; Prefs.save();
+      buildThemeSeg();
     }
 
     /* ================= 事件绑定 ================= */
@@ -2465,17 +2683,20 @@
     $('#btn-exit').addEventListener('click', ()=>{ AudioFX.click(); leaveToHome(); });
     $('#modal-next').addEventListener('click', ()=>{ AudioFX.click(); hideModal(); startNextHand(); });
     $('#modal-home').addEventListener('click', ()=>{ AudioFX.click(); leaveToHome(); });
-    $$('#raise-row [data-raise]').forEach(b=>{
-      b.addEventListener('click', ()=>{ doAction({type:'raise', amount:parseInt(b.dataset.raise,10)}); });
+    $$('#raise-row [data-mult]').forEach(b=>{
+      b.addEventListener('click', ()=>{ const ante = Game.view ? Game.view.ante : 10; doAction({type:'raise', amount: ante * parseInt(b.dataset.mult,10)}); });
     });
     $('#raise-cancel').addEventListener('click', ()=>{ $('#raise-row').classList.remove('open'); AudioFX.click(); });
     // 启动先读偏好再初始化声音/震动层（默认：音效开 · 音量 0.8 · 震动开）
     Prefs.load();
+    Career.load();
     AudioFX.vol = Prefs.data.vol;
     Haptics.enabled = Prefs.data.haptics;
     setSound(Prefs.data.sound);
     if(volSlider) volSlider.value = String(Math.round(Prefs.data.vol*100));
     if(hapBtn){ hapBtn.textContent = Prefs.data.haptics ? '震动：开' : '震动：关'; if(!Haptics.supported) hapBtn.style.display = 'none'; }
+    initSettingSegs();
+    applyTheme(Prefs.data.theme);
     updateHomeStats();
     // 新手首次引导：本地无记录时显示一次，点「知道了」后写入 zjh-guide-seen，之后永不再自动出现
     const guideCard = $('#guide-card');
