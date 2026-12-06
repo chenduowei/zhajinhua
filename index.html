@@ -277,7 +277,7 @@
         position:absolute; left:50%; bottom:35px; transform:translateX(-50%); z-index:6;
         display:flex; align-items:center; justify-content:center; gap:5px; white-space:nowrap; pointer-events:none;
       }
-      @media (max-width:640px){ .seat-mid{ bottom:33px; } }
+      @media (max-width:640px){ .seat-mid{ bottom:33px; gap:4px; } }
       .seat.me .seat-mid{ bottom:35px; }
       /* 下注筹码：状态行内的固定槽位药丸，不再贴牌角 */
       .seat .bet-chip{
@@ -311,6 +311,10 @@
       .blind-tag{ background:#3d3d44; color:var(--gold-bright); border:1px solid var(--gold-border-hi); }
       .seen-tag{ background:var(--success-deep); color:var(--success); border:1px solid rgba(95,214,141,.5); }
       .off-tag{ background:var(--danger-deep); color:#ffc9c2; border:1px solid rgba(255,130,118,.55); }
+      @media (max-width:640px){
+        .blind-tag,.seen-tag,.off-tag{ padding:1px 6px; }
+        .seat .bet-chip{ padding:2px 6px 2px 2px; }
+      }
 
       /* playing cards */
       .pcard{
@@ -474,7 +478,7 @@
       .cmp-cards .pcard{ --w:52px; animation:cmp-card-in var(--dur-slow) var(--ease-out) both; }
       .cmp-cards .pcard:nth-child(2){ animation-delay:.14s; }
       .cmp-cards .pcard:nth-child(3){ animation-delay:.28s; }
-      @media (max-width:640px){ .cmp-cards .pcard{ --w:40px; } .cmp-cards{ min-height:58px; } .cmp-title{ font-size:var(--fs-16); } }
+      @media (max-width:640px){ .compare-banner{ padding-left:10px; padding-right:10px; } .cmp-cards .pcard{ --w:36px; } .cmp-cards{ min-height:58px; } .cmp-title{ font-size:var(--fs-16); } }
       @keyframes cmp-card-in{ from{ opacity:0; transform:translateY(-16px) rotateY(72deg) scale(.82); } to{ opacity:1; transform:none; } }
       .cmp-label{ margin-top:8px; display:inline-block; font-weight:900; color:#241a02; font-size:var(--fs-13); background:linear-gradient(180deg,var(--gold-bright),var(--gold)); padding:.14rem .75rem; border-radius:var(--r-pill); box-shadow:0 3px 10px rgba(0,0,0,.35); }
       .cmp-verdict{ margin-top:7px; font-size:var(--fs-13); font-weight:900; min-height:1.25em; opacity:0; transform:translateY(4px); transition:all var(--dur-med) var(--ease-io); }
@@ -1143,8 +1147,8 @@
       2:[[50,82],[50,13]],
       3:[[50,82],[16,40],[84,40]],
       4:[[50,82],[15,57],[50,13],[85,57]],
-      5:[[50,82],[14,61],[22,19],[78,19],[86,61]],
-      6:[[50,83],[14,63],[20,21],[50,14],[80,21],[86,63]],
+      5:[[50,82],[15.5,61],[22,19],[78,19],[84.5,61]],
+      6:[[50,83],[15.5,63],[20,21],[50,14],[80,21],[84.5,63]],
     };
     function slotPos(n){
       const t = Math.max(2, Math.min(6, n));
@@ -1219,9 +1223,12 @@
           }
         }
         const betChip = p.totalBet>0 ? `<span class="bet-chip"><span class="chip sm ${chipFor(p.totalBet)[0]}">${chipFor(p.totalBet)[1]}</span><span class="bet-amt">${p.totalBet}</span></span>` : '';
-        let stateTag = p.inHand ? (p.folded ? '' : (p.seen ? '<span class="seen-tag">看牌</span>' : '<span class="blind-tag">闷牌</span>')) : (p.spectator ? '<span class="blind-tag">观战</span>' : '');
-        if(disp!==0 && p.revealed && view.phase==='playing') stateTag += '<span class="seen-tag">比牌亮牌</span>';
-        if(p.connected===false) stateTag += '<span class="off-tag">已掉线</span>';
+        const isRevealedCmp = disp!==0 && p.revealed && view.phase==='playing';
+        const isOffline = p.connected===false;
+        const hasEventTag = isRevealedCmp || isOffline;
+        let stateTag = hasEventTag ? '' : (p.inHand ? (p.folded ? '' : (p.seen ? '<span class="seen-tag">看牌</span>' : '<span class="blind-tag">闷牌</span>')) : (p.spectator ? '<span class="blind-tag">观战</span>' : ''));
+        if(isRevealedCmp) stateTag += '<span class="seen-tag">比牌亮牌</span>';
+        if(isOffline) stateTag += '<span class="off-tag">已掉线</span>';
         const midRow = (stateTag || betChip) ? `<div class="seat-mid">${stateTag}${betChip}</div>` : '';
         const bubble = (p.lastAction && view.phase==='playing') ? `<div class="bubble">${esc(p.lastAction)}</div>` : '';
         const isTurn = view.phase==='playing' && view.turn===seatIdx;
