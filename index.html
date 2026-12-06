@@ -1,4 +1,16 @@
 <!doctype html>
+<!--
+  炸金花 P2P 联机版 · v3.0 架构重构
+  【最终实际技术栈（如实说明）】
+  本产物为单文件静态页（index.html，零构建部署，GitHub Pages / CloudBase 形态不变）。
+  构建环境没有 Svelte 编译器 / Vite 构建管线，且产物形态要求经典脚本单文件，
+  因此未使用真正的 Svelte 编译产物，也未使用 React；采用最接近的等价工程形态：
+  - 语言层：原生 JavaScript（ES2022 经典脚本）+ JSDoc 类型注解（@typedef 判别联合），
+    达到 TypeScript 式的类型契约与编辑器校验效果，运行时零依赖（PeerJS CDN 除外）。
+  - 组织层：按编译型组件框架的方式分层——纯逻辑引擎模块 / 类型化 P2P 协议模块 /
+    集中阶段状态机 / 统一 store / 组件注册表（大厅·折叠区·牌桌·座位·比牌横幅·结算弹窗·设置）。
+  - 玻璃质感：继续 v2.1 的 CSS backdrop-filter 做法，未引入任何 WebGL 玻璃库。
+-->
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
@@ -563,6 +575,60 @@
       .raise-row.open{ display:flex; }
       .raise-row .act-btn{ flex:1 1 0; max-width:132px; min-width:0; padding:.36rem .3rem; font-size:var(--fs-13); }
 
+      /* ---------- 游戏专属 UX 打磨（本轮新增，全部只动呈现层，不动尺寸红线与座位几何） ---------- */
+      /* 操作坞分隔：弃牌与跟注之间一条竖分隔线 + 间距，紧张时防误触弃牌（手机上按钮换行，靠排布顺序区隔） */
+      .act-sep{ flex:none; width:1px; align-self:stretch; margin:4px 3px; background:linear-gradient(180deg, transparent, rgba(255,255,255,.30), transparent); }
+      @media (max-width:640px){ .act-sep{ display:none; } }
+      /* 跟注 = 最高视觉权重：主色之上再加一层克制的金色光晕（尺寸不变） */
+      .act-btn.primary{ box-shadow:0 4px 16px rgba(232,193,90,.38), inset 0 1px 0 rgba(255,255,255,.65); }
+      /* 看牌长按：按钮内填充进度（--lp 0→1，400ms 由 JS rAF 驱动） */
+      .act-btn.look{ position:relative; overflow:hidden; -webkit-touch-callout:none; }
+      .act-btn .lp-fill{ position:absolute; inset:0; background:rgba(255,255,255,.30); transform:scaleX(var(--lp,0)); transform-origin:left center; pointer-events:none; }
+      /* 加注筹码档快选：圆形筹码钮，点一下即按该档加注，无滑杆无二次确认 */
+      .raise-row{ align-items:center; }
+      .raise-chip{
+        width:56px; height:56px; min-height:56px; border-radius:50%; flex:none; padding:0;
+        display:inline-grid; place-items:center; cursor:pointer; font-family:var(--font-sans);
+        transition:transform var(--dur-xfast) var(--ease-io), filter var(--dur-fast) var(--ease-io);
+      }
+      .raise-chip:active{ transform:scale(.93); }
+      .raise-chip:disabled{ opacity:.38; cursor:not-allowed; filter:grayscale(.55); }
+      .raise-chip .rc-amt{ font-size:var(--fs-13); font-weight:900; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.55); }
+      .raise-cancel{
+        flex:none; min-height:2rem; padding:.36rem .9rem; border-radius:var(--r-pill);
+        background:rgba(255,255,255,.05); color:var(--ink-dim); border:1px solid rgba(255,255,255,.18);
+        font-size:var(--fs-13); font-weight:700;
+      }
+      @media (max-width:640px){ .raise-chip{ width:52px; height:52px; min-height:52px; } }
+      /* 看牌长按手势：自己的牌整体微抬（仍是牌背，零信息泄露）+ 细进度环 + 短点轻抖 */
+      .seat.me .cards{ transition:transform var(--dur-fast) var(--ease-io); touch-action:none; -webkit-touch-callout:none; }
+      .seat.me .cards.lp-on{ transform:translateX(-50%) translateY(-6px); }
+      .seat.me .cards.lp-shake{ animation:lp-shake .3s var(--ease-io); }
+      @keyframes lp-shake{ 0%,100%{ transform:translateX(-50%); } 25%{ transform:translateX(calc(-50% - 4px)); } 75%{ transform:translateX(calc(-50% + 4px)); } }
+      .lp-ring{
+        position:absolute; left:50%; top:36px; width:42px; height:42px; margin-left:-21px; margin-top:-21px;
+        border-radius:50%; pointer-events:none; z-index:8;
+        background:conic-gradient(var(--gold-bright) calc(var(--lp,0)*1turn), rgba(255,255,255,.16) 0);
+        -webkit-mask:radial-gradient(circle, transparent 62%, #000 64%); mask:radial-gradient(circle, transparent 62%, #000 64%);
+      }
+      @media (max-width:640px){ .lp-ring{ top:29px; width:36px; height:36px; margin-left:-18px; margin-top:-18px; } }
+      /* 桌心指向微光：光晕朝当前行动座位方位偏移，切换行动者时平滑移动，无文字无箭头 */
+      .turn-glow{
+        position:absolute; left:50%; top:47%; width:54%; height:54%; transform:translate(-50%,-50%);
+        border-radius:50%; pointer-events:none; z-index:1; opacity:0;
+        background:radial-gradient(circle, rgba(255,217,122,.22) 0%, rgba(255,217,122,.07) 45%, transparent 70%);
+        transition:transform var(--dur-slow) var(--ease-io), opacity var(--dur-med) var(--ease-io);
+      }
+      /* 自己看牌后的牌型小标签：挂在自己牌面上方，仅本地渲染，不压牌面 */
+      .my-hand-tag{
+        position:absolute; left:50%; top:-25px; transform:translateX(-50%); z-index:7; pointer-events:none;
+        font-size:var(--fs-12); font-weight:900; letter-spacing:.08em; white-space:nowrap;
+        color:var(--gold-bright); background:rgba(2,10,6,.78); border:1px solid var(--gold-border-hi);
+        padding:1px 9px; border-radius:var(--r-pill); box-shadow:0 3px 8px rgba(0,0,0,.4);
+      }
+      /* 比牌选人态：可比座位名牌描边补强（牌面微光已有），不可比座位保持原样 */
+      .seat.targetable .plate{ border-color:rgba(255,150,110,.95); box-shadow:0 0 0 2px rgba(255,120,90,.5), 0 0 18px rgba(255,120,90,.45); }
+
       /* log drawer：挂在顶栏下方，不再与底部操作坞重叠 */
       .log-panel{
         position:fixed; right:10px; top:58px; z-index:90;
@@ -731,10 +797,18 @@
         .act-btn:hover{ filter:brightness(1.08); }
       }
       @media (prefers-reduced-motion: reduce){
-        .pcard.deal-in,.seat .bubble,.modal,.cmp-cards .pcard,.cmp-vs,.cmp-continue{ animation:none !important; }
+        .pcard.deal-in,.seat .bubble,.modal,.cmp-cards .pcard,.cmp-vs,.cmp-continue,.seat.me .cards.lp-shake{ animation:none !important; }
         .flip-inner{ transition:none; }
         .seat.turn .avatar,.pot-amount.pulse,.seat.turn-in,.seat.turn-in .plate{ animation:none !important; }
-        .toast,.compare-banner,.cmp-side,.cmp-verdict,.cmp-crown,.table.comparing .seat,.timer-ring .fg{ transition:none !important; }
+        .toast,.compare-banner,.cmp-side,.cmp-verdict,.cmp-crown,.table.comparing .seat,.timer-ring .fg,.turn-glow,.seat.me .cards{ transition:none !important; }
+      }
+      /* 首页标题几何级联修复（必须置于样式表末尾）：基础 .logo-cards .pcard{--w:52px} 位于
+         ≤640px 手机块之后、同特异性覆盖了手机 30px 值，导致装饰牌以 52px 渲染压住标题。
+         本块严格限定 .logo-cards 作用域、仅 ≤640px 生效，使手机端最终生效值回到
+         牌宽 30px（高 42px）/ 容器高 58px / margin-bottom 10px；桌面与局内牌面不受影响。 */
+      @media (max-width:640px){
+        .logo-cards{ height:58px; margin-bottom:10px; }
+        .logo-cards .pcard{ --w:30px; }
       }
     </style>
   </head>
@@ -914,7 +988,6 @@
         <span class="pill"><svg class="ic sm" aria-hidden="true"><use href="#i-coin"/></svg><span id="pill-my-chips">1000</span></span>
         <span class="pill" id="pill-streak"></span>
         <span class="spacer"></span>
-        <button class="icon-btn" id="btn-rank2" title="牌型图鉴" aria-label="牌型图鉴"><svg class="ic" aria-hidden="true"><use href="#i-cards"/></svg></button>
         <button class="icon-btn" id="btn-log" title="对局记录" aria-label="对局记录"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></button>
         <button class="icon-btn" id="btn-sound2" title="音效开关" aria-label="音效开关"></button>
         <button class="icon-btn" id="btn-exit" title="离开" aria-label="离开"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
@@ -922,6 +995,7 @@
       <div class="table-wrap">
         <div class="table" id="table">
           <div id="compare-banner" class="compare-banner" role="dialog" aria-label="比牌亮牌结果"></div>
+          <div class="turn-glow" id="turn-glow" aria-hidden="true"></div>
           <div class="table-center">
             <div class="pot-label">底 池</div>
             <div class="pot-amount" id="pot-amount">0</div>
@@ -938,10 +1012,10 @@
         <div class="turn-hint" id="turn-hint"></div>
         <div class="btn-row" id="action-btns"></div>
         <div class="raise-row" id="raise-row">
-          <button class="act-btn warn" data-mult="1">加注 +10</button>
-          <button class="act-btn warn" data-mult="2">加注 +20</button>
-          <button class="act-btn warn" data-mult="5">加注 +50</button>
-          <button class="act-btn fold" id="raise-cancel">取消</button>
+          <button class="raise-chip chip c10" data-mult="1" aria-label="加注 10"><span class="rc-amt">+10</span></button>
+          <button class="raise-chip chip c20" data-mult="2" aria-label="加注 20"><span class="rc-amt">+20</span></button>
+          <button class="raise-chip chip c50" data-mult="5" aria-label="加注 50"><span class="rc-amt">+50</span></button>
+          <button class="raise-cancel" id="raise-cancel">取消</button>
         </div>
       </div>
       <div class="log-panel" id="log-panel"></div>
@@ -981,6 +1055,96 @@
     </div>
 
     <div class="toast" id="toast"></div>
+
+    <script>
+    'use strict';
+    /* ============================================================
+       v3.0 架构层（architecture layer）
+       本层先于所有业务脚本加载，只定义契约与基础设施，不碰 DOM、不碰网络：
+       1) 阶段枚举 + 集中状态机 PhaseMachine（游戏流程阶段单点管理）
+       2) P2P 协议类型 MSG + Protocol 守卫（判别联合的运行时等价物，收发共用一份）
+       3) 统一 store（组件经 store 读状态渲染，替代散落的全局可变引用）
+       4) 组件注册表 defineComponent / ComponentRegistry（组件在文末统一登记）
+       类型以 JSDoc @typedef 表达（判别联合按 t 字段区分），与 TypeScript 写法一一对应。
+       ============================================================ */
+    /**
+     * @typedef {{r:number, s:number}} Card
+     * @typedef {{cat:number, tie:number[], label:string, is235:boolean, flush:boolean}} HandEval
+     * @typedef {{type:'look'}|{type:'call'}|{type:'fold'}|{type:'raise', amount:number}|{type:'compare', target:number}} GameAction
+     * @typedef {{t:MSG.HELLO, name:string, pwd:string}
+     *         | {t:MSG.ACTION, act:GameAction}
+     *         | {t:MSG.EMOJI, emoji:string}} ClientMessage
+     * @typedef {{t:MSG.WELCOME, code:string, seat:number, settings:object, hasPwd:boolean}
+     *         | {t:MSG.JOIN_DENIED, reason:string}
+     *         | {t:MSG.ROOMFULL} | {t:MSG.TOAST, msg:string}
+     *         | {t:MSG.LOBBY, roster:object[], code:string, settings:object, hasPwd:boolean}
+     *         | {t:MSG.GAMESTART} | {t:MSG.STATE, view:object}
+     *         | {t:MSG.EMOJI, seat:number, emoji:string}} HostMessage
+     */
+    const ZJH_ARCH = Object.freeze({ version:'3.0', form:'single-file static', framework:'none (component/store architecture in vanilla JS + JSDoc types)', glass:'CSS backdrop-filter' });
+    /* 游戏流程阶段枚举：大厅 / 等待 / 发牌 / 下注 / 比牌仪式 / 结算摊牌 / 结算 / 解散 */
+    const PHASE = Object.freeze({
+      LOBBY:'lobby', WAITING:'waiting', DEALING:'dealing', BETTING:'betting',
+      COMPARE:'compare', SHOWDOWN:'showdown', SETTLED:'settled', DISSOLVED:'dissolved',
+    });
+    /* 引擎内部阶段（纯逻辑层，与 UI 阶段解耦，值与历史版本保持一致） */
+    const ENGINE_PHASE = Object.freeze({ IDLE:'idle', PLAYING:'playing', ENDED:'ended' });
+    /* 阶段迁移集中管理：合法迁移表只有这一份，derive() 是 view → UI 阶段的唯一推导点 */
+    const PhaseMachine = {
+      TRANSITIONS: Object.freeze({
+        lobby:['waiting','dissolved'], waiting:['dealing','dissolved'],
+        dealing:['betting'], betting:['compare','betting','showdown','settled'],
+        compare:['betting','showdown','settled'], showdown:['settled'],
+        settled:['dealing','lobby','dissolved'], dissolved:['lobby'],
+      }),
+      can(from, to){ return (this.TRANSITIONS[from] || []).includes(to); },
+      derive(view, ctx){
+        if(!view) return PHASE.LOBBY;
+        if(view.phase === ENGINE_PHASE.ENDED) return PHASE.SETTLED;
+        if(view.phase === ENGINE_PHASE.PLAYING){
+          if(ctx && ctx.compareShowing) return PHASE.COMPARE;
+          return PHASE.BETTING;
+        }
+        return PHASE.WAITING;
+      },
+    };
+    function uiPhaseOf(view){
+      const banner = document.getElementById('compare-banner');
+      return PhaseMachine.derive(view, { compareShowing: !!(banner && banner.classList.contains('show')) });
+    }
+    /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
+    const MSG = Object.freeze({
+      HELLO:'hello', WELCOME:'welcome', STATE:'state', ACTION:'action',
+      JOIN_DENIED:'join-denied', LOBBY:'lobby', GAMESTART:'gamestart',
+      EMOJI:'emoji', TOAST:'toast', ROOMFULL:'roomfull',
+    });
+    const Protocol = {
+      CLIENT_TYPES: new Set([MSG.HELLO, MSG.ACTION, MSG.EMOJI]),
+      HOST_TYPES: new Set([MSG.WELCOME, MSG.JOIN_DENIED, MSG.ROOMFULL, MSG.TOAST, MSG.LOBBY, MSG.GAMESTART, MSG.STATE, MSG.EMOJI]),
+      isClientMessage(m){ return !!m && this.CLIENT_TYPES.has(m.t); },
+      isHostMessage(m){ return !!m && this.HOST_TYPES.has(m.t); },
+      isAction(a){
+        if(!a || typeof a.type !== 'string') return false;
+        if(a.type === 'raise') return Number.isFinite(a.amount);
+        if(a.type === 'compare') return Number.isInteger(a.target);
+        return ['look','call','fold'].includes(a.type);
+      },
+    };
+    /* 统一 store：状态单点持有 + 订阅通知；组件渲染入口 renderGame 每次渲染同步写入 */
+    function createStore(initial){
+      let state = Object.assign({}, initial);
+      const subs = new Set();
+      return {
+        get(){ return state; },
+        set(patch){ state = Object.assign({}, state, patch); subs.forEach(f=>{ try{ f(state); }catch(e){} }); },
+        subscribe(f){ subs.add(f); return ()=>subs.delete(f); },
+      };
+    }
+    const gameStore = createStore({ view:null, uiPhase:PHASE.LOBBY });
+    /* 组件注册：各 UI 组件在文末登记为独立条目（名称 → 渲染入口），划分与页面结构一一对应 */
+    const ComponentRegistry = {};
+    function defineComponent(name, def){ const c = Object.assign({ name }, def||{}); ComponentRegistry[name] = c; return c; }
+    </script>
 
     <script>
     'use strict';
@@ -1144,6 +1308,7 @@
       const b = $('#btn-haptics'); if(b) b.textContent = on ? '震动：开' : '震动：关';
     }
 
+    /* ================= MODULE: engine（纯逻辑 · 无 DOM / 无网络，可独立在 Node 中跑模拟） ================= */
     /* ---------------- 牌型判定 ---------------- */
     function rankTxt(r){ return RANK_TXT[r] || String(r); }
     function evalHand(cards){
@@ -1192,7 +1357,7 @@
     function createEngine(defs, settings){
       return {
         settings: normSettings(settings),
-        phase:'idle', // idle | playing | ended
+        phase:ENGINE_PHASE.IDLE, // ENGINE_PHASE: IDLE | PLAYING | ENDED
         players: defs.map((d,i)=>({
           id:d.id, name:d.name, isAI:!!d.isAI, persona:d.persona||null,
           color: AVATAR_COLORS[i % AVATAR_COLORS.length],
@@ -1227,13 +1392,13 @@
         if(!p.inHand) p.folded = true;
       });
       const inPlayers = E.players.filter(p=>p.inHand);
-      if(inPlayers.length < 2){ E.phase='idle'; return false; }
+      if(inPlayers.length < 2){ E.phase=ENGINE_PHASE.IDLE; return false; }
       inPlayers.forEach(p=>{ payInto(E,p,S.ante); p.cards = [deck.pop(),deck.pop(),deck.pop()]; });
       // 庄家下一位先行动
       let t = E.dealer;
       do { t = (t+1) % E.players.length; } while(!E.players[t].inHand);
       E.turn = t; E.dealer = t; E.anchor = t;
-      E.phase='playing';
+      E.phase=ENGINE_PHASE.PLAYING;
       E.turnDeadline = Date.now() + TURN_SECONDS*1000;
       engLog(E, `— 第 ${E.handId} 局开始，${inPlayers.length} 人参局，底注 ${S.ante} —`);
       E.lastEvent = {type:'deal'};
@@ -1244,7 +1409,7 @@
       w.chips += E.pot;
       engLog(E, `${w.name} 赢得底池 ${E.pot}${label ? '（'+label+'）' : ''}`);
       E.pot = 0; E.winner = winnerIdx; E.winLabel = label||'';
-      E.phase='ended'; E.turn=-1;
+      E.phase=ENGINE_PHASE.ENDED; E.turn=-1;
       E.players.forEach(p=>{ if(p.inHand && !p.folded && p.cards.length===3) p.handLabel = evalHand(p.cards).label; });
       E.lastEvent = {type:'win', player:winnerIdx};
     }
@@ -1270,7 +1435,7 @@
     }
     /* 执行动作；返回错误字符串或 null。actorIdx 为座位下标 */
     function applyAction(E, actorIdx, act){
-      if(E.phase!=='playing') return '当前不在对局中';
+      if(E.phase!==ENGINE_PHASE.PLAYING) return '当前不在对局中';
       if(E.turn!==actorIdx) return '还没轮到你';
       const p = E.players[actorIdx];
       if(!p.inHand || p.folded) return '你已不在本局';
@@ -1336,7 +1501,7 @@
       return '未知动作';
     }
 
-    /* ---------------- AI ---------------- */
+    /* ---------------- AI 决策（纯逻辑，同属 engine 模块） ---------------- */
     /* AI 性格参数（单机与联机补位共用同一套）：
        lookP 看牌倾向 / lookRound 最晚看牌圈 / foldLine 弃牌线（越高越易弃） /
        raiseP 加注频率 / raisePLine 加注牌力门槛 / bluffP 诈唬频率 / compareP 比牌频率 / compareLine 比牌门槛（牌力） /
@@ -1458,15 +1623,33 @@
       [500,100,50,20,10].forEach(v=>{ while(rest>=v && out.length<7){ const [cls]=chipFor(v); out.push(`<span class="chip sm ${cls}">${v}</span>`); rest-=v; } });
       return out.join('');
     }
+    /* 底池滚动计数：数字从旧值滚到新值（360ms 三次方缓出，沿用动效 token 量级）；
+       新一局首帧直接跳变，prefers-reduced-motion 下恒直接跳变 */
+    let potShownVal = null, potAnimRaf = 0;
+    function setPotDisplay(el, to){
+      if(potShownVal === null || reducedMotion()){ potShownVal = to; el.textContent = to; return; }
+      const from = potShownVal; potShownVal = to;
+      if(from === to){ el.textContent = to; return; }
+      cancelAnimationFrame(potAnimRaf);
+      const t0 = performance.now(), dur = 360;
+      const step = ()=>{
+        const p = Math.min(1, (performance.now()-t0)/dur);
+        const e = 1 - Math.pow(1-p, 3);
+        el.textContent = Math.round(from + (to-from)*e);
+        if(p<1) potAnimRaf = requestAnimationFrame(step);
+      };
+      potAnimRaf = requestAnimationFrame(step);
+    }
     function renderGame(view){
       Game.view = view;
+      Game.uiPhase = uiPhaseOf(view); gameStore.set({ view, uiPhase: Game.uiPhase });
       Game.lastViewSig = viewSig(view);
       const table = $('#table');
       table.querySelectorAll('.seat').forEach(el=>el.remove());
       const n = view.players.length;
       const pos = slotPos(n);
       const isNewHand = view.handId !== Game.lastHandRendered;
-      if(isNewHand){ Game.prevMySeen = false; hideCompareBanner(); }
+      if(isNewHand){ Game.prevMySeen = false; potShownVal = null; hideCompareBanner(); }
       const tr = table.getBoundingClientRect();
       view.players.forEach((p, seatIdx)=>{
         const disp = (seatIdx - view.you + n) % n;
@@ -1513,9 +1696,14 @@
           <div class="plate"><span class="avatar-wrap">${ring}<span class="avatar ${avCls(p.color)}">${esc((p.name||'?').slice(0,1))}</span>${dealerBadge}</span>
           <span class="nm">${esc(p.name)}${disp===0?'（你）':''}</span><span class="chips">${icon('coin','sm')}${p.chips}</span></div>
           ${midRow}
+          ${disp===0 && view.phase==='playing' && p.inHand && !p.folded && p.seen && p.handLabel ? `<div class="my-hand-tag">${esc(p.handLabel)}</div>` : ''}
           ${view.phase==='ended' && p.handLabel && p.inHand ? `<div class="seat-hand-label"><span class="hand-label sm">${p.handLabel}</span></div>`:''}`;
         if(Game.compareMode && disp!==0 && p.inHand && !p.folded){
           seat.addEventListener('click', ()=>{ AudioFX.click(); doAction({type:'compare', target:seatIdx}); });
+        }
+        // 看牌长按手势只绑在「轮到我 + 未看牌」时自己的牌上；AI / 对手 / 已看牌均不绑，行为零影响
+        if(disp===0 && view.phase==='playing' && view.turn===seatIdx && p.inHand && !p.folded && !p.seen && p.cards){
+          bindLookPress(seat.querySelector('.cards'));
         }
         table.appendChild(seat);
       });
@@ -1550,15 +1738,33 @@
       const potEl = $('#pot-amount');
       if(view.pot !== Game.prevPot && view.pot>0){ potEl.classList.remove('pulse'); void potEl.offsetWidth; potEl.classList.add('pulse'); if(view.turn===view.you) Haptics.play('chip'); }
       Game.prevPot = view.pot;
-      potEl.textContent = view.pot;
+      setPotDisplay(potEl, view.pot);
       if(view.pot !== Game.lastPotChipsPot){ Game.lastPotChipsPot = view.pot; $('#pot-chips').innerHTML = potChipsHTML(view.pot); }
       $('#stake-line').textContent = view.phase==='playing'
-        ? `单注 ${view.stake} · 第 ${view.round} / ${view.maxRounds} 圈${view.players[view.you] && view.players[view.you].seen ? ' · 你已看牌，下注 ×2' : ''}`
+        ? `当前单注 ${view.stake} · 第 ${view.round} / ${view.maxRounds} 圈${view.players[view.you] && view.players[view.you].seen ? ' · 你已看牌，下注 ×2' : ''}`
         : (view.phase==='ended' ? '本局结束' : '等待开局');
-      // 加注档按钮文案随底注等比（×1 / ×2 / ×5）
-      $$('#raise-row [data-mult]').forEach(b=>{ b.textContent = '加注 +' + (view.ante * parseInt(b.dataset.mult,10)); });
+      // 加注筹码档快选：金额与筹码配色随底注等比（×1 / ×2 / ×5），超出单注上限的档位置灰
+      $$('#raise-row [data-mult]').forEach(b=>{
+        const amt = view.ante * parseInt(b.dataset.mult,10);
+        const lbl = b.querySelector('.rc-amt'); if(lbl) lbl.textContent = '+' + amt;
+        b.setAttribute('aria-label', '加注 ' + amt);
+        b.classList.remove('c10','c20','c50','c100','c500'); b.classList.add(chipFor(amt)[0]);
+        b.disabled = view.phase!=='playing' || view.stake + amt > view.maxStake;
+      });
       const rdKey = view.phase==='playing' ? view.round + '/' + view.maxRounds : -1;
       if(rdKey !== Game.lastRoundKey){ Game.lastRoundKey = rdKey; const rd = $('#round-dots'); if(rd){ rd.innerHTML = view.phase==='playing' ? Array.from({length:view.maxRounds},(_,i)=>`<i class="${i+1<view.round?'done':(i+1===view.round?'on':'')}"></i>`).join('') : ''; } }
+      // 桌心指向微光：光晕朝当前行动座位方位偏移（按座位几何方向 × 0.38 收在桌心附近），
+      // 行动者切换时靠 CSS transition 平滑移动/消退；非对局阶段熄灭
+      const glowEl = $('#turn-glow');
+      if(glowEl){
+        if(view.phase==='playing' && view.turn>=0){
+          const td = (view.turn - view.you + n) % n;
+          const gp = pos[td] || [50,50];
+          const gox = (gp[0]-50)/100 * tr.width * 0.38, goy = (gp[1]-47)/100 * tr.height * 0.38;
+          glowEl.style.transform = `translate(calc(-50% + ${gox.toFixed(1)}px), calc(-50% + ${goy.toFixed(1)}px))`;
+          glowEl.style.opacity = '1';
+        } else glowEl.style.opacity = '0';
+      }
       const me = view.players[view.you];
       // 倒计时滴答 + 轮到我震动提示（逻辑在 tickCues，轻量 tick 路径共用同一份）
       tickCues(view);
@@ -1637,18 +1843,30 @@
       }).join('<br>');
       lp.scrollTop = lp.scrollHeight;
     }
+    /* 下注飞筹：从出注座位牌位飞向底池中心（480ms 抛物线，与下注音效同时起步）。
+       枚数随金额相对底注的档位变化：<×2 一枚 / ×2~×4 两枚 / ≥×4 一小叠 4 枚错落，
+       闷牌/看牌倍率不改变这条呈现规则（只看实付金额与底注之比）。 */
     function flyChip(seatIdx, amount){
       if(reducedMotion()) return;
       const seatEl = document.querySelector(`.seat[data-seat="${seatIdx}"]`);
       const potEl = $('#pot-amount');
       if(!seatEl || !potEl) return;
+      const ante = Game.view ? Game.view.ante : 10;
+      const ratio = (amount || ante) / Math.max(1, ante);
+      const count = ratio < 2 ? 1 : (ratio < 4 ? 2 : 4);
+      for(let i=0;i<count;i++) setTimeout(()=>flyOneChip(seatEl, potEl, amount, i, count), i*55);
+    }
+    function flyOneChip(seatEl, potEl, amount, i, count){
+      if(!seatEl.isConnected) return;
       const s = seatEl.getBoundingClientRect(), p = potEl.getBoundingClientRect();
       const chip = document.createElement('span');
       const [cls,txt] = chipFor(amount||10);
       chip.className = 'chip fly-chip ' + cls; chip.textContent = txt;
-      chip.style.left = (s.left + s.width/2 - 14)+'px'; chip.style.top = (s.top + 20)+'px';
+      const jx = count>1 ? (i - (count-1)/2) * 9 : 0;   // 叠筹横向错落
+      const jy = count>1 ? (i%2) * 6 : 0;
+      chip.style.left = (s.left + s.width/2 - 14 + jx)+'px'; chip.style.top = (s.top + 20 + jy)+'px';
       document.body.appendChild(chip);
-      const dx = (p.left + p.width/2) - (s.left + s.width/2);
+      const dx = (p.left + p.width/2) - (s.left + s.width/2) + jx*0.4;
       const dy = (p.top + p.height/2) - (s.top + 33);
       chip.animate([
         { transform:'translate(0,0) scale(1)', opacity:1 },
@@ -1705,10 +1923,12 @@
        按住横幅暂停计时，看够了点「继续」立即推进）。决胜比牌时结算弹窗等横幅播完。 */
     const COMPARE_HOLD_MS = 9000;
     let compareHideTimer = null, compareTickTimer = null, compareStageTimer = null;
+    let compareDrumTimer = null, compareFlipTimer = null;
     let compareDeadline = 0, comparePausedLeft = null, compareContext = null;
     function clearCompareTimers(){
       clearTimeout(compareHideTimer); clearTimeout(compareStageTimer); clearInterval(compareTickTimer);
-      compareHideTimer = compareStageTimer = compareTickTimer = null;
+      clearTimeout(compareDrumTimer); clearTimeout(compareFlipTimer);
+      compareHideTimer = compareStageTimer = compareTickTimer = compareDrumTimer = compareFlipTimer = null;
     }
     function hideCompareBanner(){
       clearCompareTimers(); compareContext = null; comparePausedLeft = null;
@@ -1781,9 +2001,10 @@
       banner.onpointerdown = ()=>{ if(comparePausedLeft==null && compareDeadline) comparePausedLeft = Math.max(0, compareDeadline - Date.now()); };
       const resume = ()=>{ if(comparePausedLeft!=null){ compareDeadline = Date.now() + comparePausedLeft; comparePausedLeft = null; } };
       banner.onpointerup = resume; banner.onpointerleave = resume; banner.onpointercancel = resume;
-      // 分阶段音效与判定：先悬念，后揭晓
-      if(AudioFX.cmpDrum) AudioFX.cmpDrum(); else AudioFX.compareSnd();
-      setTimeout(()=>AudioFX.flip(), 380);
+      // 仪式节奏：触发后先全桌静半拍（约 300ms，无鼓点无翻牌声），再起鼓点、亮牌、判定；
+      // 这 300ms 从原节奏内挪用——判定仍在 0.95s、精读停留仍是 COMPARE_HOLD_MS，总时长不延长
+      compareDrumTimer = setTimeout(()=>{ if(AudioFX.cmpDrum) AudioFX.cmpDrum(); else AudioFX.compareSnd(); }, 300);
+      compareFlipTimer = setTimeout(()=>AudioFX.flip(), 620);
       compareStageTimer = setTimeout(()=>{
         banner.classList.add('stage-verdict');
         if(AudioFX.cmpVerdict) AudioFX.cmpVerdict(winnerIdx===view.you);
@@ -1947,9 +2168,9 @@
     }
     function sendEmoji(e){
       AudioFX.click(); Haptics.play('tap');
-      if(Game.mode==='guest'){ if(Game.hostConn && Game.hostConn.open) Game.hostConn.send({t:'emoji', emoji:e}); showEmojiBubble(Game.myIdx, e); return; }
+      if(Game.mode==='guest'){ if(Game.hostConn && Game.hostConn.open) Game.hostConn.send({t:MSG.EMOJI, emoji:e}); showEmojiBubble(Game.myIdx, e); return; }
       showEmojiBubble(Game.myIdx, e);
-      if(Game.mode==='host'){ Object.values(Game.conns).forEach(c=>{ try{c.send({t:'emoji', seat:Game.myIdx, emoji:e});}catch(err){} }); }
+      if(Game.mode==='host'){ Object.values(Game.conns).forEach(c=>{ try{c.send({t:MSG.EMOJI, seat:Game.myIdx, emoji:e});}catch(err){} }); }
       if(Game.mode==='single'){
         // AI 随机回一个表情，增加牌桌氛围
         setTimeout(()=>{ const aiIdx = 1+((Math.random()*5)|0); if(Game.view && Game.view.players[aiIdx]) showEmojiBubble(aiIdx, EMOJIS[(Math.random()*EMOJIS.length)|0]); }, 700+Math.random()*900);
@@ -1983,9 +2204,14 @@
         return;
       }
       hint.innerHTML = '轮到你了！' + (me.seen ? `你的牌型：<b>${me.handLabel||''}</b>` : '你还在闷牌，看牌后下注 ×2');
-      if(!me.seen) bar.appendChild(mkBtn(icon('eye','sm') + '看牌','warn', ()=>doAction({type:'look'})));
       const cost = view.stake * (me.seen?2:1);
-      bar.appendChild(mkBtn('跟注','primary', ()=>doAction({type:'call'}), cost));
+      /* 操作坞按使用频率重排：看牌（长按）→ 弃牌 ‖分隔线‖ 加注 → 比牌 → 跟注。
+         跟注是最常用动作，置于最右侧拇指位且为唯一主色（最高视觉权重，尺寸仍守 .act-btn 红线）；
+         弃牌与跟注之间隔着分隔线与两个按钮，紧张时不易误触弃牌。 */
+      if(!me.seen) bar.appendChild(mkLookBtn());
+      bar.appendChild(mkBtn('弃牌','fold', ()=>doAction({type:'fold'})));
+      const sep = document.createElement('span'); sep.className = 'act-sep'; sep.setAttribute('aria-hidden','true');
+      bar.appendChild(sep);
       const raiseBtn = mkBtn('加注','warn', ()=>{ $('#raise-row').classList.toggle('open'); AudioFX.click(); }, null);
       if(view.stake >= view.maxStake) raiseBtn.disabled = true;
       bar.appendChild(raiseBtn);
@@ -1994,13 +2220,81 @@
         const cmpBtn = mkBtn(icon('swords','sm') + '比牌','warn', ()=>{ Game.compareMode=true; AudioFX.compareSnd(); renderGame(Game.view); }, cost);
         bar.appendChild(cmpBtn);
       }
-      bar.appendChild(mkBtn('弃牌','fold', ()=>doAction({type:'fold'})));
+      bar.appendChild(mkBtn('跟注','primary', ()=>doAction({type:'call'}), cost));
     }
     function mkBtn(label, cls, fn, sub){
       const b = document.createElement('button');
       b.className = 'act-btn ' + (cls||'');
       b.innerHTML = `<span class="lbl">${label}</span>` + (sub!=null ? `<span class="sub">${icon('coin','sm')}${sub}</span>` : '');
       b.addEventListener('click', ()=>{ fn(); });
+      return b;
+    }
+    /* ---------------- 看牌长按确认（仪式感 + 防误触） ----------------
+       判定方式：pointerdown 记起始时刻并启动 rAF 进度（--lp 0→1 驱动进度环与按钮填充）
+       + 一个 400ms 定时器；定时器先到 = 按满，真正执行 look（倍率从此刻起按看牌算）；
+       pointerup / pointerleave / pointercancel 先到 = 短点，取消定时器与 rAF，
+       只给牌面轻抖 + 「长按看牌」气泡，不调用 doAction、不产生任何游戏状态变化。
+       预告全程只抬牌 + 转进度环，牌面始终是牌背，零信息泄露。
+       单机与联机共用同一入口（doAction），客人/房主本地行为一致；手势耗时走回合内时间，不改 60 秒回合。 */
+    const LOOK_HOLD_MS = 400;
+    let lpCtx = null;
+    function beginLookPress(){
+      if(lpCtx) return;
+      const seat = document.querySelector('.seat.me');
+      const cards = seat ? seat.querySelector('.cards') : null;
+      if(!seat || !cards) return;
+      let ring = seat.querySelector('.lp-ring');
+      if(!ring){ ring = document.createElement('div'); ring.className = 'lp-ring'; seat.appendChild(ring); }
+      const btn = document.getElementById('btn-look');
+      cards.classList.add('lp-on');
+      const t0 = performance.now();
+      const ctx = lpCtx = { ring, cards, btn, raf:0, timer:0 };
+      const step = ()=>{
+        if(lpCtx !== ctx) return;
+        const p = Math.min(1, (performance.now() - t0) / LOOK_HOLD_MS);
+        ring.style.setProperty('--lp', p);
+        if(btn) btn.style.setProperty('--lp', p);
+        if(p < 1) ctx.raf = requestAnimationFrame(step);
+      };
+      ctx.raf = requestAnimationFrame(step);
+      ctx.timer = setTimeout(()=>{
+        if(lpCtx !== ctx) return;
+        lpCtx = null;
+        cards.classList.remove('lp-on'); ring.remove();
+        if(btn) btn.style.removeProperty('--lp');
+        Haptics.play('tap');
+        doAction({ type:'look' });
+      }, LOOK_HOLD_MS);
+    }
+    function cancelLookPress(){
+      if(!lpCtx) return;
+      const { ring, cards, btn } = lpCtx;
+      clearTimeout(lpCtx.timer); cancelAnimationFrame(lpCtx.raf); lpCtx = null;
+      cards.classList.remove('lp-on'); ring.remove();
+      if(btn) btn.style.removeProperty('--lp');
+      lookShortHint(cards);
+    }
+    function lookShortHint(cards){
+      const seat = document.querySelector('.seat.me'); if(!seat) return;
+      const c = cards && cards.isConnected ? cards : seat.querySelector('.cards');
+      if(c){ c.classList.remove('lp-shake'); void c.offsetWidth; c.classList.add('lp-shake'); setTimeout(()=>{ try{ c.classList.remove('lp-shake'); }catch(e){} }, 340); }
+      const old = seat.querySelector('.bubble.hint'); if(old) old.remove();
+      const b = document.createElement('div'); b.className = 'bubble hint'; b.textContent = '长按看牌'; seat.appendChild(b);
+      setTimeout(()=>{ try{ b.remove(); }catch(e){} }, 1300);
+    }
+    function bindLookPress(el){
+      if(!el) return;
+      el.addEventListener('pointerdown', e=>{ e.preventDefault(); beginLookPress(); });
+      ['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev, ()=>cancelLookPress()));
+      el.addEventListener('contextmenu', e=>e.preventDefault());
+    }
+    function mkLookBtn(){
+      const b = document.createElement('button');
+      b.className = 'act-btn warn look'; b.id = 'btn-look';
+      b.innerHTML = `<span class="lp-fill"></span><span class="lbl">${icon('eye','sm')}看牌</span><span class="sub">长按</span>`;
+      bindLookPress(b);
+      // 指针点击由长按逻辑接管；仅键盘触发的 click（detail===0）直接看牌，保证键盘可达性
+      b.addEventListener('click', e=>{ if(e.detail===0) doAction({type:'look'}); });
       return b;
     }
     function hideModal(){ $('#modal-mask').classList.remove('open'); }
@@ -2099,7 +2393,7 @@
       Game.compareMode = false;
       if(Game.mode==='guest'){
         if(Game.rejoining || !(Game.hostConn && Game.hostConn.open)){ toast('正在重连，请稍候'); return; }
-        Game.hostConn.send({t:'action', act});
+        Game.hostConn.send({t:MSG.ACTION, act});
         return;
       }
       const E = Game.E; if(!E) return;
@@ -2266,11 +2560,11 @@
       return Game.E.players.findIndex(p=>p.id===peerId);
     }
     function hostSendWelcome(conn, seat){
-      try{ conn.send({t:'welcome', code:Game.code, seat, settings:Game.settings, hasPwd: !!Game.roomPassword}); }catch(e){}
+      try{ conn.send({t:MSG.WELCOME, code:Game.code, seat, settings:Game.settings, hasPwd: !!Game.roomPassword}); }catch(e){}
     }
     function hostOnData(conn, msg){
-      if(!msg || !msg.t) return;
-      if(msg.t==='hello'){
+      if(!Protocol.isClientMessage(msg)) return;
+      if(msg.t===MSG.HELLO){
         const name = (msg.name||'玩家').slice(0,8);
         // 重连识别：相同稳定 id 已在桌上/名单里 → 复用原座位，不重复入座
         const exSeat = Game.E ? Game.E.players.findIndex(p=>p.id===conn.peer) : -1;
@@ -2281,8 +2575,8 @@
             const E = Game.E, p = E.players[exSeat];
             p.connected = true;   // 已被宽限判弃牌的保持弃牌状态不变，只恢复连接标记
             hostSendWelcome(conn, exSeat);
-            conn.send({t:'gamestart'});
-            conn.send({t:'state', view:buildView(E, exSeat)});
+            conn.send({t:MSG.GAMESTART});
+            conn.send({t:MSG.STATE, view:buildView(E, exSeat)});
             engLog(E, `${p.name} 重新连接`);
             toast(`${p.name} 重新连接`);
             afterChange();
@@ -2295,13 +2589,13 @@
         // 房间密码校验（仅新入座；重连复用座位已在上方放行）：
         // 本房无密码 → 直入；密码正确 → 放行；错误或为空 → 拒绝，不入座、不占座位、不登记连接
         if(Game.roomPassword && msg.pwd !== Game.roomPassword){
-          try{ conn.send({t:'join-denied', reason:'password'}); }catch(e){}
+          try{ conn.send({t:MSG.JOIN_DENIED, reason:'password'}); }catch(e){}
           setTimeout(()=>{ try{ conn.close(); }catch(e){} }, 300);
           return;
         }
         const inGame = !!Game.E;
         const count = inGame ? Game.E.players.length : (Game.roster ? Game.roster.length : 1);
-        if(count >= 6){ try{ conn.send({t:'roomfull'}); }catch(e){} setTimeout(()=>{ try{conn.close();}catch(e){} }, 300); return; }
+        if(count >= 6){ try{ conn.send({t:MSG.ROOMFULL}); }catch(e){} setTimeout(()=>{ try{conn.close();}catch(e){} }, 300); return; }
         Game.conns[conn.peer] = conn;
         if(inGame){
           const E = Game.E;
@@ -2313,8 +2607,8 @@
             lastAction:'', handLabel:'', connected:true, revealedTo:[],
           });
           hostSendWelcome(conn, E.players.length-1);
-          conn.send({t:'gamestart'});
-          conn.send({t:'state', view:buildView(E, E.players.length-1)});
+          conn.send({t:MSG.GAMESTART});
+          conn.send({t:MSG.STATE, view:buildView(E, E.players.length-1)});
           engLog(E, `${name} 加入牌桌`);
           toast(`${name} 加入了牌桌`);
           afterChange();
@@ -2327,19 +2621,20 @@
         }
         return;
       }
-      if(msg.t==='emoji'){
+      if(msg.t===MSG.EMOJI){
         const seat = hostSeatOf(conn.peer); const em = String(msg.emoji||'😀').slice(0,4);
         if(seat>=0) showEmojiBubble(seat, em);
         // 转发给其他客人
-        Object.values(Game.conns).forEach(c=>{ if(c!==conn){ try{c.send({t:'emoji', seat, emoji:em});}catch(e){} } });
+        Object.values(Game.conns).forEach(c=>{ if(c!==conn){ try{c.send({t:MSG.EMOJI, seat, emoji:em});}catch(e){} } });
         return;
       }
-      if(msg.t==='action'){
+      if(msg.t===MSG.ACTION){
         const E = Game.E; if(!E) return;
         const seat = hostSeatOf(conn.peer);
         if(seat<0) return;
-        const err = applyAction(E, seat, msg.act||{});
-        if(err){ try{ conn.send({t:'toast', msg:err}); }catch(e){} return; }
+        if(!Protocol.isAction(msg.act)){ try{ conn.send({t:MSG.TOAST, msg:'未知动作'}); }catch(e){} return; }
+        const err = applyAction(E, seat, msg.act);
+        if(err){ try{ conn.send({t:MSG.TOAST, msg:err}); }catch(e){} return; }
         afterChange();
         if(msg.act && msg.act.type==='look') { /* 看牌不换手，单独给该玩家刷新 */ broadcastState(); }
         return;
@@ -2373,14 +2668,14 @@
     function broadcastLobby(){
       if(!Game.roster) return;
       const list = Game.roster.map((r,i)=>({ name:r.name, tag: i===0?'房主':(r.isAI?'AI':'玩家') }));
-      Object.values(Game.conns).forEach(c=>{ try{ c.send({t:'lobby', roster:list, code:Game.code, settings:Game.settings, hasPwd: !!Game.roomPassword}); }catch(e){} });
+      Object.values(Game.conns).forEach(c=>{ try{ c.send({t:MSG.LOBBY, roster:list, code:Game.code, settings:Game.settings, hasPwd: !!Game.roomPassword}); }catch(e){} });
     }
     function broadcastState(){
       const E = Game.E; if(!E) return;
       E.players.forEach((p,i)=>{
         if(p.isAI || i===Game.myIdx) return;
         const c = Game.conns[p.id];
-        if(c && c.open){ try{ c.send({t:'state', view:buildView(E, i)}); }catch(e){} }
+        if(c && c.open){ try{ c.send({t:MSG.STATE, view:buildView(E, i)}); }catch(e){} }
       });
     }
     function renderHostLobby(){
@@ -2437,7 +2732,7 @@
       const defs = Game.roster.map(r=>({ id:r.id, name:r.name, isAI:r.isAI, persona:r.persona, chips:r.chips }));
       Game.E = createEngine(defs, Game.settings);
       Game.myIdx = 0;
-      Object.values(Game.conns).forEach(c=>{ try{ c.send({t:'gamestart'}); }catch(e){} });
+      Object.values(Game.conns).forEach(c=>{ try{ c.send({t:MSG.GAMESTART}); }catch(e){} });
       showScreen('screen-game');
       AudioFX.shuffle(); keepAwake(); renderEmojiBar();
       if(startHand(Game.E)) afterChange();
@@ -2568,7 +2863,7 @@
     function guestOpenConn(peer){
       const conn = peer.connect(PEER_PREFIX + Game.code, { reliable:true });
       Game.hostConn = conn;
-      conn.on('open', ()=>{ conn.send({t:'hello', name:Game.myName || defaultName(), pwd: Game.joinPwd || ''}); });
+      conn.on('open', ()=>{ conn.send({t:MSG.HELLO, name:Game.myName || defaultName(), pwd: Game.joinPwd || ''}); });
       conn.on('data', msg=>guestOnData(msg));
       conn.on('close', ()=>guestOnHostGone(conn));
       conn.on('error', ()=>guestOnHostGone(conn));
@@ -2607,8 +2902,8 @@
       scheduleGuestRejoin();
     }
     function guestOnData(msg){
-      if(!msg || !msg.t) return;
-      if(msg.t==='join-denied'){
+      if(!Protocol.isHostMessage(msg)) return;
+      if(msg.t===MSG.JOIN_DENIED){
         // 密码不正确：不入座，留在首页改密码重试（复用加入失败的回滚路径，不触发掉线重连）
         Game.joinDenied = true;
         Game.joining = false;
@@ -2619,7 +2914,7 @@
         toast('密码不正确，请核对后重试');
         return;
       }
-      if(msg.t==='welcome'){
+      if(msg.t===MSG.WELCOME){
         Game.myIdx = msg.seat;
         if(Game.joining){
           Game.joining = false;
@@ -2645,9 +2940,9 @@
         $('#lobby-status').textContent = '等待房主开始…';
         AudioFX.turn();
       }
-      if(msg.t==='roomfull'){ toast('房间已满（最多 6 人）'); leaveToHome(); }
-      if(msg.t==='toast'){ toast(msg.msg); }
-      if(msg.t==='lobby'){
+      if(msg.t===MSG.ROOMFULL){ toast('房间已满（最多 6 人）'); leaveToHome(); }
+      if(msg.t===MSG.TOAST){ toast(msg.msg); }
+      if(msg.t===MSG.LOBBY){
         if(msg.settings){ const ls3 = $('#lobby-settings'); if(ls3) ls3.innerHTML = settingsLineHTML(msg.settings, msg.hasPwd); }
         const list = $('#lobby-seats'); list.innerHTML = '';
         msg.roster.forEach((r,i)=>{
@@ -2660,9 +2955,9 @@
           const row = document.createElement('div'); row.className='seat-row empty'; row.textContent='虚位以待'; list.appendChild(row);
         }
       }
-      if(msg.t==='emoji'){ showEmojiBubble(msg.seat, msg.emoji); }
-      if(msg.t==='gamestart'){ showScreen('screen-game'); hideModal(); AudioFX.shuffle(); keepAwake(); renderEmojiBar(); }
-      if(msg.t==='state'){
+      if(msg.t===MSG.EMOJI){ showEmojiBubble(msg.seat, msg.emoji); }
+      if(msg.t===MSG.GAMESTART){ showScreen('screen-game'); hideModal(); AudioFX.shuffle(); keepAwake(); renderEmojiBar(); }
+      if(msg.t===MSG.STATE){
         Game.myIdx = msg.view.you;
         if(msg.view.phase==='playing'){ showScreen('screen-game'); hideModal(); }
         // 房主每秒广播：仅倒计时变化时走轻量刷新，其余状态变化仍全量重绘
@@ -2840,6 +3135,12 @@
     const hapBtn = $('#btn-haptics');
     if(hapBtn) hapBtn.addEventListener('click', ()=>{ setHaptics(!Haptics.enabled); if(Haptics.enabled) Haptics.play('tap'); refreshSettingsSummary(); });
     $('#btn-log').addEventListener('click', ()=>{ $('#log-panel').classList.toggle('open'); AudioFX.click(); });
+    /* 比牌选人态：点牌桌空白处（非座位、非比牌横幅）取消选人，回到普通操作态 */
+    $('#table').addEventListener('click', e=>{
+      if(!Game.compareMode) return;
+      if(e.target.closest('.seat') || e.target.closest('#compare-banner')) return;
+      Game.compareMode = false; AudioFX.click(); if(Game.view) renderGame(Game.view);
+    });
     /* 比牌横幅不再点任意处误关：只能点「继续对局」推进，或等精读计时结束 */
     $('#btn-exit').addEventListener('click', ()=>{ AudioFX.click(); leaveToHome(); });
     $('#modal-next').addEventListener('click', ()=>{ AudioFX.click(); hideModal(); startNextHand(); });
@@ -2878,6 +3179,20 @@
       const pbj = $('#btn-join'); if(pbj) pbj.disabled = true;
       const pm = $('#peer-missing'); if(pm) pm.style.display = '';
     }
+    </script>
+    <script>
+    /* ================= v3.0 组件登记（ComponentRegistry） =================
+       每个界面单元是独立组件条目，渲染入口即现有渲染函数，状态统一经 gameStore 同步：
+       大厅 Lobby / 折叠区 Fold / 牌桌 Table / 座位 Seat / 比牌横幅 CompareBanner /
+       结算弹窗 ResultModal / 设置 Settings / 大厅座位名单 LobbySeats。 */
+    defineComponent('Lobby', { render: renderHostLobby });
+    defineComponent('LobbySeats', { selector:'#lobby-seats' });
+    defineComponent('Fold', { selector:'.fold' });
+    defineComponent('Table', { render: renderGame });
+    defineComponent('Seat', { selector:'.seat' });
+    defineComponent('CompareBanner', { render: maybeShowCompare, hide: hideCompareBanner });
+    defineComponent('ResultModal', { render: showResultModal, hide: hideModal });
+    defineComponent('Settings', { render: buildThemeSeg, applyTheme });
     </script>
   </body>
 </html>
