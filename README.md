@@ -2,7 +2,7 @@
 
 > 三张牌的胆量与运气，装进一个 HTML 文件里。打开链接就能开局，不用注册，不用下载 🎉
 
-[![版本](https://img.shields.io/badge/版本-v3.2-brightgreen)](https://github.com/chenduowei/zhajinhua/releases)
+[![版本](https://img.shields.io/badge/版本-v3.2.1-brightgreen)](https://github.com/chenduowei/zhajinhua/releases)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-已上线-blue)](https://chenduowei.github.io/zhajinhua/)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](./LICENSE)
 
@@ -10,7 +10,7 @@
 
 | 入口 | 说明 |
 | --- | --- |
-| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | **最新版 v3.2（长期稳定版），推荐从这里进** |
+| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | **最新版 v3.2.1（长期稳定版），推荐从这里进** |
 | 🇨🇳 [腾讯云 CloudBase](https://zhajinhua-d9g06qyzda75a60a4-1551875811.tcloudbaseapp.com/) | 国内访问入口（版本更新中） |
 
 **和朋友开局只要三步**：打开链接 → 在欢迎页写个昵称、选个头像 → 房主点「创建房间」，把 4 位房号发给大家，朋友点「加入房间」输入房号即可。房间还能设 4 位密码 🔐，记得密码私聊发，别写在群公告里哦。
@@ -46,9 +46,9 @@
 
 ## 🛠️ 技术一览
 
-- **单文件架构**：整个游戏就是一个 `index.html`（约 200KB），无构建、无依赖，丢到任何静态托管都能跑
-- **联机**：WebRTC + PeerJS 点对点连接，房主权威判定，消息带类型校验，输赢只认房主广播
-- **内部结构**：纯引擎层 / 协议层 / 阶段状态机 / 组件层分层，配合 GitHub Actions 自动检查（语法、关键参数、文件完整性）守住每次提交 ✅
+- **单文件架构**：整个游戏就是一个 `index.html`（约 320KB，其中 91KB 是内联的 PeerJS），无构建、零外部依赖（PeerJS 已内联，字体用系统字体栈），双击即可离线打开，丢到任何静态托管也都能跑
+- **联机**：WebRTC + PeerJS 点对点连接，房主与客人共用一套 ICE 配置（国内可达 STUN 优先 + 通用 STUN + 公共 TURN 兜底），连通成功率更高；房主权威判定，消息带类型校验，输赢只认房主广播
+- **内部结构**：纯引擎层 / 协议层 / 阶段状态机 / 组件层分层，配合 GitHub Actions 自动检查（语法、关键参数、引擎单测、无第三方外链、文件完整性）守住每次提交 ✅
 - **音效与动效**：Web Audio 合成音效 + CSS 动效，筹码飞行、底池滚动、比牌仪式全套演出
 
 ## 🚀 本地运行
@@ -61,7 +61,7 @@ npx serve .
 
 ## 🗺️ 版本与计划
 
-- 当前版本 **v3.2**，完整更新记录见 [CHANGELOG.md](./CHANGELOG.md)
+- 当前版本 **v3.2.1**，完整更新记录见 [CHANGELOG.md](./CHANGELOG.md)
 - 后续规划与质量红线见 [ROADMAP.md](./ROADMAP.md)
 ## 🛡️ 公平与安全
 
@@ -74,6 +74,8 @@ npx serve .
 ## ♾️ 长期使用
 
 - 本版为长期稳定版：游戏数据（昵称、战绩、生涯、设置）都存在你自己浏览器的本地存储里，升级版本不会丢
+- 页内不再请求任何第三方 CDN，断网、坐飞机、局域网里都能双击 `index.html` 单机开局；真人对局需要联网
+- 切到别的 App 再回来会自己检测并重连，「看着开着其实断了」的连接不用手动退回首页
 - 两个入口都能玩，GitHub Pages 为最新版；腾讯云入口版本更新中
 - 每次更新都会先过仓库的自动检查（GitHub Actions 全绿才发布）
 

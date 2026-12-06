@@ -20,10 +20,13 @@ function declaration(source, marker) {
 
 const evalHandSource = declaration(html, 'function evalHand(cards)');
 const compareHandsSource = declaration(html, 'function compareHands(a, b)');
+const showdownSource = declaration(html, 'function resolveShowdownWinner(players)');
 const ruleContext = vm.createContext({ RANK_TXT: { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' } });
-vm.runInContext(`${evalHandSource}\n${compareHandsSource}\nglobalThis.rules = { evalHand, compareHands };`, ruleContext);
-const { evalHand, compareHands } = ruleContext.rules;
+vm.runInContext(`${evalHandSource}\n${compareHandsSource}\n${showdownSource}\nglobalThis.rules = { evalHand, compareHands, resolveShowdownWinner };`, ruleContext);
+const { evalHand, compareHands, resolveShowdownWinner } = ruleContext.rules;
 const hand = (...cards) => evalHand(cards.map(([r, s]) => ({ r, s })));
+const seat = (name, cards, patch) => Object.assign({ name, cards: cards.map(([r, s]) => ({ r, s })), inHand: true, folded: false }, patch || {});
+const permutations = (arr) => arr.length <= 1 ? [arr] : arr.flatMap((x, i) => permutations([...arr.slice(0, i), ...arr.slice(i + 1)]).map(p => [x, ...p]));
 
 const protocolStart = html.indexOf('const MSG = Object.freeze({');
 const protocolEnd = html.indexOf('/* 统一 store', protocolStart);
@@ -57,6 +60,27 @@ test('特殊顺子与 235：A23 最小顺，杂色 235 可胜豹子', () => {
 test('同牌型比较踢脚并识别平局', () => {
   assert.equal(compareHands(hand([8, 0], [8, 1], [14, 2]), hand([8, 0], [8, 1], [13, 2])), 1);
   assert.equal(compareHands(hand([14, 0], [10, 1], [7, 2]), hand([14, 1], [10, 2], [7, 3])), 0);
+});
+
+test('封顶多人开牌：任意座位顺序赢家一致（235 吃豹子，不被夹着的金花替换）', () => {
+  const flushSeat = seat('金花', [[2, 1], [8, 1], [13, 1]]);
+  const tripsSeat = seat('豹子', [[4, 0], [4, 1], [4, 2]]);
+  const killerSeat = seat('235', [[2, 0], [3, 1], [5, 2]]);
+  for (const table of permutations([flushSeat, tripsSeat, killerSeat])) {
+    const result = resolveShowdownWinner(table);
+    assert.equal(table[result.index].name, '235');
+    assert.equal(result.label, '235 吃豹子');
+  }
+  const two = [tripsSeat, killerSeat];
+  assert.equal(two[resolveShowdownWinner(two).index].name, '235', '两人封顶 235 > 豹子');
+  const noTrips = [killerSeat, flushSeat];
+  assert.equal(noTrips[resolveShowdownWinner(noTrips).index].name, '金花', '无豹子时 235 按普通散牌比较');
+  const normal = [flushSeat, tripsSeat];
+  assert.equal(normal[resolveShowdownWinner(normal).index].name, '豹子');
+  const foldedAway = [seat('弃牌235', [[2, 0], [3, 1], [5, 2]], { folded: true }), tripsSeat];
+  assert.equal(foldedAway[resolveShowdownWinner(foldedAway).index].name, '豹子', '弃牌玩家不参与判定');
+  assert.equal(resolveShowdownWinner([]).index, -1);
+  assert.equal(resolveShowdownWinner([seat('旁观', [], { inHand: false })]).index, -1);
 });
 
 test('客户端和房主消息方向及牌局动作校验', () => {
