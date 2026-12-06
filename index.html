@@ -55,11 +55,13 @@
       html[data-theme="blue"]{
         --felt:#17507e; --felt-deep:#0d3355; --felt-edge:#081f38; --felt-center:#2a6db3;
         --bg-glow-a:#174a75; --bg-glow-b:#0d3050; --bg-top:#081a2e; --bg-bottom:#04101e;
+        --panel:#0e2036; --panel2:#081627;
       }
       /* 绛红主题：生涯达到「牌桌老手」后解锁 */
       html[data-theme="red"]{
         --felt:#7e1f2c; --felt-deep:#521420; --felt-edge:#380c16; --felt-center:#a8323e;
         --bg-glow-a:#6e1b28; --bg-glow-b:#47101c; --bg-top:#2a0a12; --bg-bottom:#180409;
+        --panel:#2b1219; --panel2:#1d0a10;
       }
       button,[role="button"],select,input:not([type="checkbox"]){ min-height:2.25rem; }
       button{ font-family:inherit; cursor:pointer; touch-action:manipulation; }
@@ -103,12 +105,14 @@
       .badge.solid{ background:linear-gradient(180deg,var(--gold-bright),var(--gold)); color:#241a02; border:1px solid var(--gold-border-hi); }
       .badge.line{ background:rgba(255,255,255,.04); color:var(--ink-dim); border:1px solid var(--gold-border); }
       .badge.line .ic{ color:var(--gold-bright); }
-      .home-badges{ display:flex; gap:8px; justify-content:center; align-items:center; margin-bottom:14px; flex-wrap:wrap; }
+      .home-badges{ display:flex; gap:8px; justify-content:center; align-items:center; margin-bottom:12px; flex-wrap:wrap; }
       /* 新手首次引导：紧凑三步卡，只出现一次，关闭后不再自动出现 */
       .guide-card{
-        text-align:left; margin-bottom:14px; padding:12px 14px 10px; border-radius:var(--r-card);
+        text-align:left; margin-bottom:12px; padding:12px 14px 10px; border-radius:var(--r-card);
         background:linear-gradient(180deg,rgba(232,193,90,.13),rgba(232,193,90,.05));
-        border:1px solid var(--gold-border-hi); box-shadow:var(--shadow);
+        border:1px solid var(--gold-border-hi);
+        box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.25);
+        -webkit-backdrop-filter:blur(14px) saturate(1.5); backdrop-filter:blur(14px) saturate(1.5);
       }
       .guide-head{ display:flex; align-items:center; gap:8px; margin-bottom:7px; }
       .guide-head b{ color:var(--gold-bright); font-size:var(--fs-14); letter-spacing:.05em; display:inline-flex; align-items:center; gap:6px; }
@@ -142,23 +146,27 @@
       .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
 
       /* ---------- home ---------- */
-      #screen-home{ align-items:center; justify-content:center; padding:28px 18px 40px; }
+      #screen-home{ align-items:center; justify-content:center; padding:22px 16px 36px; }
       .home-card{ width:min(660px,100%); text-align:center; }
-      .logo-cards{ display:flex; justify-content:center; gap:0; margin-bottom:6px; height:86px; }
+      .logo-cards{ display:flex; justify-content:center; gap:0; margin-bottom:4px; height:76px; }
       .logo-cards .pcard{ transform-origin:bottom center; }
       .logo-cards .pcard:nth-child(1){ transform:rotate(-13deg) translateY(8px); }
       .logo-cards .pcard:nth-child(2){ transform:translateY(-4px); z-index:2; }
       .logo-cards .pcard:nth-child(3){ transform:rotate(13deg) translateY(8px); }
       h1.title{
-        font-family:var(--font-serif); font-weight:900; font-size:clamp(2.4rem,9vw,3.4rem);
+        font-family:var(--font-serif); font-weight:900; font-size:clamp(2.2rem,9vw,3.4rem);
         margin:.1em 0 .05em; letter-spacing:var(--ls-title); color:var(--gold-bright);
         text-shadow:0 2px 0 #7a5c14, 0 6px 24px rgba(0,0,0,.6);
       }
-      .subtitle{ color:var(--ink-dim); margin:0 0 22px; font-size:var(--fs-14); letter-spacing:var(--ls-label); }
+      .subtitle{ color:var(--ink-dim); margin:0 0 16px; font-size:var(--fs-14); letter-spacing:var(--ls-label); }
+      /* 液态玻璃面板（v2.1）：半透明底 + backdrop blur/saturate + 1px 高光描边；
+         底色用白色系半透明，透出当前主题的氛围色，三款主题下都可读 */
       .panel{
-        background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));
-        border:1px solid var(--gold-border); border-radius:var(--r-card); padding:18px;
-        box-shadow:var(--shadow); text-align:left; margin-bottom:14px;
+        background:linear-gradient(165deg,rgba(255,255,255,.11),rgba(255,255,255,.04) 48%,rgba(0,0,0,.10));
+        -webkit-backdrop-filter:blur(16px) saturate(1.55); backdrop-filter:blur(16px) saturate(1.55);
+        border:1px solid rgba(255,255,255,.18); border-radius:var(--r-card); padding:16px;
+        box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(0,0,0,.22);
+        text-align:left; margin-bottom:12px;
       }
       .panel h3{ margin:0 0 10px; font-size:var(--fs-16); color:var(--gold-bright); letter-spacing:.05em; display:flex; align-items:center; gap:8px; }
       .panel h3 .h3-link{ margin-left:auto; }
@@ -209,6 +217,72 @@
       .prog i{ display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,var(--gold-dim),var(--gold-bright)); transition:width var(--dur-med) var(--ease-io); }
       .career-next{ font-size:var(--fs-12); color:var(--ink-dim); line-height:1.55; }
       #lobby-settings{ text-align:center; margin-top:8px; }
+
+      /* ---------- 首页折叠区（v2.1 信息架构收纳）：默认收起，整行标题可点，高度/透明度平滑过渡，状态不持久化 ---------- */
+      .fold-head{
+        display:flex; align-items:center; gap:8px; width:100%; min-height:2.5rem;
+        background:none; border:0; padding:9px 0; color:var(--ink); text-align:left; cursor:pointer;
+      }
+      .fold-title{ flex:none; display:inline-flex; align-items:center; gap:6px; font-size:var(--fs-14); font-weight:900; color:var(--gold-bright); letter-spacing:.04em; }
+      .fold-sum{
+        flex:1; min-width:0; text-align:right; font-size:var(--fs-13); font-weight:400; color:var(--ink-dim);
+        white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+      }
+      .fold-arrow{ flex:none; color:var(--ink-dim); transition:transform var(--dur-med) var(--ease-io); }
+      .fold.open .fold-arrow{ transform:rotate(180deg); }
+      .fold-body{
+        display:grid; grid-template-rows:0fr; opacity:0; visibility:hidden;
+        transition:grid-template-rows var(--dur-med) var(--ease-io), opacity var(--dur-med) var(--ease-io), visibility 0s linear var(--dur-med);
+      }
+      .fold.open .fold-body{ grid-template-rows:1fr; opacity:1; visibility:visible; transition:grid-template-rows var(--dur-med) var(--ease-io), opacity var(--dur-med) var(--ease-io), visibility 0s; }
+      .fold-inner{ overflow:hidden; min-height:0; }
+      /* 收起时彻底移出渲染（JS 在展开动画开始前移除 hidden、收起动画结束后加回） */
+      .fold-body[hidden]{ display:none !important; }
+      /* 面板内折叠（房间设置 / 单机设置）：上方一条细分隔线 */
+      .fold.in-panel{ border-top:1px solid rgba(255,255,255,.09); margin-top:10px; }
+      .fold.in-panel .set-group{ margin-top:2px; }
+      /* 面板级折叠（我的 / 设置 / 玩法速览）：标题行即面板头，内边距对齐 .panel */
+      .fold-panel{ padding:0; overflow:hidden; }
+      .fold-panel .fold-head{ padding:12px 16px; }
+      .fold-panel .fold-title{ font-size:var(--fs-16); }
+      .fold-panel .fold-pad{ padding:0 16px 16px; }
+      @media (prefers-reduced-motion: reduce){
+        .fold-body,.fold-arrow{ transition:none !important; }
+      }
+      /* 手机首屏压缩（仅 ≤640px）：三个主入口（创建/加入/开始单机）在首屏内同屏，桌面布局不变 */
+      @media (max-width:640px){
+        #screen-home{ padding:14px 14px 32px; }
+        .logo-cards{ height:40px; margin-bottom:2px; }
+        .logo-cards .pcard{ --w:34px; }
+        h1.title{ font-size:1.95rem; }
+        .subtitle{ margin-bottom:8px; }
+        .home-badges{ margin-bottom:10px; }
+        .badge{ height:25px; padding:0 10px; }
+        .panel{ padding:13px; margin-bottom:8px; }
+        .mode-grid{ gap:8px; }
+        .panel h3{ margin-bottom:7px; }
+        .name-panel{ display:flex; align-items:center; gap:10px; }
+        .name-panel h3{ margin:0; flex:none; }
+        .name-panel input{ flex:1; min-width:0; }
+        #screen-home .hint-note{ font-size:12px; line-height:1.5; }
+        .join-row input{ padding-top:.45rem; padding-bottom:.45rem; }
+        .fold-head{ padding:7px 0; min-height:2.25rem; }
+        .fold-panel .fold-head{ padding:10px 13px; }
+        .fold-panel .fold-pad{ padding:0 13px 13px; }
+        .spacer-12{ height:8px; }
+        #screen-home .btn{ padding-top:.45rem; padding-bottom:.45rem; }
+        .name-panel input{ padding-top:.5rem; padding-bottom:.5rem; }
+        .guide-card{ padding:10px 12px 8px; margin-bottom:10px; }
+        .guide-head{ margin-bottom:5px; }
+        .guide-steps{ gap:3px; }
+        .guide-steps li{ line-height:1.45; }
+      }
+      /* 液态玻璃兜底：不支持 backdrop-filter 时改用足够不透明的主题底色，保证任何环境下文字清晰可读 */
+      @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+        .panel{ background:linear-gradient(180deg,var(--panel),var(--panel2)); }
+        .actionbar{ background:linear-gradient(0deg, rgba(3,10,6,.97), rgba(3,10,6,.95)); }
+        .guide-card{ background:linear-gradient(180deg, rgba(74,58,18,.95), rgba(43,34,11,.95)); }
+      }
 
       /* ---------- lobby ---------- */
       #screen-lobby{ align-items:center; padding:26px 16px 40px; }
@@ -455,11 +529,11 @@
       /* action bar：紧凑的操作坞，与牌桌之间有明确分隔线，尽量少占纵向空间 */
       .actionbar{
         padding:6px 10px calc(7px + env(safe-area-inset-bottom));
-        background:linear-gradient(0deg, rgba(3,10,6,.97), rgba(3,10,6,.9));
-        border-top:1px solid rgba(232,193,90,.22);
-        backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+        background:linear-gradient(0deg, rgba(6,18,11,.86), rgba(6,18,11,.74));
+        border-top:1px solid rgba(255,255,255,.16);
+        backdrop-filter:blur(16px) saturate(1.55); -webkit-backdrop-filter:blur(16px) saturate(1.55);
         display:flex; flex-direction:column; gap:4px; z-index:30; position:relative;
-        box-shadow:0 -10px 22px rgba(0,0,0,.32);
+        box-shadow:0 -10px 22px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.13);
       }
       .turn-hint{ text-align:center; font-size:var(--fs-13); color:var(--ink-dim); min-height:1.15em; line-height:1.3; }
       .turn-hint b{ color:var(--gold-bright); }
@@ -683,6 +757,7 @@
         <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 1 3.4 10.9c-.6.5-.9 1-.9 1.7H9.5c0-.7-.3-1.2-.9-1.7A6 6 0 0 1 12 3z"/><path d="M9.3 18.6h5.4M10.2 21h3.6"/></symbol>
         <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/><path d="M12 14.2v2.3"/></symbol>
         <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v4.8a4 4 0 0 1-8 0V4z"/><path d="M8 5.2H4.6a3.4 3.4 0 0 0 3.5 3.4M16 5.2h3.4a3.4 3.4 0 0 1-3.5 3.4"/><path d="M12 12.8v3.4M8.2 20h7.6M9.8 20v-3.8h4.4V20"/></symbol>
+        <symbol id="i-chev" viewBox="0 0 24 24"><path d="M5.5 9.5 12 16l6.5-6.5"/></symbol>
       </defs>
     </svg>
     <!-- ================= HOME ================= -->
@@ -697,16 +772,7 @@
         <p class="subtitle">P2P 公开联机 · 无需注册 · 打开就能玩</p>
         <div class="home-badges"><span class="badge solid">PRO 顶级版</span><span class="badge line"><svg class="ic sm" aria-hidden="true"><use href="#i-crown"/></svg><span id="home-level-name">新手上路</span></span><span class="badge line">表情互动 · 战绩统计</span></div>
 
-        <div class="guide-card" id="guide-card" style="display:none">
-          <div class="guide-head"><b><svg class="ic sm" aria-hidden="true"><use href="#i-bulb"/></svg>新手三步，快速上手</b><button class="guide-ok" id="btn-guide-ok" type="button">知道了</button></div>
-          <ol class="guide-steps">
-            <li><span class="g-num">1</span><span><b>联机：</b>点「创建房间」把房号发给朋友，或在下方输入朋友的房号加入。</span></li>
-            <li><span class="g-num">2</span><span><b>闷牌更省：</b>闷牌下注更便宜，看牌后下注 ×2，前期闷牌性价比高。</span></li>
-            <li><span class="g-num">3</span><span><b>比牌亮牌：</b>比牌时双方互相亮牌，败者弃牌；局末全桌摊牌。</span></li>
-          </ol>
-        </div>
-
-        <div class="panel">
+        <div class="panel name-panel">
           <h3>你的名字</h3>
           <input id="inp-name" type="text" maxlength="8" placeholder="比如：阿强" autocomplete="off" />
         </div>
@@ -714,11 +780,20 @@
         <div class="mode-grid">
           <div class="panel">
             <h3><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg>和朋友联机（P2P 直连）</h3>
-            <p class="hint-note note-left">你建房当房主，把房号发给朋友，朋友在手机或电脑浏览器打开本页、输入房号即可入座对局，不用注册、不用装任何东西。房主页面需保持打开。</p>
-            <div class="set-group">
-              <div class="set-row"><span class="set-label">底注</span><span class="seg" id="seg-ante-host"></span></div>
-              <div class="set-row"><span class="set-label">封顶圈数</span><span class="seg" id="seg-rounds-host"></span></div>
-              <div class="set-row"><span class="set-label">房间密码</span><input id="inp-room-pwd" class="pwd-input" type="tel" inputmode="numeric" maxlength="4" placeholder="4 位数字 · 留空无密码" autocomplete="off" style="flex:1;min-width:140px" /></div>
+            <p class="hint-note note-left">你建房当房主，把房号发给朋友，朋友打开本页输入房号即可入座对局，不用注册、不用装任何东西。房主页面需保持打开。</p>
+            <div class="fold in-panel" id="fold-host-set">
+              <button class="fold-head" type="button" aria-expanded="false">
+                <span class="fold-title">房间设置</span>
+                <span class="fold-sum" id="host-set-sum">底注 10 · 封顶 5 圈 · 无密码</span>
+                <svg class="ic sm fold-arrow" aria-hidden="true"><use href="#i-chev"/></svg>
+              </button>
+              <div class="fold-body" hidden><div class="fold-inner">
+                <div class="set-group">
+                  <div class="set-row"><span class="set-label">底注</span><span class="seg" id="seg-ante-host"></span></div>
+                  <div class="set-row"><span class="set-label">封顶圈数</span><span class="seg" id="seg-rounds-host"></span></div>
+                  <div class="set-row"><span class="set-label">房间密码</span><input id="inp-room-pwd" class="pwd-input" type="tel" inputmode="numeric" maxlength="4" placeholder="4 位数字 · 留空无密码" autocomplete="off" style="flex:1;min-width:140px" /></div>
+                </div>
+              </div></div>
             </div>
             <div class="btn-row start">
               <button class="btn" id="btn-create">创建房间</button>
@@ -738,36 +813,80 @@
           <div class="panel">
             <h3><svg class="ic" aria-hidden="true"><use href="#i-robot"/></svg>单机练习</h3>
             <p class="hint-note note-left">和 5 个性格各异的 AI 对局：阿稳保守、大炮激进、闷神爱闷牌、小狐狡猾、豪哥下注大。</p>
-            <div class="set-group">
-              <div class="set-row"><span class="set-label">底注</span><span class="seg" id="seg-ante-single"></span></div>
-              <div class="set-row"><span class="set-label">封顶圈数</span><span class="seg" id="seg-rounds-single"></span></div>
+            <div class="fold in-panel" id="fold-single-set">
+              <button class="fold-head" type="button" aria-expanded="false">
+                <span class="fold-title">单机设置</span>
+                <span class="fold-sum" id="single-set-sum">底注 10 · 封顶 5 圈</span>
+                <svg class="ic sm fold-arrow" aria-hidden="true"><use href="#i-chev"/></svg>
+              </button>
+              <div class="fold-body" hidden><div class="fold-inner">
+                <div class="set-group">
+                  <div class="set-row"><span class="set-label">底注</span><span class="seg" id="seg-ante-single"></span></div>
+                  <div class="set-row"><span class="set-label">封顶圈数</span><span class="seg" id="seg-rounds-single"></span></div>
+                </div>
+              </div></div>
             </div>
             <button class="btn ghost" id="btn-single">开始单机对局</button>
           </div>
         </div>
 
-        <div class="panel rules">
-          <h3>玩法速览 <button class="btn ghost small h3-link" id="btn-rank">牌型图鉴 ›</button></h3>
-          <b>牌型大小：</b>豹子 ＞ 顺金 ＞ 金花 ＞ 顺子 ＞ 对子 ＞ 散牌；A23 是最小顺子，杂牌 235 可以吃豹子。<br />
-          <b>下注：</b>底注可选 10 / 20 / 50（默认 10），单注与底注同额起；闷牌下注更便宜，看牌后下注 ×2。可以跟注、加注、比牌、弃牌。<br />
-          <b>封顶：</b>封顶圈数可选 3 / 5 / 8（默认 5），打满自动开牌比大小。联机时 60 秒不行动自动弃牌。<br />
-          <b>比牌与结算：</b>比牌时双方互相亮牌，落败方弃牌；每局结束会摊开所有参局玩家的牌面，谁大谁小一目了然。<br />
-          <b>小提示：</b>闷牌成本只有看牌的一半，前期闷牌性价比更高；点牌桌下方表情按钮互动，键盘 L 看牌 / C 跟注 / F 弃牌 / R 加注。
-          <div id="home-stats-grid"></div>
-          <div class="career-box" id="career-box"></div>
+        <div class="guide-card" id="guide-card" style="display:none">
+          <div class="guide-head"><b><svg class="ic sm" aria-hidden="true"><use href="#i-bulb"/></svg>新手三步，快速上手</b><button class="guide-ok" id="btn-guide-ok" type="button">知道了</button></div>
+          <ol class="guide-steps">
+            <li><span class="g-num">1</span><span><b>联机：</b>点「创建房间」把房号发给朋友，或在下方输入朋友的房号加入。</span></li>
+            <li><span class="g-num">2</span><span><b>闷牌更省：</b>闷牌下注更便宜，看牌后下注 ×2，前期闷牌性价比高。</span></li>
+            <li><span class="g-num">3</span><span><b>比牌亮牌：</b>比牌时双方互相亮牌，败者弃牌；局末全桌摊牌。</span></li>
+          </ol>
         </div>
 
-        <div class="sound-row">
-          <button class="btn ghost small" id="btn-sound"></button>
-          <input type="range" id="vol-slider" min="0" max="100" step="1" value="80" aria-label="音量" />
-          <button class="btn ghost small" id="btn-haptics">震动：开</button>
+        <div class="panel fold fold-panel" id="fold-mine">
+          <button class="fold-head" type="button" aria-expanded="false">
+            <span class="fold-title"><svg class="ic sm" aria-hidden="true"><use href="#i-trophy"/></svg>我的</span>
+            <span class="fold-sum" id="mine-sum">暂无战绩，来一局吧</span>
+            <svg class="ic sm fold-arrow" aria-hidden="true"><use href="#i-chev"/></svg>
+          </button>
+          <div class="fold-body" hidden><div class="fold-inner"><div class="fold-pad">
+            <div id="home-stats-grid"></div>
+            <div class="career-box" id="career-box"></div>
+            <p class="stats-line" id="home-stats"></p>
+          </div></div></div>
         </div>
-        <div class="theme-row">
-          <span class="set-label">牌桌主题</span>
-          <span class="seg" id="seg-theme"></span>
-          <span class="theme-lock-note" id="theme-lock-note"></span>
+
+        <div class="panel fold fold-panel" id="fold-settings">
+          <button class="fold-head" type="button" aria-expanded="false">
+            <span class="fold-title">设置</span>
+            <span class="fold-sum" id="settings-sum"></span>
+            <svg class="ic sm fold-arrow" aria-hidden="true"><use href="#i-chev"/></svg>
+          </button>
+          <div class="fold-body" hidden><div class="fold-inner"><div class="fold-pad">
+            <div class="sound-row">
+              <button class="btn ghost small" id="btn-sound"></button>
+              <input type="range" id="vol-slider" min="0" max="100" step="1" value="80" aria-label="音量" />
+              <button class="btn ghost small" id="btn-haptics">震动：开</button>
+            </div>
+            <div class="theme-row">
+              <span class="set-label">牌桌主题</span>
+              <span class="seg" id="seg-theme"></span>
+              <span class="theme-lock-note" id="theme-lock-note"></span>
+            </div>
+          </div></div></div>
         </div>
-        <p class="stats-line" id="home-stats"></p>
+
+        <div class="panel rules fold fold-panel" id="fold-rules">
+          <button class="fold-head" type="button" aria-expanded="false">
+            <span class="fold-title"><svg class="ic sm" aria-hidden="true"><use href="#i-cards"/></svg>玩法速览</span>
+            <span class="fold-sum">牌型 · 下注 · 封顶规则</span>
+            <svg class="ic sm fold-arrow" aria-hidden="true"><use href="#i-chev"/></svg>
+          </button>
+          <div class="fold-body" hidden><div class="fold-inner"><div class="fold-pad">
+            <div class="btn-row start" style="margin-bottom:10px"><button class="btn ghost small" id="btn-rank">牌型图鉴 ›</button></div>
+            <b>牌型大小：</b>豹子 ＞ 顺金 ＞ 金花 ＞ 顺子 ＞ 对子 ＞ 散牌；A23 是最小顺子，杂牌 235 可以吃豹子。<br />
+            <b>下注：</b>底注可选 10 / 20 / 50（默认 10），单注与底注同额起；闷牌下注更便宜，看牌后下注 ×2。可以跟注、加注、比牌、弃牌。<br />
+            <b>封顶：</b>封顶圈数可选 3 / 5 / 8（默认 5），打满自动开牌比大小。联机时 60 秒不行动自动弃牌。<br />
+            <b>比牌与结算：</b>比牌时双方互相亮牌，落败方弃牌；每局结束会摊开所有参局玩家的牌面，谁大谁小一目了然。<br />
+            <b>小提示：</b>闷牌成本只有看牌的一半，前期闷牌性价比更高；点牌桌下方表情按钮互动，键盘 L 看牌 / C 跟注 / F 弃牌 / R 加注。
+          </div></div></div>
+        </div>
       </div>
     </section>
 
@@ -1799,6 +1918,10 @@
     function updateHomeStats(){
       const el = $('#home-stats'); const s = Game.stats;
       const lv = $('#home-level-name'); if(lv) lv.textContent = playerLevel();
+      const ms = $('#mine-sum');
+      if(ms) ms.textContent = Career.data.hands > 0
+        ? `${Career.level().cur.name} · 胜率 ${Math.round(Career.data.wins / Math.max(1, Career.data.hands) * 100)}%`
+        : '暂无战绩，来一局吧';
       const grid = $('#home-stats-grid');
       if(s.hands>0){
         el.innerHTML = `本场战绩：打了 <b>${s.hands}</b> 局 · 赢了 <b>${s.wins}</b> 局 · 胜率 <b>${Math.round(s.wins/s.hands*100)}%</b>`;
@@ -2612,6 +2735,7 @@
         buildSeg($('#seg-rounds-single'), roundOpts, uiSettings.single.maxRounds, v=>{ uiSettings.single.maxRounds = v; draw(); });
         buildSeg($('#seg-ante-host'), anteOpts, uiSettings.host.ante, v=>{ uiSettings.host.ante = v; draw(); });
         buildSeg($('#seg-rounds-host'), roundOpts, uiSettings.host.maxRounds, v=>{ uiSettings.host.maxRounds = v; draw(); });
+        refreshHostSummary(); refreshSingleSummary();
       };
       draw();
     }
@@ -2637,7 +2761,44 @@
       document.documentElement.setAttribute('data-theme', name);
       Prefs.data.theme = name; Prefs.save();
       buildThemeSeg();
+      refreshSettingsSummary();
     }
+
+    /* ---------- 首页折叠区（v2.1）：整行标题点击展开/收起，展开状态不持久化，刷新后恢复默认收起 ---------- */
+    function refreshHostSummary(){
+      const el = $('#host-set-sum'); if(!el) return;
+      const pwd = ($('#inp-room-pwd').value || '').trim();
+      el.textContent = `底注 ${uiSettings.host.ante} · 封顶 ${uiSettings.host.maxRounds} 圈 · ${pwd ? '已设密码' : '无密码'}`;
+    }
+    function refreshSingleSummary(){
+      const el = $('#single-set-sum'); if(!el) return;
+      el.textContent = `底注 ${uiSettings.single.ante} · 封顶 ${uiSettings.single.maxRounds} 圈`;
+    }
+    function refreshSettingsSummary(){
+      const el = $('#settings-sum'); if(!el) return;
+      const tn = { green:'经典绿', blue:'午夜蓝', red:'绛红' }[Prefs.data.theme] || '经典绿';
+      el.textContent = `${tn} · 音效${AudioFX.enabled ? '开' : '关'} · 震动${Haptics.enabled ? '开' : '关'}`;
+    }
+    $$('.fold-head').forEach(h=>{
+      h.addEventListener('click', ()=>{
+        const f = h.closest('.fold'); if(!f) return;
+        const body = f.querySelector('.fold-body');
+        const opening = !f.classList.contains('open');
+        h.setAttribute('aria-expanded', opening ? 'true' : 'false');
+        AudioFX.click();
+        if(!body){ f.classList.toggle('open', opening); return; }
+        if(opening){
+          body.hidden = false;
+          void body.offsetHeight; // 先以 0fr 渲染一帧，再加 .open 触发高度过渡
+          requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.add('open')));
+        } else {
+          f.classList.remove('open');
+          setTimeout(()=>{ if(!f.classList.contains('open')) body.hidden = true; }, 360);
+        }
+      });
+    });
+    const roomPwdInp = $('#inp-room-pwd');
+    if(roomPwdInp) roomPwdInp.addEventListener('input', refreshHostSummary);
 
     /* ================= 事件绑定 ================= */
     document.addEventListener('pointerdown', ()=>AudioFX.ensure(), { once:true });
@@ -2671,13 +2832,13 @@
     const br2 = $('#btn-rank2'); if(br2) br2.addEventListener('click', openRank);
     const rc = $('#rank-close'); if(rc) rc.addEventListener('click', closeRank);
     const rm = $('#rank-mask'); if(rm) rm.addEventListener('click', e=>{ if(e.target===rm) closeRank(); });
-    const toggleSound = ()=>{ setSound(!AudioFX.enabled); if(AudioFX.enabled) AudioFX.click(); };
+    const toggleSound = ()=>{ setSound(!AudioFX.enabled); if(AudioFX.enabled) AudioFX.click(); refreshSettingsSummary(); };
     $('#btn-sound').addEventListener('click', toggleSound);
     $('#btn-sound2').addEventListener('click', toggleSound);
     const volSlider = $('#vol-slider');
     if(volSlider) volSlider.addEventListener('input', ()=>{ const v = (parseInt(volSlider.value,10)||0)/100; AudioFX.setVolume(v); Prefs.data.vol = v; Prefs.save(); });
     const hapBtn = $('#btn-haptics');
-    if(hapBtn) hapBtn.addEventListener('click', ()=>{ setHaptics(!Haptics.enabled); if(Haptics.enabled) Haptics.play('tap'); });
+    if(hapBtn) hapBtn.addEventListener('click', ()=>{ setHaptics(!Haptics.enabled); if(Haptics.enabled) Haptics.play('tap'); refreshSettingsSummary(); });
     $('#btn-log').addEventListener('click', ()=>{ $('#log-panel').classList.toggle('open'); AudioFX.click(); });
     /* 比牌横幅不再点任意处误关：只能点「继续对局」推进，或等精读计时结束 */
     $('#btn-exit').addEventListener('click', ()=>{ AudioFX.click(); leaveToHome(); });
