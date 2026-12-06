@@ -148,7 +148,7 @@
       /* ---------- home ---------- */
       #screen-home{ align-items:center; justify-content:center; padding:22px 16px 36px; }
       .home-card{ width:min(660px,100%); text-align:center; }
-      .logo-cards{ display:flex; justify-content:center; gap:0; margin-bottom:4px; height:76px; }
+      .logo-cards{ display:flex; justify-content:center; gap:0; margin-bottom:12px; height:86px; }
       .logo-cards .pcard{ transform-origin:bottom center; }
       .logo-cards .pcard:nth-child(1){ transform:rotate(-13deg) translateY(8px); }
       .logo-cards .pcard:nth-child(2){ transform:translateY(-4px); z-index:2; }
@@ -252,8 +252,8 @@
       /* 手机首屏压缩（仅 ≤640px）：三个主入口（创建/加入/开始单机）在首屏内同屏，桌面布局不变 */
       @media (max-width:640px){
         #screen-home{ padding:14px 14px 32px; }
-        .logo-cards{ height:40px; margin-bottom:2px; }
-        .logo-cards .pcard{ --w:34px; }
+        .logo-cards{ height:58px; margin-bottom:10px; }
+        .logo-cards .pcard{ --w:30px; }
         h1.title{ font-size:1.95rem; }
         .subtitle{ margin-bottom:8px; }
         .home-badges{ margin-bottom:10px; }
