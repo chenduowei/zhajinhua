@@ -2,7 +2,7 @@
 
 > 三张牌的胆量与运气，装进一个 HTML 文件里。打开链接就能开局，不用注册，不用下载 🎉
 
-[![版本](https://img.shields.io/badge/版本-v3.1.1-brightgreen)](https://github.com/chenduowei/zhajinhua/releases)
+[![版本](https://img.shields.io/badge/版本-v3.2-brightgreen)](https://github.com/chenduowei/zhajinhua/releases)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-已上线-blue)](https://chenduowei.github.io/zhajinhua/)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](./LICENSE)
 
@@ -10,7 +10,7 @@
 
 | 入口 | 说明 |
 | --- | --- |
-| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | **最新版 v3.1.1，推荐从这里进** |
+| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | **最新版 v3.2（长期稳定版），推荐从这里进** |
 | 🇨🇳 [腾讯云 CloudBase](https://zhajinhua-d9g06qyzda75a60a4-1551875811.tcloudbaseapp.com/) | 国内访问入口（版本更新中） |
 
 **和朋友开局只要三步**：打开链接 → 在欢迎页写个昵称、选个头像 → 房主点「创建房间」，把 4 位房号发给大家，朋友点「加入房间」输入房号即可。房间还能设 4 位密码 🔐，记得密码私聊发，别写在群公告里哦。
@@ -61,8 +61,22 @@ npx serve .
 
 ## 🗺️ 版本与计划
 
-- 当前版本 **v3.1.1**，完整更新记录见 [CHANGELOG.md](./CHANGELOG.md)
+- 当前版本 **v3.2**，完整更新记录见 [CHANGELOG.md](./CHANGELOG.md)
 - 后续规划与质量红线见 [ROADMAP.md](./ROADMAP.md)
+## 🛡️ 公平与安全
+
+- 🎴 **底牌互不可见**：每位玩家只能收到自己该看的牌，比牌牌型只对参战双方公开，日志不泄露牌型
+- 🤖 **AI 不偷看**：AI 决策只用自己的牌和公开状态，代码级审计 + 2000 局胜率复跑验证
+- 🔐 **筹码零信任**：余额、注额、底池只认房主引擎计算，客户端夹带金额一律不采信；动作重放、抢跑、冒充座位全部拒绝
+- 🎲 **加密洗牌**：crypto 加密随机源洗牌，3000 局按座位统计无系统性偏差；密码房连错 5 次冷却 15 秒
+- ⚠️ 已知限制：房主浏览器即裁判，房主本人篡改本地程序在 P2P 架构下无法根除——适合朋友间的信任局
+
+## ♾️ 长期使用
+
+- 本版为长期稳定版：游戏数据（昵称、战绩、生涯、设置）都存在你自己浏览器的本地存储里，升级版本不会丢
+- 两个入口都能玩，GitHub Pages 为最新版；腾讯云入口版本更新中
+- 每次更新都会先过仓库的自动检查（GitHub Actions 全绿才发布）
+
 
 ## 📄 开源协议
 
