@@ -2,7 +2,7 @@
 
 > 三张牌的胆量与运气，装进一个 HTML 文件里。打开链接就能开局，不用注册，不用下载 🎉
 
-[![版本](https://img.shields.io/badge/版本-v3.2.1-brightgreen)](https://github.com/chenduowei/zhajinhua/releases)
+[![版本](https://img.shields.io/badge/版本-v3.3-brightgreen)](https://github.com/chenduowei/zhajinhua/releases)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-已上线-blue)](https://chenduowei.github.io/zhajinhua/)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](./LICENSE)
 
@@ -10,7 +10,7 @@
 
 | 入口 | 说明 |
 | --- | --- |
-| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | **最新版 v3.2.1（长期稳定版），推荐从这里进** |
+| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | **最新版 v3.3，推荐从这里进** |
 | 🇨🇳 [腾讯云 CloudBase](https://zhajinhua-d9g06qyzda75a60a4-1551875811.tcloudbaseapp.com/) | 国内访问入口（版本更新中） |
 
 **和朋友开局只要三步**：打开链接 → 在欢迎页写个昵称、选个头像 → 房主点「创建房间」，把 4 位房号发给大家，朋友点「加入房间」输入房号即可。房间还能设 4 位密码 🔐，记得密码私聊发，别写在群公告里哦。
@@ -33,6 +33,7 @@
 - A23 是最小的顺子；不同花的 235 可以吃豹子（特殊规则，专治豹子 😎）
 - 闷牌下注半价，看牌后下注翻倍；比牌平局时，发起比牌的一方判负
 - 打满封顶圈数自动开牌比大小；筹码输光有救济金续命，不怕一把出局
+- 全下（all-in）：付光最后一枚筹码即锁定，本局不再下注但保留摊牌资格；只剩一人能下注时立即开牌
 - 每回合 60 秒，超时自动弃牌，节奏不等人
 
 ## ⚙️ 房主自定义设置
@@ -61,7 +62,7 @@ npx serve .
 
 ## 🗺️ 版本与计划
 
-- 当前版本 **v3.2.1**，完整更新记录见 [CHANGELOG.md](./CHANGELOG.md)
+- 当前版本 **v3.3**，完整更新记录见 [CHANGELOG.md](./CHANGELOG.md)
 - 后续规划与质量红线见 [ROADMAP.md](./ROADMAP.md)
 ## 🛡️ 公平与安全
 
