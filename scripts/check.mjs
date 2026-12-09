@@ -33,8 +33,8 @@ scripts.forEach((code, i) => {
 // 2) 质量红线常量
 if (/COMPARE_HOLD_MS\s*=\s*9000/.test(html)) ok('比牌仪式 COMPARE_HOLD_MS=9000');
 else bad('COMPARE_HOLD_MS 不是 9000（比牌 9 秒红线）');
-if (/TURN_SECONDS\s*=\s*60/.test(html)) ok('回合 TURN_SECONDS=60');
-else bad('TURN_SECONDS 不是 60（60 秒回合红线）');
+if (/TURN_SECONDS\s*=\s*30/.test(html)) ok('回合 TURN_SECONDS=30');
+else bad('TURN_SECONDS 不是 30（30 秒回合红线）');
 if (/\.act-btn\s*\{[^}]*padding:\s*\.36rem/.test(html)) ok('操作按钮小尺寸（.act-btn padding .36rem）');
 else bad('.act-btn padding 不是 .36rem（按钮尺寸红线）');
 
@@ -43,12 +43,12 @@ if (!/coach/i.test(html)) ok('无 AI 教练（coach）引用');
 else bad('发现 coach 引用（AI 教练红线：已明确移除，不得加回）');
 
 // 5) 决胜比牌仪式常量
-if (/FINAL_COMPARE_HOLD_MS\s*=\s*12000/.test(html)) ok('决胜比牌仪式 FINAL_COMPARE_HOLD_MS=12000');
-else bad('FINAL_COMPARE_HOLD_MS 不是 12000（决胜比牌 12 秒）');
+if (/FINAL_COMPARE_HOLD_MS\s*=\s*10000/.test(html)) ok('决胜比牌仪式 FINAL_COMPARE_HOLD_MS=10000');
+else bad('FINAL_COMPARE_HOLD_MS 不是 10000（决胜比牌 10 秒）');
 
 // 7) 路线图版本与回归测试
-if (/当前版本为 v3\.4(?:[。.]|$)/.test(roadmap)) ok('路线图版本为 v3.4');
-else bad('路线图当前版本未同步为 v3.4');
+if (/当前版本为 v3\.6(?:[。.]|$)/.test(roadmap)) ok('路线图版本为 v3.6');
+else bad('路线图当前版本未同步为 v3.6');
 if (readFileSync(new URL('../tests/game-protocol.test.mjs', import.meta.url), 'utf8').includes('node:test')) ok('牌局规则与联机消息自动化测试存在');
 else bad('缺少牌局规则与联机消息自动化测试');
 
