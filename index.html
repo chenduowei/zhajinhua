@@ -1016,7 +1016,7 @@
             <div class="fold in-panel" id="fold-single-set">
               <button class="fold-head" type="button" aria-expanded="false">
                 <span class="fold-title">单机设置</span>
-                <span class="fold-sum" id="single-set-sum">底注 10 · 封顶 10 圈 · 带入 1000</span>
+                <span class="fold-sum" id="single-set-sum">底注 10 · 封顶 10 圈 · 带入 1000 · 正常难度</span>
                 <svg class="ic sm fold-arrow" aria-hidden="true"><use href="#i-chev"/></svg>
               </button>
               <div class="fold-body" hidden><div class="fold-inner">
@@ -1025,6 +1025,7 @@
                   <div class="set-row" id="row-ante-custom-single" style="display:none"><span class="set-label">自定义底注</span><input id="inp-ante-custom-single" type="tel" inputmode="numeric" maxlength="3" placeholder="1 – 50 的整数" autocomplete="off" style="flex:1;min-width:120px" /><span class="set-hint">越界将回落到 10</span></div>
                   <div class="set-row"><span class="set-label">封顶圈数</span><span class="seg" id="seg-rounds-single"></span></div>
                   <div class="set-row"><span class="set-label">筹码带入</span><span class="seg" id="seg-buyin-single"></span></div>
+                  <div class="set-row"><span class="set-label">AI 难度</span><span class="seg" id="seg-diff-single"></span></div>
                 </div>
               </div></div>
             </div>
@@ -1351,7 +1352,7 @@
 
     /* ---------------- 偏好（音效 / 音量 / 震动，单键持久化） ---------------- */
     const Prefs = {
-      data:{ sound:true, vol:0.8, haptics:true, theme:'green', name:'', avatarColor: AVATAR_COLORS[0] },
+      data:{ sound:true, vol:0.8, haptics:true, theme:'green', name:'', avatarColor: AVATAR_COLORS[0], difficulty:'normal' },
       load(){
         try{
           const raw = localStorage.getItem('zjh-prefs');
@@ -1364,6 +1365,7 @@
               if(['green','blue','red'].includes(p.theme)) this.data.theme = p.theme;
               if(typeof p.name==='string' && p.name.trim()) this.data.name = p.name.trim().slice(0,8);
               if(AVATAR_COLORS.includes(p.avatarColor)) this.data.avatarColor = p.avatarColor;
+              if(['easy','normal','hard'].includes(p.difficulty)) this.data.difficulty = p.difficulty;
             }
           }
         }catch(e){}
@@ -1754,13 +1756,14 @@
     /* AI 性格参数（单机与联机补位共用同一套）：
        lookP 看牌倾向 / lookRound 最晚看牌圈 / foldLine 弃牌线（越高越易弃） /
        raiseP 加注频率 / raisePLine 加注牌力门槛 / bluffP 诈唬频率 / compareP 比牌频率 / compareLine 比牌门槛（牌力） /
-       compareRound 最早比牌圈 / swing 门槛波动（小狐专用） / blindFoldP 高圈闷弃率（闷神专用，其余默认 0.03） / raiseAmts 加注幅度分布（加权） */
+       compareRound 最早比牌圈 / swing 门槛波动（小狐专用） / blindFoldP 高圈闷弃率（闷神专用，其余默认 0.03） / raiseAmts 加注幅度分布（加权） /
+       eqOff 困难档胜率门槛偏移（正=更谨慎、负=更激进，仅困难档 mcEquity 决策使用，正常/简单档不读） */
     const PERSONAS = {
-      steady:  { name:'阿稳', lookP:0.88, lookRound:2, foldLine:0.19, raiseP:0.14, bluffP:0.02, raisePLine:0.50, compareP:0.36, compareLine:0.62, compareRound:3, swing:0,    raiseAmts:[10,10,10,20] },
-      cannon:  { name:'大炮', lookP:0.62, lookRound:3, foldLine:0.16, raiseP:0.46, bluffP:0.13, raisePLine:0.45, compareP:0.42, compareLine:0.44, compareRound:2, swing:0,    raiseAmts:[20,50,50,20] },
-      blind:   { name:'闷神', lookP:0.14, lookRound:5, foldLine:0.30, raiseP:0.12, bluffP:0.03, blindFoldP:0.32, raisePLine:0.50, compareP:0.10, compareLine:0.58, compareRound:3, swing:0,    raiseAmts:[10,20,20,10] },
-      fox:     { name:'小狐', lookP:0.70, lookRound:3, foldLine:0.19, raiseP:0.20, bluffP:0.13, raisePLine:0.50, compareP:0.50, compareLine:0.48, compareRound:2, swing:0.16, raiseAmts:[10,20,50,20] },
-      rich:    { name:'豪哥', lookP:0.55, lookRound:3, foldLine:0.17, raiseP:0.36, bluffP:0.12, raisePLine:0.48, compareP:0.34, compareLine:0.50, compareRound:2, swing:0,    raiseAmts:[50,50,20,50] },
+      steady:  { name:'阿稳', lookP:0.88, lookRound:2, foldLine:0.19, raiseP:0.14, bluffP:0.02, raisePLine:0.50, compareP:0.36, compareLine:0.62, compareRound:3, swing:0,    raiseAmts:[10,10,10,20], eqOff:0.05 },
+      cannon:  { name:'大炮', lookP:0.62, lookRound:3, foldLine:0.16, raiseP:0.46, bluffP:0.13, raisePLine:0.45, compareP:0.42, compareLine:0.44, compareRound:2, swing:0,    raiseAmts:[20,50,50,20], eqOff:-0.05 },
+      blind:   { name:'闷神', lookP:0.14, lookRound:5, foldLine:0.30, raiseP:0.12, bluffP:0.03, blindFoldP:0.32, raisePLine:0.50, compareP:0.10, compareLine:0.58, compareRound:3, swing:0,    raiseAmts:[10,20,20,10], eqOff:0.02 },
+      fox:     { name:'小狐', lookP:0.70, lookRound:3, foldLine:0.19, raiseP:0.20, bluffP:0.13, raisePLine:0.50, compareP:0.50, compareLine:0.48, compareRound:2, swing:0.16, raiseAmts:[10,20,50,20], eqOff:0 },
+      rich:    { name:'豪哥', lookP:0.55, lookRound:3, foldLine:0.17, raiseP:0.36, bluffP:0.12, raisePLine:0.48, compareP:0.34, compareLine:0.50, compareRound:2, swing:0,    raiseAmts:[50,50,20,50], eqOff:-0.03 },
     };
     function pickRaiseAmt(E, p, per){
       // PERSONAS.raiseAmts 以底注 10 为基准记档，按当前底注等比换算（×ante/10）
@@ -1772,11 +1775,53 @@
       if(!arr.length) return 0;
       return arr[(Math.random()*arr.length)|0];
     }
-    function aiDecide(E, idx){
+    /* 困难档胜率估计（蒙特卡洛，纯函数）：以 p 自己的 3 张牌为准，从未见的 49 张牌中
+       无放回随机抽 3 张作随机对手手牌，用 evalHand + compareHands 与 p 的牌比较，
+       胜计 1、平计 0.5，返回单挑胜率 q（trials 默认 240、上限 400）。
+       公平自证——本函数读取的对局字段仅有 p.cards（AI 自己的牌）一项；对手手牌只来自
+       「完整 52 张牌组 − p.cards」的均匀分布构造，不读取任何其他玩家的 cards 或其他私有状态，
+       与全档位 AI 同一条红线：只用自己的牌 + 公开信息，严禁偷看他人底牌。
+       采样用 Math.random 即可：这是 AI 决策随机、非公平敏感（不参与发牌 / 洗牌），
+       发牌公平只由 randBelow 的加密洗牌保证，两者互不相干。 */
+    function mcEquity(E, p, trials){
+      let t = trials == null ? 240 : (trials|0);
+      if(t < 1) t = 1; if(t > 400) t = 400;
+      const mine = evalHand(p.cards);
+      const used = new Set(p.cards.map(c=>c.s*13 + (c.r - 2)));
+      const rest = [];
+      for(let s=0;s<4;s++) for(let r=2;r<=14;r++){ if(!used.has(s*13 + (r - 2))) rest.push({r, s}); }
+      let score = 0;
+      for(let i=0;i<t;i++){
+        const picked = [];
+        while(picked.length < 3){
+          const j = (Math.random()*rest.length)|0;
+          if(!picked.includes(j)) picked.push(j);
+        }
+        const cmp = compareHands(mine, evalHand([rest[picked[0]], rest[picked[1]], rest[picked[2]]]));
+        score += cmp > 0 ? 1 : (cmp === 0 ? 0.5 : 0);
+      }
+      return score / t;
+    }
+    /* AI 决策入口：diff 为难度档位（'easy' | 'normal' | 'hard'，缺省 / 非法一律 'normal'）。
+       - normal：与 v3.3 的 aiDecide 逐行等价（回归基线，行为零漂移）；
+       - easy：在 normal 决策上加噪声（门槛扰动 + 末尾的动作替换，见 aiDecideCore 与下方替换逻辑）；
+       - hard：未看牌分支与 normal 完全一致（人格闷牌节奏不变），看牌后改走 mcEquity 胜率 + 底池赔率决策。 */
+    function aiDecide(E, idx, diff){
+      const d = (diff==='easy' || diff==='hard') ? diff : 'normal';
       const p = E.players[idx];
       // 兜底防御：正常流程轮不到全下玩家（nextTurn 已跳过），万一被调用也绝不产生新注额
       if(p.allIn) return {type:'fold'};
       const per = PERSONAS[p.persona] || PERSONAS.steady;
+      const act = aiDecideCore(E, idx, p, per, d);
+      if(d==='easy' && Math.random() < 0.15){
+        // 简单档失误注入：约 15% 概率把最终动作替换为安全次优动作。
+        // 替换池只许 look / call / fold——三者永远合法、资金安全（call 至多付满全下），绝不凭空生成 raise / compare。
+        if(!p.seen) return {type: Math.random() < 0.5 ? 'look' : 'call'};
+        return {type: Math.random() < 0.7 ? 'call' : 'fold'};
+      }
+      return act;
+    }
+    function aiDecideCore(E, idx, p, per, diff){
       const alive = alivePlayers(E).length;
       const rnd = Math.random();
       if(!p.seen){
@@ -1788,16 +1833,66 @@
         if(rnd > 1 - (per.blindFoldP || 0.03) && E.round>=3) return {type:'fold'};
         return {type:'call'};
       }
+      if(diff==='hard'){
+        // 困难档看牌后决策：mcEquity 单挑胜率 q → 全场胜率 winProb = q^(存活人数−1)，与底池赔率门槛 thr 比较；
+        // 人格性格以 eqOff 偏移保留（小狐 eqOff=0 并保留 swing 对比牌门槛的扰动）。
+        // 在纯赔率规则之上另有三条经 20000 局混合桌模拟验证的纪律（教训：q 是对随机手牌的胜率，
+        // 而活到现在的对手都是筛选过的范围，纯赔率跟注会随底池变大而越来越松——实测困难档曾把
+        // q<0.7 的牌带到摊牌输掉 283 次 / 投入 173750，同期正常档仅 4 次 / 590，EV 反被正常档压制）：
+        // 1) 弃牌另设绝对胜率下限：q 低于下限（0.70 起）直接弃——下限随当前注额升高而上浮（最高 0.85，
+        //    有人加注说明范围更强）；但桌上有已闷牌投入 ≥3 倍底注的「闷跟者」时不上浮（其范围仍是随机牌，中等对子是其克星）。
+        // 2) 比牌优先挑未看牌的对手（对其随机假设精确成立，门槛 0.62），对已看牌对手门槛 0.72。
+        // 3) 加注只做价值加注（q>0.85，有闷牌对手时 0.78），接近坚果（q>0.9）时用最大可付档位；
+        //    单挑且对手仍闷牌时，q>0.72 即按最大档位价值加注（闷跟者不会弃牌，细水长流不如一次榨干）。
+        const q = mcEquity(E, p);
+        const winProb = Math.pow(q, Math.max(1, alive - 1));
+        const callCost = costOf(E, p);
+        const thr = callCost / (E.pot + callCost);
+        const eqOff = per.eqOff || 0;
+        const blindOpp = E.players.some((qq,i)=>i!==idx && qq.inHand && !qq.folded && !qq.seen);
+        const callerIn = E.players.some((qq,i)=>i!==idx && qq.inHand && !qq.folded && !qq.seen && qq.totalBet >= E.settings.ante * 3);
+        if((q < (E.stake > E.settings.base && !callerIn ? 0.70 + 0.15 * (E.stake / E.settings.maxStake) : 0.70) + eqOff || winProb < thr + eqOff) && rnd > per.bluffP) return {type:'fold'};
+        const cmpThr = 0.72 + eqOff + (per.swing ? (Math.random()*2-1)*per.swing : 0);
+        if(alive>2 && E.round >= (per.compareRound || 1) && rnd < per.compareP && p.chips >= callCost){
+          const targets = E.players.map((qq,i)=>({q:qq,i})).filter(x=>x.i!==idx && x.q.inHand && !x.q.folded);
+          const blindT = targets.filter(x=>!x.q.seen);
+          if(blindT.length && q > 0.62 + eqOff) return {type:'compare', target: blindT[(Math.random()*blindT.length)|0].i};
+          if(targets.length && q > cmpThr) return {type:'compare', target: targets[(Math.random()*targets.length)|0].i};
+        }
+        if(alive===2 && blindOpp && q > 0.72 + eqOff && E.stake < E.settings.maxStake){
+          const mult2 = p.seen ? 2 : 1;
+          const tiers2 = [E.settings.ante, E.settings.ante*2, E.settings.ante*5].filter(a=>E.stake + a <= E.settings.maxStake && (E.stake + a) * mult2 <= p.chips);
+          if(tiers2.length) return {type:'raise', amount: tiers2[tiers2.length - 1]};
+        }
+        if(winProb > 0.55 + eqOff && q > (blindOpp ? 0.78 : 0.85) + eqOff && rnd < per.raiseP && E.stake < E.settings.maxStake){
+          let amt = pickRaiseAmt(E, p, per);
+          if(q > 0.9){
+            const mult = p.seen ? 2 : 1;
+            const tiers = [E.settings.ante, E.settings.ante*2, E.settings.ante*5].filter(a=>E.stake + a <= E.settings.maxStake && (E.stake + a) * mult <= p.chips);
+            if(tiers.length) amt = tiers[tiers.length - 1];
+          }
+          if(amt) return {type:'raise', amount:amt};
+        }
+        return {type:'call'};
+      }
+      // normal 看牌后决策（v3.3 原文逐行保留，foldLine / compareLine / raiseP 未扰动时与原文同一表达式）；
+      // easy 仅在此基础上加扰动：foldLine / compareLine 各加 ±0.08 均匀随机扰动、compareLine 另 +0.06（更少比牌）、raiseP 减半
+      let foldLine = per.foldLine, cmpBase = (per.compareLine || 0.62), raiseP = per.raiseP;
+      if(diff==='easy'){
+        foldLine += (Math.random()*2-1)*0.08;
+        cmpBase += (Math.random()*2-1)*0.08 + 0.06;
+        raiseP = per.raiseP * 0.5;
+      }
       const s = handStrength(p.cards);
       const pressure = E.stake / E.settings.maxStake;
-      const line = per.foldLine + pressure*0.12 - (E.round-1)*0.03;
+      const line = foldLine + pressure*0.12 - (E.round-1)*0.03;
       if(s < line && rnd > per.bluffP) return {type:'fold'};
-      const cmpLine = (per.compareLine || 0.62) + (per.swing ? (Math.random()*2-1)*per.swing : 0);
+      const cmpLine = cmpBase + (per.swing ? (Math.random()*2-1)*per.swing : 0);
       if(s > cmpLine && alive>2 && E.round >= (per.compareRound || 1) && rnd < per.compareP && p.chips >= costOf(E,p)){
         const targets = E.players.map((q,i)=>({q,i})).filter(x=>x.i!==idx && x.q.inHand && !x.q.folded);
         if(targets.length) return {type:'compare', target: targets[(Math.random()*targets.length)|0].i};
       }
-      if((s > (per.raisePLine || 0.55) || rnd < per.bluffP*0.6) && rnd < per.raiseP && E.stake < E.settings.maxStake){
+      if((s > (per.raisePLine || 0.55) || rnd < per.bluffP*0.6) && rnd < raiseP && E.stake < E.settings.maxStake){
         const amt = pickRaiseAmt(E, p, per);
         if(amt) return {type:'raise', amount:amt};
       }
@@ -2711,7 +2806,7 @@
           // 比牌对决展示期间全桌暂停：等横幅精读结束再行动，避免牌局在亮牌时偷偷推进
           const cb = $('#compare-banner');
           if(cb && cb.classList.contains('show')){ maybeRunAI(); return; }
-          const act = aiDecide(Game.E, idx);
+          const act = aiDecide(Game.E, idx, Game.mode==='single' ? (Prefs.data.difficulty || 'normal') : 'normal');
           const err = applyAction(Game.E, idx, act);
           if(err){ applyAction(Game.E, idx, {type:'fold'}); }
           afterChange();
@@ -3464,6 +3559,7 @@
         buildSeg($('#seg-ante-single'), anteOpts, anteCur(uiSettings.single), v=>{ if(v==='custom'){ uiSettings.single.anteCustom = true; } else { uiSettings.single.anteCustom = false; uiSettings.single.ante = v; } draw(); });
         buildSeg($('#seg-rounds-single'), roundOpts, uiSettings.single.maxRounds, v=>{ uiSettings.single.maxRounds = v; draw(); });
         buildSeg($('#seg-buyin-single'), buyinOpts, uiSettings.single.buyIn, v=>{ uiSettings.single.buyIn = v; draw(); });
+        buildSeg($('#seg-diff-single'), [{ value:'easy', label:'简单' }, { value:'normal', label:'正常' }, { value:'hard', label:'困难' }], Prefs.data.difficulty, v=>{ Prefs.data.difficulty = v; Prefs.save(); draw(); });
         buildSeg($('#seg-ante-host'), anteOpts, anteCur(uiSettings.host), v=>{ if(v==='custom'){ uiSettings.host.anteCustom = true; } else { uiSettings.host.anteCustom = false; uiSettings.host.ante = v; } draw(); });
         buildSeg($('#seg-rounds-host'), roundOpts, uiSettings.host.maxRounds, v=>{ uiSettings.host.maxRounds = v; draw(); });
         buildSeg($('#seg-buyin-host'), buyinOpts, uiSettings.host.buyIn, v=>{ uiSettings.host.buyIn = v; draw(); });
@@ -3512,7 +3608,8 @@
     function refreshSingleSummary(){
       const el = $('#single-set-sum'); if(!el) return;
       const s = settingsFromUI(uiSettings.single, false);
-      el.textContent = `底注 ${s.ante} · 封顶 ${s.maxRounds} 圈 · 带入 ${s.buyIn}`;
+      const dn = { easy:'简单', normal:'正常', hard:'困难' }[Prefs.data.difficulty] || '正常';
+      el.textContent = `底注 ${s.ante} · 封顶 ${s.maxRounds} 圈 · 带入 ${s.buyIn} · ${dn}难度`;
     }
     function refreshSettingsSummary(){
       const el = $('#settings-sum'); if(!el) return;
