@@ -470,12 +470,15 @@
       .seat.pos-top .seat-hand-label{ top:auto; bottom:-27px; }
       .seat.targetable{ cursor:pointer; }
       .seat.targetable .cards{ filter:drop-shadow(0 0 10px rgba(255,120,90,.9)); }
-      .blind-tag,.seen-tag,.off-tag{ font-size:var(--fs-12); line-height:1.25; padding:1px 7px; border-radius:var(--r-pill); font-weight:900; white-space:nowrap; flex:none; }
+      .blind-tag,.seen-tag,.off-tag,.allin-tag{ font-size:var(--fs-12); line-height:1.25; padding:1px 7px; border-radius:var(--r-pill); font-weight:900; white-space:nowrap; flex:none; }
       .blind-tag{ background:#3d3d44; color:var(--gold-bright); border:1px solid var(--gold-border-hi); }
       .seen-tag{ background:var(--success-deep); color:var(--success); border:1px solid rgba(95,214,141,.5); }
       .off-tag{ background:var(--danger-deep); color:#ffc9c2; border:1px solid rgba(255,130,118,.55); }
+      /* 全下标签：与闷/看同槽位同尺寸，用 2px 描边 + 字距拉开区分（不靠纯颜色传达状态） */
+      .allin-tag{ background:rgba(216,164,65,.14); color:var(--gold-bright); border:2px solid var(--gold-bright); letter-spacing:.18em; padding-top:0; padding-bottom:0; }
       @media (max-width:640px){
-        .blind-tag,.seen-tag,.off-tag{ padding:1px 6px; }
+        .blind-tag,.seen-tag,.off-tag,.allin-tag{ padding:1px 6px; }
+        .allin-tag{ padding-top:0; padding-bottom:0; }
         .seat .bet-chip{ padding:2px 6px 2px 2px; }
       }
 
@@ -1544,7 +1547,7 @@
           id:d.id, name:d.name, isAI:!!d.isAI, persona:d.persona||null,
           color: d.color || AVATAR_COLORS[i % AVATAR_COLORS.length],
           chips: d.chips!=null ? d.chips : S.buyIn,
-          cards:[], seen:false, folded:true, inHand:false, spectator:false,
+          cards:[], seen:false, folded:true, inHand:false, spectator:false, allIn:false,
           totalBet:0, lastAction:'', handLabel:'', connected:true, revealedTo:[],
         })),
         pot:0, stake:S.base, turn:-1, round:1, dealer:0,
@@ -1577,7 +1580,19 @@
     function payInto(E, p, amt){
       const pay = Math.min(amt, p.chips);
       p.chips -= pay; p.totalBet += pay; E.pot += pay;
+      // 付掉最后一枚筹码即全下（含底注那一笔）：此后保留摊牌资格，但不再产生任何新注额
+      if(p.chips===0) p.allIn = true;
       return pay;
+    }
+    /* 可行动者：存活（未弃牌）且未全下的人——只有他们还能下注 */
+    function actionablePlayers(E){ return alivePlayers(E).filter(p=>!p.allIn); }
+    /* 摊牌结算：赢家判定收在 resolveShowdownWinner（纯函数），与 endHand 统一出口；
+       无人可判（index<0）返回 false 不结算 */
+    function settleShowdown(E, prefix){
+      const winner = resolveShowdownWinner(E.players);
+      if(winner.index < 0) return false;
+      endHand(E, winner.index, prefix + ' · ' + winner.label);
+      return true;
     }
     function startHand(E){
       const S = E.settings;
@@ -1588,21 +1603,25 @@
       for(let s=0;s<4;s++) for(let r=2;r<=14;r++) deck.push({r,s});
       shuffleDeck(deck);
       E.players.forEach(p=>{
-        p.cards=[]; p.seen=false; p.folded=false; p.totalBet=0; p.lastAction=''; p.handLabel=''; p.revealedTo=[];
+        p.cards=[]; p.seen=false; p.folded=false; p.totalBet=0; p.lastAction=''; p.handLabel=''; p.revealedTo=[]; p.allIn=false;
         p.inHand = !p.spectator && p.chips >= S.ante;
         if(!p.inHand) p.folded = true;
       });
       const inPlayers = E.players.filter(p=>p.inHand);
       if(inPlayers.length < 2){ E.phase=ENGINE_PHASE.IDLE; return false; }
       inPlayers.forEach(p=>{ payInto(E,p,S.ante); p.cards = [deck.pop(),deck.pop(),deck.pop()]; });
-      // 庄家下一位先行动
-      let t = E.dealer;
-      do { t = (t+1) % E.players.length; } while(!E.players[t].inHand);
+      // 庄家下一位先行动（跳过全下玩家：底注即付空的人只等摊牌，不占行动位；全员全下时靠 guard 退出，下方直接摊牌）
+      let t = E.dealer, firstGuard = 0;
+      do { t = (t+1) % E.players.length; } while((!E.players[t].inHand || E.players[t].allIn) && ++firstGuard <= E.players.length);
       E.turn = t; E.dealer = t; E.anchor = t;
       E.phase=ENGINE_PHASE.PLAYING;
       E.turnDeadline = Date.now() + TURN_SECONDS*1000;
       engLog(E, `— 第 ${E.handId} 局开始，${inPlayers.length} 人参局，底注 ${S.ante} —`);
       E.lastEvent = {type:'deal'};
+      // 无人可下注即摊牌：多人底注即全下时直接开牌结算，不进入无意义的行动轮转
+      if(alivePlayers(E).length>=2 && actionablePlayers(E).length<=1){
+        settleShowdown(E, actionablePlayers(E).length===0 ? '全下开牌' : '提前开牌');
+      }
       return true;
     }
     function endHand(E, winnerIdx, label){
@@ -1617,22 +1636,25 @@
     function nextTurn(E){
       const alive = alivePlayers(E);
       if(alive.length===1){ endHand(E, E.players.indexOf(alive[0]), '其他人弃牌'); return; }
-      // 轮转到下一位未弃牌玩家；途中越过本圈锚点座位则进入下一圈
+      // 无人可下注即摊牌：存活 ≥2 但可行动者（未弃牌且未全下）≤1 时下注阶段自然结束——
+      // 其余人已全下、无人能回应注额，继续让最后一人逐圈独付或被迫弃牌在正规规则下不成立，直接开牌结算。
+      if(alive.length>=2){
+        const actable = actionablePlayers(E);
+        if(actable.length<=1){ settleShowdown(E, actable.length===0 ? '全下开牌' : '提前开牌'); return; }
+      }
+      // 轮转到下一位未弃牌且未全下的玩家（全下者保留摊牌资格，但不再获得行动回合）；途中越过本圈锚点座位则进入下一圈
       let t = E.turn, passedAnchor = false, guard = 0;
       while(guard++ < E.players.length + 2){
         t = (t+1) % E.players.length;
         if(t === E.anchor) passedAnchor = true;
-        if(E.players[t].inHand && !E.players[t].folded) break;
+        if(E.players[t].inHand && !E.players[t].folded && !E.players[t].allIn) break;
       }
       if(passedAnchor){ E.round++; E.anchor = t; }
       E.turn = t;
       E.turnDeadline = Date.now() + TURN_SECONDS*1000;
       if(E.round > E.settings.maxRounds){
-        // 封顶自动开牌：只在未弃牌玩家中比大小。赢家判定收在 resolveShowdownWinner（纯函数），
-        // 与座位顺序无关：235 与豹子同桌时 235 直接夺池，其余按常规牌型比较；同牌力并列时座位序最先者全得底池（筹码守恒）
-        const winner = resolveShowdownWinner(E.players);
-        if(winner.index < 0) return;
-        endHand(E, winner.index, '封顶开牌 · ' + winner.label);
+        // 封顶自动开牌：只在未弃牌玩家中比大小，判定与结算走 settleShowdown（行为与原实现一致）
+        settleShowdown(E, '封顶开牌');
       }
     }
     /* 执行动作；返回错误字符串或 null。actorIdx 为座位下标 */
@@ -1641,6 +1663,8 @@
       if(E.turn!==actorIdx) return '还没轮到你';
       const p = E.players[actorIdx];
       if(!p.inHand || p.folded) return '你已不在本局';
+      // 全下硬守卫（房主权威）：已全下者任何动作一律拒绝，客人端伪造动作同样被拦，只等开牌
+      if(p.allIn) return '已全下，等待开牌';
       E.lastEvent = null;
       if(act.type==='look'){
         if(p.seen) return '已经看过牌了';
@@ -1656,10 +1680,17 @@
         nextTurn(E); return null;
       }
       if(act.type==='call'){
+        if(p.chips===0) return '筹码不足';
         const c = costOf(E,p);
         const paid = payInto(E,p,c);
-        p.lastAction = (p.seen?'跟注 ':'闷跟 ') + paid;
-        engLog(E, `${p.name} ${p.seen?'跟注':'闷牌跟注'} ${paid}`);
+        // 跟注可实付 min(应付,余额)：恰好付空即全下，文案与日志如实标注，不再出现「0 付款下注」
+        if(p.allIn){
+          p.lastAction = '全下 ' + paid;
+          engLog(E, `${p.name} 全下 ${paid}`);
+        } else {
+          p.lastAction = (p.seen?'跟注 ':'闷跟 ') + paid;
+          engLog(E, `${p.name} ${p.seen?'跟注':'闷牌跟注'} ${paid}`);
+        }
         E.lastEvent = {type:'call', player:actorIdx, amount:paid};
         nextTurn(E); return null;
       }
@@ -1669,11 +1700,15 @@
         const add = act.amount;
         if(![S.ante, S.ante*2, S.ante*5].includes(add)) return '加注金额无效';
         if(E.stake + add > S.maxStake) return '已达单注上限';
-        E.stake += add;
-        const c = costOf(E,p);
-        const paid = payInto(E,p,c);
-        p.lastAction = '加注到 ' + E.stake;
-        engLog(E, `${p.name} 加注，单注升至 ${E.stake}，下注 ${paid}`);
+        // 资金校验先于注额变更：先算新注额与全额应付，付不起直接拒绝——E.stake 不涨、状态不变，
+        // 杜绝「先涨注额再被余额封顶实付」让零筹码玩家凭空抬注迫使全桌跟高注
+        const newStake = E.stake + add;
+        const newCost = newStake * (p.seen ? 2 : 1);
+        if(p.chips < newCost) return '筹码不足，无法加注';
+        E.stake = newStake;
+        const paid = payInto(E,p,newCost);
+        p.lastAction = (p.allIn ? '全下加注到 ' : '加注到 ') + E.stake;
+        engLog(E, p.allIn ? `${p.name} 全下加注，单注升至 ${E.stake}，下注 ${paid}` : `${p.name} 加注，单注升至 ${E.stake}，下注 ${paid}`);
         E.lastEvent = {type:'raise', player:actorIdx, amount:paid};
         nextTurn(E); return null;
       }
@@ -1684,6 +1719,8 @@
         const t = E.players[tIdx];
         if(tIdx===actorIdx || !t || !t.inHand || t.folded) return '比牌对象无效';
         const c = costOf(E,p);
+        // 比牌费必须全额付得起才放行（目标可为全下玩家：目标不付款，规则不变）
+        if(p.chips < c) return '筹码不足，无法比牌';
         payInto(E,p,c);
         const ha = evalHand(p.cards), hb = evalHand(t.cards);
         const cmp = compareHands(ha, hb);
@@ -1725,22 +1762,27 @@
       fox:     { name:'小狐', lookP:0.70, lookRound:3, foldLine:0.19, raiseP:0.20, bluffP:0.13, raisePLine:0.50, compareP:0.50, compareLine:0.48, compareRound:2, swing:0.16, raiseAmts:[10,20,50,20] },
       rich:    { name:'豪哥', lookP:0.55, lookRound:3, foldLine:0.17, raiseP:0.36, bluffP:0.12, raisePLine:0.48, compareP:0.34, compareLine:0.50, compareRound:2, swing:0,    raiseAmts:[50,50,20,50] },
     };
-    function pickRaiseAmt(E, per){
+    function pickRaiseAmt(E, p, per){
       // PERSONAS.raiseAmts 以底注 10 为基准记档，按当前底注等比换算（×ante/10）
+      // 候选档位双重过滤：不超单注上限，且新注额全额应付（×看牌倍率）必须付得起——
+      // 保证 AI 给出的加注永远不会被引擎资金校验拒绝（驱动层报错即代为弃牌，绝不能走到那条路）
       const k = E.settings.ante / 10;
-      const arr = (per.raiseAmts || [10,20,50]).map(a=>a*k).filter(a=>E.stake + a <= E.settings.maxStake);
+      const mult = p.seen ? 2 : 1;
+      const arr = (per.raiseAmts || [10,20,50]).map(a=>a*k).filter(a=>E.stake + a <= E.settings.maxStake && (E.stake + a) * mult <= p.chips);
       if(!arr.length) return 0;
       return arr[(Math.random()*arr.length)|0];
     }
     function aiDecide(E, idx){
       const p = E.players[idx];
+      // 兜底防御：正常流程轮不到全下玩家（nextTurn 已跳过），万一被调用也绝不产生新注额
+      if(p.allIn) return {type:'fold'};
       const per = PERSONAS[p.persona] || PERSONAS.steady;
       const alive = alivePlayers(E).length;
       const rnd = Math.random();
       if(!p.seen){
         if(rnd < per.lookP || E.round >= (per.lookRound || 4)) return {type:'look'};
         if(rnd < per.lookP + per.bluffP && E.stake < E.settings.maxStake){
-          const amt = pickRaiseAmt(E, per);
+          const amt = pickRaiseAmt(E, p, per);
           if(amt) return {type:'raise', amount:amt};
         }
         if(rnd > 1 - (per.blindFoldP || 0.03) && E.round>=3) return {type:'fold'};
@@ -1751,12 +1793,12 @@
       const line = per.foldLine + pressure*0.12 - (E.round-1)*0.03;
       if(s < line && rnd > per.bluffP) return {type:'fold'};
       const cmpLine = (per.compareLine || 0.62) + (per.swing ? (Math.random()*2-1)*per.swing : 0);
-      if(s > cmpLine && alive>2 && E.round >= (per.compareRound || 1) && rnd < per.compareP){
+      if(s > cmpLine && alive>2 && E.round >= (per.compareRound || 1) && rnd < per.compareP && p.chips >= costOf(E,p)){
         const targets = E.players.map((q,i)=>({q,i})).filter(x=>x.i!==idx && x.q.inHand && !x.q.folded);
         if(targets.length) return {type:'compare', target: targets[(Math.random()*targets.length)|0].i};
       }
       if((s > (per.raisePLine || 0.55) || rnd < per.bluffP*0.6) && rnd < per.raiseP && E.stake < E.settings.maxStake){
-        const amt = pickRaiseAmt(E, per);
+        const amt = pickRaiseAmt(E, p, per);
         if(amt) return {type:'raise', amount:amt};
       }
       return {type:'call'};
@@ -1893,7 +1935,9 @@
         const isRevealedCmp = disp!==0 && p.revealed && view.phase==='playing';
         const isOffline = p.connected===false;
         const hasEventTag = isRevealedCmp || isOffline;
-        let stateTag = hasEventTag ? '' : (p.inHand ? (p.folded ? '' : (p.seen ? '<span class="seen-tag">看牌</span>' : '<span class="blind-tag">闷牌</span>')) : (p.spectator ? '<span class="blind-tag">观战</span>' : ''));
+        // 全下标签优先级最高（全下后闷/看状态已无意义），复用同一 seat-mid 槽位，不新增行
+        let stateTag = (p.inHand && p.allIn && !p.folded) ? '<span class="allin-tag">全下</span>'
+          : (hasEventTag ? '' : (p.inHand ? (p.folded ? '' : (p.seen ? '<span class="seen-tag">看牌</span>' : '<span class="blind-tag">闷牌</span>')) : (p.spectator ? '<span class="blind-tag">观战</span>' : '')));
         if(isRevealedCmp) stateTag += '<span class="seen-tag">比牌亮牌</span>';
         if(isOffline) stateTag += '<span class="off-tag">已掉线</span>';
         const midRow = (stateTag || betChip) ? `<div class="seat-mid">${stateTag}${betChip}</div>` : '';
@@ -2506,14 +2550,23 @@
       const sep = document.createElement('span'); sep.className = 'act-sep'; sep.setAttribute('aria-hidden','true');
       bar.appendChild(sep);
       const raiseBtn = mkBtn('加注','warn', ()=>{ $('#raise-row').classList.toggle('open'); AudioFX.click(); }, null);
-      if(view.stake >= view.maxStake) raiseBtn.disabled = true;
+      // 操作坞按可支付额呈现（与引擎资金校验同一公式：新注额 × 看牌倍率 ≤ 余额才可点）
+      const payMult = me.seen ? 2 : 1;
+      if(view.stake >= view.maxStake || (view.stake + view.ante) * payMult > me.chips) raiseBtn.disabled = true;
       bar.appendChild(raiseBtn);
+      // 加注三档逐档刷新：付不起该档全额价的档位不可点
+      $$('#raise-row [data-mult]').forEach(b=>{
+        const amt = view.ante * parseInt(b.dataset.mult,10);
+        b.disabled = view.stake + amt > view.maxStake || (view.stake + amt) * payMult > me.chips;
+      });
       const others = view.players.filter((p,i)=>i!==view.you && p.inHand && !p.folded);
       if(others.length>=1 && view.round>=2){
         const cmpBtn = mkBtn(icon('swords','sm') + '比牌','warn', ()=>{ Game.compareMode=true; AudioFX.compareSnd(); renderGame(Game.view); }, cost);
+        if(me.chips < cost) cmpBtn.disabled = true; // 付不起比牌费就不给点（引擎也会拒，UI 先行明示）
         bar.appendChild(cmpBtn);
       }
-      bar.appendChild(mkBtn('跟注','primary', ()=>doAction({type:'call'}), cost));
+      // 余额不足以全额跟注时，跟注即全下：按钮改标「全下」，sub 显示实际可付额；付得起时与现状一致
+      bar.appendChild(mkBtn(me.chips < cost ? '全下' : '跟注','primary', ()=>doAction({type:'call'}), Math.min(cost, me.chips)));
     }
     function mkBtn(label, cls, fn, sub){
       const b = document.createElement('button');
@@ -2618,7 +2671,7 @@
             name:p.name, color:p.color, chips:p.chips,
             cards: reveal ? p.cards : null,
             cardCount: p.inHand ? p.cards.length : 0,
-            seen:p.seen, folded:p.folded, inHand:p.inHand, spectator:p.spectator,
+            seen:p.seen, folded:p.folded, inHand:p.inHand, spectator:p.spectator, allIn:!!p.allIn,
             connected: p.connected !== false,
             totalBet:p.totalBet, lastAction:p.lastAction,
             revealed: i!==youIdx && reveal && !ended,
@@ -2651,6 +2704,7 @@
       if(!E || E.phase!=='playing') return;
       const idx = E.turn, p = E.players[idx];
       if(!p) return;
+      if(p.allIn) return; // 全下玩家不排程：正常流程 nextTurn 已跳过，此为兜底
       if(p.isAI){
         Game.aiTimer = setTimeout(()=>{
           if(!Game.E || Game.E.phase!=='playing' || Game.E.turn!==idx) return;
@@ -2699,8 +2753,8 @@
       const E = Game.E; if(!E) return;
       hideModal(); hideCompareBanner();
       E.players.forEach(p=>{ if(p.connected) p.spectator = false; });
-      // 破产的 AI 自动补筹码续玩（救济金的一半，随底注等比）；真人用救济金按钮
-      E.players.forEach(p=>{ if(p.isAI && p.chips < E.settings.ante) p.chips += E.settings.relief / 2; });
+      // 救济全桌同一公式、仅局间发放，局中绝不补筹：AI 与真人同为 relief 全额（真人走救济金按钮领取）
+      E.players.forEach(p=>{ if(p.isAI && p.chips < E.settings.ante) p.chips += E.settings.relief; });
       AudioFX.shuffle();
       if(!startHand(E)){ toast('人数不足，无法开局'); return; }
       E._potBeforeEnd = 0;
@@ -3079,6 +3133,7 @@
         if(Game.mode!=='host' || !Game.E || Game.E.phase!=='playing') return;
         const E = Game.E, cur = E.players[E.turn];
         if(!cur || cur.isAI) return;
+        if(cur.allIn) return; // 全下玩家不走超时弃牌路径：只等开牌
         if(Date.now() > E.turnDeadline){
           engLog(E, `${cur.name} 超时未行动，自动弃牌`);
           applyAction(E, E.turn, {type:'fold'});
