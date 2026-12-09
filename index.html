@@ -234,6 +234,11 @@
       .career-head{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
       .career-head b{ color:var(--gold-bright); font-size:var(--fs-14); display:inline-flex; align-items:center; gap:6px; }
       .career-head .career-wins{ margin-left:auto; font-size:var(--fs-12); color:var(--ink-dim); white-space:nowrap; }
+      /* 生涯累计净胜筹码：生涯面板首要数字（与本场 .stat-hero 同一套红绿语义），正绿负红带符号 */
+      .career-net{ display:flex; align-items:baseline; gap:8px; margin-top:8px; }
+      .career-net b{ font-size:26px; font-weight:900; color:var(--gold-bright); line-height:1.05; font-variant-numeric:tabular-nums; }
+      .career-net b.pos{ color:var(--success); } .career-net b.neg{ color:var(--danger); }
+      .career-net span{ font-size:var(--fs-12); color:var(--ink-dim); white-space:nowrap; }
       .prog{ height:7px; border-radius:99px; background:rgba(255,255,255,.13); overflow:hidden; margin:9px 0 7px; }
       .prog i{ display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,var(--gold-dim),var(--gold-bright)); transition:width var(--dur-med) var(--ease-io); }
       .career-next{ font-size:var(--fs-12); color:var(--ink-dim); line-height:1.55; }
@@ -800,6 +805,14 @@
       .stat-box{ background:rgba(0,0,0,.32); border:1px solid rgba(255,255,255,.09); border-radius:var(--r-tile); padding:9px 6px; text-align:center; }
       .stat-box b{ display:block; font-size:var(--fs-16); color:var(--gold-bright); line-height:1; }
       .stat-box span{ font-size:var(--fs-12); color:var(--ink-dim); }
+      /* 战绩主指标：净胜筹码整行大字突出（赢多少筹码才是主指标） */
+      .stat-hero{ background:rgba(0,0,0,.32); border:1px solid rgba(217,164,65,.45); border-radius:var(--r-tile); padding:12px 6px 10px; text-align:center; margin-top:10px; }
+      .stat-hero b{ display:block; font-size:30px; font-weight:900; color:var(--gold-bright); line-height:1.05; font-variant-numeric:tabular-nums; }
+      .stat-hero b.pos{ color:var(--success); } .stat-hero b.neg{ color:var(--danger); }
+      .stat-hero span{ font-size:var(--fs-12); color:var(--ink-dim); }
+      /* 胜率降为参考项：字号与亮度弱化 */
+      .stat-box.minor b{ font-size:var(--fs-13); color:var(--ink-dim); font-weight:700; }
+      .stat-box.minor span{ color:var(--ink-dim); opacity:.75; }
       .rank-list{ display:grid; gap:6px; text-align:left; margin:12px 0; }
       .rank-row{ display:flex; align-items:center; gap:8px; background:rgba(0,0,0,.3); border:1px solid rgba(255,255,255,.08); border-radius:var(--r-tile); padding:7px 9px; font-size:var(--fs-13); }
       .rank-row b{ color:var(--gold-bright); min-width:52px; }
@@ -2569,8 +2582,16 @@
           Haptics.play('win');
         } else { Game.stats.streak = 0; }
         Game.stats.profit = me.chips - (view.buyIn || 1000);
-        // 生涯只统计单机对局：联机结算不累加生涯计数
-        if(Game.mode==='single'){ Career.record(view.winner===view.you); refreshThemeLock(); }
+        // 生涯只统计单机对局：联机结算不累加生涯计数（与下方生涯净筹码同一记账点，每局只记一次）
+        if(Game.mode==='single'){
+          // 本局筹码实际净变化 = 结算后筹码 − 本局开始前筹码，恒等于 赢：底池 − 本局总下注 / 负：−本局总下注。
+          // totalBet 是引擎实付额（底注/跟注/加注/比牌费全含，全下部分支付也如实计入），故不重不漏；
+          // 救济金是局间注资、买入是本金，都发生在本局之外，不计入单局净变化。
+          const potForNet = potWon || (Game.E && Game.E._potBeforeEnd) || 0;
+          const handNet = view.winner===view.you ? potForNet - (me.totalBet||0) : -(me.totalBet||0);
+          Career.record(view.winner===view.you, handNet);
+          refreshThemeLock();
+        }
         updateHomeStats();
       }
       // 决胜与否只认引擎/房主权威标记 view.lastCompare.final（随状态广播到每一端），不本地猜测
@@ -2653,7 +2674,7 @@
       }
       const s = Game.stats;
       const rate = s.hands ? Math.round(s.wins/s.hands*100) : 0;
-      $('#modal-text').innerHTML = `你的筹码：${icon('coin','sm')} ${view.players[view.you].chips} · 本场 ${s.hands} 局胜率 ${rate}%${s.biggestPot?' · 最大底池 '+s.biggestPot:''}`;
+      $('#modal-text').innerHTML = `你的筹码：${icon('coin','sm')} ${view.players[view.you].chips} · 本场净胜筹码 ${s.profit>=0?'+':''}${s.profit} · ${s.hands} 局 · 胜率 ${rate}%（参考）${s.biggestPot?' · 最大底池 '+s.biggestPot:''}`;
       $('#modal-next').style.display = Game.mode==='guest' ? 'none' : '';
       $('#modal-next').textContent = Game.mode==='guest' ? '' : '下一局';
       if(Game.mode==='guest') $('#modal-text').innerHTML += '<br>等待房主开始下一局…';
@@ -2674,18 +2695,20 @@
       return { cur, next };
     }
     function playerLevel(){ return levelForWins(Game.stats.wins).cur.name; }
-    /* ---------------- 单机生涯（仅单机对局累加，持久化 zjh-career） ---------------- */
+    /* ---------------- 单机生涯（仅单机对局累加，持久化 zjh-career） ----------------
+       net = 生涯累计净胜筹码：每局按真人玩家筹码的实际净变化累加（赢加输减）。
+       向后兼容：老存档没有 net 字段时默认 0，hands / wins / 称号进度原样保留、不报错。 */
     const Career = {
-      data:{ hands:0, wins:0 },
+      data:{ hands:0, wins:0, net:0 },
       load(){
         try{
           const raw = localStorage.getItem('zjh-career');
-          if(raw){ const c = JSON.parse(raw); if(c){ if(Number.isFinite(c.hands)) this.data.hands = c.hands|0; if(Number.isFinite(c.wins)) this.data.wins = c.wins|0; } }
+          if(raw){ const c = JSON.parse(raw); if(c){ if(Number.isFinite(c.hands)) this.data.hands = c.hands|0; if(Number.isFinite(c.wins)) this.data.wins = c.wins|0; if(Number.isFinite(c.net)) this.data.net = c.net|0; } }
         }catch(e){}
         return this.data;
       },
       save(){ try{ localStorage.setItem('zjh-career', JSON.stringify(this.data)); }catch(e){} },
-      record(won){ this.data.hands++; if(won) this.data.wins++; this.save(); },
+      record(won, netDelta){ this.data.hands++; if(won) this.data.wins++; if(Number.isFinite(netDelta)) this.data.net += netDelta|0; this.save(); },
       level(){ return levelForWins(this.data.wins); },
       redUnlocked(){ return this.data.wins >= RED_UNLOCK.min; }
     };
@@ -2702,19 +2725,23 @@
         progHtml = `<div class="prog"><i style="width:100%"></i></div>`;
         nextHtml = '已达最高称号，继续保持！';
       }
-      box.innerHTML = `<div class="career-head"><b>${icon('trophy','sm')}单机生涯 · ${cur.name}</b><span class="career-wins">单机 ${Career.data.hands} 局 · ${w} 胜</span></div>${progHtml}<div class="career-next">${nextHtml} · 生涯只统计单机对局</div>`;
+      const cnet = Career.data.net|0;
+      const netHtml = `<div class="career-net"><b class="${cnet>0?'pos':(cnet<0?'neg':'')}">${cnet>=0?'+':''}${cnet}</b><span>生涯累计净胜筹码</span></div>`;
+      box.innerHTML = `<div class="career-head"><b>${icon('trophy','sm')}单机生涯 · ${cur.name}</b><span class="career-wins">单机 ${Career.data.hands} 局 · ${w} 胜</span></div>${netHtml}${progHtml}<div class="career-next">${nextHtml} · 生涯只统计单机对局</div>`;
     }
     function updateHomeStats(){
       const el = $('#home-stats'); const s = Game.stats;
       const lv = $('#home-level-name'); if(lv) lv.textContent = playerLevel();
       const ms = $('#mine-sum');
-      if(ms) ms.textContent = Career.data.hands > 0
-        ? `${Career.level().cur.name} · 胜率 ${Math.round(Career.data.wins / Math.max(1, Career.data.hands) * 100)}%`
-        : '暂无战绩，来一局吧';
+      if(ms) ms.textContent = s.hands > 0
+        ? `本场净胜筹码 ${s.profit>=0?'+':''}${s.profit} · 胜率 ${Math.round(s.wins/Math.max(1,s.hands)*100)}%`
+        : (Career.data.hands > 0
+          ? `生涯净胜筹码 ${(Career.data.net|0)>=0?'+':''}${Career.data.net|0} · ${Career.level().cur.name} · ${Career.data.wins} 胜 / ${Career.data.hands} 局`
+          : '暂无战绩，来一局吧');
       const grid = $('#home-stats-grid');
       if(s.hands>0){
-        el.innerHTML = `本场战绩：打了 <b>${s.hands}</b> 局 · 赢了 <b>${s.wins}</b> 局 · 胜率 <b>${Math.round(s.wins/s.hands*100)}%</b>`;
-        if(grid) grid.innerHTML = `<div class="stats-grid"><div class="stat-box"><b>${s.hands}</b><span>总对局</span></div><div class="stat-box"><b>${Math.round(s.wins/Math.max(1,s.hands)*100)}%</b><span>胜率</span></div><div class="stat-box"><b>${s.bestStreak}</b><span>最高连胜</span></div><div class="stat-box"><b>${s.biggestPot||0}</b><span>最大底池</span></div><div class="stat-box"><b>${s.profit>=0?'+':''}${s.profit}</b><span>净盈亏</span></div><div class="stat-box"><b>${Object.keys(s.byLabel).length}</b><span>赢牌牌型种数</span></div></div>`;
+        el.innerHTML = `本场战绩：净胜筹码 <b>${s.profit>=0?'+':''}${s.profit}</b> · 打了 <b>${s.hands}</b> 局 · 赢了 <b>${s.wins}</b> 局 · 胜率 ${Math.round(s.wins/s.hands*100)}%（参考）`;
+        if(grid) grid.innerHTML = `<div class="stat-hero"><b class="${s.profit>0?'pos':(s.profit<0?'neg':'')}">${s.profit>=0?'+':''}${s.profit}</b><span>净胜筹码</span></div><div class="stats-grid"><div class="stat-box"><b>${s.hands}</b><span>总对局</span></div><div class="stat-box"><b>${s.bestStreak}</b><span>最高连胜</span></div><div class="stat-box"><b>${s.biggestPot||0}</b><span>最大底池</span></div><div class="stat-box"><b>${Object.keys(s.byLabel).length}</b><span>赢牌牌型种数</span></div><div class="stat-box minor"><b>${Math.round(s.wins/Math.max(1,s.hands)*100)}%</b><span>胜率（参考）</span></div></div>`;
       } else { el.textContent=''; if(grid) grid.innerHTML=''; }
       updateCareerUI();
     }
