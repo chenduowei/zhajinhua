@@ -2,7 +2,7 @@
 
 > 三张牌的胆量与运气，装进一个 HTML 文件里。打开链接就能开局，不用注册，不用下载 🎉
 
-[![版本](https://img.shields.io/badge/版本-v3.3-brightgreen)](https://github.com/chenduowei/zhajinhua/releases)
+[![版本](https://img.shields.io/badge/版本-v3.4-brightgreen)](https://github.com/chenduowei/zhajinhua/releases)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-已上线-blue)](https://chenduowei.github.io/zhajinhua/)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](./LICENSE)
 
@@ -10,7 +10,7 @@
 
 | 入口 | 说明 |
 | --- | --- |
-| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | **最新版 v3.3，推荐从这里进** |
+| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | **最新版 v3.4，推荐从这里进** |
 | 🇨🇳 [腾讯云 CloudBase](https://zhajinhua-d9g06qyzda75a60a4-1551875811.tcloudbaseapp.com/) | 国内访问入口（版本更新中） |
 
 **和朋友开局只要三步**：打开链接 → 在欢迎页写个昵称、选个头像 → 房主点「创建房间」，把 4 位房号发给大家，朋友点「加入房间」输入房号即可。房间还能设 4 位密码 🔐，记得密码私聊发，别写在群公告里哦。
@@ -19,7 +19,7 @@
 
 - 👋 **欢迎页**：昵称 + 6 色首字头像，一键进入；回访还会记得你，显示你的生涯称号
 - 🔗 **P2P 真人联机**：最多 6 人同桌，房主浏览器当裁判，空位 AI 自动补位；掉线 10 秒内重连回座
-- 🤖 **单机 AI**：5 个性格迥异的对手——阿稳（保守）、大炮（激进）、闷神（爱闷牌）、小狐（狡猾）、豪哥（下注大）
+- 🤖 **单机 AI**：5 个性格迥异的对手——阿稳（保守）、大炮（激进）、闷神（爱闷牌）、小狐（狡猾）、豪哥（下注大）另有简单 / 正常 / 困难三档难度可调，困难档会算胜率和底池赔率，是真挑战
 - 👆 **专属操作手势**：长按 0.4 秒看牌防误触，跟注键在拇指顺手位，加注用 ×1/×2/×5 筹码档快选
 - ⚔️ **比牌仪式感**：比牌双方互亮牌面停留细品；打到最后两家决胜时仪式拉长到 12 秒，还有赢家独亮的高光时刻
 - 🎛️ **高度自定义**：底注、封顶圈数、筹码带入都由房主定（见下方设置表）
@@ -62,7 +62,7 @@ npx serve .
 
 ## 🗺️ 版本与计划
 
-- 当前版本 **v3.3**，完整更新记录见 [CHANGELOG.md](./CHANGELOG.md)
+- 当前版本 **v3.4**，完整更新记录见 [CHANGELOG.md](./CHANGELOG.md)
 - 后续规划与质量红线见 [ROADMAP.md](./ROADMAP.md)
 ## 🛡️ 公平与安全
 
