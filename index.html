@@ -711,11 +711,17 @@
 
       /* modal */
       .modal-mask{
-        position:fixed; inset:0; background:rgba(0,0,0,.62); display:none; place-items:center; z-index:150; padding:18px;
+        position:fixed; inset:0; height:100vh; height:100dvh; background:rgba(0,0,0,.62); display:none; place-items:center; z-index:150; padding:18px;
       }
       .modal-mask.open{ display:grid; }
+      /* v3.9 受限 webview 截断修复：弹窗以动态视口高度（dvh）约束 max-height 并允许内部纵向滚动——
+         微信内置浏览器等环境下视口高度被工具栏压缩时，弹窗底部按钮/信息可经弹窗内滚动到达，
+         不再被截断且滑不动；结算弹窗与玩法说明弹窗共用 .modal，一并生效。
+         overscroll-behavior:contain 保证滚动不穿透到主体，主体滚动锁不会困住弹窗内部滚动。 */
       .modal{
-        width:min(430px,100%); background:linear-gradient(180deg,#14301f,#0a1c11);
+        width:min(430px,100%); max-height:calc(100vh - 36px); max-height:calc(100dvh - 36px);
+        overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
+        background:linear-gradient(180deg,#14301f,#0a1c11);
         border:1px solid var(--gold-border); border-radius:var(--r-modal); padding:24px 20px; text-align:center;
         box-shadow:var(--shadow); animation:modal-in var(--dur-med) var(--ease-io) both;
       }
@@ -1080,6 +1086,191 @@
       @media (prefers-reduced-motion: reduce){
         .turn-count.urgent{ animation:none !important; }
       }
+
+      /* ---------- v3.9 真机问题修复 ----------
+         1) 竖屏减拥挤：窄屏竖屏再收一轮——座位舱、牌面、桌心托盘与间距按比例收紧，
+            操作按钮 44px 与恒高操作坞一律不动（可点准），桌面与大屏不受影响；
+            矮竖屏（高 ≤700，如小屏机/webview 压缩视口）再收一档。
+         2) 手机横屏禁用：手机量级横屏（高 ≤520px）全屏提示层覆盖游戏，转回竖屏自动消失；
+            桌面/平板大屏横屏（高 >520px）不触发。纯 CSS 媒体查询驱动，不依赖
+            screen.orientation.lock（iOS 不支持），无 JS 状态可卡死。
+         3) 比牌事件全桌存在感（v3.10 推倒重做，见文末 v3.10 段）：v3.9 的宣告条 +
+            座位脉动 + 光束 + VS 标记四件套真机反馈太吵、不专业，已全部撤除；改为
+            单一方向箭头（发起者座位 → 被比者座位）+ 简洁文字标签「A → B · 比牌」，
+            持续整个比牌仪式（普通 9s / 决胜 10s），第三方与观战者同样可见——
+            只标识「谁向谁比」这一事件本身，绝不呈现任何牌面。 */
+      @media (max-width:640px) and (orientation:portrait){
+        .table-wrap{ padding:8px 4px 6px; }
+        .table{ width:min(94vw, calc((100dvh - 240px) * .94)); }
+        .seat{ width:110px; height:94px; margin-left:-55px; margin-top:-47px; }
+        .seat.me{ width:148px; height:114px; margin-left:-74px; margin-top:-57px; }
+        .pcard{ --w:25px; }
+        .seat.me .pcard{ --w:39px; }
+        .seat .cards .pcard + .pcard{ margin-left:-9px; }
+        .seat.me .cards .pcard + .pcard{ margin-left:-12px; }
+        .seat-mid{ bottom:31px; }
+        .seat.me .seat-mid{ bottom:33px; }
+        .table-center{ width:min(45%,198px); padding:7px 8px 6px; }
+        .pot-amount{ font-size:clamp(1.32rem,4.6vw,1.85rem); }
+        .pot-chips{ min-height:20px; margin-top:2px; }
+        .pot-chips .chip{ width:24px; height:24px; }
+        .stake-line{ margin-top:4px; }
+        .center-msg{ margin-top:4px; font-size:var(--fs-12); }
+      }
+      @media (max-width:640px) and (orientation:portrait) and (max-height:700px){
+        .seat{ width:102px; height:88px; margin-left:-51px; margin-top:-44px; }
+        .seat.me{ width:138px; height:106px; margin-left:-69px; margin-top:-53px; }
+        .pcard{ --w:24px; }
+        .seat.me .pcard{ --w:36px; }
+        .seat-mid{ bottom:29px; }
+        .seat.me .seat-mid{ bottom:31px; }
+        .table-center{ width:min(43%,184px); padding:6px 7px 5px; }
+      }
+      /* 横屏提示层：默认隐藏，仅手机量级横屏显示（见下方媒体查询） */
+      .rotate-lock{
+        display:none; position:fixed; inset:0; height:100vh; height:100dvh; z-index:400;
+        place-items:center; text-align:center; padding:24px;
+        background:linear-gradient(180deg,#0b2417,#05130b); color:var(--ink);
+      }
+      @media (orientation:landscape) and (max-height:520px){
+        .rotate-lock{ display:grid; }
+      }
+      .rotate-lock .rl-ic{
+        width:76px; height:76px; margin:0 auto 14px; display:grid; place-items:center;
+        color:var(--gold-bright); animation:rl-rock 1.6s var(--ease-io) infinite;
+      }
+      .rotate-lock .rl-ic .ic{ width:64px; height:64px; stroke-width:1.5; }
+      .rotate-lock h2{ font-family:var(--font-serif); color:var(--gold-bright); font-size:var(--fs-24); margin:0 0 8px; letter-spacing:var(--ls-title); text-indent:var(--ls-title); }
+      .rotate-lock p{ color:var(--ink-dim); line-height:1.7; margin:0; font-size:var(--fs-14); }
+      @keyframes rl-rock{ 0%,55%,100%{ transform:rotate(0deg); } 25%,40%{ transform:rotate(90deg); } }
+      .log-panel{ -webkit-overflow-scrolling:touch; }
+      @media (prefers-reduced-motion: reduce){
+        .rotate-lock .rl-ic{ animation:none !important; }
+      }
+
+      /* ---------- v3.10 ----------
+         1) 结算弹窗底部按钮被应用底栏遮挡：v3.9 只做到弹窗内部可滚，但在 Muse APP /
+            微信等宿主里，弹窗底边本身落在被宿主底部菜单栏/浏览器底栏覆盖的区域，
+            滚到底也够不着按钮。本版不靠滚动兜底：小屏下弹窗遮罩容器在
+            env(safe-area-inset-bottom) 之上再预留 88px 固定底部安全距，把弹窗本体
+            整体上移、底边抬出危险区；.modal 的 max-height 同步按新预留扣减，
+            内部滚动保留。所有共用 .modal-mask/.modal 的弹窗（结算/牌型图鉴等）
+            一并生效；桌面端（>640px）不受影响。
+         2) 比牌事件呈现推倒重做：单一方向箭头 + 简洁文字标签（详见下方规则与
+            JS 的 maybeShowCompareArrow 注释）。 */
+      @media (max-width:640px){
+        .modal-mask{
+          padding:14px 14px calc(88px + env(safe-area-inset-bottom, 0px));
+        }
+        .modal{
+          max-height:calc(100vh - 102px - env(safe-area-inset-bottom, 0px));
+          max-height:calc(100dvh - 102px - env(safe-area-inset-bottom, 0px));
+        }
+      }
+      /* 比牌方向箭头：桌面级 SVG 覆盖层（viewBox 由 JS 按桌面像素尺寸逐帧同步），
+         线身以 dashoffset 做一次描画生长（.55s）后静止展示，箭头头为 JS 定位的
+         三角多边形、在线身将画完时淡入。z-index 6 略高于座位（5）、低于比牌横幅
+         （60）；线身两端由 JS 各收短一段，箭头尖落在目标座位近缘、不压双方牌面。 */
+      .cmp-arrow{
+        position:absolute; inset:0; width:100%; height:100%; z-index:6; pointer-events:none;
+        opacity:0; transition:opacity var(--dur-med) var(--ease-io);
+      }
+      .cmp-arrow.show{ opacity:1; }
+      .cmp-arrow-line{
+        stroke:rgba(255,217,122,.92); stroke-width:3; stroke-linecap:round;
+        stroke-dasharray:100; stroke-dashoffset:100; filter:drop-shadow(0 2px 5px rgba(0,0,0,.45));
+      }
+      .cmp-arrow.show .cmp-arrow-line{ stroke-dashoffset:0; transition:stroke-dashoffset .55s var(--ease-out) .05s; }
+      .cmp-arrow-head{ fill:rgba(255,217,122,.95); opacity:0; filter:drop-shadow(0 2px 5px rgba(0,0,0,.45)); }
+      .cmp-arrow.show .cmp-arrow-head{ opacity:1; transition:opacity .18s linear .48s; }
+      /* 箭头文字标签：「A → B · 比牌」小胶囊，位置由 JS 落在箭头中点附近并避开桌心托盘；
+         字阶克制（fs-13），名字沿用 5.5em 截断，保持桌面呼吸感 */
+      .cmp-arrow-label{
+        position:absolute; z-index:55; transform:translate(-50%,-50%); pointer-events:none; white-space:nowrap;
+        padding:.3rem .7rem; border-radius:var(--r-pill);
+        background:rgba(2,10,6,.85); border:1px solid var(--gold-border);
+        color:var(--ink); font-size:var(--fs-13); font-weight:700; box-shadow:0 8px 20px rgba(0,0,0,.45);
+        opacity:0; transition:opacity var(--dur-med) var(--ease-io);
+      }
+      .cmp-arrow-label.show{ opacity:1; }
+      .cmp-arrow-label .ce-arrow{ color:var(--gold-bright); font-weight:900; }
+      .cmp-arrow-label b{ color:var(--gold-bright); }
+      .cmp-arrow-label .ce-name{ display:inline-block; max-width:5.5em; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom; }
+      @media (prefers-reduced-motion: reduce){
+        .cmp-arrow.show .cmp-arrow-line, .cmp-arrow.show .cmp-arrow-head{ transition:none !important; }
+      }
+
+      /* ---------- v3.11 竖屏呼吸感 / 按钮文字防溢出 ----------
+         1) 竖屏呼吸感（仅 ≤640px 竖屏，桌面与横屏不动）：v3.9 已收过一轮尺寸，
+            本版以「间距再分配」为主、尺寸微收为辅——
+            · 牌桌拉高：宽高比 1/1.06 → 1/1.14（矮屏档 1/1.12），宽度公式同步换算
+              （(100dvh-240px)×.877 / 矮屏 (100dvh-248px)×.893），同宽下桌高 +7% 上下，
+              上下座位行间距随之拉开；高度预算仍由 dvh 公式封顶，矮屏不溢出。
+            · 座位坐标内收（JS SLOT_POS_M）：左右列 x 15.5/84.5 → 16.5/83.5、
+              顶部 y 14 → 15、自己 y 83 → 82，座位与桌边留出明确边距。
+            · 座位舱微收：普通 110×94 → 106×90、自己 148×114 → 144×110
+              （矮屏档 102×88 → 98×84、138×106 → 134×102）；牌面尺寸一律不动，保可读可点。
+            · 底池托盘微收：宽 min(45%,198px) → min(43%,190px)（矮屏 min(41%,176px)），
+              与最近座位拉开间隙，托盘呈现（v3.8）不变。
+            · 桌外间隙：table-wrap 内边距 8px 4px 6px → 12px 6px 10px，顶栏/记录条
+              与桌沿、牌桌与操作坞之间各多一档留白；常驻记录条纵向内边距 5px → 4px 弱化存在感。
+            操作按钮 44px 等高、恒高操作坞、座位几何红线（零遮挡）均不破。
+         2) 按钮文字防溢出（≤640px，≤380px 再收一档）：逐个排查后的统一修法——
+            按钮文字一律 nowrap（行容器改为整体换行，不再出现半字截断/挤压撑高）；
+            .btn 横向内边距 1.3rem → 1.05rem（≤380 时字号 16 → 15px）；
+            操作坞按钮字号 14 → 13px（≤380 时 12px）、副标签 12 → 11px 并收字距/图标，
+            金额数字完整显示不截断；结算弹窗按钮行改为三等分 flex（各 min-width:0），
+            弹窗内边距 24/20 → 20/16 腾出文字宽度；设置区音效行（图标按钮+滑杆+按钮）
+            在 360px 下原本约 332px > 面板内宽 306px，本版收内边距/字号/滑杆宽至 84px 后约 280px；
+            加入行输入框 min-width:0、折叠标题/小按钮/表情开关等统一 nowrap。 */
+      @media (max-width:640px) and (orientation:portrait){
+        .table-wrap{ padding:12px 6px 10px; }
+        .table{ aspect-ratio:1/1.14; width:min(94vw, calc((100dvh - 240px) * .877)); }
+        .seat{ width:106px; height:90px; margin-left:-53px; margin-top:-45px; }
+        .seat.me{ width:144px; height:110px; margin-left:-72px; margin-top:-55px; }
+        .seat-mid{ bottom:30px; }
+        .seat.me .seat-mid{ bottom:32px; }
+        .table-center{ width:min(43%,190px); }
+        .log-ticker{ padding-top:4px; padding-bottom:4px; }
+      }
+      @media (max-width:640px) and (orientation:portrait) and (max-height:700px){
+        .table{ aspect-ratio:1/1.12; width:min(94vw, calc((100dvh - 248px) * .893)); }
+        .seat{ width:98px; height:84px; margin-left:-49px; margin-top:-42px; }
+        .seat.me{ width:134px; height:102px; margin-left:-67px; margin-top:-51px; }
+        .seat-mid{ bottom:28px; }
+        .seat.me .seat-mid{ bottom:30px; }
+        .table-center{ width:min(41%,176px); }
+      }
+      @media (max-width:640px){
+        .btn{ white-space:nowrap; max-width:100%; padding-left:1.05rem; padding-right:1.05rem; }
+        .btn.small{ padding-left:.7rem; padding-right:.7rem; }
+        .act-btn{ padding:.2rem .2rem; font-size:var(--fs-13); overflow:hidden; }
+        .act-btn .lbl{ white-space:nowrap; letter-spacing:-.02em; }
+        .act-btn .sub{ white-space:nowrap; font-size:11px; letter-spacing:-.01em; }
+        .act-btn .lbl .ic.sm{ width:16px; height:16px; }
+        .act-btn .sub .ic.sm{ width:15px; height:15px; }
+        .raise-chip .rc-amt{ font-size:var(--fs-12); }
+        .raise-cancel{ white-space:nowrap; }
+        .modal{ padding:20px 16px; }
+        .modal .btn-row{ gap:8px; }
+        .modal .btn-row .btn{ flex:1 1 0; min-width:0; padding-left:.45rem; padding-right:.45rem; }
+        .modal-seats .ms-row > span:first-child{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .sound-row{ gap:4px; }
+        .sound-row .btn.small{ padding-left:.4rem; padding-right:.4rem; font-size:var(--fs-13); gap:5px; }
+        #vol-slider{ width:84px; flex:0 1 84px; }
+        .join-row input{ min-width:0; }
+        .fold-title{ white-space:nowrap; }
+        .seat-mini, .guide-ok, .emoji-toggle{ white-space:nowrap; }
+        .log-ticker .lt-open{ white-space:nowrap; }
+      }
+      @media (max-width:380px){
+        .btn{ font-size:15px; padding-left:.9rem; padding-right:.9rem; }
+        .btn.small{ font-size:var(--fs-13); }
+        .act-btn{ font-size:var(--fs-12); }
+        .seg button{ padding:.3rem .58rem; font-size:var(--fs-12); }
+        .modal .btn-row .btn{ font-size:var(--fs-14); }
+        .welcome-enter{ font-size:var(--fs-20); }
+      }
     </style>
   </head>
   <body>
@@ -1095,6 +1286,7 @@
         <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
         <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S5.8 5.6 12 5.6 21.5 12 21.5 12 18.2 18.4 12 18.4 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
         <symbol id="i-swords" viewBox="0 0 24 24"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/><path d="M9.5 17.5 21 6V3h-3L6.5 14.5"/><path d="M11 19l-6-6"/><path d="M8 16l-4 4"/><path d="M5 21l-2-2"/></symbol>
+        <symbol id="i-rotate" viewBox="0 0 24 24"><rect x="2.5" y="7.5" width="13.5" height="9" rx="2"/><path d="M19.6 3.4a9 9 0 0 1 1.9 7"/><path d="M22.1 3v4.1h-4.1"/></symbol>
         <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4.2"/></symbol>
         <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8.2 7.3 12 12 5.2 16.7 12 21 8.2 19.4 17H4.6L3 8.2z"/><path d="M4.8 20.4h14.4"/></symbol>
         <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21a6.6 6.6 0 0 1-6.6-6.6c0-2.9 1.8-4.9 3.3-6.7C10.1 6.1 11.2 4.6 12 2.8c.7 2.3 2 3.6 3.2 5 1.3 1.5 3.4 3.4 3.4 6.6A6.6 6.6 0 0 1 12 21z"/><path d="M12 21a3.4 3.4 0 0 1-3.4-3.4c0-1.5.9-2.5 1.7-3.4.6-.7 1.2-1.4 1.7-2.4.5 1 .9 1.7 1.6 2.5.7.9 1.8 1.8 1.8 3.3A3.4 3.4 0 0 1 12 21z"/></symbol>
@@ -1283,7 +1475,7 @@
             <b>房间恢复：</b>房主误关页面后，30 分钟内重新打开本页，首页会出现恢复入口，可按原房号回到等候区；恢复时进行中的一局作废，按开局前筹码退注。房主长时间不回来或清除了浏览器数据，房间仍会消散——本功能只覆盖「误关后短时间内重开」的常见情形。客人端在房主离开后会先等待恢复（约 3 分钟），超时未恢复才散场。
           </div></div></div>
         </div>
-        <p class="app-version">v3.8</p>
+        <p class="app-version">v3.11</p>
       </div>
     </section>
 
@@ -1320,6 +1512,12 @@
       <div class="table-wrap">
         <div class="table" id="table">
           <div id="compare-banner" class="compare-banner" role="dialog" aria-label="比牌亮牌结果"></div>
+          <!-- 比牌事件层（v3.10）：单一方向箭头（发起者座位 → 被比者座位，线身一次描画后静止）+ 简洁文字标签「A → B · 比牌」，只呈现「谁向谁比」，不含任何牌面 -->
+          <svg class="cmp-arrow" id="cmp-arrow" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <line class="cmp-arrow-line" id="cmp-arrow-line" pathLength="100" x1="0" y1="0" x2="0" y2="0"/>
+            <polygon class="cmp-arrow-head" id="cmp-arrow-head" points=""/>
+          </svg>
+          <div class="cmp-arrow-label" id="cmp-arrow-label" aria-hidden="true"></div>
           <div class="turn-glow" id="turn-glow" aria-hidden="true"></div>
           <div class="table-center">
             <div class="pot-label">底 池</div>
@@ -1382,6 +1580,15 @@
           <button class="btn" id="modal-next">下一局</button>
           <button class="btn ghost" id="modal-home">返回主页</button>
         </div>
+      </div>
+    </div>
+
+    <!-- 手机横屏提示层（v3.9）：仅手机量级横屏（高 ≤520px）由 CSS 媒体查询显示，桌面/平板大屏横屏不触发；转回竖屏自动消失 -->
+    <div class="rotate-lock" id="rotate-lock" role="alert">
+      <div>
+        <div class="rl-ic"><svg class="ic" aria-hidden="true"><use href="#i-rotate"/></svg></div>
+        <h2>请旋转设备</h2>
+        <p>竖屏游玩体验最佳<br />转回竖屏即可继续对局</p>
       </div>
     </div>
 
@@ -2143,11 +2350,11 @@
       6:[[50,87],[10,64],[17,22],[50,13],[83,22],[90,64]],
     };
     const SLOT_POS_M = {
-      2:[[50,82],[50,13]],
-      3:[[50,82],[16,40],[84,40]],
-      4:[[50,82],[15,57],[50,13],[85,57]],
-      5:[[50,82],[15.5,61],[22,19],[78,19],[84.5,61]],
-      6:[[50,83],[15.5,63],[20,21],[50,14],[80,21],[84.5,63]],
+      2:[[50,82],[50,15]],
+      3:[[50,82],[17,40.5],[83,40.5]],
+      4:[[50,82],[16,56],[50,14.5],[84,56]],
+      5:[[50,82],[16.5,60],[22.5,20],[77.5,20],[83.5,60]],
+      6:[[50,82],[16.5,63],[20.5,22],[50,15],[79.5,22],[83.5,63]],
     };
     function slotPos(n){
       const t = Math.max(2, Math.min(6, n));
@@ -2368,6 +2575,9 @@
         });
       }
       maybeShowCompare(view);
+      // 比牌事件呈现（v3.10）：每一端（含第三方/观战者）都呈现方向箭头 + 双方名字标签
+      maybeShowCompareArrow(view);
+      applyCompareArrow(view);
       // 轮次交接提示：回合换到新座位时给该座位一次性 turn-in；首局首次渲染、回合不变、比牌展示期间均不触发
       if(view.phase==='playing'){
         const bannerShowing = $('#compare-banner').classList.contains('show');
@@ -2443,10 +2653,13 @@
       const lt = $('#lt-text');
       if(lt) lt.textContent = (log && log.length) ? log[log.length-1] : '对局动态会显示在这里';
       const lp = $('#log-panel');
-      lp.innerHTML = (log||[]).map(m=>{
+      // v3.9：展开的完整记录按时间倒序展示——最新一条在最上方，越往下越旧。
+      // 只改展示顺序（slice 复制后 reverse），日志数据的记录顺序与存储不动；
+      // 上方一行 ticker 仍取数组末尾的最新一条，不受影响。
+      lp.innerHTML = (log||[]).slice().reverse().map(m=>{
         return esc(m).replace(/^(.*赢得底池.*)$/,'<b>$1</b>');
       }).join('<br>');
-      lp.scrollTop = lp.scrollHeight;
+      lp.scrollTop = 0;
     }
     /* 下注飞筹：从出注座位牌位飞向底池中心（480ms 抛物线，与下注音效同时起步）。
        枚数随金额相对底注的档位变化：<×2 一枚 / ×2~×4 两枚 / ≥×4 一小叠 4 枚错落，
@@ -2540,6 +2753,7 @@
     /* 决胜庆祝拍（判定落点时播：庆祝 + 收池飞筹）与赢家独亮静场的调度状态 */
     let finaleTimer = null, finaleFn = null;
     let spotlightTimer = null, spotlightWinner = -1;
+    let cmpArrowTimer = null; // v3.10 比牌箭头呈现停留计时
     function clearCompareTimers(){
       clearTimeout(compareHideTimer); clearTimeout(compareStageTimer); clearInterval(compareTickTimer);
       clearTimeout(compareDrumTimer); clearTimeout(compareFlipTimer);
@@ -2570,6 +2784,7 @@
     function hideCompareBanner(){
       clearCompareTimers(); compareContext = null; comparePausedLeft = null;
       clearFinale(); endWinnerSpotlight();
+      clearCompareArrow(); // v3.10：横幅撤下（仪式结束/结算弹出/离场/新局）时箭头同步撤下
       const b = $('#compare-banner'); if(b){ b.classList.remove('show','stage-verdict','final'); b.innerHTML=''; }
       const t = $('#table'); if(t) t.classList.remove('comparing');
       if(t) t.querySelectorAll('.seat.cmp-focus').forEach(el=>el.classList.remove('cmp-focus'));
@@ -2668,6 +2883,93 @@
       }, fin ? FINAL_VERDICT_MS : 950);
       startCompareCountdown(fin ? FINAL_COMPARE_HOLD_MS : COMPARE_HOLD_MS);
     }
+    /* ---------------- 比牌事件呈现（v3.10：方向箭头） ----------------
+       参战双方有比牌横幅，但第三方/观战者此前几乎察觉不到发生了比牌、是谁和谁；
+       节奏快时 AI 与 AI 比牌更是一闪而过。v3.9 曾用宣告条+座位脉动+光束+VS 标记
+       四件套强化存在感，真机反馈太吵、不专业；v3.10 推倒重做为单一元素：一条带
+       箭头的方向线从发起者座位指向被比者座位（线身一次描画生长后静止展示），
+       配一个简洁标签「A → B · 比牌」落在箭头中点附近并避开桌心托盘——方向即
+       「谁向谁比牌」，一眼读懂。按 lastCompare 的 seq 在每一端（单机/房主/客人/
+       观战）统一呈现，全部持续到比牌仪式结束（普通 9s / 决胜 10s，与横幅同节奏、
+       同落点撤下）；动态 ticker 钉住双方名字、倒序日志里的比牌记录保留可查。
+       只呈现事件本身（谁和谁），不接触任何牌面——第三方 view 里双方 cards 本就
+       为 null，标签文案只取名字。快节奏下房主/单机端的 AI 推进同样等箭头走完
+       （maybeRunAI 内与横幅暂停同一口径），避免 AI 连续行动把箭头冲掉。 */
+    function maybeShowCompareArrow(view){
+      const ci = view.lastCompare; if(!ci) return;
+      const key = view.handId + ':' + ci.seq;
+      if(Game.cmpEventKey === key) return;
+      Game.cmpEventKey = key;
+      const A = view.players[ci.a], B = view.players[ci.b];
+      if(!A || !B) return;
+      const hold = ci.final ? FINAL_COMPARE_HOLD_MS : COMPARE_HOLD_MS;
+      Game.cmpEvent = { key, a:ci.a, b:ci.b, until:Date.now() + hold,
+        html:`<span class="ce-name">${esc(A.name)}</span> <span class="ce-arrow">→</span> <span class="ce-name">${esc(B.name)}</span> · <b>比牌</b>` };
+      // 客人端第三方/观战者补一记比牌音：房主/单机端已由 afterChange 的 compare 事件音承担，
+      // 客人端参战双方有横幅鼓点，唯独旁观者此前无声——此处只给旁观者补齐，不叠音。
+      if(Game.mode==='guest' && ci.a !== view.you && ci.b !== view.you) AudioFX.compareSnd();
+      clearTimeout(cmpArrowTimer);
+      cmpArrowTimer = setTimeout(()=>{ cmpArrowTimer = null; clearCompareArrow(); }, hold + 60);
+    }
+    /* 每帧全量渲染后按当前事件状态重绘箭头（座位每帧重建，几何需重算；SVG 与标签
+       本身不在重绘范围内，.show 只挂一次，描画动画不会被逐帧重播）：事件不匹配
+       当前 lastCompare 或已过停留期则撤下。ticker 钉住在 renderLog 之后执行，
+       仪式期间后续动态不会把双方名字冲掉；撤下时由 clearCompareArrow 恢复。 */
+    function applyCompareArrow(view){
+      const svg = $('#cmp-arrow'), line = $('#cmp-arrow-line'), head = $('#cmp-arrow-head'), label = $('#cmp-arrow-label');
+      const ev = Game.cmpEvent;
+      const active = !!(ev && view.lastCompare && ev.key === view.handId + ':' + view.lastCompare.seq && Date.now() <= ev.until);
+      if(!active){
+        if(svg) svg.classList.remove('show');
+        if(label) label.classList.remove('show');
+        return;
+      }
+      const table = $('#table'); if(!table || !svg || !line || !head) return;
+      if(label){ label.innerHTML = ev.html; label.classList.add('show'); }
+      const lt = $('#lt-text'); if(lt) lt.innerHTML = ev.html;
+      // 箭头几何：按双方座位的显示位（slotPos 百分比）换算像素坐标；线身两端各按
+      // 距离收短一段（起点 16% / 终点 15%），让线身走开阔绒布、箭头尖落在被比者
+      // 座位近缘，不压双方牌面与操作区
+      const n = view.players.length;
+      const pos = slotPos(n);
+      const pt = idx => { const d = (((idx - view.you) % n) + n) % n; const p = pos[d] || [50,50]; return [p[0], p[1]]; };
+      const tr = table.getBoundingClientRect();
+      const [ax, ay] = pt(ev.a), [bx, by] = pt(ev.b);
+      const x1 = ax/100*tr.width, y1 = ay/100*tr.height, x2 = bx/100*tr.width, y2 = by/100*tr.height;
+      const dx = x2-x1, dy = y2-y1, len = Math.hypot(dx, dy) || 1;
+      const ux = dx/len, uy = dy/len, px = -uy, py = ux;
+      const sx = x1 + ux*len*0.16, sy = y1 + uy*len*0.16;
+      const ex = x2 - ux*len*0.15, ey = y2 - uy*len*0.15;
+      svg.setAttribute('viewBox', `0 0 ${tr.width} ${tr.height}`);
+      line.setAttribute('x1', sx.toFixed(1)); line.setAttribute('y1', sy.toFixed(1));
+      line.setAttribute('x2', ex.toFixed(1)); line.setAttribute('y2', ey.toFixed(1));
+      // 箭头头：尖端落在 (ex,ey)，沿反方向 15px 张开 ±7.5px 的三角
+      const hx = ex - ux*15, hy = ey - uy*15;
+      head.setAttribute('points', `${ex.toFixed(1)},${ey.toFixed(1)} ${(hx + px*7.5).toFixed(1)},${(hy + py*7.5).toFixed(1)} ${(hx - px*7.5).toFixed(1)},${(hy - py*7.5).toFixed(1)}`);
+      svg.classList.add('show');
+      // 标签落在箭头中点附近：沿「桌心→中点」方向外推 26px 避开底池托盘
+      // （中点离桌心太近时改沿箭头垂线外推），再按标签实测尺寸夹回桌面内侧，
+      // 小屏上也不会探出桌沿造成横向溢出
+      if(label){
+        let mx = (x1+x2)/2, my = (y1+y2)/2;
+        const cx = tr.width*0.5, cy = tr.height*0.47;
+        let vx = mx-cx, vy = my-cy; const vl = Math.hypot(vx, vy);
+        if(vl < 26){ vx = px; vy = py; } else { vx /= vl; vy /= vl; }
+        mx += vx*26; my += vy*26;
+        const hw = (label.offsetWidth || 120)/2 + 4, hh = (label.offsetHeight || 28)/2 + 4;
+        label.style.left = Math.max(hw, Math.min(tr.width-hw, mx)) + 'px';
+        label.style.top = Math.max(hh, Math.min(tr.height-hh, my)) + 'px';
+      }
+    }
+    function clearCompareArrow(){
+      Game.cmpEvent = null;
+      clearTimeout(cmpArrowTimer); cmpArrowTimer = null;
+      const svg = $('#cmp-arrow'), label = $('#cmp-arrow-label');
+      if(svg) svg.classList.remove('show');
+      if(label) label.classList.remove('show');
+      // 解除 ticker 钉住：强制 renderLog 按最新一条动态恢复（绕过签名去重）
+      if(Game.view){ Game.lastLogStr = null; renderLog(Game.view.log); }
+    }
     function onHandEnded(view){
       const me = view.players[view.you];
       if(me && me.inHand){
@@ -2728,7 +3030,17 @@
     }
     function showResultModal(view){
       clearTimeout(Game.resultTimer); Game.resultTimer = null;
-      if(Game.view !== view) return;
+      // v3.9 修复（「点了亮牌后结算页不出现」）：不再按视图对象身份拦截。结算等待期内
+      // （普通摊牌 2.8s / 决胜仪式全程）任何状态变化都会换掉 Game.view 对象——赢家点操作坞
+      // 或弹窗里的「亮牌」走 afterChange、客人收到亮牌广播的 STATE、轻量 tick 换视图皆然——
+      // 旧写法 `Game.view !== view` 会把待弹的结算弹窗静默吞掉。改为按 handId + phase 对齐：
+      // 同一局仍在结算期就改用最新视图照常弹出（亮牌后的牌面也随之呈现）；已开下一局或
+      // 已离场（handId/phase 不符）才放弃。弹窗内「亮牌」自此常驻有效，直到点下一局/
+      // 返回主页或下一局开始（startHand 清 winnerShown）才失效，等待期无任何自动跳过。
+      if(!view) return;
+      const curView = Game.view;
+      if(!curView || curView.phase!=='ended' || curView.handId !== view.handId) return;
+      view = curView;
       const w = view.players[view.winner];
       if(!w) return;
       hideCompareBanner();
@@ -3169,6 +3481,9 @@
           // 比牌对决展示期间全桌暂停：等横幅精读结束再行动，避免牌局在亮牌时偷偷推进
           const cb = $('#compare-banner');
           if(cb && cb.classList.contains('show')){ maybeRunAI(); return; }
+          // v3.10：本端是第三方（无横幅）时，比牌箭头的停留同样暂停 AI 推进——
+          // 与横幅暂停同一口径（普通 9s / 决胜 10s），保证 AI 与 AI 比牌不一闪而过
+          if(Game.cmpEvent && Date.now() < Game.cmpEvent.until){ maybeRunAI(); return; }
           const act = aiDecide(Game.E, idx, Game.mode==='single' ? (Prefs.data.difficulty || 'normal') : 'normal');
           const err = applyAction(Game.E, idx, act);
           if(err){ applyAction(Game.E, idx, {type:'fold'}); }
@@ -4179,6 +4494,7 @@
       Game.conns = {}; Game.hostConn = null; Game.E = null; Game.view = null;
       Game.pwdGuard = {}; Game.emojiAt = {}; Game.actAt = {};
       Game.mode = 'single'; Game.compareMode = false; Game.endedShownFor = 0; Game.lastHandRendered = 0; Game.compareShownKey = '';
+      Game.cmpEventKey = ''; Game.cmpEvent = null;
       Game.prevTurn = null; Game.turnSeen = false; Game.lastActAt = 0;
       Game.lastViewSig = null; Game.lastLogStr = null; Game.lastPotChipsPot = null; Game.lastRoundKey = null;
       hideModal(); hideCompareBanner();
