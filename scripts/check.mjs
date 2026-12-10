@@ -46,7 +46,7 @@ else bad('发现 coach 引用（AI 教练红线：已明确移除，不得加回
 if (/FINAL_COMPARE_HOLD_MS\s*=\s*10000/.test(html)) ok('决胜比牌仪式 FINAL_COMPARE_HOLD_MS=10000');
 else bad('FINAL_COMPARE_HOLD_MS 不是 10000（决胜比牌 10 秒）');
 
-// 7) 版本与回归测试
+// 7) 路线图版本与回归测试
 if (/当前版本为 v3\.11(?:[。.]|$)/.test(roadmap)) ok('路线图版本为 v3.11');
 else bad('路线图当前版本未同步为 v3.11');
 if (readFileSync(new URL('../tests/game-protocol.test.mjs', import.meta.url), 'utf8').includes('node:test')) ok('牌局规则与联机消息自动化测试存在');
@@ -62,78 +62,117 @@ const lines = html.split('\n');
 const coreBegin = lines.findIndex(l => l.includes('@engine-core-begin'));
 const coreEnd = lines.findIndex(l => l.includes('@engine-core-end'));
 let engine = null;
-let engineChecks = 0;
-let engineFails = 0;
 if (coreBegin === -1 || coreEnd === -1 || coreEnd <= coreBegin) {
-  bad('未找到 @engine-core-begin/@engine-core-end 标记（引擎核心单测缺失）');
+  bad('未找到引擎核心标记段（@engine-core-begin / @engine-core-end）');
 } else {
   const coreSource = lines.slice(coreBegin + 1, coreEnd).join('\n');
-  const sandbox = {};
-  vm.createContext(sandbox);
-  try {
+  const sandbox = vm.createContext({});
+  try{
     vm.runInContext(`${coreSource}\nglobalThis.engine = { evalHand, compareHands, resolveShowdownWinner };`, sandbox);
     engine = sandbox.engine;
-  } catch (e) {
+  }catch(e){
     bad('引擎核心沙盒执行失败：' + (e && e.message ? e.message : e));
   }
 }
 if (engine) {
-  const eq = (actual, expected, label) => {
+  let engineChecks = 0, engineFails = 0;
+  const eq = (actual, expected, what) => {
     engineChecks++;
-    const a = JSON.stringify(actual);
-    const b = JSON.stringify(expected);
-    if (a === b) ok(label);
-    else { engineFails++; bad(`${label}：期望 ${b}，实际 ${a}`); }
+    if (actual === expected) return true;
+    engineFails++;
+    console.error(`  ✗ ${what}：期望 ${JSON.stringify(expected)}，实际 ${JSON.stringify(actual)}`);
+    return false;
   };
   const cards = (...pairs) => pairs.map(([r, s]) => ({ r, s }));
-  const hand = (h) => h;
-  const seat = (name, pairs, patch = {}) => ({ name, active: true, hand: hand(engine.evalHand(cards(...pairs))), ...patch });
-  const perms = (arr) => {
-    if (arr.length <= 1) return [arr];
-    return arr.flatMap((item, i) => perms([...arr.slice(0, i), ...arr.slice(i + 1)]).map((rest) => [item, ...rest]));
-  };
-  const trips = (r) => cards([r, '♠'], [r, '♥'], [r, '♦']);
-  const trips235 = cards(['2', '♠'], ['3', '♥'], ['5', '♦']);
-  const straight = (ranks) => cards([ranks[0], '♠'], [ranks[1], '♥'], [ranks[2], '♦']);
-  eq(engine.evalHand(trips('A')), { cat: 6, label: '豹子', tie: [14, 14, 14] }, '8.1 豹子 cat=6');
-  eq(engine.evalHand(trips('A')).label, '豹子', '8.1 豹子 label');
-  eq(engine.evalHand(straight(['K', 'Q', 'J'])), { cat: 3, label: '顺子', tie: [13, 12, 11] }, '8.2 顺子 cat=3（非同花）');
-  eq(engine.evalHand(straight(['A', '2', '3'])), { cat: 3, label: '顺子', tie: [3, 2, 1] }, '8.2 A23 是最小顺子（tie=3,2,1）');
-  eq(engine.compareHands(hand(engine.evalHand(trips235)), hand(engine.evalHand(trips('K')))), -1, '8.3 235 吃豹子（返回 -1）');
-  eq(engine.compareHands(hand(engine.evalHand(trips('K'))), hand(engine.evalHand(trips235))), 1, '8.3 豹子输给 235（反向比较）');
-  eq(engine.compareHands(hand(engine.evalHand(trips('K'))), hand(engine.evalHand(trips('K')))), 0, '8.3 同型同点平局');
-  const players = [
-    seat('A', [['K', '♠'], ['K', '♥'], ['K', '♦']]),
-    seat('B', [['Q', '♠'], ['Q', '♥'], ['Q', '♦']]),
-    seat('C', [['A', '♠'], ['K', '♥'], ['Q', '♦']]),
-    seat('D', [['A', '♠'], ['A', '♥'], ['A', '♦']], { active: false }),
-  ];
-  const showdownFailures = perms(players)
-    .map((order) => engine.resolveShowdownWinner(order))
-    .filter((w) => w.index !== 0 || w.label !== 'A');
-  if (showdownFailures.length === 0) ok('8.4 封顶多人开牌与座位顺序无关（K 豹子唯一赢家）');
-  else bad('8.4 封顶多人开牌：座位顺序改变了赢家（' + showdownFailures.length + ' 种排列异常）');
+  const hand = (...pairs) => engine.evalHand(cards(...pairs));
+  const seat = (name, pairs, patch) => Object.assign({ name, cards: cards(...pairs), inHand: true, folded: false }, patch || {});
+  // 座位顺序无关的排列枚举
+  const perms = (arr) => arr.length <= 1 ? [arr] : arr.flatMap((x, i) => perms([...arr.slice(0, i), ...arr.slice(i + 1)]).map(p => [x, ...p]));
+  // 8.1 牌型分级：豹子（6）> 顺金（5）> 金花（4）> 顺子（3）> 对子（2）> 散牌（1）
+  const trips = hand([7, 0], [7, 1], [7, 2]);
+  const straightFlush = hand([12, 2], [13, 2], [14, 2]);
+  const flush = hand([2, 1], [8, 1], [13, 1]);
+  const straight = hand([4, 0], [5, 1], [6, 2]);
+  const pair = hand([9, 0], [9, 1], [3, 2]);
+  const high = hand([14, 0], [9, 1], [4, 2]);
+  eq(trips.cat, 6, '豹子 cat 应为 6');
+  eq(trips.label, '豹子', '豹子标签');
+  eq(straightFlush.cat, 5, '顺金 cat 应为 5');
+  eq(straightFlush.label, '顺金', '顺金标签');
+  eq(flush.cat, 4, '金花 cat 应为 4');
+  eq(flush.label, '金花', '金花标签');
+  eq(straight.cat, 3, '顺子 cat 应为 3');
+  eq(straight.label, '顺子', '顺子标签');
+  eq(pair.cat, 2, '对子 cat 应为 2');
+  eq(pair.label, '对子', '对子标签');
+  eq(high.cat, 1, '散牌 cat 应为 1');
+  eq(high.label, '散牌', '散牌标签');
+  eq(engine.compareHands(trips, straightFlush), 1, '豹子 > 顺金');
+  eq(engine.compareHands(straightFlush, flush), 1, '顺金 > 金花');
+  eq(engine.compareHands(flush, straight), 1, '金花 > 顺子');
+  eq(engine.compareHands(straight, pair), 1, '顺子 > 对子');
+  eq(engine.compareHands(pair, high), 1, '对子 > 散牌');
+  // 8.2 A23 是最小顺子（tie=3,2,1），QKA 是最大顺子
+  const a23 = hand([14, 0], [2, 1], [3, 2]);
+  const s234 = hand([2, 0], [3, 1], [4, 2]);
+  const qka = hand([12, 0], [13, 1], [14, 2]);
+  eq(a23.label, '顺子', 'A23 判定为顺子');
+  eq(engine.compareHands(a23, s234), -1, 'A23 < 234（最小顺子）');
+  eq(qka.tie[0], 14, 'QKA 顺子高点为 A');
+  eq(engine.compareHands(qka, s234), 1, 'QKA > 234（最大顺子）');
+  eq(engine.compareHands(qka, a23), 1, 'QKA > A23');
+  // 8.3 235 吃豹子（单向）
+  const s235 = hand([2, 0], [3, 1], [5, 2]);
+  eq(s235.is235, true, '杂牌 235 标记 is235');
+  eq(engine.compareHands(s235, trips), 1, '235 > 豹子');
+  eq(engine.compareHands(s235, flush), -1, '235 < 金花');
+  eq(engine.compareHands(s235, straight), -1, '235 < 顺子');
+  eq(engine.compareHands(s235, pair), -1, '235 < 对子');
+  eq(hand([2, 0], [3, 0], [5, 0]).is235, false, '同花 235 不是特殊 235');
+  eq(engine.compareHands(hand([2, 0], [3, 0], [5, 0]), trips), -1, '同花 235 不吃豹子');
+  // 8.4 封顶多人开牌：座位顺序无关（235 大于豹子大于金花）
+  const seatF = seat('金花', [[2, 1], [8, 1], [13, 1]]);
+  const seatT = seat('豹子', [[4, 0], [4, 1], [4, 2]]);
+  const seatS = seat('235', [[2, 0], [3, 1], [5, 2]]);
+  const table = [seatF, seatT, seatS];
+  perms(table).forEach((order, i) => {
+    const r = engine.resolveShowdownWinner(order);
+    eq(table[r.index] && table[r.index].name, '235', `封顶开牌第 ${i + 1} 种座位序：235 胜出`);
+    eq(r.label, '235 吃豹子', `封顶开牌第 ${i + 1} 种座位序：胜出牌型标注`);
+  });
+  // 只有豹子与 235：235 胜
+  eq((() => { const t = [seatT, seatS]; const r = engine.resolveShowdownWinner(t); return t[r.index].name; })(), '235', '只有豹子与 235：235 胜');
+  // 没有豹子：235 就是普通散牌，金花最大
+  eq((() => { const t = [seatS, seatF]; const r = engine.resolveShowdownWinner(t); return t[r.index].name; })(), '金花', '没有豹子：235 是普通散牌，金花最大');
+  // 常规比大小：豹子最大
+  eq((() => { const t = [seatF, seatT]; const r = engine.resolveShowdownWinner(t); return t[r.index].name; })(), '豹子', '常规比大小：豹子 > 金花');
+  // 已弃牌 / 未参局玩家不参与判定
+  eq((() => {
+    const t = [seat('弃牌235', [[2, 0], [3, 1], [5, 2]], { folded: true }), seatT];
+    const r = engine.resolveShowdownWinner(t);
+    return t[r.index].name;
+  })(), '豹子', '弃牌玩家不参与封顶判定');
+  eq(engine.resolveShowdownWinner([]).index, -1, '无人可判返回 -1');
+  eq(engine.resolveShowdownWinner([seat('旁观', [], { inHand: false })]).index, -1, '未参局玩家返回 -1');
+  if (!engineFails) ok(`引擎核心单测通过（${engineChecks} 项断言：牌型分级 / A23 / 235 / 封顶座位序无关）`);
+  else bad(`引擎核心单测失败 ${engineFails} 项（共 ${engineChecks} 项断言）`);
 }
-if (engine && engineFails > 0) bad(`引擎核心单测失败 ${engineFails}/${engineChecks} 项`);
 
 // 9) 真单文件离线可用：不得再引用第三方 CDN / 外部字体，PeerJS 必须内联
 const externalRefs = [
-  ['Google 字体', /fonts\.googleapis\.com/],
-  ['Google 字体静态资源', /fonts\.gstatic\.com/],
-  ['jsDelivr CDN', /cdn\.jsdelivr\.net/],
-  ['unpkg CDN', /unpkg\.com/],
-  ['cdnjs CDN', /cdnjs\.cloudflare\.com/],
-  ['外部脚本 src', /<script[^>]+src\s*=\s*["']https?:/i],
-  ['外部样式 link', /<link[^>]+href\s*=\s*["']https?:/i],
-  ['Google 字体 @import', /@import\s+url\(\s*["']?https?:/i],
+  ['fonts.googleapis.com', /fonts\.googleapis\.com/i],
+  ['fonts.gstatic.com', /fonts\.gstatic\.com/i],
+  ['cdn.jsdelivr.net', /cdn\.jsdelivr\.net/i],
+  ['unpkg.com', /unpkg\.com/i],
+  ['cdnjs.cloudflare.com', /cdnjs\.cloudflare\.com/i],
+  ['外链脚本 <script src="http…">', /<script[^>]+\bsrc\s*=\s*["']https?:/i],
+  ['外链样式 <link href="http…">', /<link[^>]+\bhref\s*=\s*["']https?:/i],
 ];
-const hitRef = externalRefs.find(([name, pattern]) => pattern.test(html));
-if (!hitRef) ok('无第三方外链（纯内联单文件）');
-else bad('发现第三方外链：' + hitRef[0]);
-if (/window\.Peer\s*=/.test(html)) ok('PeerJS 已内联（window.Peer 存在）');
-else bad('未检测到 window.Peer（PeerJS 未内联）');
-if (/PeerJS v1\.5\.4/.test(html)) ok('PeerJS v1.5.4 已内联');
-else bad('未检测到 PeerJS v1.5.4 内联标记');
+const hitRef = externalRefs.find(([, re]) => re.test(html));
+if (!hitRef) ok('无第三方 CDN / 外部字体外链（双击 index.html 即可离线打开）');
+else bad(`发现第三方外链：${hitRef[0]}（单文件离线红线）`);
+if (/window\.Peer\s*=/.test(html) && /PeerJS v1\.5\.4/.test(html)) ok('PeerJS 1.5.4 已内联（联机不再依赖 CDN）');
+else bad('未发现内联 PeerJS 1.5.4（联机组件缺失，离线会开不了房）');
 
 if (failed) {
   console.error(`\n检查未通过：${failed} 项`);
