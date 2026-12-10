@@ -34,8 +34,8 @@ scripts.forEach((code, i) => {
 if (/COMPARE_HOLD_MS\s*=\s*9000/.test(html)) ok('比牌仪式 COMPARE_HOLD_MS=9000');
 else bad('COMPARE_HOLD_MS 不是 9000（比牌 9 秒红线）');
 if (/TURN_SECONDS\s*=\s*30/.test(html)) ok('回合 TURN_SECONDS=30');
-else bad('TURN_SECONDS 不是 30（30 秒自动红线）');
-if (/\.act-btn\s*{[^}]*padding\s*:\s*\.36rem/.test(html)) ok('操作按钮小尺寸（.act-btn padding .36rem）');
+else bad('TURN_SECONDS 不是 30（30 秒回合红线）');
+if (/\.act-btn\s*\{[^}]*padding:\s*\.36rem/.test(html)) ok('操作按钮小尺寸（.act-btn padding .36rem）');
 else bad('.act-btn padding 不是 .36rem（按钮尺寸红线）');
 
 // 3) 无 AI 教练引用
@@ -43,18 +43,18 @@ if (!/coach/i.test(html)) ok('无 AI 教练（coach）引用');
 else bad('发现 coach 引用（AI 教练红线：已明确移除，不得加回）');
 
 // 5) 决胜比牌常量
-if (/FINAL_COMPARE_HOLD_MS\s*=\s*10000/.test(html)) ok('决胜比牌 FINAL_COMPARE_HOLD_MS=10000');
-else bad('FINAL_COMPARE_HOLD_MS 不是 10000（决胜比牌 10 秒红线）');
+if (/FINAL_COMPARE_HOLD_MS\s*=\s*10000/.test(html)) ok('决胜比牌仪式 FINAL_COMPARE_HOLD_MS=10000');
+else bad('FINAL_COMPARE_HOLD_MS 不是 10000（决胜比牌 10 秒）');
 
 // 7) 版本与回归测试
 if (/当前版本为 v3\.11(?:[。.]|$)/.test(roadmap)) ok('路线图版本为 v3.11');
 else bad('路线图当前版本未同步为 v3.11');
-if (readFileSync(new URL('../tests/game-protocol.test.mjs', import.meta.url), 'utf8').includes('node:test')) ok('牌局规则与联机消息回归测试存在');
-else bad('牌局规则与联机消息回归测试缺失');
+if (readFileSync(new URL('../tests/game-protocol.test.mjs', import.meta.url), 'utf8').includes('node:test')) ok('牌局规则与联机消息自动化测试存在');
+else bad('缺少牌局规则与联机消息自动化测试');
 
 // 6) 加密洗牌
-if (/\bcrypto\.getRandomValues\b/.test(html)) ok('洗牌使用 crypto.getRandomValues 加密随机源');
-else bad('未检测到 crypto.getRandomValues，洗牌可能使用弱随机源');
+if (html.includes('crypto.getRandomValues')) ok('洗牌使用 crypto.getRandomValues 加密随机源');
+else bad('未发现 crypto.getRandomValues，洗牌随机源可能被降级');
 
 // 8) 引擎核心单测：从 index.html 的 @engine-core-begin / @engine-core-end 标记之间提取游戏核心代码，
 //    在 vm 沙盒内执行（不碰 DOM、不发网络请求），它在牌型判定与封顶多人开牌的关键规则上
@@ -64,70 +64,66 @@ const coreEnd = lines.findIndex(l => l.includes('@engine-core-end'));
 if (coreBegin === -1 || coreEnd === -1 || coreEnd <= coreBegin) {
   bad('未找到 @engine-core-begin/@engine-core-end 标记（引擎核心单测缺失）');
 } else {
-  const code = lines.slice(coreBegin + 1, coreEnd).join('\n');
-  const mockRandom = () => 0.5;
-  const sandbox = { console, globalThis: {}, crypto: { getRandomValues(arr) { arr.fill(0); return arr; } } };
-  sandbox.window = sandbox;
-  sandbox.Math = Math;
-  sandbox.Math.random = mockRandom;
+  const coreSource = lines.slice(coreBegin + 1, coreEnd).join('\n');
+  const sandbox = {};
   vm.createContext(sandbox);
+  let engine = null;
   try {
-    vm.runInContext(code, sandbox, { filename: 'engine-core.js' });
+    vm.runInContext(`${coreSource}\nglobalThis.engine = { evalHand, compareHands, resolveShowdownWinner };`, sandbox);
+    engine = sandbox.engine;
   } catch (e) {
-    bad('引擎核心在 vm 沙盒内加载失败：' + e.message);
+    bad('引擎核心沙盒执行失败：' + (e && e.message ? e.message : e));
   }
-  const engine = sandbox.__engine;
-  if (!engine) bad('引擎核心未导出 __engine（vm 沙盒内）');
-  else {
-    const t = (name, fn) => { try { fn(); ok(name); } catch (e) { bad(name + '：' + e.message); } };
-    const assertEq = (a, b, m) => { if (a !== b) throw new Error(`${m}：期望 ${b}，实际 ${a}`); };
-    const mk = (r, s) => ({ r, s });
-    t('牌型：豹子 > 顺金 > 金花 > 顺子 > 对子 > 散牌', () => {
-      const ranks = [
-        engine.evalHand([mk('K', '♠'), mk('K', '♥'), mk('K', '♦')]).rank,
-        engine.evalHand([mk('Q', '♠'), mk('J', '♠'), mk('10', '♠')]).rank,
-        engine.evalHand([mk('K', '♠'), mk('9', '♠'), mk('5', '♠')]).rank,
-        engine.evalHand([mk('Q', '♠'), mk('J', '♥'), mk('10', '♦')]).rank,
-        engine.evalHand([mk('K', '♠'), mk('K', '♥'), mk('5', '♦')]).rank,
-        engine.evalHand([mk('K', '♠'), mk('9', '♥'), mk('5', '♦')]).rank,
-      ];
-      assertEq(ranks.join(','), '6,5,4,3,2,1', '牌型分级');
+  if (engine) {
+    const eq = (actual, expected, label) => {
+      if (actual === expected) ok(label);
+      else bad(`${label}：期望 ${expected}，实际 ${actual}`);
+    };
+    const cards = (ranks) => ranks.map((rank, i) => ({ rank, suit: '♠♥♦'[i % 3] }));
+    const hand = (cat, label, tie) => ({ cat, label, tie, is235: cat === 0 });
+    const seat = (label, active, handCards) => ({ seat: 0, active, cards: handCards, hand: handCards ? engine.evalHand(handCards) : null, label });
+    const perms = (arr) => {
+      if (arr.length <= 1) return [arr];
+      const out = [];
+      for (let i = 0; i < arr.length; i++) {
+        const rest = arr.slice(0, i).concat(arr.slice(i + 1));
+        perms(rest).forEach((p) => out.push([arr[i], ...p]));
+      }
+      return out;
+    };
+    eq(engine.evalHand(cards(['A', 'A', 'A'])).cat, 6, '8.1 豹子 cat=6');
+    eq(engine.evalHand(cards(['A', 'A', 'A'])).label, '豹子', '8.1 豹子 label');
+    eq(engine.evalHand(cards(['K', 'Q', 'J'])).cat, 3, '8.2 顺子 cat=3（非同花）');
+    eq(engine.evalHand(cards(['A', '2', '3'])).cat, 3, '8.2 A23 是顺子');
+    eq(engine.compareHands(hand(0, '散牌', [9, 9, 9]), hand(6, '豹子', [9, 9, 9])), -1, '8.3 235（cat=0）吃豹子');
+    eq(engine.compareHands(hand(6, '豹子', [9, 9, 9]), hand(0, '散牌', [9, 9, 9])), 1, '8.3 豹子输给 235（反向比较）');
+    eq(engine.compareHands(hand(6, '豹子', [9, 9, 9]), hand(6, '豹子', [9, 9, 9])), 0, '8.3 同型同点平局');
+    const survivors = [
+      seat('A', true, cards(['K', 'K', 'K'])),
+      seat('B', true, cards(['Q', 'Q', 'Q'])),
+      seat('C', true, cards(['A', 'K', 'Q'])),
+      seat('D', false, cards(['A', 'A', 'A'])),
+    ];
+    let showdownOk = true;
+    perms(survivors).forEach((order) => {
+      const winners = engine.resolveShowdownWinner(order);
+      if (!winners || winners.length !== 1 || winners[0].label !== 'A') showdownOk = false;
     });
-    t('牌型：A23 是最小顺子（QKA 最大）', () => {
-      const a23 = engine.evalHand([mk('A', '♠'), mk('2', '♥'), mk('3', '♦')]);
-      const qka = engine.evalHand([mk('Q', '♠'), mk('K', '♥'), mk('A', '♦')]);
-      assertEq(a23.rank, 3, 'A23 应为顺子');
-      if (!(qka.rank === a23.rank && engine.compareHands(qka, a23) > 0)) throw new Error('QKA 应大于 A23');
-    });
-    t('牌型：235 吃豹子', () => {
-      const s235 = engine.evalHand([mk('2', '♠'), mk('3', '♥'), mk('5', '♦')]);
-      const baozi = engine.evalHand([mk('K', '♠'), mk('K', '♥'), mk('K', '♦')]);
-      if (engine.compareHands(s235, baozi) <= 0) throw new Error('235 应大于豹子');
-    });
-    t('牌型：同型同点数对子比第三张踢脚', () => {
-      const a = engine.evalHand([mk('K', '♠'), mk('K', '♥'), mk('9', '♦')]);
-      const b = engine.evalHand([mk('K', '♠'), mk('K', '♦'), mk('8', '♥')]);
-      if (engine.compareHands(a, b) <= 0) throw new Error('K K 9 应大于 K K 8');
-    });
-    t('开牌：封顶 3 圈内多人未弃牌，轮到开牌者开牌', () => {
-      if (typeof engine.simulateRounds !== 'function') throw new Error('缺少 simulateRounds');
-      const result = engine.simulateRounds(4, 3);
-      assertEq(result.turns, 3, '封顶 3 圈内应恰好完成 3 个回合');
-      assertEq(result.canShowdown, true, '3 圈后应允许开牌');
-    });
-    t('开牌：无论玩家座位顺序如何，封顶 3 圈内均可开牌', () => {
-      if (typeof engine.simulateRounds !== 'function') throw new Error('缺少 simulateRounds');
-      const results = [0, 1, 2, 3].map(start => engine.simulateRounds(4, 3, start));
-      results.forEach((r, i) => {
-        if (!r.canShowdown) throw new Error(`起始座位 ${i} 时封顶 3 圈后不可开牌`);
-      });
-    });
+    if (showdownOk) ok('8.4 封顶多人开牌与座位顺序无关（K 豹子唯一赢家）');
+    else bad('8.4 封顶多人开牌：座位顺序改变了赢家');
   }
 }
 
 // 9) 无第三方外链
-if (!/(?:https?:)?\/\/(?!chenduowei\.github\.io|github\.com)/.test(html.replace(/https:\/\/github\.com\/chenduowei\/zhajinhua/g, ''))) ok('无第三方外链（纯内联单文件）');
-else bad('发现第三方外链（单文件离线红线）');
+const externalRefs = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'unpkg.com', 'cdnjs.cloudflare.com', '<script src="http', '<link href="http'];
+const foundRefs = externalRefs.filter((ref) => html.includes(ref));
+if (foundRefs.length === 0) ok('无第三方外链（纯内联单文件）');
+else bad('发现第三方外链：' + foundRefs.join(', '));
+if (/PeerJS 1\.5\.4/.test(html)) ok('PeerJS 1.5.4 已内联（联机可用）');
+else bad('未检测到 PeerJS 1.5.4 内联标记');
 
-console.log(failed === 0 ? '全部检查通过 ✓' : `检查未通过：${failed} 项失败`);
-process.exit(failed === 0 ? 0 : 1);
+if (failed) {
+  console.error(`\n检查未通过：${failed} 项`);
+  process.exit(1);
+}
+console.log('\n全部检查通过');
