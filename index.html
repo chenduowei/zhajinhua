@@ -604,7 +604,9 @@
       .chip.c50{ background:var(--chip-red);} .chip.c100{ background:var(--chip-black);}
       .chip.c500{ background:var(--chip-purple);}
       .chip.sm{ width:24px; height:24px; font-size:var(--fs-12); border-width:2px; letter-spacing:-.5px; }
-      .fly-chip{ position:fixed; z-index:120; pointer-events:none; }
+      /* v3.12 分层：飞筹层提到 verdict 横幅（z 60）与结算弹窗（z 150）之上——下注/收池
+         飞筹全程压在最上层绘制，筹码飞入赢家头像的整段动画不被任何页面遮挡 */
+      .fly-chip{ position:fixed; z-index:170; pointer-events:none; }
 
       /* action bar：紧凑的操作坞，与牌桌之间有明确分隔线，尽量少占纵向空间 */
       .actionbar{
@@ -1183,13 +1185,15 @@
       .cmp-arrow.show .cmp-arrow-line{ stroke-dashoffset:0; transition:stroke-dashoffset .55s var(--ease-out) .05s; }
       .cmp-arrow-head{ fill:rgba(255,217,122,.95); opacity:0; filter:drop-shadow(0 2px 5px rgba(0,0,0,.45)); }
       .cmp-arrow.show .cmp-arrow-head{ opacity:1; transition:opacity .18s linear .48s; }
-      /* 箭头文字标签：「A → B · 比牌」小胶囊，位置由 JS 落在箭头中点附近并避开桌心托盘；
-         字阶克制（fs-13），名字沿用 5.5em 截断，保持桌面呼吸感 */
+      /* 箭头文字标签：「A → B · 比牌」小胶囊，位置由 JS 动态避让定位（v3.12：锚点候选
+         + 实测相交判定，见 applyCompareArrow）；字阶再收一档（fs-12、内边距微收）；
+         名字完整显示、永不截断（v3.12 追加口径覆盖 v3.10 的 5.5em 截断），双方名字
+         总长超限时由 .long/.xlong 整签字阶兜底，保持桌面呼吸感 */
       .cmp-arrow-label{
         position:absolute; z-index:55; transform:translate(-50%,-50%); pointer-events:none; white-space:nowrap;
-        padding:.3rem .7rem; border-radius:var(--r-pill);
+        padding:.22rem .55rem; border-radius:var(--r-pill);
         background:rgba(2,10,6,.85); border:1px solid var(--gold-border);
-        color:var(--ink); font-size:var(--fs-13); font-weight:700; box-shadow:0 8px 20px rgba(0,0,0,.45);
+        color:var(--ink); font-size:var(--fs-12); font-weight:700; box-shadow:0 8px 20px rgba(0,0,0,.45);
         opacity:0; transition:opacity var(--dur-med) var(--ease-io);
       }
       .cmp-arrow-label.show{ opacity:1; }
@@ -1271,6 +1275,55 @@
         .modal .btn-row .btn{ font-size:var(--fs-14); }
         .welcome-enter{ font-size:var(--fs-20); }
       }
+
+      /* ---------- v3.12 比牌呈现编排 / 结算手动关闭 / 筹码药丸弹性化 ----------
+         1) verdict 横幅退出：判定落点后定格约 1.2s，JS 给横幅加 .leaving——沿用横幅
+            自身的 opacity/transform 过渡上滑淡出，把舞台让给收池飞筹；仪式总时长
+            （普通 9s / 决胜 10s）与判定落点（0.95s / 2.9s）不变，只重排内部 beats。
+         2) 结算弹窗关闭按钮 .modal-close：44px 圆形热区常驻弹窗右上角，纯本地视图
+            关闭（只摘 .open），不开始下一局、不发任何联机消息；弹窗原有内部滚动
+            与底部安全距（v3.10 的 88px 预留）不变。
+         3) 名牌筹码药丸：.plate 的 max-width 由座位宽 100% 放宽为固定上限，药丸按
+            内容弹性撑开；名字改为可让行（flex:0 1 auto + min-width:0，极端时先截
+            名字），筹码数字 flex:none 永不让行、一位不截断。字号按位数阶梯（JS 按
+            位数给 .chips 加 .d5/.d7）：≤4 位 --fs-12 全尺寸 / 5–6 位 11px /
+            ≥7 位 10px 并收紧字距，图标同步微收。 */
+      .compare-banner.leaving{ opacity:0; transform:translate(-50%,-64%) scale(.97); pointer-events:none; }
+      .modal{ position:relative; }
+      .modal-close{
+        position:absolute; top:8px; right:8px; width:44px; height:44px; padding:0; z-index:2;
+        display:grid; place-items:center; border-radius:50%; cursor:pointer;
+        background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.18); color:var(--ink);
+      }
+      .modal-close .ic{ width:18px; height:18px; }
+      .modal-close:active{ transform:scale(.94); }
+      .seat .plate{ max-width:180px; }
+      .seat .plate .nm{ flex:0 1 auto; min-width:0; }
+      .seat .plate .chips.d5{ font-size:11px; }
+      .seat .plate .chips.d7{ font-size:10px; letter-spacing:-.03em; }
+      .seat .plate .chips.d7 .ic{ width:13px; height:13px; }
+      @media (max-width:640px){ .seat .plate{ max-width:168px; } }
+      /* 网名永不截断（v3.12 追加口径，覆盖此前各处省略号规则）：座位名牌、比牌横幅名、
+         结算摊牌名单、身份卡、结算座位调整行的名字一律完整呈现；空间紧张处由 JS 按
+         名字长度给 .n5/.n6/.n7 字号阶梯收窄兜底（nmTierCls，缩字号不截内容）。
+         大厅名单 / 观战名单的姓名 span 本就无截断规则，不动；日志面板整行换行完整
+         显示，ticker 与回合提示是整句单行预览（全文在展开面板里），不在此列。 */
+      .seat .plate .nm, .seat.me .plate .nm{ max-width:none; overflow:visible; text-overflow:clip; }
+      .seat .plate .nm.n5{ font-size:11px; }
+      .seat .plate .nm.n6{ font-size:10px; }
+      .seat .plate .nm.n7{ font-size:9px; letter-spacing:-.02em; }
+      .cmp-name{ overflow:visible; text-overflow:clip; }
+      .cmp-name.n5{ font-size:12px; }
+      .cmp-name.n6{ font-size:11px; }
+      .cmp-name.n7{ font-size:10px; }
+      .sd-name{ max-width:none; overflow:visible; text-overflow:clip; }
+      .sd-name.n6{ font-size:12px; }
+      .sd-name.n7{ font-size:11px; }
+      .id-name{ overflow:visible; text-overflow:clip; }
+      .cmp-arrow-label .ce-name{ max-width:none; overflow:visible; text-overflow:clip; }
+      .cmp-arrow-label.long{ font-size:11px; }
+      .cmp-arrow-label.xlong{ font-size:10px; }
+      .modal-seats .ms-row > span:first-child{ overflow:visible; text-overflow:clip; }
     </style>
   </head>
   <body>
@@ -1309,8 +1362,8 @@
         <p class="welcome-title-line" id="w-title-line"></p>
         <div class="panel welcome-form">
           <div>
-            <span class="field-label">昵称</span>
-            <input id="inp-wname" type="text" maxlength="8" placeholder="给自己起个昵称" autocomplete="off" />
+            <span class="field-label">昵称 <span class="set-hint">最多 6 个字，超了输不进去</span></span>
+            <input id="inp-wname" type="text" maxlength="6" placeholder="给自己起个昵称" autocomplete="off" />
           </div>
           <div>
             <span class="field-label">选个头像</span>
@@ -1475,7 +1528,7 @@
             <b>房间恢复：</b>房主误关页面后，30 分钟内重新打开本页，首页会出现恢复入口，可按原房号回到等候区；恢复时进行中的一局作废，按开局前筹码退注。房主长时间不回来或清除了浏览器数据，房间仍会消散——本功能只覆盖「误关后短时间内重开」的常见情形。客人端在房主离开后会先等待恢复（约 3 分钟），超时未恢复才散场。
           </div></div></div>
         </div>
-        <p class="app-version">v3.11</p>
+        <p class="app-version">v3.12</p>
       </div>
     </section>
 
@@ -1568,6 +1621,8 @@
     <!-- result modal -->
     <div class="modal-mask" id="modal-mask">
       <div class="modal">
+        <!-- v3.12：结算手动关闭（×，44px 热区）——点后只关弹窗回到牌桌（本局已结束状态），不自动开始下一局；「下一局」仍是开始下一局的唯一入口 -->
+        <button class="modal-close" id="modal-close" type="button" aria-label="关闭结算，回到牌桌"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
         <h2 id="modal-title">你赢了</h2>
         <div class="result-hand" id="modal-handlabel"></div>
         <div class="win-cards" id="modal-cards"></div>
@@ -1751,6 +1806,14 @@
       const i = AVATAR_COLORS.indexOf(color);
       return 'avc' + (i < 0 ? 0 : i);
     }
+    /* 网名字号阶梯（v3.12）：全站网名完整显示、永不截断；空间紧张处按名字长度
+       返回收窄档位 class（5 字 .n5 / 6 字 .n6 / 7 字及以上 .n7），与筹码位数
+       阶梯同一思路——缩字号，不截内容。新昵称输入上限 6 字，.n7 只兜底旧存档
+       的超长昵称（不强制改名、完整呈现）。 */
+    function nmTierCls(name){
+      const n = Array.from(String(name == null ? '' : name)).length;
+      return n >= 7 ? ' n7' : (n === 6 ? ' n6' : (n === 5 ? ' n5' : ''));
+    }
     function myName(){
       return Prefs.data.name || '我';
     }
@@ -1768,7 +1831,7 @@
               if(typeof p.vol==='number' && isFinite(p.vol)) this.data.vol = Math.min(1, Math.max(0, p.vol));
               if(typeof p.haptics==='boolean') this.data.haptics = p.haptics;
               if(['green','blue','red'].includes(p.theme)) this.data.theme = p.theme;
-              if(typeof p.name==='string' && p.name.trim()) this.data.name = p.name.trim().slice(0,8);
+              if(typeof p.name==='string' && p.name.trim()) this.data.name = p.name.trim();
               if(AVATAR_COLORS.includes(p.avatarColor)) this.data.avatarColor = p.avatarColor;
               if(['easy','normal','hard'].includes(p.difficulty)) this.data.difficulty = p.difficulty;
             }
@@ -2468,10 +2531,15 @@
         // 秒数徽章：最后 15 秒在头像左上角直接给出数字（环还要估读，数字一眼即知），≤10 秒转红
         const secBadge = isTurn && view.turnLeft!=null && view.turnLeft<=15 ? `<span class="turn-sec${view.turnLeft<=10?' urgent':''}">${view.turnLeft}</span>` : '';
         const dealerBadge = (view.dealer===seatIdx) ? '<span class="dealer-badge">庄</span>' : '';
+        // 筹码字号按位数阶梯（v3.12）：≤4 位全尺寸 / 5–6 位 .d5 / ≥7 位 .d7，金额一位不截断；
+        // 网名按长度走 nmTierCls 阶梯完整显示、永不截断（超长只收字号，不截内容）
+        const chipsDigits = String(Math.max(0, p.chips|0)).length;
+        const chipsCls = 'chips' + (chipsDigits>=7 ? ' d7' : (chipsDigits>=5 ? ' d5' : ''));
+        const nmCls = 'nm' + nmTierCls(p.name);
         // 倒计时只保留头像光环（ring），不再在座位下方叠加进度条+秒数，避免座位高度膨胀
         seat.innerHTML = `${bubble}<div class="cards">${cards}</div>
           <div class="plate"><span class="avatar-wrap">${ring}${secBadge}<span class="avatar ${avCls(p.color)}">${esc((p.name||'?').slice(0,1))}</span>${dealerBadge}</span>
-          <span class="nm">${esc(p.name)}${disp===0?'（你）':''}</span><span class="chips">${icon('coin','sm')}${p.chips}</span></div>
+          <span class="${nmCls}">${esc(p.name)}${disp===0?'（你）':''}</span><span class="${chipsCls}">${icon('coin','sm')}${p.chips}</span></div>
           ${midRow}
           ${isMeSeat && view.phase==='playing' && p.inHand && !p.folded && p.seen && p.handLabel ? `<div class="my-hand-tag">${esc(p.handLabel)}</div>` : ''}
           ${view.phase==='ended' && p.handLabel && p.inHand ? `<div class="seat-hand-label"><span class="hand-label sm">${esc(p.handLabel)}</span></div>`:''}`;
@@ -2748,6 +2816,7 @@
     const FINAL_VERDICT_MS = 2900;
     const WINNER_SPOTLIGHT_MS = 1500;
     let compareHideTimer = null, compareTickTimer = null, compareStageTimer = null;
+    let compareExitTimer = null; // v3.12 verdict 横幅退出计时（判定定格约 1.2s 后上滑淡出）
     let compareDrumTimer = null, compareFlipTimer = null;
     let compareDeadline = 0, comparePausedLeft = null, compareContext = null;
     /* 决胜庆祝拍（判定落点时播：庆祝 + 收池飞筹）与赢家独亮静场的调度状态 */
@@ -2756,8 +2825,8 @@
     let cmpArrowTimer = null; // v3.10 比牌箭头呈现停留计时
     function clearCompareTimers(){
       clearTimeout(compareHideTimer); clearTimeout(compareStageTimer); clearInterval(compareTickTimer);
-      clearTimeout(compareDrumTimer); clearTimeout(compareFlipTimer);
-      compareHideTimer = compareStageTimer = compareTickTimer = compareDrumTimer = compareFlipTimer = null;
+      clearTimeout(compareDrumTimer); clearTimeout(compareFlipTimer); clearTimeout(compareExitTimer);
+      compareHideTimer = compareStageTimer = compareTickTimer = compareDrumTimer = compareFlipTimer = compareExitTimer = null;
     }
     function clearFinale(){ clearTimeout(finaleTimer); finaleTimer = null; finaleFn = null; }
     function runFinaleNow(){ const f = finaleFn; clearFinale(); if(f) f(); }
@@ -2785,9 +2854,22 @@
       clearCompareTimers(); compareContext = null; comparePausedLeft = null;
       clearFinale(); endWinnerSpotlight();
       clearCompareArrow(); // v3.10：横幅撤下（仪式结束/结算弹出/离场/新局）时箭头同步撤下
-      const b = $('#compare-banner'); if(b){ b.classList.remove('show','stage-verdict','final'); b.innerHTML=''; }
+      const b = $('#compare-banner'); if(b){ b.classList.remove('show','stage-verdict','final','leaving'); b.innerHTML=''; }
       const t = $('#table'); if(t) t.classList.remove('comparing');
       if(t) t.querySelectorAll('.seat.cmp-focus').forEach(el=>el.classList.remove('cmp-focus'));
+    }
+    /* v3.12 verdict 横幅退出：判定定格约 1.2 秒后给横幅加 .leaving（上滑淡出），并同步
+       解除桌面聚光压暗，把舞台完整让给收池飞筹与赢家座位。倒计时与自动推进仍按原
+       hold 走完（总时长 9s/10s、判定落点 0.95s/2.9s 均不变），finishCompare /
+       hideCompareBanner 的收尾不变（hide 时一并摘掉 .leaving）。按住横幅暂停期间
+       不退出，松手后补上——暂停语义优先。 */
+    function startBannerExit(){
+      compareExitTimer = null;
+      if(comparePausedLeft != null){ compareExitTimer = setTimeout(startBannerExit, 300); return; }
+      const b = $('#compare-banner'); if(!b || !b.classList.contains('show')) return;
+      b.classList.add('leaving');
+      const t = $('#table');
+      if(t){ t.classList.remove('comparing'); t.querySelectorAll('.seat.cmp-focus').forEach(el=>el.classList.remove('cmp-focus')); }
     }
     function finishCompare(){
       const wasFinal = !!(compareContext && compareContext.final);
@@ -2836,7 +2918,7 @@
         return `
         <div class="cmp-side ${win?'winner':'loser'}" data-cmp-side="${idx}">
           ${win?`<span class="cmp-crown" aria-hidden="true">${icon('crown')}</span>`:''}
-          <div class="cmp-side-head"><span class="avatar ${avCls(p.color)}">${esc((p.name||'?').slice(0,1))}</span><span class="cmp-name">${idx===view.you?'你':esc(p.name)}</span></div>
+          <div class="cmp-side-head"><span class="avatar ${avCls(p.color)}">${esc((p.name||'?').slice(0,1))}</span><span class="cmp-name${nmTierCls(idx===view.you?'你':p.name)}">${idx===view.you?'你':esc(p.name)}</span></div>
           <div class="cmp-cards">${p.cards.map(c=>cardHTML(c)).join('')}</div>
           <div><span class="cmp-label">${esc(p.handLabel||'')}</span></div>
           <div class="cmp-verdict">${win?`<span class="cmp-win">${icon('trophy','sm')}比牌获胜</span>`:'<span class="cmp-out">落败 · 扣牌弃牌</span>'}</div>
@@ -2880,6 +2962,10 @@
         // 决胜比牌：判定音之后追加一记短促庆祝琶音——复用现有获胜琶音 win() 的音色与 result 总线，
         // 不新造音色；静音/音效开关关掉 AudioFX 时它同样不出声
         if(fin) setTimeout(()=>AudioFX.win(), 380);
+        // v3.12 编排：判定定格约 1.2 秒后横幅开始退出（上滑淡出），把舞台让给收池飞筹；
+        // 精读总时长（普通 9s / 决胜 10s）与判定落点（0.95s / 2.9s）不变，只重排内部 beats
+        clearTimeout(compareExitTimer);
+        compareExitTimer = setTimeout(startBannerExit, 1200);
       }, fin ? FINAL_VERDICT_MS : 950);
       startCompareCountdown(fin ? FINAL_COMPARE_HOLD_MS : COMPARE_HOLD_MS);
     }
@@ -2888,7 +2974,8 @@
        节奏快时 AI 与 AI 比牌更是一闪而过。v3.9 曾用宣告条+座位脉动+光束+VS 标记
        四件套强化存在感，真机反馈太吵、不专业；v3.10 推倒重做为单一元素：一条带
        箭头的方向线从发起者座位指向被比者座位（线身一次描画生长后静止展示），
-       配一个简洁标签「A → B · 比牌」落在箭头中点附近并避开桌心托盘——方向即
+       配一个简洁标签「A → B · 比牌」，v3.12 改为动态避让定位（锚点候选 + 实测
+       相交判定，见 applyCompareArrow）不再固定落在中点——方向即
        「谁向谁比牌」，一眼读懂。按 lastCompare 的 seq 在每一端（单机/房主/客人/
        观战）统一呈现，全部持续到比牌仪式结束（普通 9s / 决胜 10s，与横幅同节奏、
        同落点撤下）；动态 ticker 钉住双方名字、倒序日志里的比牌记录保留可查。
@@ -2905,6 +2992,13 @@
       const hold = ci.final ? FINAL_COMPARE_HOLD_MS : COMPARE_HOLD_MS;
       Game.cmpEvent = { key, a:ci.a, b:ci.b, until:Date.now() + hold,
         html:`<span class="ce-name">${esc(A.name)}</span> <span class="ce-arrow">→</span> <span class="ce-name">${esc(B.name)}</span> · <b>比牌</b>` };
+      // 标签字阶兜底（v3.12）：名字完整显示、永不截断；双方名字总长过长时整签收一/两档字号
+      const lblEl0 = $('#cmp-arrow-label');
+      if(lblEl0){
+        const totalLen = Array.from(A.name||'').length + Array.from(B.name||'').length;
+        lblEl0.classList.toggle('xlong', totalLen > 14);
+        lblEl0.classList.toggle('long', totalLen > 10 && totalLen <= 14);
+      }
       // 客人端第三方/观战者补一记比牌音：房主/单机端已由 afterChange 的 compare 事件音承担，
       // 客人端参战双方有横幅鼓点，唯独旁观者此前无声——此处只给旁观者补齐，不叠音。
       if(Game.mode==='guest' && ci.a !== view.you && ci.b !== view.you) AudioFX.compareSnd();
@@ -2947,18 +3041,46 @@
       const hx = ex - ux*15, hy = ey - uy*15;
       head.setAttribute('points', `${ex.toFixed(1)},${ey.toFixed(1)} ${(hx + px*7.5).toFixed(1)},${(hy + py*7.5).toFixed(1)} ${(hx - px*7.5).toFixed(1)},${(hy - py*7.5).toFixed(1)}`);
       svg.classList.add('show');
-      // 标签落在箭头中点附近：沿「桌心→中点」方向外推 26px 避开底池托盘
-      // （中点离桌心太近时改沿箭头垂线外推），再按标签实测尺寸夹回桌面内侧，
-      // 小屏上也不会探出桌沿造成横向溢出
+      // 标签动态避让定位（v3.12，替代 v3.10 的中点外推）：旧法把标签钉在箭头中点，
+      // 中点常横跨底池托盘、压住底池信息。新法按候选顺序逐个实测相交：
+      //   ① 默认锚：线身 30% 处（靠近发起者一端），沿法线向桌外侧（背离桌心）偏移；
+      //   ② 与遮挡物相交 → 沿法线翻到另一侧（同锚点）；
+      //   ③ 仍相交 → 改锚到线身 70% 处（靠近被比者一端），外侧、内侧依次再试；
+      //   ④ 四处皆相交（极端几何）→ 退回默认锚，至少保证不探出桌沿。
+      // 每个候选先按标签实测尺寸夹回桌面内侧再测相交；相交判定对象 = 底池托盘
+      // （.table-center，外扩 6px）与双方座位的牌面（.cards，外扩 4px）。操作坞在
+      // 桌外、标签恒被夹在桌内，天然不遮。
       if(label){
-        let mx = (x1+x2)/2, my = (y1+y2)/2;
-        const cx = tr.width*0.5, cy = tr.height*0.47;
-        let vx = mx-cx, vy = my-cy; const vl = Math.hypot(vx, vy);
-        if(vl < 26){ vx = px; vy = py; } else { vx /= vl; vy /= vl; }
-        mx += vx*26; my += vy*26;
-        const hw = (label.offsetWidth || 120)/2 + 4, hh = (label.offsetHeight || 28)/2 + 4;
-        label.style.left = Math.max(hw, Math.min(tr.width-hw, mx)) + 'px';
-        label.style.top = Math.max(hh, Math.min(tr.height-hh, my)) + 'px';
+        const lw = label.offsetWidth || 120, lh = label.offsetHeight || 26;
+        const hw = lw/2 + 4, hh = lh/2 + 4;
+        const blockers = [];
+        const trayEl = table.querySelector('.table-center');
+        if(trayEl){ const r = trayEl.getBoundingClientRect(); blockers.push({ l:r.left-tr.left-6, t:r.top-tr.top-6, r:r.right-tr.left+6, b:r.bottom-tr.top+6 }); }
+        [ev.a, ev.b].forEach(idx=>{
+          const cardsEl = table.querySelector(`.seat[data-seat="${idx}"] .cards`);
+          if(cardsEl){ const r = cardsEl.getBoundingClientRect(); if(r.width > 0) blockers.push({ l:r.left-tr.left-4, t:r.top-tr.top-4, r:r.right-tr.left+4, b:r.bottom-tr.top+4 }); }
+        });
+        const hitsBlocker = (cxp, cyp)=> blockers.some(bk => cxp-lw/2 < bk.r && cxp+lw/2 > bk.l && cyp-lh/2 < bk.b && cyp+lh/2 > bk.t);
+        // 外侧符号：线身中点相对桌心位于法线哪一侧，标签优先去哪一侧
+        const midX = (sx+ex)/2, midY = (sy+ey)/2;
+        const outSign = ((midX - tr.width*0.5)*px + (midY - tr.height*0.47)*py) >= 0 ? 1 : -1;
+        const OFF = 24; // 标签中心到线身的法线距离（约标签半高 + 呼吸间隙）
+        let placed = null;
+        const tries = [[0.30, outSign], [0.30, -outSign], [0.70, outSign], [0.70, -outSign]];
+        for(const [tt, ss] of tries){
+          let cxp = sx + (ex-sx)*tt + px*OFF*ss;
+          let cyp = sy + (ey-sy)*tt + py*OFF*ss;
+          cxp = Math.max(hw, Math.min(tr.width-hw, cxp));
+          cyp = Math.max(hh, Math.min(tr.height-hh, cyp));
+          if(!hitsBlocker(cxp, cyp)){ placed = [cxp, cyp]; break; }
+        }
+        if(!placed){
+          let cxp = sx + (ex-sx)*0.30 + px*OFF*outSign;
+          let cyp = sy + (ey-sy)*0.30 + py*OFF*outSign;
+          placed = [Math.max(hw, Math.min(tr.width-hw, cxp)), Math.max(hh, Math.min(tr.height-hh, cyp))];
+        }
+        label.style.left = placed[0] + 'px';
+        label.style.top = placed[1] + 'px';
       }
     }
     function clearCompareArrow(){
@@ -3083,7 +3205,7 @@
           const labelHtml = p.cards ? `<span class="sd-label">${esc(p.handLabel||'')}</span>` : '<span class="sd-label sd-muck">牌面保密</span>';
           return `<div class="sd-row ${i===view.winner?'win':''} ${p.folded?'out':''}">
             <span class="avatar ${avCls(p.color)}">${esc((p.name||'?').slice(0,1))}</span>
-            <span class="sd-name">${esc(p.name)}${i===view.you?'（你）':''}</span>
+            <span class="sd-name${nmTierCls(p.name)}">${esc(p.name)}${i===view.you?'（你）':''}</span>
             <span class="sd-cards">${cardsHtml}</span>
             ${labelHtml}${tag}</div>`;
         }).join('');
@@ -3549,7 +3671,7 @@
     /* ================= 联机（PeerJS / WebRTC P2P） ================= */
     function genCode(){ return String(1000 + Math.floor(Math.random()*9000)); }
     function defaultName(){
-      return Prefs.data.name ? Prefs.data.name.slice(0,8) : ('玩家' + (10 + ((Math.random()*89)|0)));
+      return Prefs.data.name ? Prefs.data.name : ('玩家' + (10 + ((Math.random()*89)|0)));
     }
     function peerAvailable(){
       if(typeof Peer === 'undefined'){ toast('联机服务暂时异常，请稍后重试'); return false; }
@@ -3709,7 +3831,9 @@
     function hostOnDataInner(conn, msg){
       if(!Protocol.isClientMessage(msg)) return;
       if(msg.t===MSG.HELLO){
-        const name = (typeof msg.name==='string' && msg.name.trim() ? msg.name : '玩家').slice(0,8);
+        // 入站昵称只留 16 字协议安全上限（防滥用载荷，非显示截断）：新昵称输入端已限 6 字、
+        // 旧存档最长 8 字，正常名字永远到不了这条线，全站显示完整不截断（v3.12）
+        const name = (typeof msg.name==='string' && msg.name.trim() ? msg.name : '玩家').slice(0,16);
         // 头像色为向后兼容追加字段：老版本客人没有该字段时给默认头像色，不报错不丢人
         const avatar = AVATAR_COLORS.includes(msg.avatar) ? msg.avatar : AVATAR_COLORS[0];
         // 观战重连识别：已登记的观战者换连接回来 → 复用观战身份，补发当前公开视角
@@ -4134,7 +4258,7 @@
         clearTimeout(Game.hostSigGraceTimer); Game.hostSigGraceTimer = null;
         const wasPlaying = s.phase === 'playing' && !!s.preHandChips;
         Game.roster = s.roster.map(r=>({
-          id: r.id, name: typeof r.name === 'string' ? r.name.slice(0,8) : '玩家',
+          id: r.id, name: typeof r.name === 'string' ? r.name : '玩家',
           isAI: !!r.isAI, persona: r.persona || null,
           color: AVATAR_COLORS.includes(r.color) ? r.color : undefined,
           chips: (wasPlaying && s.preHandChips && Number.isFinite(s.preHandChips[r.id])) ? s.preHandChips[r.id] : (Number.isFinite(r.chips) ? r.chips : ns0BuyIn()),
@@ -4668,7 +4792,9 @@
       showScreen('screen-welcome');
     }
     function enterFromWelcome(){
-      const name = ($('#inp-wname').value || '').trim().slice(0,8);
+      // 昵称上限 6 字由输入框 maxlength 落实（新输入超限直接截停）；此处不再 slice——
+      // 已存的超长旧昵称（旧上限 8 字）原样保留、不强制改名，全站完整显示（v3.12）
+      const name = ($('#inp-wname').value || '').trim();
       if(!name){ toast('先给自己起个昵称吧'); return; }
       Prefs.data.name = name; Prefs.data.avatarColor = welcomeSelColor; Prefs.save();
       applyIdentityToHome();
@@ -4755,6 +4881,9 @@
     });
     /* 比牌横幅不再点任意处误关：只能点「继续对局」推进，或等精读计时结束 */
     $('#btn-exit').addEventListener('click', ()=>{ AudioFX.click(); leaveToHome(); });
+    // v3.12 结算手动关闭：只摘弹窗（纯本地视图操作，不发任何联机消息、不开始下一局），
+    // 回到牌桌的本局已结束状态；弹窗内的亮牌机会随关闭结束，「下一局」仍是唯一开局入口
+    const modalCloseBtn = $('#modal-close'); if(modalCloseBtn) modalCloseBtn.addEventListener('click', ()=>{ AudioFX.click(); hideModal(); });
     $('#modal-next').addEventListener('click', ()=>{ AudioFX.click(); hideModal(); startNextHand(); });
     $('#modal-home').addEventListener('click', ()=>{ AudioFX.click(); leaveToHome(); });
     $$('#raise-row [data-mult]').forEach(b=>{
