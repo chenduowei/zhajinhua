@@ -137,7 +137,7 @@ if (engine) {
   const table = [seatF, seatT, seatS];
   perms(table).forEach((order, i) => {
     const r = engine.resolveShowdownWinner(order);
-    eq(table[r.index] && table[r.index].name, '235', `封顶开牌第 ${i + 1} 种座位序：235 胜出`);
+    eq(order[r.index] && order[r.index].name, '235', `封顶开牌第 ${i + 1} 种座位序：235 胜出`);
     eq(r.label, '235 吃豹子', `封顶开牌第 ${i + 1} 种座位序：胜出牌型标注`);
   });
   // 只有豹子与 235：235 胜
