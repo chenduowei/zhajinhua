@@ -47,8 +47,8 @@ if (/FINAL_COMPARE_HOLD_MS\s*=\s*10000/.test(html)) ok('决胜比牌仪式 FINAL
 else bad('FINAL_COMPARE_HOLD_MS 不是 10000（决胜比牌 10 秒）');
 
 // 7) 路线图版本与回归测试
-if (/当前版本为 v3\.11(?:[。.]|$)/.test(roadmap)) ok('路线图版本为 v3.11');
-else bad('路线图当前版本未同步为 v3.11');
+if (/当前版本为 v3\.12(?:[。.]|$)/.test(roadmap)) ok('路线图版本为 v3.12');
+else bad('路线图当前版本未同步为 v3.12');
 if (readFileSync(new URL('../tests/game-protocol.test.mjs', import.meta.url), 'utf8').includes('node:test')) ok('牌局规则与联机消息自动化测试存在');
 else bad('缺少牌局规则与联机消息自动化测试');
 
