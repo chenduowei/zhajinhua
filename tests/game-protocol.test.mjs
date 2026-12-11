@@ -21,8 +21,9 @@ function declaration(source, marker) {
 const evalHandSource = declaration(html, 'function evalHand(cards)');
 const compareHandsSource = declaration(html, 'function compareHands(a, b)');
 const showdownSource = declaration(html, 'function resolveShowdownWinner(players)');
+const pickBestAmongSource = declaration(html, 'function pickBestAmong(players, idxs)');
 const ruleContext = vm.createContext({ RANK_TXT: { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' } });
-vm.runInContext(`${evalHandSource}\n${compareHandsSource}\n${showdownSource}\nglobalThis.rules = { evalHand, compareHands, resolveShowdownWinner };`, ruleContext);
+vm.runInContext(`${evalHandSource}\n${compareHandsSource}\n${pickBestAmongSource}\n${showdownSource}\nglobalThis.rules = { evalHand, compareHands, resolveShowdownWinner };`, ruleContext);
 const { evalHand, compareHands, resolveShowdownWinner } = ruleContext.rules;
 const hand = (...cards) => evalHand(cards.map(([r, s]) => ({ r, s })));
 const seat = (name, cards, patch) => Object.assign({ name, cards: cards.map(([r, s]) => ({ r, s })), inHand: true, folded: false }, patch || {});
