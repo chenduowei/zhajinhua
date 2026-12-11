@@ -1,7 +1,8 @@
 // 炸金花 P2P 联机版 · 自动检查
 // 用法：node scripts/check.mjs（在仓库根目录运行，读取 ./index.html）
 // 检查：1) 内联脚本语法 2) 质量红线常量 3) 无 AI 教练引用 4) 文件完整性
-//       5) 决胜比牌常量 6) 加密洗牌 7) 版本与回归测试 8) 引擎核心单测（vm 沙盒） 9) 无第三方外链
+// 5) 比牌桌内对决仪式 6) 加密洗牌 7) 版本与回归测试 8) 引擎核心单测（vm 沙盒） 9) 无第三方外链
+// 10) 边池与闷牌状态
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -31,24 +32,24 @@ scripts.forEach((code, i) => {
 });
 
 // 2) 质量红线常量
-if (/COMPARE_HOLD_MS\s*=\s*9000/.test(html)) ok('比牌仪式 COMPARE_HOLD_MS=9000');
-else bad('COMPARE_HOLD_MS 不是 9000（比牌 9 秒红线）');
+if (!/COMPARE_HOLD_MS/.test(html)) ok('旧比牌常量 COMPARE_HOLD_MS 已删除（桌内对决取代 9 秒横幅仪式）');
+else bad('COMPARE_HOLD_MS 仍存在（v4.0 已删除旧 9 秒仪式常量）');
 if (/TURN_SECONDS\s*=\s*30/.test(html)) ok('回合 TURN_SECONDS=30');
 else bad('TURN_SECONDS 不是 30（30 秒回合红线）');
-if (/\.act-btn\s*\{[^}]*padding:\s*\.36rem/.test(html)) ok('操作按钮小尺寸（.act-btn padding .36rem）');
-else bad('.act-btn padding 不是 .36rem（按钮尺寸红线）');
+if (/\.act-btn\s*\{[^}]*height:\s*44px/.test(html)) ok('操作按钮 44px 等高（.act-btn height 44px）');
+else bad('.act-btn 不是 44px 等高（按钮尺寸红线）');
 
 // 3) 无 AI 教练引用
 if (!/coach/i.test(html)) ok('无 AI 教练（coach）引用');
 else bad('发现 coach 引用（AI 教练红线：已明确移除，不得加回）');
 
-// 5) 决胜比牌仪式常量
-if (/FINAL_COMPARE_HOLD_MS\s*=\s*10000/.test(html)) ok('决胜比牌仪式 FINAL_COMPARE_HOLD_MS=10000');
-else bad('FINAL_COMPARE_HOLD_MS 不是 10000（决胜比牌 10 秒）');
+// 5) 比牌桌内对决仪式：旧 9 秒/10 秒常量已删除，时序由 duelProfile 分档
+if (!/FINAL_COMPARE_HOLD_MS/.test(html)) ok('旧决胜常量 FINAL_COMPARE_HOLD_MS 已删除（决胜对决约 6.5 秒由 duelProfile 分档）');
+else bad('FINAL_COMPARE_HOLD_MS 仍存在（v4.0 已删除旧 10 秒仪式常量）');
 
 // 7) 路线图版本与回归测试
-if (/当前版本为 v3\.12(?:[。.]|$)/.test(roadmap)) ok('路线图版本为 v3.12');
-else bad('路线图当前版本未同步为 v3.12');
+if (/当前版本为 v4\.0(?:[。.]|$)/.test(roadmap)) ok('路线图版本为 v4.0');
+else bad('路线图当前版本未同步为 v4.0');
 if (readFileSync(new URL('../tests/game-protocol.test.mjs', import.meta.url), 'utf8').includes('node:test')) ok('牌局规则与联机消息自动化测试存在');
 else bad('缺少牌局规则与联机消息自动化测试');
 
@@ -57,7 +58,7 @@ if (html.includes('crypto.getRandomValues')) ok('洗牌使用 crypto.getRandomVa
 else bad('未发现 crypto.getRandomValues，洗牌随机源可能被降级');
 
 // 8) 引擎核心单测：从 index.html 的 @engine-core-begin / @engine-core-end 标记之间抽纯函数源码，
-//    在 vm 沙盒里跑（不加载 DOM、不发网络请求），守住牌型判定与封顶多人开牌的关键规则
+// 在 vm 沙盒里跑（不加载 DOM、不发网络请求），守住牌型判定与封顶多人开牌的关键规则
 const lines = html.split('\n');
 const coreBegin = lines.findIndex(l => l.includes('@engine-core-begin'));
 const coreEnd = lines.findIndex(l => l.includes('@engine-core-end'));
@@ -74,7 +75,7 @@ if (coreBegin === -1 || coreEnd === -1 || coreEnd <= coreBegin) {
     bad('引擎核心沙盒执行失败：' + (e && e.message ? e.message : e));
   }
 }
-if (engine) {
+if (engine){
   let engineChecks = 0, engineFails = 0;
   const eq = (actual, expected, what) => {
     engineChecks++;
@@ -88,6 +89,7 @@ if (engine) {
   const seat = (name, pairs, patch) => Object.assign({ name, cards: cards(...pairs), inHand: true, folded: false }, patch || {});
   // 座位顺序无关的排列枚举
   const perms = (arr) => arr.length <= 1 ? [arr] : arr.flatMap((x, i) => perms([...arr.slice(0, i), ...arr.slice(i + 1)]).map(p => [x, ...p]));
+
   // 8.1 牌型分级：豹子（6）> 顺金（5）> 金花（4）> 顺子（3）> 对子（2）> 散牌（1）
   const trips = hand([7, 0], [7, 1], [7, 2]);
   const straightFlush = hand([12, 2], [13, 2], [14, 2]);
@@ -112,6 +114,7 @@ if (engine) {
   eq(engine.compareHands(flush, straight), 1, '金花 > 顺子');
   eq(engine.compareHands(straight, pair), 1, '顺子 > 对子');
   eq(engine.compareHands(pair, high), 1, '对子 > 散牌');
+
   // 8.2 A23 是最小顺子（tie=3,2,1），QKA 是最大顺子
   const a23 = hand([14, 0], [2, 1], [3, 2]);
   const s234 = hand([2, 0], [3, 1], [4, 2]);
@@ -121,6 +124,7 @@ if (engine) {
   eq(qka.tie[0], 14, 'QKA 顺子高点为 A');
   eq(engine.compareHands(qka, s234), 1, 'QKA > 234（最大顺子）');
   eq(engine.compareHands(qka, a23), 1, 'QKA > A23');
+
   // 8.3 235 吃豹子（单向）
   const s235 = hand([2, 0], [3, 1], [5, 2]);
   eq(s235.is235, true, '杂牌 235 标记 is235');
@@ -130,6 +134,7 @@ if (engine) {
   eq(engine.compareHands(s235, pair), -1, '235 < 对子');
   eq(hand([2, 0], [3, 0], [5, 0]).is235, false, '同花 235 不是特殊 235');
   eq(engine.compareHands(hand([2, 0], [3, 0], [5, 0]), trips), -1, '同花 235 不吃豹子');
+
   // 8.4 封顶多人开牌：座位顺序无关（235 大于豹子大于金花）
   const seatF = seat('金花', [[2, 1], [8, 1], [13, 1]]);
   const seatT = seat('豹子', [[4, 0], [4, 1], [4, 2]]);
@@ -140,12 +145,16 @@ if (engine) {
     eq(order[r.index] && order[r.index].name, '235', `封顶开牌第 ${i + 1} 种座位序：235 胜出`);
     eq(r.label, '235 吃豹子', `封顶开牌第 ${i + 1} 种座位序：胜出牌型标注`);
   });
+
   // 只有豹子与 235：235 胜
   eq((() => { const t = [seatT, seatS]; const r = engine.resolveShowdownWinner(t); return t[r.index].name; })(), '235', '只有豹子与 235：235 胜');
+
   // 没有豹子：235 就是普通散牌，金花最大
   eq((() => { const t = [seatS, seatF]; const r = engine.resolveShowdownWinner(t); return t[r.index].name; })(), '金花', '没有豹子：235 是普通散牌，金花最大');
+
   // 常规比大小：豹子最大
   eq((() => { const t = [seatF, seatT]; const r = engine.resolveShowdownWinner(t); return t[r.index].name; })(), '豹子', '常规比大小：豹子 > 金花');
+
   // 已弃牌 / 未参局玩家不参与判定
   eq((() => {
     const t = [seat('弃牌235', [[2, 0], [3, 1], [5, 2]], { folded: true }), seatT];
@@ -154,8 +163,10 @@ if (engine) {
   })(), '豹子', '弃牌玩家不参与封顶判定');
   eq(engine.resolveShowdownWinner([]).index, -1, '无人可判返回 -1');
   eq(engine.resolveShowdownWinner([seat('旁观', [], { inHand: false })]).index, -1, '未参局玩家返回 -1');
+
   if (!engineFails) ok(`引擎核心单测通过（${engineChecks} 项断言：牌型分级 / A23 / 235 / 封顶座位序无关）`);
   else bad(`引擎核心单测失败 ${engineFails} 项（共 ${engineChecks} 项断言）`);
+
 }
 
 // 9) 真单文件离线可用：不得再引用第三方 CDN / 外部字体，PeerJS 必须内联
@@ -174,8 +185,16 @@ else bad(`发现第三方外链：${hitRef[0]}（单文件离线红线）`);
 if (/window\.Peer\s*=/.test(html) && /PeerJS v1\.5\.4/.test(html)) ok('PeerJS 1.5.4 已内联（联机不再依赖 CDN）');
 else bad('未发现内联 PeerJS 1.5.4（联机组件缺失，离线会开不了房）');
 
-if (failed) {
-  console.error(`\n检查未通过：${failed} 项`);
-  process.exit(1);
-}
+// 10) 边池与闷牌状态：v4.0 新增——按累计投入分池；比牌揭示不写 seen
+if (/function computePots\(players\)/.test(html)) ok('边池 computePots 已定义（按累计投入分池）');
+else bad('未发现 computePots（边池分层缺失）');
+if (/function duelProfile\(party, fin\)/.test(html)
+  && ['settle:6500', 'settle:4000', 'settle:3500', 'settle:2200'].every(v => html.includes(v)))
+  ok('比牌仪式 duelProfile 四档总时长齐全（参战 4000/6500、旁观 2200/3500）');
+else bad('duelProfile 四档总时长缺失（参战 4000/6500、旁观 2200/3500）');
+const seenWrites = (html.match(/\.seen\s*=\s*true/g) || []).length;
+if (seenWrites === 1) ok('seen 只由自愿看牌写入一处（p.seen = true 仅 1 处，比牌揭示不写 seen）');
+else bad(`p.seen = true 出现 ${seenWrites} 处（应仅自愿看牌一处）`);
+
+if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
 console.log('\n全部检查通过');
