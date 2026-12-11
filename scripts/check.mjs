@@ -48,8 +48,8 @@ if (!/FINAL_COMPARE_HOLD_MS/.test(html)) ok('旧决胜常量 FINAL_COMPARE_HOLD_
 else bad('FINAL_COMPARE_HOLD_MS 仍存在（v4.0 已删除旧 10 秒仪式常量）');
 
 // 7) 路线图版本与回归测试
-if (/当前版本为 v4\.0(?:[。.]|$)/.test(roadmap)) ok('路线图版本为 v4.0');
-else bad('路线图当前版本未同步为 v4.0');
+if (/当前版本为 v4\.0\.1(?:[。.]|$)/.test(roadmap)) ok('路线图版本为 v4.0.1');
+else bad('路线图当前版本未同步为 v4.0.1');
 if (readFileSync(new URL('../tests/game-protocol.test.mjs', import.meta.url), 'utf8').includes('node:test')) ok('牌局规则与联机消息自动化测试存在');
 else bad('缺少牌局规则与联机消息自动化测试');
 
@@ -195,6 +195,20 @@ else bad('duelProfile 四档总时长缺失（参战 4000/6500、旁观 2200/350
 const seenWrites = (html.match(/\.seen\s*=\s*true/g) || []).length;
 if (seenWrites === 1) ok('seen 只由自愿看牌写入一处（p.seen = true 仅 1 处，比牌揭示不写 seen）');
 else bad(`p.seen = true 出现 ${seenWrites} 处（应仅自愿看牌一处）`);
+
+// 11) v4.0.1 修复：闷牌隐私遮蔽、结算摊牌、首页收尾
+if (/maskSeat/.test(html)) ok('闷牌比牌遮蔽 maskSeat 已定义（幽灵手牌/座位翻牌/判定/记录不泄本人闷牌）');
+else bad('未发现 maskSeat（闷牌被比牌仍会向本人泄牌）');
+if (/ownWinHidden/.test(html)) ok('闷牌独赢标签遮蔽 ownWinHidden 已定义（未亮牌不挂本人牌型标签）');
+else bad('未发现 ownWinHidden（闷牌独赢未亮牌仍会显示牌型）');
+if (/return !\(p && p\.cards\)/.test(html)) ok('结算摊牌遮蔽门双向判定（公开才摊开、未公开一律遮蔽）');
+else bad('结算摊牌遮蔽门未收紧（seatFaceBlocked ended 分支应为 return !(p && p.cards)）');
+if (!/进入游戏/.test(html)) ok('身份按钮「进入游戏」文案已删除（第一次与修改均显示「保存」）');
+else bad('仍有「进入游戏」文案残留（身份按钮应统一为「保存」）');
+if (!/轻点手牌即可看牌/.test(html) && !/look-hint/.test(html)) ok('「轻点手牌即可看牌」提示已删除（look-hint 零残留）');
+else bad('「轻点手牌即可看牌」提示仍存在（v4.0.1 已删除）');
+if (/app-version">v4\.0\.1</.test(html)) ok('首页版本号为 v4.0.1');
+else bad('首页版本号不是 v4.0.1');
 
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
 console.log('\n全部检查通过');
