@@ -5,6 +5,7 @@
 // 10) 边池与闷牌状态 11) v4.0.1 修复 12) v4.0.2 修复 13) v4.0.3 飞筹面额 14) v4.0.4 分池派彩
 // 15) v4.0.5 平局平分（引擎结算 + 视图分钱） 16) v4.0.5 轻量 PWA（主屏幕 + 离线缓存，不破单文件零外链）
 // 17) v4.0.6 UI 质感（牌背/牌面/名牌分层/首屏/底部抽屉与操作坞，只动呈现层）
+// 18) v5.0.0 牌桌本体（满屏毡面 / 底池单锚点 / 两行名牌 / 玻璃气泡 / 操作坞去彩光 / 抽屉退场）
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -16,7 +17,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v4.0.6';
+const VERSION = 'v5.0.0';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -588,6 +589,73 @@ else bad('.raise-chip 仍是虚线边框');
 ['.act-btn.fold','.act-btn.primary','.act-btn.raise','.act-btn.allin'].forEach(sel => {
   if (html.includes(sel + '{')) ok(`按钮终身配色表保留：${sel}`); else bad(`按钮终身配色表缺失：${sel}`);
 });
+
+// 18) v5.0.0 牌桌本体：材料分层与信息秩序。红线（零外链 / 44px / 配色表 / 座位坐标 /
+//     引擎与协议）仍由前面各节守住；本节只断言「这一版到底改成了什么样」：
+//     满屏毡面、皮革围边、底池单锚点、两行名牌、玻璃气泡、按钮去彩光、抽屉退场。
+const grab = (re) => { const m = html.match(re); return m ? m[0] : ''; };
+// 18.1 满屏毡面：整片游戏区是同一张布，牌桌不再浮在黑带上
+if (/#screen-game\{[\s\S]{0,420}?radial-gradient\(96% 62% at 50% 40%/.test(html)) ok('牌桌场铺满整片毡面（#screen-game 毡底 + 中心柔光）');
+else bad('牌桌场未铺满（上下仍会露出黑带）');
+if (/\.table-wrap\{[\s\S]{0,320}?repeating-linear-gradient\(45deg[\s\S]{0,420}?overflow:hidden/.test(html)) ok('毡面编织纹在 .table-wrap 上，且 overflow:hidden 守住横向不溢出');
+else bad('.table-wrap 缺毡面编织纹或 overflow:hidden（围边受光会顶出 1–2px 横向滚动）');
+// 18.2 皮革围边：内暗缝 → 皮革 → 金线 → 外暗边，逐层可辨
+if (/\.table\{[\s\S]{0,700}?0 0 0 7px #432a14[\s\S]{0,120}?0 0 0 8px rgba\(232,193,90,\.50\)/.test(html)) ok('牌桌围边为「暗缝 1px + 皮革 6px + 金线 1px」');
+else bad('牌桌围边未按材料分层（仍是旧三层硬边）');
+if (/\.table::after\{[\s\S]{0,420}?mask:radial-gradient\(closest-side/.test(html)) ok('围边有一圈顶部受光的渐变（皮革的鼓感）');
+else bad('围边缺少受光层（.table::after + mask）');
+// 18.3 底池单锚点：数字最大、筹码不叠压、元信息单行
+if (/\.pot-amount\{[\s\S]{0,220}?font-size:clamp\(1\.9rem,4\.2vw,2\.6rem\)/.test(html)) ok('底池数字放大为桌心唯一锚点（clamp 1.9–2.6rem）');
+else bad('底池数字未放大（桌心缺少锚点）');
+if (html.includes('.pot-chips .chip + .chip{ margin-left:0; }') && html.includes('.pot-chips .chip:nth-child(n+6){ display:none; }'))
+  ok('底池筹码改为正间隙、最多 5 枚（不再负边距叠压数字）');
+else bad('底池筹码仍负边距叠压 / 未限枚数');
+if (/\.stake-line\{[\s\S]{0,420}?white-space:nowrap/.test(html)) ok('单注元信息单行不换行（360px 下不再出孤字）');
+else bad('.stake-line 仍可换行为多行');
+if (!/当前单注 \$\{view\.stake\} · 第/.test(html) && html.includes('`单注 ${view.stake} · ${view.round}/${view.maxRounds} 圈`'))
+  ok('单注文案改为「单注 60 · 1/10 圈」短句');
+else bad('单注文案未收短（旧长句会换行）');
+// 18.4 座位两行名牌：宽度不越座位舱，名字可省略、筹码不截断
+if (/\.seat \.plate\{[\s\S]{0,420}?grid-template-areas:"av nm" "av ch"/.test(html)) ok('座位名牌为两行制（头像 | 名字 / 筹码）');
+else bad('座位名牌未改为两行制（4 位筹码会撑破座位舱）');
+if (/\.seat \.plate \.nm\{[\s\S]{0,260}?min-width:0/.test(html) && /\.seat \.plate\{[\s\S]{0,420}?max-width:100%/.test(html))
+  ok('名牌宽度封在座位舱内（名字省略、筹码一位不动）');
+else bad('名牌仍可横向溢出（压到邻座的牌）');
+// 18.5 气泡退到第二层：深色玻璃、弃牌后收起
+if (/\.seat \.bubble\{[\s\S]{0,320}?background:linear-gradient\(180deg, rgba\(9,26,17,\.90\)/.test(html)) ok('行动气泡为深色玻璃（桌面不再撒米白药丸）');
+else bad('行动气泡仍是米白药丸');
+if (html.includes('.seat.folded .bubble{ display:none; }')) ok('已弃牌座位不再留「弃牌」气泡');
+else bad('弃牌座位仍留多余气泡');
+// 18.6 按钮：保留终身配色表的色相，去掉彩色外发光
+const primaryBlock = (html.match(/\.act-btn\.primary\{[^}]*\}/g) || []).pop() || '';
+if (primaryBlock.includes('#2f9e86') && primaryBlock.includes('#1f6f8c')) ok('跟注按钮仍是蓝绿（终身配色表色相未变）');
+else bad('跟注按钮配色偏离蓝绿');
+if (!/0 0 10px rgba\(232,193,90/.test(grab(/\.act-btn\{[^}]*\}/)) && !/color:#fff/.test(grab(/@keyframes potPulse\{[\s\S]{0,320}?\}/)))
+  ok('按钮与底池跳动不再用彩色外发光 / 白字闪');
+else bad('仍有彩色外发光或底池白字闪');
+// 18.7 抽屉退场：.closing → 180ms 后移除 .open，带连点守卫与减弱动效直关
+if (html.includes('.sheet-mask.closing{ animation:sheet-mask-out .18s') && html.includes('.sheet-mask.closing .modal.sheet{ animation:sheet-out .18s'))
+  ok('抽屉退场动效存在（面板下落 + 遮罩淡出 180ms）');
+else bad('抽屉缺少退场动效（关闭仍是即时消失）');
+if (html.includes('const SHEET_OUT_MS = 180;') && html.includes("mm.classList.add('closing')") && html.includes("mm.classList.remove('open','closing')"))
+  ok('closeMore 先挂 .closing，180ms 后再移除 .open（退场结束后才隐藏）');
+else bad('closeMore 未接退场状态');
+if (/if\(reducedMotion\(\)\)\{ mm\.classList\.remove\('open','closing'\); return; \}/.test(html)) ok('减弱动效下抽屉直接关闭（不等待 180ms）');
+else bad('closeMore 缺减弱动效直关分支');
+if (/if\(!mm \|\| !mm\.classList\.contains\('open'\) \|\| mm\.classList\.contains\('closing'\)\) return;/.test(html)) ok('退场中重复关闭 / 连点有守卫（不叠加定时器）');
+else bad('closeMore 缺重复调用守卫');
+// 18.8 抽屉折叠行：标题一行、摘要一行
+if (/#more-mask \.fold-head\{[\s\S]{0,320}?grid-template-areas:"title arrow" "sum arrow"/.test(html)) ok('抽屉折叠行为「标题 / 摘要」两行（不再断在半句）');
+else bad('抽屉折叠行仍是单行摘要（会被截成「无…」）');
+// 18.9 轮次提示短句 + 大屏缩放
+if (html.includes("hint.innerHTML = '轮到你 · '") && !/hint\.innerHTML = '轮到你了！/.test(html)) ok('轮次提示改短句（360px 下不截断）');
+else bad('轮次提示仍偏长（360px 下会被省略号截断）');
+if (/@media \(min-width:900px\)\{[\s\S]{0,260}?\.pcard\{ --w:46px; \}/.test(html)) ok('≥900px 牌面放大一档（对手 46 / 自己 64）');
+else bad('大屏牌面未放大（1280 宽下仍像缩略图）');
+// 18.10 局末桌心不再摆大号「0」
+if (html.includes("centerEl.classList.toggle('settled', view.phase==='ended')") && /\.table-center\.settled \.pot-amount,/.test(html))
+  ok('局末桌心收起底池 / 单注行，只留牌型与赢家文案（不再显示大号 0）');
+else bad('局末仍以「底池 0」占据桌心');
 
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
 console.log('\n全部检查通过');
