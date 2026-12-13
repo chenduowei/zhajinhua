@@ -188,10 +188,17 @@
       .logo-cards .pcard:nth-child(1){ transform:rotate(-13deg) translateY(8px); }
       .logo-cards .pcard:nth-child(2){ transform:translateY(-4px); z-index:2; }
       .logo-cards .pcard:nth-child(3){ transform:rotate(13deg) translateY(8px); }
+      /* v4.0.6 标题质感：去掉那条向下 2px 的硬棕色倒角阴影（手机高频下显脏、像贴纸），
+         改为「1px 冷光边 + 三层软阴影 + 一层极淡金晖」：仍是烫金感，但牌面与标题之间
+         是空气而不是硬边 */
       h1.title{
         font-family:var(--font-serif); font-weight:900; font-size:clamp(2.2rem,9vw,3.4rem);
         margin:.1em 0 .05em; letter-spacing:var(--ls-title); color:var(--gold-bright);
-        text-shadow:0 2px 0 #7a5c14, 0 6px 24px rgba(0,0,0,.6);
+        text-shadow:
+          0 1px 0 rgba(255,244,214,.16),
+          0 3px 8px rgba(52,32,2,.42),
+          0 12px 32px rgba(0,0,0,.52),
+          0 0 34px rgba(232,193,90,.16);
       }
       .subtitle{ color:var(--ink-dim); margin:0 0 16px; font-size:var(--fs-14); letter-spacing:var(--ls-label); text-align:left; }
       /* 液态玻璃面板（v2.1）：半透明底 + backdrop blur/saturate + 1px 高光描边；
@@ -488,11 +495,14 @@
       .seat .cards{ position:absolute; top:0; left:50%; transform:translateX(-50%); display:flex; justify-content:center; align-items:flex-start; }
       .seat .cards .pcard + .pcard{ margin-left:-10px; }
       .seat.me .cards .pcard + .pcard{ margin-left:-13px; }
+      /* v4.0.6 视觉分层：默认名牌只是「谁在这里」的背景信息——描边 .16→.10、阴影 4/10→2/6
+         并去掉高光内圈，静下来退居牌面之后；行动 / 赢家 / 对决 / 说话中 / 自己五种
+         焦点态在下方各自把高光拉满，一眼就能扫到 */
       .seat .plate{
         position:absolute; bottom:0; left:50%; transform:translateX(-50%);
         display:inline-flex; align-items:center; gap:5px; width:max-content; max-width:100%;
-        background:rgba(2,10,6,.68); border:1px solid rgba(255,255,255,.16); border-radius:var(--r-pill);
-        padding:3px 9px 3px 3px; font-size:var(--fs-12); box-shadow:0 4px 10px rgba(0,0,0,.35);
+        background:rgba(2,10,6,.56); border:1px solid rgba(255,255,255,.10); border-radius:var(--r-pill);
+        padding:3px 9px 3px 3px; font-size:var(--fs-12); box-shadow:0 2px 6px rgba(0,0,0,.26);
         backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
       }
       .seat .plate .avatar{ width:24px; height:24px; font-size:var(--fs-12); border-width:1px; }
@@ -502,16 +512,23 @@
       @media (max-width:640px){ .seat.me .plate .nm{ max-width:62px; } }
       .seat .plate .chips{ color:var(--gold-bright); font-weight:900; white-space:nowrap; flex:none; display:inline-flex; align-items:center; gap:3px; }
       .seat .plate .chips .ic{ color:var(--gold); }
-      .seat.turn .plate{ border-color:var(--gold-bright); box-shadow:0 0 0 2px rgba(255,217,122,.9), 0 0 34px rgba(232,193,90,.75), 0 4px 10px rgba(0,0,0,.35); }
+      .seat.turn .plate{
+        background:linear-gradient(180deg, rgba(46,38,12,.88), rgba(10,18,10,.84));
+        border-color:var(--gold-bright);
+        box-shadow:0 0 0 2px rgba(255,217,122,.92), 0 0 30px rgba(232,193,90,.68), 0 6px 14px rgba(0,0,0,.42);
+      }
       .seat.turn .avatar{ animation:pulse-ring var(--dur-pulse) var(--ease-io) infinite; }
       @keyframes pulse-ring{ 0%,100%{ box-shadow:0 0 0 0 rgba(232,193,90,.55);} 55%{ box-shadow:0 0 0 7px rgba(232,193,90,0);} }
       /* 轮次交接提示：回合换到新座位时一次性入场——座位轻微上浮回落 + 名牌光环闪一下 */
       .seat.turn-in{ animation:turn-in .45s var(--ease-spring) both; }
       .seat.turn-in .plate{ animation:turn-flash .45s var(--ease-out) both; }
       @keyframes turn-in{ 0%{ transform:translateY(0);} 35%{ transform:translateY(-5px);} 100%{ transform:translateY(0);} }
-      @keyframes turn-flash{ 0%{ box-shadow:0 4px 10px rgba(0,0,0,.35);} 35%{ box-shadow:0 0 0 3px rgba(255,217,122,.85), 0 0 30px rgba(255,217,122,.75);} 100%{ box-shadow:0 4px 10px rgba(0,0,0,.35);} }
+      @keyframes turn-flash{ 0%{ box-shadow:0 2px 6px rgba(0,0,0,.26);} 35%{ box-shadow:0 0 0 3px rgba(255,217,122,.9), 0 0 30px rgba(255,217,122,.8);} 100%{ box-shadow:0 2px 6px rgba(0,0,0,.26);} }
       .seat.folded{ opacity:.48; filter:grayscale(.5); }
-      .seat.winner .plate{ border-color:var(--gold-bright); box-shadow:0 0 26px rgba(255,217,122,.8); }
+      .seat.winner .plate{
+        border-color:var(--gold-bright);
+        box-shadow:0 0 0 2px rgba(255,217,122,.6), 0 0 28px rgba(255,217,122,.68), 0 4px 12px rgba(0,0,0,.4);
+      }
       /* 状态行：牌与名牌之间的独立槽位，横排居中，标签与下注筹码永不竖排、不压牌不压名牌 */
       .seat-mid{
         position:absolute; left:50%; bottom:35px; transform:translateX(-50%); z-index:6;
@@ -578,36 +595,57 @@
         box-shadow:0 3px 8px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.14);
         backface-visibility:hidden;
       }
+      /* v4.0.6 牌面质感：纸面从「灰米渐变」改为带一点暖调的多段径向——上左最亮、
+         右下收进象牙灰，过渡更柔；描边由 1px 黑改为「外暗 + 内白」双层，牌缘在
+         深绿毡面上有纸的厚度而不是贴片 */
       .pcard .face{
-        background:linear-gradient(135deg,#ffffff 0%,#f4f1e8 55%,#e7e2d2 100%);
+        background:
+          radial-gradient(140% 108% at 24% 2%, #fffefb 0%, #fcf8ef 40%, #f4eee0 74%, #ece4d1 100%);
+        box-shadow:0 3px 8px rgba(0,0,0,.42), inset 0 0 0 1px rgba(0,0,0,.10), inset 0 0 0 2px rgba(255,255,255,.45);
       }
       .pcard .face::before{
         content:""; position:absolute; inset:0;
-        background:linear-gradient(115deg,rgba(255,255,255,.85) 0%,transparent 42%);
+        background:linear-gradient(116deg,rgba(255,255,255,.72) 0%,rgba(255,255,255,0) 44%);
       }
       .pcard.red{ color:var(--card-red); } .pcard.blk{ color:var(--card-ink); }
       .pcard .face.red{ color:var(--card-red); } .pcard .face.blk{ color:var(--card-ink); }
       .pcard .corner{ position:absolute; display:flex; flex-direction:column; align-items:center; line-height:1; font-weight:900; }
-      .pcard .corner.tl{ top:4%; left:7%; }
-      .pcard .corner.br{ bottom:4%; right:7%; transform:rotate(180deg); }
-      .pcard .corner .rk{ font-size:calc(var(--w)*.34); }
-      .pcard .corner .st{ font-size:calc(var(--w)*.26); margin-top:1px; }
+      /* v4.0.6 角标：窄牌（手机对手 24–27px / 桌面小牌 37px）角标与中心花色挤在一处，
+         改法是不改字号阶梯而是收紧比例——角标更贴角、点数 .34→.32、花色 .26→.24，
+         并给极小牌面留 7px / 6px 地板，保证缩放后仍锐利可读 */
+      .pcard .corner.tl{ top:4.5%; left:7.5%; }
+      .pcard .corner.br{ bottom:4.5%; right:7.5%; transform:rotate(180deg); }
+      .pcard .corner .rk{ font-size:max(7px, calc(var(--w)*.32)); }
+      .pcard .corner .st{ font-size:max(6px, calc(var(--w)*.24)); margin-top:calc(var(--w)*.012); }
       .pcard .pip{
-        position:absolute; left:50%; top:54%; transform:translate(-50%,-50%);
-        font-size:calc(var(--w)*.78); line-height:1; opacity:.92;
-        text-shadow:0 1px 0 rgba(255,255,255,.6);
+        position:absolute; left:50%; top:55%; transform:translate(-50%,-50%);
+        font-size:calc(var(--w)*.74); line-height:1; opacity:.92;
+        text-shadow:0 1px 0 rgba(255,255,255,.55);
       }
+      /* v4.0.6 牌背重做：旧版是两组 45° 白斜纹（在 24–27px 小牌上碎成噪点）加大号「金」字
+         （小牌上糊成一团）。新牌背＝低对比暗红细菱格（线宽与间距随 --w 缩放，任何尺寸
+         下都是一致的细密纹理，不随牌缩小而变粗）＋ 双层金线内框（::before，1px 金线 +
+         2px 暗红间隙 + 1px 细金线）＋ 居中极简菱形徽记（::after，纯几何、无文字） */
       .pcard .back{
         background:
-          repeating-linear-gradient(45deg, rgba(255,255,255,.14) 0 5px, transparent 5px 10px),
-          repeating-linear-gradient(-45deg, rgba(255,255,255,.14) 0 5px, transparent 5px 10px),
-          linear-gradient(150deg,var(--danger),var(--danger-dark));
-        box-shadow:0 3px 8px rgba(0,0,0,.45), inset 0 0 0 3px #f3d27a, inset 0 0 0 5px var(--danger-deep), inset 0 0 22px rgba(0,0,0,.35);
+          repeating-linear-gradient(45deg, rgba(0,0,0,.13) 0 calc(var(--w)*.055), transparent calc(var(--w)*.055) calc(var(--w)*.11)),
+          repeating-linear-gradient(-45deg, rgba(255,255,255,.055) 0 calc(var(--w)*.055), transparent calc(var(--w)*.055) calc(var(--w)*.11)),
+          radial-gradient(118% 88% at 26% 4%, rgba(255,255,255,.10), rgba(255,255,255,0) 55%),
+          linear-gradient(155deg,#a82621 0%,var(--danger) 40%,var(--danger-dark) 100%);
+        box-shadow:0 3px 8px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.3), inset 0 0 14px rgba(0,0,0,.26);
+      }
+      .pcard .back::before{
+        content:""; position:absolute; inset:5%; border-radius:calc(var(--w)*.05); pointer-events:none;
+        border:1px solid rgba(243,210,122,.62);
+        box-shadow:inset 0 0 0 2px rgba(58,8,6,.30), inset 0 0 0 3px rgba(243,210,122,.30);
       }
       .pcard .back::after{
-        content:"金"; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
-        font-family:var(--font-serif); font-weight:900; color:rgba(243,210,122,.85);
-        font-size:calc(var(--w)*.4);
+        content:""; position:absolute; left:50%; top:50%;
+        width:calc(var(--w)*.19); height:calc(var(--w)*.19);
+        transform:translate(-50%,-50%) rotate(45deg); border-radius:calc(var(--w)*.022);
+        border:1px solid rgba(243,210,122,.7);
+        background:linear-gradient(135deg, rgba(243,210,122,.30), rgba(243,210,122,.06));
+        box-shadow:0 1px 2px rgba(0,0,0,.3), inset 0 0 0 1px rgba(255,236,180,.26);
       }
       .pcard.flip-wrap{ perspective:600px; background:none; box-shadow:none; }
       .flip-inner{ position:absolute; inset:0; transform-style:preserve-3d; transition:transform var(--dur-slow) var(--ease-flip); }
@@ -847,12 +885,13 @@
       /* ---------- 身份区（欢迎页与首页合一）/ 局内收纳 ----------
          进应用即首页，身份区位于页首副标题之下：新用户表单展开（昵称 +
          6 色头像一次完成），老用户只剩欢迎语 + 称号 + 修改入口一行。
-         呼吸感：区内文字行高 1.5–1.7、段距按层级递增（问候 8 / 表单行 18 /
-         按钮上 22），与下方主行动区之间留 20px，不贴不挤。 */
-      .id-zone{ margin:2px 0 20px; }
-      .welcome-greet{ font-size:var(--fs-20); font-weight:900; color:var(--ink); line-height:1.5; margin:0 0 8px; }
+         呼吸感：区内文字行高 1.35–1.7、段距按层级递增（问候 4 / 表单行 18 /
+         按钮上 22），与下方主行动区之间留 14px，不贴不挤（v4.0.6 又收一档：
+         问候行高 1.5→1.35、下距 8→4，称号行 1.7→1.5，区下距 20→14）。 */
+      .id-zone{ margin:2px 0 14px; }
+      .welcome-greet{ font-size:var(--fs-20); font-weight:900; color:var(--ink); line-height:1.35; margin:0 0 4px; }
       .welcome-greet b{ color:var(--gold-bright); }
-      .welcome-title-line{ font-size:var(--fs-13); color:var(--ink-dim); line-height:1.7; margin:0; }
+      .welcome-title-line{ font-size:var(--fs-13); color:var(--ink-dim); line-height:1.5; margin:0; }
       .welcome-title-line:empty{ display:none; }
       .welcome-form{ text-align:left; display:grid; gap:18px; margin:0; }
       .welcome-form .field-label{ margin-bottom:8px; }
@@ -1471,7 +1510,10 @@
         border-color:var(--success);
         box-shadow:0 0 0 2px rgba(95,214,141,.85), 0 0 14px rgba(95,214,141,.6);
       }
-      .seat.speaking .plate{ border-color:rgba(95,214,141,.75); }
+      .seat.speaking .plate{
+        border-color:rgba(95,214,141,.85);
+        box-shadow:0 0 0 2px rgba(95,214,141,.32), 0 0 18px rgba(95,214,141,.45), 0 3px 8px rgba(0,0,0,.32);
+      }
       /* 按钮配色表（终身固定，覆盖前文 .act-btn 的旧配色） */
       .act-btn.fold{ background:linear-gradient(180deg,#7d4b45,#46302c); border-color:rgba(255,255,255,.25); }
       .act-btn.primary{
@@ -2034,6 +2076,95 @@
         .seat.me .seat-mid{ bottom:29px; }
         .table-center{ width:min(42%,180px); }
       }
+
+      /* ==================== v4.0.6 · 四项 UI 质感打磨 ====================
+         本块只改呈现层：牌桌几何、座位坐标、44px 触控底线、按钮终身配色表
+         （弃牌红灰 / 跟注蓝绿 / 加注金橙 / 全压深红金边 / 信息动作蓝灰）
+         一律不动。四项分别对应：
+         1) 牌面与牌背质感——见上方 .pcard .face / .corner / .back 三处重写
+         2) 牌桌视觉重心分层——普通名牌已静音（上），自己牌补金线微光（下）
+         3) 首页首屏更利落——标题柔和阴影（上），本块收 .logo-cards 尺寸与间距
+         4) 底部 sheet 与操作坞手感——本块下半段（拖拽条 / 轻盈分组 / 回弹） */
+
+      /* ---- 2) 牌桌视觉重心分层：普通名牌已在上方 base 规则静音，本块只给自己座位
+              补一层金线（口径 .45）+ 略深底色，作为「我在哪」的空间锚点；
+              金色高光仍归行动者，不抢焦点 ---- */
+      .seat.me .plate{
+        background:rgba(6,16,10,.66);
+        border-color:rgba(232,193,90,.45);
+        box-shadow:0 2px 8px rgba(0,0,0,.3), inset 0 0 0 1px rgba(255,217,122,.10);
+      }
+      .seat.me .plate .nm{ color:#fff; }
+
+      /* ---- 3) 首屏：logo 三张牌 52→48（手机 30→28）与容器高度同步收紧，
+              旋转后包围盒仍在容器内；留白从「挤」回到「匀」 ---- */
+      .logo-cards{ height:80px; margin-bottom:7px; }
+      .logo-cards .pcard{ --w:48px; }
+      @media (max-width:640px){
+        .logo-cards{ height:52px; margin-bottom:8px; }
+        .logo-cards .pcard{ --w:28px; }
+      }
+
+      /* ---- 4a) 底部 sheet：iOS 拖拽指示条（36×4 圆角透明白条，sticky 常驻
+               顶部不随手滑走）+ 跟手的弹出缓动（面板抬升 + 极轻微缩放，
+               遮罩同步淡入）；关闭仍由 .open 移除即时生效，不加 JS 状态 */
+      .modal.sheet{ animation:sheet-in .36s cubic-bezier(.32,.72,0,1) both; }
+      .sheet-mask.open{ animation:sheet-mask-in .24s cubic-bezier(.32,.72,0,1) both; }
+      @keyframes sheet-in{ from{ opacity:0; transform:translateY(22%) scale(.985); } to{ opacity:1; transform:none; } }
+      @keyframes sheet-mask-in{ from{ opacity:0; } to{ opacity:1; } }
+      .modal.sheet::before{
+        content:""; position:sticky; top:0; z-index:3; display:block;
+        width:36px; height:4px; border-radius:999px; margin:-8px auto 8px;
+        background:rgba(255,255,255,.24); box-shadow:inset 0 0 0 1px rgba(0,0,0,.14);
+      }
+      /* 系统减弱动效时，抽屉连同遮罩一律不播入场动效（与全站 reduced-motion 口径一致） */
+      @media (prefers-reduced-motion: reduce){ .modal.sheet, .sheet-mask.open{ animation:none !important; } }
+
+      /* ---- 4b) sheet 内分组：多层嵌套 .panel 的重边框 / 重阴影 / 玻璃模糊全部撤掉，
+               改为「无框分组 + 1px 细分割线」（rgba(255,255,255,.08)）；
+               内边距不动，因此「我的 / 设置 / 房间设置」几族的对齐线保持原状 ---- */
+      #more-mask .panel{
+        background:none; border:0; border-radius:0; box-shadow:none; margin:0;
+        -webkit-backdrop-filter:none; backdrop-filter:none;
+      }
+      #more-mask .sheet-fold-wrap, #more-mask .fold-panel{ border-top:1px solid rgba(255,255,255,.08); }
+
+      /* ---- 4c) 操作坞：顶边改细线，阴影收一档（原本压得很重，牌桌下沿像贴了黑边） ---- */
+      .actionbar{
+        border-top:1px solid rgba(255,255,255,.10);
+        box-shadow:0 -8px 20px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.10);
+      }
+
+      /* ---- 4d) 操作按钮：不碰配色表与 44px 等高，只在其上叠一层共同的高光内描边
+               （顶部渐退高光 + 1px 内白圈 + 底部内暗线），按压用跟手曲线回弹；
+               伪元素不动布局，文字层 z-index 抬高确保盖在光晕之上 ---- */
+      .act-btn{ position:relative; transition:transform 140ms cubic-bezier(.32,.72,0,1), filter 160ms var(--ease-io); }
+      .act-btn::after{
+        content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+        background:linear-gradient(180deg, rgba(255,255,255,.15), rgba(255,255,255,0) 46%);
+        box-shadow:inset 0 0 0 1px rgba(255,255,255,.09), inset 0 -1px 0 rgba(0,0,0,.20);
+      }
+      .act-btn .lbl, .act-btn .sub{ position:relative; z-index:1; }
+      .act-btn:active{ transform:scale(.955); filter:brightness(.96); }
+
+      /* ---- 4e) 加注筹码：去掉 .chip 的 3px 虚线边（52px 圆上锯齿明显），换成
+               「外白双环 + 内暗缝」的半透明分层环，红/蓝/绿/黑/紫筹码色不变；
+               左上叠一层柔光，按压回弹比按钮略沉一点，手感像按下一枚真筹码 ---- */
+      .raise-chip{
+        position:relative; border:0;
+        box-shadow:
+          inset 0 0 0 2px rgba(255,255,255,.50),
+          inset 0 0 0 4px rgba(0,0,0,.12),
+          inset 0 0 0 5px rgba(255,255,255,.24),
+          0 4px 10px rgba(0,0,0,.40);
+        transition:transform 130ms cubic-bezier(.32,.72,0,1), filter var(--dur-fast) var(--ease-io);
+      }
+      .raise-chip::before{
+        content:""; position:absolute; inset:0; border-radius:50%; pointer-events:none;
+        background:radial-gradient(130% 100% at 30% 8%, rgba(255,255,255,.28), rgba(255,255,255,0) 54%);
+      }
+      .raise-chip .rc-amt{ position:relative; z-index:1; }
+      .raise-chip:active{ transform:scale(.94) translateY(1px); }
     </style>
   </head>
   <body>
@@ -2226,7 +2357,7 @@
           </div></div></div>
         </div>
         <div class="more-row"><button class="more-link" id="btn-more" type="button">更多设置</button></div>
-        <p class="app-version">v4.0.5</p>
+        <p class="app-version">v4.0.6</p>
       </div>
     </section>
 

@@ -4,6 +4,7 @@
 // 5) 比牌桌内对决仪式 6) 加密洗牌 7) 版本与回归测试 8) 引擎核心单测（vm 沙盒） 9) 无第三方外链
 // 10) 边池与闷牌状态 11) v4.0.1 修复 12) v4.0.2 修复 13) v4.0.3 飞筹面额 14) v4.0.4 分池派彩
 // 15) v4.0.5 平局平分（引擎结算 + 视图分钱） 16) v4.0.5 轻量 PWA（主屏幕 + 离线缓存，不破单文件零外链）
+// 17) v4.0.6 UI 质感（牌背/牌面/名牌分层/首屏/底部抽屉与操作坞，只动呈现层）
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -15,7 +16,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v4.0.5';
+const VERSION = 'v4.0.6';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -543,6 +544,50 @@ if (/if\(\(location\.protocol === 'http:' \|\| location\.protocol === 'https:'\)
 else bad('Service Worker 注册缺少协议门卫（单文件 file:// 打开会报错）');
 if (/register\('\.\/sw\.js'/.test(html) && !/register\('https?:/i.test(html)) ok('SW 以相对路径 ./sw.js 注册（零外链）');
 else bad('SW 注册路径不是相对路径');
+
+// 17) v4.0.6 UI 质感打磨：只动呈现层，四项改动各自的“意图”守住；
+//     红线（零外链 / 44px / 按钮终身配色表 / 座位几何）已在前面各节守住
+if (!/content:"金"/.test(html)) ok('牌背大号「金」字已删除（v4.0.6 改菱形徽记）');
+else bad('牌背仍在用大字「金」（小牌上会糊成一团）');
+if (!/rgba\(255,255,255,\.14\) 0 5px/.test(html)) ok('牌背旧 45° 白斜纹已删除（改低对比细菱格）');
+else bad('牌背仍是旧 5px 白斜纹（小牌上碎成噪点）');
+if (/\.pcard \.back::before\{[\s\S]{0,260}?inset 0 0 0 3px rgba\(243,210,122,\.30\)/.test(html))
+  ok('牌背双层金线内框存在（1px 金线 + 暗缝 + 1px 细金线）');
+else bad('牌背双层金线内框缺失');
+if (/\.pcard \.corner \.rk\{ font-size:max\(7px, calc\(var\(--w\)\*\.32\)\)/.test(html)
+  && /\.pcard \.corner \.st\{ font-size:max\(6px, calc\(var\(--w\)\*\.24\)\)/.test(html))
+  ok('牌面角标比例收紧（点数 .32 / 花色 .24，带 7px / 6px 字号地板）');
+else bad('牌面角标比例未收紧（窄牌面角标仍拥挤）');
+if (/\.seat \.plate\{[\s\S]{0,400}?border:1px solid rgba\(255,255,255,\.10\)[\s\S]{0,120}?box-shadow:0 2px 6px/.test(html))
+  ok('普通座位名牌已静音（描边 .10 / 投影 2-6，退居背景层）');
+else bad('普通座位名牌仍是重描边重投影（视觉重心未分层）');
+['.seat.turn .plate','.seat.winner .plate','.seat.duel-seat .plate','.seat.speaking .plate','.seat.me .plate']
+  .forEach(sel => { if (html.includes(sel + '{') || html.includes(sel + '{ ')) ok(`焦点态名牌高光存在：${sel.trim()}`); else bad(`焦点态名牌高光缺失：${sel.trim()}`); });
+if (!/0 2px 0 #7a5c14/.test(html)) ok('首页标题硬棕倒角阴影已删除（改柔和质感阴影 + 微光）');
+else bad('首页标题仍是 0 2px 0 #7a5c14 硬倒角');
+if (/\.logo-cards\{ height:80px; margin-bottom:7px; \}/.test(html)
+  && /\.welcome-greet\{ font-size:var\(--fs-20\); font-weight:900; color:var\(--ink\); line-height:1\.35; margin:0 0 4px; \}/.test(html))
+  ok('首屏 logo 区与「欢迎回来 + 称号」已收紧');
+else bad('首屏 logo 区 / 欢迎行未收紧');
+if (/\.modal\.sheet::before\{[\s\S]{0,220}?width:36px; height:4px; border-radius:999px/.test(html))
+  ok('底部 sheet 有 iOS 风格拖拽指示条（36×4 圆角条）');
+else bad('底部 sheet 拖拽指示条缺失');
+if (/\.modal\.sheet\{ animation:sheet-in \.36s cubic-bezier\(\.32,\.72,0,1\)/.test(html))
+  ok('底部 sheet 弹出用跟手曲线 cubic-bezier(.32,.72,0,1)');
+else bad('底部 sheet 弹出曲线未改跟手曲线');
+if (/#more-mask \.sheet-fold-wrap, #more-mask \.fold-panel\{ border-top:1px solid rgba\(255,255,255,\.08\)/.test(html)
+  && /#more-mask \.panel\{[\s\S]{0,220}?background:none; border:0;/.test(html))
+  ok('sheet 内多层 .panel 去边框 / 去阴影，只留 1px 细分割线');
+else bad('sheet 内 .panel 仍是重边框重阴影（未收敛为轻盈分组）');
+const raiseChipBlock = (html.match(/\.raise-chip\{[^}]*\}/) || [''])[0];
+if (raiseChipBlock && !/dashed/.test(raiseChipBlock)) ok('加注筹码虚线边框已删除（改双环内描边）');
+else bad('.raise-chip 仍是虚线边框');
+['.chip.c10','.chip.c20','.chip.c50','.chip.c100','.chip.c500'].forEach(sel => {
+  if (html.includes(sel + '{')) ok(`筹码识别色保留：${sel}`); else bad(`筹码识别色丢失：${sel}`);
+});
+['.act-btn.fold','.act-btn.primary','.act-btn.raise','.act-btn.allin'].forEach(sel => {
+  if (html.includes(sel + '{')) ok(`按钮终身配色表保留：${sel}`); else bad(`按钮终身配色表缺失：${sel}`);
+});
 
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
 console.log('\n全部检查通过');
