@@ -2,7 +2,7 @@
 // 用法：node scripts/check.mjs（在仓库根目录运行，读取 ./index.html）
 // 检查：1) 内联脚本语法 2) 质量红线常量 3) 无 AI 教练引用 4) 文件完整性
 // 5) 比牌桌内对决仪式 6) 加密洗牌 7) 版本与回归测试 8) 引擎核心单测（vm 沙盒） 9) 无第三方外链
-// 10) 边池与闷牌状态
+// 10) 边池与闷牌状态 11) v4.0.1 修复 12) v4.0.2 修复 13) v4.0.3 飞筹面额 14) v4.0.4 分池派彩
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -13,8 +13,12 @@ let failed = 0;
 const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
+// 版本号只在这里改一处：路线图、首页、README 的断言共用
+const VERSION = 'v4.0.4';
+
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
+const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 
 // 4) 文件完整性
 if (html.length > 100000) ok(`index.html 完整（${html.length} 字节）`);
@@ -48,8 +52,10 @@ if (!/FINAL_COMPARE_HOLD_MS/.test(html)) ok('旧决胜常量 FINAL_COMPARE_HOLD_
 else bad('FINAL_COMPARE_HOLD_MS 仍存在（v4.0 已删除旧 10 秒仪式常量）');
 
 // 7) 路线图版本与回归测试
-if (/当前版本为 v4\.0\.3(?:[。.]|$)/.test(roadmap)) ok('路线图版本为 v4.0.3');
-else bad('路线图当前版本未同步为 v4.0.3');
+if (roadmap.includes(`当前版本为 ${VERSION}。`)) ok(`路线图版本为 ${VERSION}`);
+else bad(`路线图当前版本未同步为 ${VERSION}`);
+if (readme.includes(`当前版本 **${VERSION}**`)) ok(`README 版本为 ${VERSION}`);
+else bad(`README 当前版本未同步为 ${VERSION}`);
 if (readFileSync(new URL('../tests/game-protocol.test.mjs', import.meta.url), 'utf8').includes('node:test')) ok('牌局规则与联机消息自动化测试存在');
 else bad('缺少牌局规则与联机消息自动化测试');
 
@@ -207,8 +213,8 @@ if (!/进入游戏/.test(html)) ok('身份按钮「进入游戏」文案已删�
 else bad('仍有「进入游戏」文案残留（身份按钮应统一为「保存」）');
 if (!/轻点手牌即可看牌/.test(html) && !/look-hint/.test(html)) ok('「轻点手牌即可看牌」提示已删除（look-hint 零残留）');
 else bad('「轻点手牌即可看牌」提示仍存在（v4.0.1 已删除）');
-if (/app-version">v4\.0\.3</.test(html)) ok('首页版本号为 v4.0.3');
-else bad('首页版本号不是 v4.0.3');
+if (html.includes(`class="app-version">${VERSION}<`)) ok(`首页版本号为 ${VERSION}`);
+else bad(`首页版本号不是 ${VERSION}`);
 
 // 12) v4.0.2 修复：闷牌座位亮牌、下注图标删除
 if (/const mySeatConfirm = !![\s\S]{0,200}?\(\(myP0 && myP0\.seen\) \|\| srMine\.final\)/.test(html)) ok('mySeatConfirm 放行条件齐全（已看牌或决胜才翻本人座位手牌）');
@@ -223,8 +229,106 @@ if (/function flyChip\(seatIdx, amount\)[\s\S]{0,400}?decomposeChips\(amount\)/.
 else bad('flyChip 未按面额拆分');
 if (/function collectPot\(seatIdx, amount\)[\s\S]{0,400}?decomposeChips\(amount\)/.test(html)) ok('collectPot 按底池金额面额拆分收池');
 else bad('collectPot 未按底池面额拆分');
-if ((html.match(/collectPot\([^)]*, potAmt\)/g) || []).length >= 3) ok('收池三处调用点均传 potAmt');
-else bad('收池调用点未传 potAmt');
+if (/collectPotsForView\(view, potAmt\)[\s\S]{0,400}?collectPot\(view\.winner, potAmt\)/.test(html)) ok('collectPotsForView 单池时整池飞给赢家（旧口径兜底）');
+else bad('collectPotsForView 缺少单池整池兜底');
+if (/collectPotsForView\(view, potAmt\)[\s\S]{0,600}?collectPot\(r\.winner, r\.amount\)/.test(html)) ok('collectPotsForView 分池时逐池飞给各自的赢家');
+else bad('collectPotsForView 未按池飞筹（分池金额仍整池飞给主池赢家）');
+const flyCalls = (html.match(/if\(potAmt\s*>\s*0\)\s*collectPotsForView\(/g) || []).length;
+if (flyCalls === 3) ok('分池收池三处调用点统一走 collectPotsForView（决胜对决派彩 / 决胜补播 / 局末派彩）');
+else bad(`分池收池调用点 ${flyCalls} 处（应 3 处：决胜对决派彩 / 决胜补播 / 局末派彩）`);
+if (!/collectPot\(duel\.winner, potAmt\)/.test(html) && (html.match(/collectPot\(view\.winner, potAmt\)/g) || []).length === 1)
+  ok('整池飞筹只剩 collectPotsForView 内的单池兜底一处（调用点不再整池飞）');
+else bad('仍有调用点把总底池整池飞给主池赢家（分池金额会飞错座位）');
+
+// 14) v4.0.4 分池派彩：逐池飞筹、按实得滚分、顶栏分池文案
+if (/function potWonBySeat\(view, potAmt\)/.test(html)) ok('potWonBySeat 按座位汇总各池实得金额');
+else bad('未发现 potWonBySeat（决胜派彩滚分仍按总底池扣减）');
+if (/function collectPotsForView\(view, potAmt\)/.test(html)) ok('collectPotsForView 分池收池存在');
+else bad('未发现 collectPotsForView（分池时整池飞给主池赢家）');
+if (/function settleCenterMsg\(ended, winnerName, potResults\)/.test(html)) ok('settleCenterMsg 结算顶栏文案存在');
+else bad('未发现 settleCenterMsg（分池结算顶栏仍只写一人赢下本局）');
+if (/centerMsg: settleCenterMsg\(/.test(html)) ok('buildView 的 centerMsg 走 settleCenterMsg 口径');
+else bad('buildView 的 centerMsg 未接 settleCenterMsg');
+if (/rollSeatChips\(seat, Math\.max\(0, wP\.chips - wonBySeat\[k\]\)/.test(html)) ok('决胜派彩座位滚分按各赢家实得金额计起点');
+else bad('决胜派彩滚分起点未按实得金额（仍按总底池 potAmt 扣减）');
+if (!/wP\.chips - potAmt/.test(html)) ok('不再有「筹码 − 总底池」的滚分起点（主池赢家数字不会先掉一截）');
+else bad('仍有 wP.chips - potAmt 的整池扣减');
+
+// 14.1 沙盒行为断言：从真实文件抽三个纯函数，stub 掉 collectPot / setTimeout
+const pvBegin = html.indexOf('@pot-view-begin');
+const pvEnd = html.indexOf('@pot-view-end');
+if (pvBegin === -1 || pvEnd === -1 || pvEnd <= pvBegin) {
+  bad('未找到分池视图段标记（@pot-view-begin / @pot-view-end）');
+} else {
+  const pvSource = html.slice(html.indexOf('\n', pvBegin) + 1, html.lastIndexOf('\n', pvEnd));
+  const events = [];
+  const pvSandbox = vm.createContext({
+    collectPot: (seat, amt) => { events.push({ kind: 'fly', seat, amt }); },
+    setTimeout: (fn, ms) => { events.push({ kind: 'delay', ms }); fn(); return 0; },
+  });
+  let pv = null;
+  try {
+    vm.runInContext(`${pvSource}\nglobalThis.pv = { potWonBySeat, collectPotsForView, settleCenterMsg };`, pvSandbox);
+    pv = pvSandbox.pv;
+  } catch (e) {
+    bad('分池视图段沙盒执行失败：' + (e && e.message ? e.message : e));
+  }
+  if (pv) {
+    let pvChecks = 0, pvFails = 0;
+    const eqv = (actual, expected, what) => {
+      pvChecks++;
+      if (JSON.stringify(actual) === JSON.stringify(expected)) return true;
+      pvFails++;
+      console.error(`  ✗ ${what}：期望 ${JSON.stringify(expected)}，实际 ${JSON.stringify(actual)}`);
+      return false;
+    };
+    const reset = () => { events.length = 0; };
+    const flies = () => events.filter(e => e.kind === 'fly');
+
+    // 单池：整池一枚飞给本局赢家（旧口径不变）
+    reset();
+    eqv(pv.collectPotsForView({ winner: 1, potResults: [{ amount: 480, winner: 1, label: '对子' }] }, 480), 1, '单池返回飞出 1 池');
+    eqv(flies(), [{ kind: 'fly', seat: 1, amt: 480 }], '单池整池飞给赢家');
+    eqv(events.some(e => e.kind === 'delay'), false, '单池不插错峰延迟');
+
+    // 无 potResults（旧视图 / 弃牌独赢）：仍整池飞给赢家
+    reset();
+    eqv(pv.collectPotsForView({ winner: 2, potResults: null }, 300), 1, '无分池明细返回 1 池');
+    eqv(flies(), [{ kind: 'fly', seat: 2, amt: 300 }], '无分池明细整池飞给赢家');
+
+    // 多池不同赢家：逐池飞各自金额、池间错开 260ms
+    reset();
+    const multi = { winner: 0, potResults: [{ amount: 200, winner: 0, label: '顺子' }, { amount: 600, winner: 2, label: '金花' }] };
+    eqv(pv.collectPotsForView(multi, 800), 2, '多池返回飞出 2 池');
+    eqv(flies(), [{ kind: 'fly', seat: 0, amt: 200 }, { kind: 'fly', seat: 2, amt: 600 }], '每池飞向自己的赢家、飞行该池金额（主池赢家不再吞下边池）');
+    eqv(events[1], { kind: 'delay', ms: 260 }, '第二池错开 260ms 起飞');
+    eqv(multi.potResults.reduce((sum, r) => sum + r.amount, 0), 800, '跨池金额合计恒等于底池（筹码守恒）');
+
+    // 多池同一人包揽：飞筹仍逐池（每池一笔），但实得汇总为一人的总额
+    reset();
+    const sweep = { winner: 1, potResults: [{ amount: 200, winner: 1 }, { amount: 600, winner: 1 }] };
+    eqv(pv.collectPotsForView(sweep, 800), 2, '同一人包揽多池：逐池飞筹');
+    eqv(flies(), [{ kind: 'fly', seat: 1, amt: 200 }, { kind: 'fly', seat: 1, amt: 600 }], '同一人包揽多池：金额各飞各的、合计不变');
+
+    // potWonBySeat：按座位汇总实得（决胜派彩滚分起点）
+    eqv(pv.potWonBySeat(multi, 800), { 0: 200, 2: 600 }, '分池实得按座位汇总（主池赢家只拿主池）');
+    eqv(pv.potWonBySeat(sweep, 800), { 1: 800 }, '同一人包揽全部池：实得为各池之和');
+    eqv(pv.potWonBySeat({ winner: 1, potResults: [{ amount: 480, winner: 1 }] }, 480), { 1: 480 }, '单池实得为整池');
+    eqv(pv.potWonBySeat({ winner: 1, potResults: null }, 480), { 1: 480 }, '无分池明细实得为整池');
+    eqv(pv.potWonBySeat({ winner: -1, potResults: null }, 0), {}, '无人赢：实得为空');
+
+    // 顶栏结算文案：分池多人赢注明分池，单池 / 同一人包揽保持原文案
+    eqv(pv.settleCenterMsg(true, '阿明', [{ amount: 200, winner: 0 }, { amount: 600, winner: 2 }]), '阿明 赢主池 · 分 2 个池结算', '分池多人赢：注明主池赢家与分池结算');
+    eqv(pv.settleCenterMsg(true, '阿明', [{ amount: 800, winner: 0 }]), '阿明 赢下本局', '单池：保持原文案');
+    eqv(pv.settleCenterMsg(true, '阿明', [{ amount: 200, winner: 0 }, { amount: 600, winner: 0 }]), '阿明 赢下本局', '同一人包揽全部池：保持原文案');
+    eqv(pv.settleCenterMsg(true, '阿明', null), '阿明 赢下本局', '无分池明细：保持原文案');
+    eqv(pv.settleCenterMsg(false, '阿明', [{ amount: 200, winner: 0 }, { amount: 600, winner: 2 }]), '', '对局未结束：顶栏无结算文案');
+    eqv(pv.settleCenterMsg(true, '', [{ amount: 200, winner: 0 }, { amount: 600, winner: 2 }]), '', '无赢家名：顶栏无结算文案');
+
+    if (!pvFails) ok(`分池派彩沙盒断言通过（${pvChecks} 项：逐池飞筹 / 错峰 / 跨池守恒 / 实得汇总 / 顶栏文案）`);
+    else bad(`分池派彩沙盒断言失败 ${pvFails} 项（共 ${pvChecks} 项）`);
+  }
+}
 
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
 console.log('\n全部检查通过');
