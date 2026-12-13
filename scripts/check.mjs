@@ -3,6 +3,7 @@
 // 检查：1) 内联脚本语法 2) 质量红线常量 3) 无 AI 教练引用 4) 文件完整性
 // 5) 比牌桌内对决仪式 6) 加密洗牌 7) 版本与回归测试 8) 引擎核心单测（vm 沙盒） 9) 无第三方外链
 // 10) 边池与闷牌状态 11) v4.0.1 修复 12) v4.0.2 修复 13) v4.0.3 飞筹面额 14) v4.0.4 分池派彩
+// 15) v4.0.5 平局平分（引擎结算 + 视图分钱） 16) v4.0.5 轻量 PWA（主屏幕 + 离线缓存，不破单文件零外链）
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -14,7 +15,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v4.0.4';
+const VERSION = 'v4.0.5';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -75,7 +76,7 @@ if (coreBegin === -1 || coreEnd === -1 || coreEnd <= coreBegin) {
   const coreSource = lines.slice(coreBegin + 1, coreEnd).join('\n');
   const sandbox = vm.createContext({});
   try{
-    vm.runInContext(`${coreSource}\nglobalThis.engine = { evalHand, compareHands, resolveShowdownWinner };`, sandbox);
+    vm.runInContext(`${coreSource}\nglobalThis.engine = { evalHand, compareHands, pickWinnersAmong, resolveShowdownWinner };`, sandbox);
     engine = sandbox.engine;
   }catch(e){
     bad('引擎核心沙盒执行失败：' + (e && e.message ? e.message : e));
@@ -173,6 +174,42 @@ if (engine){
   if (!engineFails) ok(`引擎核心单测通过（${engineChecks} 项断言：牌型分级 / A23 / 235 / 封顶座位序无关）`);
   else bad(`引擎核心单测失败 ${engineFails} 项（共 ${engineChecks} 项断言）`);
 
+  // 8.5 v4.0.5 平局平分：pickWinnersAmong 返回全体并列赢家（座位序升序），单赢家时分毫不差
+  let tieChecks = 0, tieFails = 0;
+  const eqw = (actual, expected, what) => {
+    tieChecks++;
+    if (JSON.stringify(actual) === JSON.stringify(expected)) return true;
+    tieFails++;
+    console.error(`  ✗ ${what}：期望 ${JSON.stringify(expected)}，实际 ${JSON.stringify(actual)}`);
+    return false;
+  };
+  // 两副同点数同牌型的对子（花色不同）完全并列
+  const tiePairA = seat('对子A', [[8, 0], [8, 1], [14, 2]]);
+  const tiePairB = seat('对子B', [[8, 2], [8, 3], [14, 0]]);
+  const tiePairC = seat('对子C', [[3, 0], [3, 1], [13, 2]]);
+  const t1 = engine.pickWinnersAmong([tiePairA, tiePairB, tiePairC], [0, 1, 2]);
+  eqw(t1.winners, [0, 1], '同点数平局：两家并列赢家');
+  eqw(t1.tie, true, '同点数平局：tie 为真');
+  eqw(t1.label, '对子', '同点数平局：牌型标签不带后缀');
+  // 座位序无关：顺序反转后 wins 仍是这两家（下标随序）
+  const t2 = engine.pickWinnersAmong([tiePairC, tiePairB, tiePairA], [0, 1, 2]);
+  eqw(t2.winners, [1, 2], '同点数平局：与入座顺序无关，仍是那两家');
+  // 两家杂色 235 同遇豹子：两家同为赢家
+  const s235a = seat('235A', [[2, 0], [3, 1], [5, 2]]);
+  const s235b = seat('235B', [[2, 1], [3, 2], [5, 3]]);
+  const t3 = engine.pickWinnersAmong([s235a, seat('豹子', [[4, 0], [4, 1], [4, 2]]), s235b], [0, 1, 2]);
+  eqw(t3.winners, [0, 2], '两家 235 遇豹子：两家 235 并列吃豹子');
+  eqw(t3.label, '235 吃豹子', '两家 235 遇豹子：牌型标注');
+  eqw(t3.tie, true, '两家 235 遇豹子：tie 为真');
+  // 单赢家：与旧口径完全一致
+  const solo = engine.pickWinnersAmong([seat('金花', [[2, 1], [8, 1], [13, 1]]), tiePairC], [0, 1]);
+  eqw(solo.winners, [0], '单赢家：只返回一人');
+  eqw(solo.tie, false, '单赢家：tie 为假');
+  eqw(solo.label, '金花', '单赢家：标签不变');
+  eqw(engine.pickWinnersAmong([], []).winners, [], '无人可判：winners 为空');
+  if (!tieFails) ok(`并列赢家判定通过（${tieChecks} 项断言：同点同型 / 两家 235 / 座位序无关 / 单赢家不变）`);
+  else bad(`并列赢家判定失败 ${tieFails} 项（共 ${tieChecks} 项）`);
+
 }
 
 // 9) 真单文件离线可用：不得再引用第三方 CDN / 外部字体，PeerJS 必须内联
@@ -231,8 +268,8 @@ if (/function collectPot\(seatIdx, amount\)[\s\S]{0,400}?decomposeChips\(amount\
 else bad('collectPot 未按底池面额拆分');
 if (/collectPotsForView\(view, potAmt\)[\s\S]{0,400}?collectPot\(view\.winner, potAmt\)/.test(html)) ok('collectPotsForView 单池时整池飞给赢家（旧口径兜底）');
 else bad('collectPotsForView 缺少单池整池兜底');
-if (/collectPotsForView\(view, potAmt\)[\s\S]{0,600}?collectPot\(r\.winner, r\.amount\)/.test(html)) ok('collectPotsForView 分池时逐池飞给各自的赢家');
-else bad('collectPotsForView 未按池飞筹（分池金额仍整池飞给主池赢家）');
+if (/potSharesOf\(r\)\.forEach[\s\S]{0,400}?collectPot\(s\.index, s\.amount\)/.test(html)) ok('collectPotsForView 按池内每份飞筹（平局各飞各的份额）');
+else bad('collectPotsForView 未按池内份额飞筹（平局平分金额仍整池飞给一人）');
 const flyCalls = (html.match(/if\(potAmt\s*>\s*0\)\s*collectPotsForView\(/g) || []).length;
 if (flyCalls === 3) ok('分池收池三处调用点统一走 collectPotsForView（决胜对决派彩 / 决胜补播 / 局末派彩）');
 else bad(`分池收池调用点 ${flyCalls} 处（应 3 处：决胜对决派彩 / 决胜补播 / 局末派彩）`);
@@ -268,7 +305,7 @@ if (pvBegin === -1 || pvEnd === -1 || pvEnd <= pvBegin) {
   });
   let pv = null;
   try {
-    vm.runInContext(`${pvSource}\nglobalThis.pv = { potWonBySeat, collectPotsForView, settleCenterMsg };`, pvSandbox);
+    vm.runInContext(`${pvSource}\nglobalThis.pv = { potSharesOf, winnerSeatsOf, potWonBySeat, collectPotsForView, settleCenterMsg };`, pvSandbox);
     pv = pvSandbox.pv;
   } catch (e) {
     bad('分池视图段沙盒执行失败：' + (e && e.message ? e.message : e));
@@ -325,10 +362,187 @@ if (pvBegin === -1 || pvEnd === -1 || pvEnd <= pvBegin) {
     eqv(pv.settleCenterMsg(false, '阿明', [{ amount: 200, winner: 0 }, { amount: 600, winner: 2 }]), '', '对局未结束：顶栏无结算文案');
     eqv(pv.settleCenterMsg(true, '', [{ amount: 200, winner: 0 }, { amount: 600, winner: 2 }]), '', '无赢家名：顶栏无结算文案');
 
-    if (!pvFails) ok(`分池派彩沙盒断言通过（${pvChecks} 项：逐池飞筹 / 错峰 / 跨池守恒 / 实得汇总 / 顶栏文案）`);
+    // 平局平分（v4.0.5）：单池两家平分、池内每人只飞自己那份，实得按份额汇总
+    const tieView = { winner: 0, winnerSeats: [0, 2], potResults: [{ amount: 481, winner: 0, winners: [0, 2], shares: [{ index: 0, amount: 241 }, { index: 2, amount: 240 }], label: '对子', tie: true }] };
+    reset();
+    eqv(pv.collectPotsForView(tieView, 481), 2, '单池平分：飞出两份');
+    eqv(flies(), [{ kind: 'fly', seat: 0, amt: 241 }, { kind: 'fly', seat: 2, amt: 240 }], '单池平分：各飞各的份额（余数归前一位）');
+    eqv(events[1], { kind: 'delay', ms: 160 }, '单池平分：第二份错开 160ms');
+    eqv(tieView.potResults[0].shares.reduce((s, x) => s + x.amount, 0), 481, '平分份额合计恒等于该池金额');
+    eqv(pv.potWonBySeat(tieView, 481), { 0: 241, 2: 240 }, '平分：按份额汇总实得');
+    eqv(pv.winnerSeatsOf(tieView), [0, 2], '平分：全体赢家座位');
+    eqv(pv.settleCenterMsg(true, '阿明', tieView.potResults), '阿明 等 2 家平分本局', '平分：顶栏说清几家平分');
+    // 分池 + 平局：主池两家平分，边池另归一人
+    const tieMulti = { winner: 0, potResults: [
+      { amount: 300, winner: 0, winners: [0, 1], shares: [{ index: 0, amount: 150 }, { index: 1, amount: 150 }], label: '豹子', tie: true },
+      { amount: 200, winner: 2, winners: [2], shares: [{ index: 2, amount: 200 }], label: '对子', tie: false },
+    ] };
+    reset();
+    eqv(pv.collectPotsForView(tieMulti, 500), 3, '分池+平局：主池两份 + 边池一份');
+    eqv(flies(), [{ kind: 'fly', seat: 0, amt: 150 }, { kind: 'fly', seat: 1, amt: 150 }, { kind: 'fly', seat: 2, amt: 200 }], '分池+平局：每份各飞各的座位与金额');
+    eqv(pv.potWonBySeat(tieMulti, 500), { 0: 150, 1: 150, 2: 200 }, '分池+平局：实得按座位合计');
+    eqv(pv.winnerSeatsOf(tieMulti), [0, 1, 2], '分池+平局：全体赢家座位包含平分两家与边池赢家');
+    eqv(tieMulti.potResults.reduce((s, r) => s + r.amount, 0), 500, '分池+平局：跨池合计恒等于底池');
+    eqv(pv.settleCenterMsg(true, '阿明', tieMulti.potResults), '阿明 等 2 家平分 · 分 2 个池结算', '分池+平局：顶栏两者都写');
+
+    if (!pvFails) ok(`分池派彩沙盒断言通过（${pvChecks} 项：逐池飞筹 / 错峰 / 跨池守恒 / 实得汇总 / 顶栏文案 / 平局平分）`);
     else bad(`分池派彩沙盒断言失败 ${pvFails} 项（共 ${pvChecks} 项）`);
   }
 }
+
+// 15) v4.0.5 平局平分：从真实文件抽 settleShowdown + endHand，沙盒里跑完整结算
+//     （同点数平分 / 带死钱的余数 / 分池+平局 / 单赢家原样 / 筹码守恒）
+const settleStart = html.indexOf('function settleShowdown(E, prefix)');
+const settleEnd = html.indexOf('function startHand(E)');
+const endHandStart = html.indexOf('function endHand(E, winnerIdx, label)');
+const endHandEnd = html.indexOf('function nextTurn(E)');
+if (settleStart === -1 || settleEnd === -1 || endHandStart === -1 || endHandEnd === -1) {
+  bad('未找到 settleShowdown / endHand 源码段（平局平分结算无法验证）');
+} else {
+  const settleSrc = html.slice(settleStart, settleEnd);
+  const endHandSrc = html.slice(endHandStart, endHandEnd);
+  const coreSrc15 = lines.slice(lines.findIndex(l => l.includes('@engine-core-begin')) + 1, lines.findIndex(l => l.includes('@engine-core-end'))).join('\n');
+  const ctx = vm.createContext({});
+  let sd = null;
+  try {
+    vm.runInContext(`${coreSrc15}\nconst ENGINE_PHASE = { IDLE:'idle', PLAYING:'playing', ENDED:'ended' };\nfunction engLog(E, m){ E.log.push(m); }\n${endHandSrc}\n${settleSrc}\nglobalThis.sd = { settleShowdown, computePots };`, ctx);
+    sd = ctx.sd;
+  } catch (e) {
+    bad('平局平分沙盒执行失败：' + (e && e.message ? e.message : e));
+  }
+  if (sd) {
+    let c15 = 0, f15 = 0;
+    const eqs = (actual, expected, what) => {
+      c15++;
+      if (JSON.stringify(actual) === JSON.stringify(expected)) return true;
+      f15++;
+      console.error(`  ✗ ${what}：期望 ${JSON.stringify(expected)}，实际 ${JSON.stringify(actual)}`);
+      return false;
+    };
+    const mkP = (name, pairs, bet, patch) => Object.assign({
+      name, cards: pairs.map(([r, s]) => ({ r, s })), inHand:true, folded:false,
+      totalBet:bet, chips:0, potWon:0, allIn:false, seen:false, spectator:false, handLabel:'',
+    }, patch || {});
+    const mkE = (players) => ({
+      players, pot: players.reduce((s, p) => s + (p.inHand ? p.totalBet : 0), 0),
+      phase:'playing', winner:-1, winLabel:'', log:[], potResults:null, _potAwards:null,
+    });
+    const chips = (E) => E.players.map(p => p.chips);
+    const sum = (a) => a.reduce((s, x) => s + x, 0);
+
+    // 15.1 同点数同牌型平局：单池 200，两家各 100
+    const e1 = mkE([
+      mkP('阿明', [[8, 0], [8, 1], [14, 2]], 100),
+      mkP('小狐', [[8, 2], [8, 3], [14, 0]], 100),
+    ]);
+    sd.settleShowdown(e1, '封顶开牌');
+    eqs(e1.potResults.length, 1, '同点平局：一个池');
+    eqs(e1.potResults[0].tie, true, '同点平局：tie 为真');
+    eqs(e1.potResults[0].winners, [0, 1], '同点平局：两家并列赢家');
+    eqs(e1.potResults[0].shares, [{ index: 0, amount: 100 }, { index: 1, amount: 100 }], '同点平局：各得一半');
+    eqs(chips(e1), [100, 100], '同点平局：筹码各到账一半');
+    eqs(e1.players.map(p => p.potWon), [100, 100], '同点平局：potWon 各记一半');
+    eqs(e1.winner, 0, '同点平局：主位置赢家为座位序最先者');
+    eqs(e1.winLabel, '封顶开牌 · 对子 · 平分', '同点平局：winLabel 标注平分');
+    eqs(e1.log.some(l => l.includes('平分底池')), true, '同点平局：日志说清平分');
+    eqs(sum(chips(e1)), sum(e1.players.map(p => p.totalBet)), '同点平局：筹码守恒');
+
+    // 15.2 带死钱的余数：池 151 分两家 → 76 / 75（余数归座位序靠前）
+    const e2 = mkE([
+      mkP('阿明', [[10, 0], [10, 1], [4, 2]], 50),
+      mkP('大炮', [[10, 2], [10, 3], [4, 0]], 50),
+      mkP('弃牌者', [[12, 0], [9, 1], [3, 2]], 51, { folded:true }),
+    ]);
+    sd.settleShowdown(e2, '封顶开牌');
+    eqs(e2.potResults[0].amount, 151, '余数：池金额含弃牌死钱 151');
+    eqs(e2.potResults[0].shares, [{ index: 0, amount: 76 }, { index: 1, amount: 75 }], '余数：除不尽的 1 枚按座位序给前一位');
+    eqs(chips(e2), [76, 75, 0], '余数：筹码分毫不差、弃牌者不拿');
+    eqs(sum(chips(e2)), sum(e2.players.map(p => p.totalBet)), '余数：筹码守恒');
+
+    // 15.3 分池 + 平局：主池两家豹子平分，边池归唯一贡献者
+    const e3 = mkE([
+      mkP('阿明', [[7, 0], [7, 1], [7, 2]], 100),
+      mkP('小狐', [[7, 1], [7, 2], [7, 3]], 100),
+      mkP('豪哥', [[9, 0], [9, 1], [3, 2]], 300),
+    ]);
+    sd.settleShowdown(e3, '封顶开牌');
+    eqs(e3.potResults.length, 2, '分池+平局：两个池');
+    eqs(e3.potResults[0].amount, 300, '分池+平局：主池 300');
+    eqs(e3.potResults[0].winners, [0, 1], '分池+平局：主池两家并列');
+    eqs(e3.potResults[0].shares, [{ index: 0, amount: 150 }, { index: 1, amount: 150 }], '分池+平局：主池各 150');
+    eqs(e3.potResults[1].winner, 2, '分池+平局：边池归豪哥');
+    eqs(chips(e3), [150, 150, 200], '分池+平局：各池各归各人');
+    eqs(sum(chips(e3)), sum(e3.players.map(p => p.totalBet)), '分池+平局：筹码守恒');
+    eqs(e3.potResults.reduce((s, r) => s + r.amount, 0), 500, '分池+平局：跨池合计恒等于底池');
+
+    // 15.4 单赢家：旧路径与旧文案逐字不变（不建 _potAwards，只记「赢得底池」）
+    const e4 = mkE([
+      mkP('阿明', [[2, 1], [8, 1], [13, 1]], 480),
+      mkP('小狐', [[9, 0], [9, 1], [3, 2]], 480),
+    ]);
+    sd.settleShowdown(e4, '封顶开牌');
+    eqs(e4.potResults.length, 1, '单赢家：一个池');
+    eqs(e4.potResults[0].tie, false, '单赢家：tie 为假');
+    eqs(e4.winner, 0, '单赢家：金花胜对子');
+    eqs(chips(e4), [960, 0], '单赢家：整池归赢家');
+    eqs(e4.winLabel, '封顶开牌 · 金花', '单赢家：winLabel 不带平分后缀');
+    eqs(e4.log.some(l => l.includes('赢得底池 960（封顶开牌 · 金花）')), true, '单赢家：日志文案与旧版一致');
+
+    if (!f15) ok(`平局平分结算沙盒断言通过（${c15} 项：同点平分 / 余数守恒 / 分池+平局 / 单赢家不变 / 筹码守恒）`);
+    else bad(`平局平分结算沙盒断言失败 ${f15} 项（共 ${c15} 项）`);
+  }
+}
+
+// 16) v4.0.5 轻量 PWA：主屏幕全屏 + 离线缓存，同时不得破单文件零外链红线
+const manifestRaw = readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8');
+const swSource = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+let manifest = null;
+try { manifest = JSON.parse(manifestRaw); ok('manifest.webmanifest 是合法 JSON'); }
+catch (e) { bad('manifest.webmanifest 不是合法 JSON：' + e.message); }
+if (manifest) {
+  if (manifest.name === '炸金花三张牌') ok('PWA 应用名「炸金花三张牌」');
+  else bad(`PWA 应用名不是「炸金花三张牌」（${manifest.name}）`);
+  if (manifest.short_name === '炸金花') ok('PWA 短名「炸金花」');
+  else bad(`PWA 短名不是「炸金花」（${manifest.short_name}）`);
+  if (manifest.display === 'standalone') ok('PWA display 为 standalone（主屏幕全屏）');
+  else bad(`PWA display 不是 standalone（${manifest.display}）`);
+  if (manifest.start_url === './' && manifest.scope === './') ok('PWA start_url / scope 为相对路径 ./（子路径部署也能装）');
+  else bad('PWA start_url / scope 不是相对路径 ./');
+  if (/^#[0-9a-f]{6}$/i.test(manifest.theme_color || '') && /^#[0-9a-f]{6}$/i.test(manifest.background_color || ''))
+    ok(`PWA 主题色 ${manifest.theme_color} / 背景色 ${manifest.background_color}`);
+  else bad('PWA theme_color / background_color 缺失或格式不对');
+  const icons = Array.isArray(manifest.icons) ? manifest.icons : [];
+  const has192 = icons.some(i => String(i.sizes).includes('192x192') && String(i.src).startsWith('./'));
+  const has512 = icons.some(i => String(i.sizes).includes('512x512') && String(i.src).startsWith('./'));
+  if (has192 && has512) ok('PWA 图标齐全（192 / 512，全部本地相对路径）');
+  else bad('PWA 图标缺失（需 192 与 512，且本地相对路径）');
+  if (icons.every(i => !/^https?:/i.test(String(i.src)))) ok('PWA 图标无外链');
+  else bad('PWA 图标含外链（违反单文件零外链）');
+}
+[['icon.svg', '../icon.svg'], ['icon-192.png', '../icon-192.png'], ['icon-512.png', '../icon-512.png']].forEach(([name, rel]) => {
+  try { if (readFileSync(new URL(rel, import.meta.url)).length > 0) ok(`PWA 图标文件存在：${name}`); }
+  catch (e) { bad(`PWA 图标文件缺失：${name}`); }
+});
+if (swSource.includes(`const VERSION = '${VERSION}'`)) ok(`sw.js 版本与 VERSION 同步（${VERSION}）`);
+else bad(`sw.js 版本未同步为 ${VERSION}（离线缓存不会随发版刷新）`);
+if (/caches\.open\(CACHE\)[\s\S]{0,120}addAll\(SHELL\)/.test(swSource)) ok('sw.js 安装时缓存 app shell');
+else bad('sw.js 未缓存 app shell（断网无法秒开）');
+if (/SHELL = \[[^\]]*'\.\/'[^\]]*'\.\/index\.html'[^\]]*'\.\/manifest\.webmanifest'/.test(swSource)) ok('sw.js 缓存清单含 ./ 与 ./index.html 与 manifest');
+else bad('sw.js 缓存清单不完整');
+if (/caches\.keys\(\)[\s\S]{0,200}startsWith\('zjh-'\)[\s\S]{0,80}caches\.delete/.test(swSource)) ok('sw.js 版本更新时清掉旧缓存');
+else bad('sw.js 未清理旧版本缓存');
+if (/if \(req\.method !== 'GET'\) return;/.test(swSource) && /url\.origin !== self\.location\.origin/.test(swSource))
+  ok('sw.js 只拦同源 GET（跨域 / 联机信令一律不碰）');
+else bad('sw.js 拦截范围过宽（跨域请求不应经过缓存）');
+['apple-mobile-web-app-capable', 'apple-mobile-web-app-status-bar-style', 'apple-mobile-web-app-title']
+  .forEach(m => { if (html.includes(`name="${m}"`)) ok(`index.html 含 ${m}`); else bad(`index.html 缺 ${m}`); });
+if (/<link[^>]+rel="manifest"[^>]+href="\.\/manifest\.webmanifest"/.test(html)) ok('index.html 以相对路径引用 manifest');
+else bad('index.html 未以相对路径引用 ./manifest.webmanifest');
+if (/if\(\(location\.protocol === 'http:' \|\| location\.protocol === 'https:'\) && 'serviceWorker' in navigator\)/.test(html))
+  ok('Service Worker 仅在 http/https 部署环境注册（file:// 双击打开不注册、不报错）');
+else bad('Service Worker 注册缺少协议门卫（单文件 file:// 打开会报错）');
+if (/register\('\.\/sw\.js'/.test(html) && !/register\('https?:/i.test(html)) ok('SW 以相对路径 ./sw.js 注册（零外链）');
+else bad('SW 注册路径不是相对路径');
 
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
 console.log('\n全部检查通过');

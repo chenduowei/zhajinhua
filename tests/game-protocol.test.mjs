@@ -21,10 +21,11 @@ function declaration(source, marker) {
 const evalHandSource = declaration(html, 'function evalHand(cards)');
 const compareHandsSource = declaration(html, 'function compareHands(a, b)');
 const showdownSource = declaration(html, 'function resolveShowdownWinner(players)');
-const pickBestAmongSource = declaration(html, 'function pickBestAmong(players, idxs)');
+const winnersSource = declaration(html, 'function pickWinnersAmong(players, idxs)');
+const potsSource = declaration(html, 'function computePots(players)');
 const ruleContext = vm.createContext({ RANK_TXT: { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' } });
-vm.runInContext(`${evalHandSource}\n${compareHandsSource}\n${pickBestAmongSource}\n${showdownSource}\nglobalThis.rules = { evalHand, compareHands, resolveShowdownWinner };`, ruleContext);
-const { evalHand, compareHands, resolveShowdownWinner } = ruleContext.rules;
+vm.runInContext(`${evalHandSource}\n${compareHandsSource}\n${winnersSource}\n${showdownSource}\nglobalThis.rules = { evalHand, compareHands, pickWinnersAmong, resolveShowdownWinner };`, ruleContext);
+const { evalHand, compareHands, resolveShowdownWinner, pickWinnersAmong } = ruleContext.rules;
 const hand = (...cards) => evalHand(cards.map(([r, s]) => ({ r, s })));
 const seat = (name, cards, patch) => Object.assign({ name, cards: cards.map(([r, s]) => ({ r, s })), inHand: true, folded: false }, patch || {});
 const permutations = (arr) => arr.length <= 1 ? [arr] : arr.flatMap((x, i) => permutations([...arr.slice(0, i), ...arr.slice(i + 1)]).map(p => [x, ...p]));
@@ -82,6 +83,122 @@ test('封顶多人开牌：任意座位顺序赢家一致（235 吃豹子，不�
   assert.equal(foldedAway[resolveShowdownWinner(foldedAway).index].name, '豹子', '弃牌玩家不参与判定');
   assert.equal(resolveShowdownWinner([]).index, -1);
   assert.equal(resolveShowdownWinner([seat('旁观', [], { inHand: false })]).index, -1);
+});
+
+// 平局平分（v4.0.5）：从 index.html 抽 settleShowdown + endHand，在 vm 里跑完整结算，
+// 守住「同牌型全体赢家平分 / 余数按座位序 / 分池+平局各归各池 / 单赢家文案不变 / 筹码守恒」
+function showdownHarness() {
+  const settleSource = declaration(html, 'function settleShowdown(E, prefix)');
+  const endHandSource = declaration(html, 'function endHand(E, winnerIdx, label)');
+  const context = vm.createContext({});
+  vm.runInContext(
+    `${evalHandSource}\n${compareHandsSource}\n${winnersSource}\n${potsSource}\n` +
+    `const ENGINE_PHASE = { IDLE:'idle', PLAYING:'playing', ENDED:'ended' };\n` +
+    `function engLog(E, m){ E.log.push(m); }\n${endHandSource}\n${settleSource}\n` +
+    `globalThis.sd = { settleShowdown, computePots };`,
+    context
+  );
+  return context.sd;
+}
+
+const mkPlayer = (name, pairs, bet, patch) => Object.assign({
+  name, cards: pairs.map(([r, s]) => ({ r, s })), inHand: true, folded: false,
+  totalBet: bet, chips: 0, potWon: 0, allIn: false, seen: false, spectator: false, handLabel: '',
+}, patch || {});
+const mkEngine = (players) => ({
+  players, pot: players.reduce((s, p) => s + (p.inHand ? p.totalBet : 0), 0),
+  phase: 'playing', winner: -1, winLabel: '', log: [], potResults: null, _potAwards: null,
+});
+const chipsOf = (E) => E.players.map((p) => p.chips);
+const sumOf = (a) => a.reduce((s, x) => s + x, 0);
+const plain = (o) => JSON.parse(JSON.stringify(o));
+
+test('同牌型完全并列：pickWinnersAmong 返回全体赢家（座位序），单赢家与旧口径一致', () => {
+  const pairA = seat('对子A', [[8, 0], [8, 1], [14, 2]]);
+  const pairB = seat('对子B', [[8, 2], [8, 3], [14, 0]]);
+  const weak = seat('弱对子', [[3, 0], [3, 1], [13, 2]]);
+  const tie = pickWinnersAmong([pairA, pairB, weak], [0, 1, 2]);
+  assert.deepEqual(plain(tie.winners), [0, 1], '同点数同牌型：两家并列');
+  assert.equal(tie.tie, true);
+  assert.equal(tie.label, '对子', '牌型标签不带平分后缀');
+  const reversed = pickWinnersAmong([weak, pairB, pairA], [0, 1, 2]);
+  assert.deepEqual(plain(reversed.winners), [1, 2], '与入座顺序无关');
+
+  const s235a = seat('235A', [[2, 0], [3, 1], [5, 2]]);
+  const s235b = seat('235B', [[2, 1], [3, 2], [5, 3]]);
+  const trips = seat('豹子', [[4, 0], [4, 1], [4, 2]]);
+  const k = pickWinnersAmong([s235a, trips, s235b], [0, 1, 2]);
+  assert.deepEqual(plain(k.winners), [0, 2], '两家杂色 235 同遇豹子：同为赢家');
+  assert.equal(k.label, '235 吃豹子');
+  assert.equal(k.tie, true);
+
+  const solo = pickWinnersAmong([seat('金花', [[2, 1], [8, 1], [13, 1]]), weak], [0, 1]);
+  assert.deepEqual(plain(solo.winners), [0]);
+  assert.equal(solo.tie, false);
+  assert.equal(solo.label, '金花');
+  assert.deepEqual(plain(pickWinnersAmong([], []).winners), [], '无人可判：空数组');
+});
+
+test('撞牌平分底池：同点数各一半，余数按座位序，分池+平局各归各池', () => {
+  const sd = showdownHarness();
+
+  // 同点数对子：单池 200，两家各 100
+  const e1 = mkEngine([
+    mkPlayer('阿明', [[8, 0], [8, 1], [14, 2]], 100),
+    mkPlayer('小狐', [[8, 2], [8, 3], [14, 0]], 100),
+  ]);
+  sd.settleShowdown(e1, '封顶开牌');
+  assert.equal(e1.potResults.length, 1);
+  assert.equal(e1.potResults[0].tie, true);
+  assert.deepEqual(plain(e1.potResults[0].winners), [0, 1]);
+  assert.deepEqual(plain(e1.potResults[0].shares), [{ index: 0, amount: 100 }, { index: 1, amount: 100 }]);
+  assert.deepEqual(chipsOf(e1), [100, 100], '筹码各到账一半');
+  assert.deepEqual(e1.players.map((p) => p.potWon), [100, 100], 'potWon 各记一半');
+  assert.equal(e1.winner, 0, '主位置赢家取座位序最先者');
+  assert.equal(e1.winLabel, '封顶开牌 · 对子 · 平分');
+  assert.ok(e1.log.some((l) => l.includes('平分底池')), '日志说清平分');
+  assert.equal(sumOf(chipsOf(e1)), sumOf(e1.players.map((p) => p.totalBet)), '筹码守恒');
+
+  // 带死钱的余数：池 151 分两家 → 76 / 75
+  const e2 = mkEngine([
+    mkPlayer('阿明', [[10, 0], [10, 1], [4, 2]], 50),
+    mkPlayer('大炮', [[10, 2], [10, 3], [4, 0]], 50),
+    mkPlayer('弃牌者', [[12, 0], [9, 1], [3, 2]], 51, { folded: true }),
+  ]);
+  sd.settleShowdown(e2, '封顶开牌');
+  assert.equal(e2.potResults[0].amount, 151);
+  assert.deepEqual(plain(e2.potResults[0].shares), [{ index: 0, amount: 76 }, { index: 1, amount: 75 }]);
+  assert.deepEqual(chipsOf(e2), [76, 75, 0], '余数 1 枚归座位序前一位，弃牌者不拿');
+  assert.equal(sumOf(chipsOf(e2)), sumOf(e2.players.map((p) => p.totalBet)));
+
+  // 分池 + 平局：主池两家豹子平分，边池归唯一高投入者
+  const e3 = mkEngine([
+    mkPlayer('阿明', [[7, 0], [7, 1], [7, 2]], 100),
+    mkPlayer('小狐', [[7, 1], [7, 2], [7, 3]], 100),
+    mkPlayer('豪哥', [[9, 0], [9, 1], [3, 2]], 300),
+  ]);
+  sd.settleShowdown(e3, '封顶开牌');
+  assert.equal(e3.potResults.length, 2);
+  assert.equal(e3.potResults[0].amount, 300);
+  assert.deepEqual(plain(e3.potResults[0].shares), [{ index: 0, amount: 150 }, { index: 1, amount: 150 }]);
+  assert.equal(e3.potResults[1].winner, 2, '边池归豪哥');
+  assert.deepEqual(chipsOf(e3), [150, 150, 200]);
+  assert.equal(e3.potResults.reduce((s, r) => s + r.amount, 0), 500, '跨池合计恒等于底池');
+});
+
+test('单赢家结算保持旧路径：整池归赢家、文案逐字不变', () => {
+  const sd = showdownHarness();
+  const e = mkEngine([
+    mkPlayer('阿明', [[2, 1], [8, 1], [13, 1]], 480),
+    mkPlayer('小狐', [[9, 0], [9, 1], [3, 2]], 480),
+  ]);
+  sd.settleShowdown(e, '封顶开牌');
+  assert.equal(e.potResults.length, 1);
+  assert.equal(e.potResults[0].tie, false);
+  assert.equal(e.winner, 0, '金花胜对子');
+  assert.deepEqual(chipsOf(e), [960, 0], '整池归赢家');
+  assert.equal(e.winLabel, '封顶开牌 · 金花', '不带平分后缀');
+  assert.ok(e.log.some((l) => l.includes('赢得底池 960（封顶开牌 · 金花）')), '日志与旧版一致');
 });
 
 test('客户端和房主消息方向及牌局动作校验', () => {
