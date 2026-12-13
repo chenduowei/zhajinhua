@@ -1,5 +1,16 @@
 ## 更新日志 CHANGELOG
 
+## v4.0.5（2026-12-13）· 平局平分 + 轻量 PWA
+
+- **同牌型撞牌平分底池**：打满封顶 / 全下开牌 / 提前开牌走 settleShowdown 时，原来每个池只取座位序最靠前的一位赢家，同牌力并列时靠座位抢池；现改为 `pickWinnersAmong(players, idxs)` 返回全体并列赢家（按座位下标升序）。两支判定与旧口径一致：① 场上有杂牌 235 与豹子时，全部杂牌 235 同为赢家（多家 235 彼此同点即并列）；② 其余走 compareHands 常规比较，返回比较结果为 0 的全部玩家。`resolveShowdownWinner` 保留为单人视图（兜底出口，取座位序最先者），单赢家时与 v4.0.4 完全一致
+- **平分与余数（筹码严格守恒）**：每个池 `base = floor(amount / n)`，余数 `rem = amount % n` 按座位序（winners 升序）依次各分 1 枚；`potResults` 每池新增 `winners` / `shares:[{index, amount}]` / `tie` 字段，三端（房主 / 客人 / 观战）都从同一份视图分钱；`_potAwards` 改为按池分组（`{pot, awards}`），endHand 逐池逐份入账并累加 potWon，日志在平分时写「X 平分主池 240（对子 · 2 家平分）」，单份池仍是原来的「X 赢得主池 480（对子）」（单池单赢家仍走旧路径，文案逐字不变）
+- **视图层平分呈现**：新增 `potSharesOf(r)` / `winnerSeatsOf(view)` 两个纯函数——一池的实得份额与全体赢家座位（含平分与边池赢家）；`potWonBySeat` 按份额汇总（平分时每家只算自己那份，决胜滚分不串位）；`collectPotsForView` 每份各飞各的座位与金额（池间 260ms、池内每份 160ms），单池单赢家仍是整池一枚；`settleCenterMsg` 顶栏写「X 等 2 家平分本局」，主池平分且另有边池赢家时写「X 等 2 家平分 · 分 N 个池结算」，单赢家文案不变
+- **结算与胜负口径**：buildView 新增 `winnerSeats`；结算弹窗标题在平分时写「恭喜，你和 1 家平分！」/「X 等 2 家平分」，按池列示带「N 家平分，各 240」，摊牌行给平分者标「平分赢家」，座位金环 / win-glow / 轻跳按全体赢家座位；结算条在平分时写「X 等 2 家平分 · 底池 480」；胜场、连胜、生涯与音效一律按 winnerSeats 判定（以前只有主池第一位赢家算赢）
+- **轻量 PWA（主屏幕全屏 + 离线秒开）**：新增 `manifest.webmanifest`（简体中文应用名「炸金花三张牌」、短名「炸金花」、`display: standalone`、`start_url`/`scope` 为 `./`、主题色 `#0d5c38`、背景色 `#04150c`、192/512 PNG + maskable + SVG 图标）与 `sw.js`（缓存优先 + 后台更新，只拦同源 GET，安装时缓存 `./`、`./index.html`、manifest 与图标，`VERSION` 变化时 activate 清掉 `zjh-` 旧缓存）；index.html 头部新增 apple-mobile-web-app-* 三个 meta、theme-color、相对路径 manifest 与 apple-touch-icon，末尾仅在 `location.protocol` 为 http/https 且支持 serviceWorker 时注册 `./sw.js`——`file://` 双击单文件时整段跳过，零外链、零报错、离线照常能玩
+- **图标**：新增 `icon.svg` 与 `icon-192.png` / `icon-512.png` / `icon-180.png` / `icon-maskable-512.png`（深绿牌桌渐变圆角方 + 金边 + 左倾白牌红 A 黑桃，与页面 favicon 同一画面），生成脚本随仓库放在 `tools/make-icons.py`
+- **版本与检查同步**：`index.html` 首页版本号、`README.md`、`ROADMAP.md` 与 `scripts/check.mjs` 版本断言统一升为 v4.0.5；check.mjs 新增第 8.5 节（pickWinnersAmong 并列赢家断言：同点同型 / 两家 235 / 座位序无关 / 单赢家不变）、第 15 节（从真实文件抽 settleShowdown + endHand 进 vm 沙盒跑完整结算：同点平分、带死钱的余数 76/75、分池+平局、单赢家文案不变、筹码守恒）与第 16 节（PWA：manifest 字段、图标齐全且无外链、sw.js 版本与缓存清单与旧缓存清理、同源 GET 限制、index.html 的 meta 与相对路径注册、协议门卫）
+- **验证**：`node scripts/check.mjs` 全部通过；`node --test tests/*.test.mjs` 全过（新增平局平分 4 组用例）；PR 上 GitHub Actions `check` 工作流通过
+
 ## v4.0.4（2026-12-13）· 分池派彩各归各池 + 路线图归档
 
 - **分池收池按池飞筹**：底池分成主池与边池（computePots 分层）时，结算飞筹不再整池飞给主池赢家——新增 `collectPotsForView(view, potAmt)`，potResults 有多个池就逐池飞，每池飞向它自己的赢家、飞的是该池金额（顺序错开 260ms，主池先落、边池跟上，看得清谁赢下哪一池）；单池或没有分池明细时仍按旧口径整池飞给本局赢家；系统减弱动效时照旧不飞（animScale 口径不变）。三处调用点（决胜对决派彩、决胜补播、普通/局末派彩）统一走它，原先各自 `collectPot(view.winner, potAmt)` 的整池飞筹整段替换

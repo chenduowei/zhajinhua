@@ -16,6 +16,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
+    <!-- 主屏幕全屏 + 离线秒开（PWA）：这几行只在 HTTP/HTTPS 部署里被浏览器使用；
+         双击本地单文件（file://）时浏览器不用它们，页面仍零外链、照常离线可玩 -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="炸金花" />
+    <meta name="theme-color" content="#0d5c38" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
     <link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2314684c'/%3E%3Cstop offset='1' stop-color='%23073626'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Crect x='2.5' y='2.5' width='59' height='59' rx='12' fill='none' stroke='%23d9a441' stroke-width='2'/%3E%3Cg transform='rotate(-10 32 32)'%3E%3Crect x='21' y='13' width='22' height='32' rx='3' fill='%23fdfcf7'/%3E%3Ctext x='24' y='24' font-family='Georgia,serif' font-size='10' font-weight='bold' fill='%23b01e24'%3EA%3C/text%3E%3Cpath d='M32 26c-3-4-8-2.5-8 3 0 3.5 3 5 5.8 4.2-.4 1.8-1.2 3.2-2.4 4.4h9.2c-1.2-1.2-2-2.6-2.4-4.4C37 34 40 32.5 40 29c0-5.5-5-7-8-3z' fill='%2314213d'/%3E%3C/g%3E%3C/svg%3E" />
     <title>炸金花P2P联机版</title>
     <!-- 字体与联机库全部本地化：页面不再请求任何第三方 CDN，双击本文件即可离线打开（联机对局本身仍需网络） -->
@@ -2217,7 +2226,7 @@
           </div></div></div>
         </div>
         <div class="more-row"><button class="more-link" id="btn-more" type="button">更多设置</button></div>
-        <p class="app-version">v4.0.4</p>
+        <p class="app-version">v4.0.5</p>
       </div>
     </section>
 
@@ -2790,35 +2799,44 @@
     /* 封顶多人开牌的赢家判定（纯函数 · 与座位顺序无关，单测见 scripts/check.mjs 与 tests/）。
        为什么单独抽出来：compareHands 的 235 破例与常规大小不是同一个全序（235 > 豹子 > 金花 > 235），
        若按座位顺序两两替换 best，赢家会随入座顺序变化。这里先按牌型分成互斥的两支再选，结果与顺序无关：
-       1) 场上同时有杂牌 235 与豹子：235 直接封顶夺池（夹在中间的金花 / 顺金不会把它替换掉）；
+       1) 场上同时有杂牌 235 与豹子：杂牌 235 封顶夺池（夹在中间的金花 / 顺金不会把它替换掉），
+          不止一家杂牌 235 时它们同为赢家（235 之间同点同型，天然并列）；
        2) 其余一律走 compareHands 常规比较（此时 235 就是普通散牌，输给金花、顺子、对子）。
-       真正同牌力并列（如两副杂牌 235）时保持历史口径：座位序最先者全得底池，不平分，筹码守恒。
+       v4.0.5 起：同牌力完全并列时返回全体并列赢家（不再只取座位靠前一家），由调用方平分该池；
+       赢家数组恒按座位下标升序（余数筹码也按这个顺序各分 1 枚，总额严格守恒）。
+       idxs 为 players 下标数组（调用方已按资格过滤）；返回 { winners, label, tie }，
+       winners 为空数组表示无人可判；label 为赢家牌型短名（并列时不加后缀，平分文案由视图层拼）。 */
+    function pickWinnersAmong(players, idxs){
+      const alive = [];
+      (idxs || []).forEach(i => {
+        const p = players && players[i];
+        if(p && Array.isArray(p.cards) && p.cards.length === 3) alive.push({ index:i, hand:evalHand(p.cards) });
+      });
+      if(!alive.length) return { winners:[], label:'', tie:false };
+      const killers = alive.filter(x => x.hand.is235);
+      if(killers.length && alive.some(x => x.hand.cat === 6)){
+        const winners = killers.map(x => x.index).sort((a, b) => a - b);
+        return { winners, label:'235 吃豹子', tie:winners.length > 1 };
+      }
+      let best = alive[0], tied = [alive[0]];
+      for(let i = 1; i < alive.length; i++){
+        const c = compareHands(alive[i].hand, best.hand);
+        if(c > 0){ best = alive[i]; tied = [alive[i]]; }
+        else if(c === 0) tied.push(alive[i]);
+      }
+      const winners = tied.map(x => x.index).sort((a, b) => a - b);
+      return { winners, label:best.hand.label, tie:winners.length > 1 };
+    }
+    /* 单人赢家视图（纯函数）：封顶 / 摊牌的兜底出口与单测用，口径就是 pickWinnersAmong
+       的第一位并列赢家（座位序最先者），单赢家时与 v4.0.4 完全一致。
        入参就是引擎的 players 数组；返回 { index, label }，index 为 players 下标（无人可判为 -1）。 */
     function resolveShowdownWinner(players){
       const idxs = [];
       (players || []).forEach((p, i) => {
         if(p && p.inHand && !p.folded && Array.isArray(p.cards) && p.cards.length === 3) idxs.push(i);
       });
-      return pickBestAmong(players, idxs);
-    }
-    /* 在指定座位子集里选最大手牌（纯函数）：边池结算时每个池只在「出过该池注且
-       未弃牌」的玩家之间比牌，子集口径与 resolveShowdownWinner 完全一致（同一套
-       235 破例分支 + 同牌力座位序优先），保证分池判定与整池判定永不漂移。
-       idxs 为 players 下标数组（调用方已按资格过滤）；返回 { index, label }。 */
-    function pickBestAmong(players, idxs){
-      const alive = [];
-      (idxs || []).forEach(i => {
-        const p = players && players[i];
-        if(p && Array.isArray(p.cards) && p.cards.length === 3) alive.push({ index:i, hand:evalHand(p.cards) });
-      });
-      if(!alive.length) return { index:-1, label:'' };
-      const killer235 = alive.find(x => x.hand.is235);
-      if(killer235 && alive.some(x => x.hand.cat === 6)) return { index:killer235.index, label:'235 吃豹子' };
-      let best = alive[0];
-      for(let i = 1; i < alive.length; i++){
-        if(compareHands(alive[i].hand, best.hand) > 0) best = alive[i];
-      }
-      return { index:best.index, label:best.hand.label };
+      const w = pickWinnersAmong(players, idxs);
+      return w.winners.length ? { index:w.winners[0], label:w.label } : { index:-1, label:'' };
     }
     /* 边池分层（纯函数）：按每位玩家本局累计投入 totalBet 把底池切成层——
        投入封顶低的玩家（如全下者）只参与到以他投入为顶的那一层，之后其他玩家
@@ -2894,8 +2912,10 @@
         pot:0, stake:S.base, turn:-1, round:1, dealer:0,
         handId:0, winner:-1, winLabel:'', log:[], lastEvent:null,
         turnDeadline:0, compareSeq:0, lastCompare:null,
-        /* 边池结算（本轮）：potResults = 摊牌按池结算明细 [{amount, winner, label}]
-           （随 view 广播，结算页按池列示；单池时长度 1、口径与旧版一致）；
+        /* 边池结算（本轮）：potResults = 摊牌按池结算明细
+           [{amount, winner, winners:[…], shares:[{index, amount}], label, tie}]
+           （随 view 广播，结算页按池列示；单池单赢家时长度 1、口径与旧版一致；
+           平局平分时 shares 为该池各赢家的实得份额，winners 按座位序，tie 为真）；
            _potAwards = endHand 的分池派彩指令（内部字段，不进 view）；
            potWon（玩家级）= 本局实际赢得的各池金额之和，净胜负一律以它为准。 */
         potResults:null, _potAwards:null,
@@ -2936,18 +2956,26 @@
     /* 可行动者：存活（未弃牌）且未全下的人——只有他们还能下注 */
     function actionablePlayers(E){ return alivePlayers(E).filter(p=>!p.allIn); }
     /* 摊牌结算：按池结算（computePots 分层）——每个池只在「出过该池注且未弃牌」
-       的玩家之间用 pickBestAmong 比牌，全下玩家只能赢他投入封顶的主池，后续注额
-       构成的边池与他无关；单池时与旧版整池结算完全等价（resolveShowdownWinner
-       口径）。本局赢家（E.winner）恒为主池赢家；各池明细存 E.potResults 供结算页
-       按池列示。无人可判（index<0）返回 false 不结算 */
+       的玩家之间用 pickWinnersAmong 比牌，全下玩家只能赢他投入封顶的主池，后续注额
+       构成的边池与他无关；单池时与旧版整池结算完全等价（resolveShowdownWinner 口径）。
+       v4.0.5 平局平分：一个池有多名牌力完全并列的赢家时，该池按人数平分——
+       base = floor(金额 / 人数)，余数按座位序（winners 升序）依次各分 1 枚，各份额之和
+       恒等于该池金额（筹码守恒）；potResults 每池多带 winners / shares / tie 三个字段，
+       三端（房主、客人、观战）都从同一份视图分钱，不存在各端自行猜平分。
+       本局赢家（E.winner）恒为主池座位序最先的赢家，用于座位高亮与结算标题；
+       各池明细存 E.potResults 供结算页按池列示。无人可判（winners 空）返回 false 不结算 */
     function settleShowdown(E, prefix){
       const pots = computePots(E.players);
       const results = [];
       let ok = pots.length > 0;
       for(const pot of pots){
-        const w = pickBestAmong(E.players, pot.eligible);
-        if(w.index < 0){ ok = false; break; }
-        results.push({ amount:pot.amount, winner:w.index, label:w.label });
+        const w = pickWinnersAmong(E.players, pot.eligible);
+        if(!w.winners.length){ ok = false; break; }
+        const n = w.winners.length;
+        const base = Math.floor(pot.amount / n);
+        const rem = pot.amount % n;
+        const shares = w.winners.map((idx, k) => ({ index:idx, amount: base + (k < rem ? 1 : 0) }));
+        results.push({ amount:pot.amount, winner:w.winners[0], winners:w.winners.slice(), shares, label:w.label, tie:!!w.tie });
       }
       if(!ok){
         // 兜底（理论不可达：摊牌时必有未弃牌出资者）：回落整池判定，保持旧出口
@@ -2959,11 +2987,13 @@
       }
       E.potResults = results;
       E.wonByFolds = false; // 摊牌结算：未弃牌者本就公开，不属自愿亮牌范畴
-      if(results.length === 1){
+      const tieWin = results.some(r => r.tie);
+      if(results.length === 1 && !tieWin){
+        // 单池单赢家：旧路径不建 _potAwards，派彩与日志文案与 v4.0.4 逐字一致
         endHand(E, results[0].winner, prefix + ' · ' + results[0].label);
       } else {
-        E._potAwards = results.map(r=>({ index:r.winner, amount:r.amount }));
-        endHand(E, results[0].winner, prefix + ' · ' + results[0].label);
+        E._potAwards = results.map((r, i)=>({ pot:i, awards:r.shares.slice() }));
+        endHand(E, results[0].winner, prefix + ' · ' + results[0].label + (results[0].tie ? ' · 平分' : ''));
       }
       return true;
     }
@@ -3002,14 +3032,19 @@
     function endHand(E, winnerIdx, label){
       const w = E.players[winnerIdx];
       if(E._potAwards){
-        // 分池派彩：各池金额之和恒等于派彩前底池（computePots 守恒），逐池入账
-        // 并记 potWon；日志按池逐行（主池 / 边池 / 边池2…），与结算页列示同口径
-        E._potAwards.forEach((a, i)=>{
-          const pw = E.players[a.index];
-          pw.chips += a.amount; pw.potWon += a.amount;
-          const potName = i===0 ? '主池' : (i===1 ? '边池' : '边池' + i);
+        // 分池派彩：各池金额之和恒等于派彩前底池（computePots 守恒），逐池按份额入账
+        // 并记 potWon；日志按池逐行（主池 / 边池 / 边池2…），与结算页列示同口径。
+        // 平局平分：一池多份额时每人只记自己那份，日志说清「平分」；单份额池文案与旧版一致。
+        E._potAwards.forEach((pot, i)=>{
+          const potName = E.potResults && E.potResults.length === 1 ? '底池' : (i===0 ? '主池' : (i===1 ? '边池' : '边池' + i));
           const potLabel = E.potResults && E.potResults[i] ? E.potResults[i].label : '';
-          engLog(E, `${pw.name} 赢得${potName} ${a.amount}${potLabel ? '（'+potLabel+'）' : ''}`);
+          const tie = pot.awards.length > 1;
+          pot.awards.forEach(a=>{
+            const pw = E.players[a.index];
+            pw.chips += a.amount; pw.potWon += a.amount;
+            if(tie) engLog(E, `${pw.name} 平分${potName} ${a.amount}（${potLabel ? potLabel + ' · ' : ''}${pot.awards.length} 家平分）`);
+            else engLog(E, `${pw.name} 赢得${potName} ${a.amount}${potLabel ? '（'+potLabel+'）' : ''}`);
+          });
         });
         E._potAwards = null;
       } else {
@@ -3568,7 +3603,7 @@
           : (p.inHand ? ' cmp-ineligible' : '')) : '';
         seat.className = 'seat' + posCls + (isMeSeat?' me':'') + (isFollowed?' followed':'') + (p.folded&&p.inHand?' folded':'') +
           (view.turn===seatIdx && view.phase==='playing' ? ' turn':'') +
-          (view.phase==='ended' && view.winner===seatIdx ? ' winner':'') +
+          (view.phase==='ended' && winnerSeatsOf(view).includes(seatIdx) ? ' winner':'') +
           (view.phase==='ended' && view.wonByFolds && view.winnerShown && seatIdx===view.winner ? ' hand-shown':'') + armCls +
           (Game.speakingSeats && Game.speakingSeats.has(seatIdx) ? ' speaking':'') +
           (Game.propArm ? ' prop-pick' : '');
@@ -3598,7 +3633,7 @@
               // 判定同拍的座位确认翻开：原位快速翻转（约 0.4s），无额外光效、不遮牌型标签/名牌/底池
               cards = p.cards.map(c=>seatFlipHTML(c, Game.seatReveal.flipAnimated)).join('');
             } else {
-              const glow = (view.phase==='ended' && view.winner===seatIdx) ? 'win-glow' : (p.revealed ? 'reveal-glow' : '');
+              const glow = (view.phase==='ended' && winnerSeatsOf(view).includes(seatIdx)) ? 'win-glow' : (p.revealed ? 'reveal-glow' : '');
               cards = p.cards.map(c=>cardHTML(c, glow)).join('');
             }
           } else {
@@ -3709,8 +3744,14 @@
       });
       if(view.phase==='ended' && view.winner>=0 && Game.bounceHand !== view.handId){
         Game.bounceHand = view.handId;
-        const wEl = table.querySelector(`.seat[data-seat="${view.winner}"]`);
-        if(wEl) wEl.classList.add('win-bounce');
+        // 平局平分：几位赢家依次轻跳一下（错开 90ms），看得清是谁们分的池
+        const seats = winnerSeatsOf(view);
+        seats.forEach((s, i)=>{
+          const wEl = table.querySelector(`.seat[data-seat="${s}"]`);
+          if(!wEl) return;
+          if(i === 0) wEl.classList.add('win-bounce');
+          else setTimeout(()=>wEl.classList.add('win-bounce'), i * 90);
+        });
       }
       if(isNewHand && view.phase==='playing'){
         Game.lastHandRendered = view.handId;
@@ -4026,57 +4067,87 @@
         }, i*stagger);
       });
     }
-    /* ---------------- 分池派彩与结算口径（v4.0.4） ----------------
-       这三个纯函数只服务视图层：结算时按 potResults 逐池飞筹、决胜对决按各赢家
-       实得金额滚分、顶栏文案在分池多人赢时注明分池结算。口径与引擎 settleShowdown
-       / computePots 一致——各池金额之和恒等于派彩前底池（筹码守恒）。 */
+    /* ---------------- 分池派彩与结算口径（v4.0.4 / 平局平分 v4.0.5） ----------------
+       这几个纯函数只服务视图层：结算时按 potResults 逐池（平局时逐份）飞筹、决胜对决按
+       各赢家实得金额滚分、顶栏与结算条文案说清分池与平分。口径与引擎 settleShowdown /
+       computePots 一致——各池金额之和恒等于派彩前底池，各份额之和恒等于该池金额（筹码守恒）。 */
     /* @pot-view-begin */
-    /* 分池赢家实得：potResults 有多个池时按座位汇总（主池赢家只算主池 + 他赢的边池，
-       不再把总底池算到他头上）；单池 / 无分池明细时整池归本局赢家。
+    /* 一池的实得份额：新视图走 shares（平局平分时一家一份），旧视图 / 无 shares
+       时回落整池归 winner（与旧口径逐字一致）。 */
+    function potSharesOf(r){
+      if(!r) return [];
+      if(Array.isArray(r.shares) && r.shares.length) return r.shares;
+      return r.winner >= 0 && r.amount > 0 ? [{ index:r.winner, amount:r.amount }] : [];
+    }
+    /* 本局全体赢家座位（按座位序去重）：主池赢家 + 边池赢家 + 平分各份，用于
+       结算高亮、座位 win-glow 与「我是否赢了」的统一口径。 */
+    function winnerSeatsOf(view){
+      if(!view) return [];
+      const out = new Set();
+      const results = Array.isArray(view.potResults) ? view.potResults : null;
+      if(results) results.forEach(r=>potSharesOf(r).forEach(s=>{ if(s && s.index >= 0) out.add(s.index); }));
+      if(!out.size && view.winner >= 0) out.add(view.winner);
+      return [...out].sort((a, b) => a - b);
+    }
+    /* 分池赢家实得：potResults 有明细时按座位汇总各份额（主池赢家只算主池 + 他赢的边池，
+       平分时只算自己那一份）；无分池明细时整池归本局赢家。
        返回 { 座位下标: 实得金额 }，用于决胜对决的座位滚分起点。 */
     function potWonBySeat(view, potAmt){
       const out = {};
       if(!view) return out;
       const results = Array.isArray(view.potResults) ? view.potResults : null;
-      if(results && results.length > 1){
+      if(results && results.length){
         results.forEach(r=>{
-          if(!r || r.winner < 0 || !(r.amount > 0)) return;
-          out[r.winner] = (out[r.winner] || 0) + r.amount;
+          if(!r || !(r.amount > 0)) return;
+          potSharesOf(r).forEach(s=>{
+            if(!s || s.index < 0 || !(s.amount > 0)) return;
+            out[s.index] = (out[s.index] || 0) + s.amount;
+          });
         });
         return out;
       }
       if(view.winner >= 0 && potAmt > 0) out[view.winner] = potAmt;
       return out;
     }
-    /* 结算收池：potResults 有多个池时逐池飞筹——每池飞向它自己的赢家、飞的是该池
-       金额（池与池之间错开 260ms，看得清谁赢下哪一池）；单池或没有分池明细时
-       维持整池飞给本局赢家（旧口径）。返回飞出的池数，0 表示没飞。 */
+    /* 结算收池：potResults 有明细时逐池飞筹——每池飞向它自己的赢家、飞的是该池
+       金额（池与池之间错开 260ms，看得清谁赢下哪一池）；平局平分时池内每份各飞
+       各的（每人只飞自己那份，池内错开 160ms）。单池或没有分池明细时
+       维持整池飞给本局赢家（旧口径）。返回飞出的份数，0 表示没飞。 */
     function collectPotsForView(view, potAmt){
       if(!view || !(potAmt > 0)) return 0;
       const results = Array.isArray(view.potResults) ? view.potResults : null;
-      if(!results || results.length <= 1){
+      if(!results || !results.length){
         if(view.winner < 0) return 0;
         collectPot(view.winner, potAmt);
         return 1;
       }
       let n = 0;
-      results.forEach(r=>{
-        if(!r || r.winner < 0 || !(r.amount > 0)) return;
-        const delay = n * 260;
-        if(delay > 0) setTimeout(()=>collectPot(r.winner, r.amount), delay);
-        else collectPot(r.winner, r.amount);
-        n++;
+      results.forEach((r, pi)=>{
+        if(!r || !(r.amount > 0)) return;
+        potSharesOf(r).forEach((s, k)=>{
+          if(!s || s.index < 0 || !(s.amount > 0)) return;
+          const delay = pi * 260 + k * 160;
+          if(delay > 0) setTimeout(()=>collectPot(s.index, s.amount), delay);
+          else collectPot(s.index, s.amount);
+          n++;
+        });
       });
       return n;
     }
-    /* 结算顶栏文案：分池且赢家不止一人时点名主池赢家并注明分池结算；
+    /* 结算顶栏文案：分池且赢家不止一人时点名主池赢家并注明分池结算；平局平分时
+       说清几人平分（主池平分 + 分池另有赢家时两者都写）；
        单池 / 同一人包揽全部池时保持原「X 赢下本局」口径。 */
     function settleCenterMsg(ended, winnerName, potResults){
       if(!ended || !winnerName) return '';
       const results = Array.isArray(potResults) ? potResults : null;
-      if(results && results.length > 1 && new Set(results.map(r=>r.winner)).size > 1){
-        return `${winnerName} 赢主池 · 分 ${results.length} 个池结算`;
+      const main = results && results[0];
+      const tie = !!(main && main.tie && Array.isArray(main.winners) && main.winners.length > 1);
+      const multi = !!(results && results.length > 1 && new Set(results.map(r=>r.winner)).size > 1);
+      if(tie){
+        const n = main.winners.length;
+        return multi ? `${winnerName} 等 ${n} 家平分 · 分 ${results.length} 个池结算` : `${winnerName} 等 ${n} 家平分本局`;
       }
+      if(multi) return `${winnerName} 赢主池 · 分 ${results.length} 个池结算`;
       return `${winnerName} 赢下本局`;
     }
     /* @pot-view-end */
@@ -4762,10 +4833,13 @@
 
     function onHandEnded(view){
       const me = view.players[view.you];
+      /* 输赢口径（v4.0.5 平局平分）：主池赢家、边池赢家、平分的每一家都算「赢了」——
+         胜负统计、连胜、生涯与音效一律走 winnerSeatsOf，不再只认第一位赢家 */
+      const iWin = winnerSeatsOf(view).includes(view.you);
       if(me && me.inHand){
         Game.stats.hands++;
         const potWon = parseInt(view.winAmount,10) || 0;
-        if(view.winner===view.you){
+        if(iWin){
           Game.stats.wins++; Game.stats.streak++; Game.stats.bestStreak = Math.max(Game.stats.bestStreak, Game.stats.streak);
           Game.stats.biggestPot = Math.max(Game.stats.biggestPot, potWon);
           const lbl = me.handLabel || view.winLabel || ''; if(lbl) Game.stats.byLabel[lbl]=(Game.stats.byLabel[lbl]||0)+1;
@@ -4778,7 +4852,7 @@
           // totalBet 是引擎实付额（底注/跟注/加注/比牌费全含，全下部分支付也如实计入），故不重不漏；
           // 救济金是局间注资、买入是本金，都发生在本局之外，不计入单局净变化。
           const handNet = (me.potWon||0) - (me.totalBet||0);
-          Career.record(view.winner===view.you, handNet);
+          Career.record(iWin, handNet);
           refreshThemeLock();
         }
         updateHomeStats();
@@ -4811,7 +4885,7 @@
         if(!rareB && view.winner>=0) celebrate(view.winner);
         if(potAmt>0) collectPotsForView(view, potAmt);
         if(rareB){ /* 深和弦 + 重震动已在 rareCelebrate 内播完 */ }
-        else if(view.winner===view.you) AudioFX.win();
+        else if(iWin) AudioFX.win();
         else if(me && me.inHand && !me.folded) AudioFX.lose();
         else AudioFX.chipsBig();
         return;
@@ -4822,7 +4896,7 @@
       if(!rareC && view.winner>=0) celebrate(view.winner);
       if(potAmt>0) collectPotsForView(view, potAmt);
       if(rareC){ /* 深和弦 + 重震动已在 rareCelebrate 内播完 */ }
-      else if(view.winner===view.you) AudioFX.win();
+      else if(iWin) AudioFX.win();
       else if(me && me.inHand && !me.folded) AudioFX.lose();
       else AudioFX.chipsBig();
     }
@@ -4850,10 +4924,16 @@
       if(!w){ hideResultStrip(); return; }
       const potAmt = parseInt(view.winAmount,10) || 0;
       const net = (w.potWon||0) - (w.totalBet||0); // 赢家净胜 = 实际赢得（分池时为其赢得的各池之和）− 本局总下注
+      /* 平局平分：结算条不再给单人算「净胜」，直接说清几家平分（完整净胜在结算页）；
+         单赢家文案与旧版逐字一致 */
+      const mainPot = view.potResults && view.potResults[0];
+      const tiePot = !!(mainPot && mainPot.tie && Array.isArray(mainPot.winners) && mainPot.winners.length > 1);
       /* 条文案把净胜放最前：净胜是当家指标，单行放不下时先被省略的只能是
          末尾的底池尾数；奖杯图标撤掉给文字让宽（探针实测旧文案在 390px
          两钮时溢出 22px、净胜尾数被截） */
-      $('#rs-text').innerHTML = `<b>${esc(w.name)}</b> 净胜 <b>${net>=0?'+':''}${net}</b> · 底池 ${potAmt}`;
+      $('#rs-text').innerHTML = tiePot
+        ? `<b>${esc(w.name)}</b> 等 <b>${mainPot.winners.length}</b> 家平分 · 底池 ${potAmt}`
+        : `<b>${esc(w.name)}</b> 净胜 <b>${net>=0?'+':''}${net}</b> · 底池 ${potAmt}`;
       const showBtn = $('#rs-show');
       if(showBtn) showBtn.hidden = !(view.phase==='ended' && view.winner===view.you && view.wonByFolds && !view.winnerShown);
       /* 救济金随条同行：资格与旧操作行口径一致（非客人 + 本人筹码不足底注），
@@ -4889,13 +4969,21 @@
       const w = view.players[view.winner];
       if(!w) return;
       hideCompareBanner();
-      $('#modal-title').innerHTML = icon('trophy') + (view.winner===view.you ? ' 恭喜，你赢了！' : ` ${esc(w.name)} 赢了`);
+      /* 平局平分（v4.0.5）：结算标题不再写成单人赢——主池几家平分就直说几家；
+         自己不在其中时点名座位序最先的赢家，单赢家文案与旧版逐字一致 */
+      const mainPot = view.potResults && view.potResults[0];
+      const tiePot = !!(mainPot && mainPot.tie && Array.isArray(mainPot.winners) && mainPot.winners.length > 1);
+      const tieN = tiePot ? mainPot.winners.length : 0;
+      const iWin = winnerSeatsOf(view).includes(view.you);
+      $('#modal-title').innerHTML = icon('trophy') + (tiePot
+        ? (iWin ? ` 恭喜，你和 ${tieN - 1} 家平分！` : ` ${esc(w.name)} 等 ${tieN} 家平分`)
+        : (view.winner===view.you ? ' 恭喜，你赢了！' : ` ${esc(w.name)} 赢了`));
       // 赢家牌型 = 结算主信息：大字金色紧邻赢家名字，连胜标记同行呈现（连胜为我方现有战绩数据）
       const s0 = Game.stats;
       const hlEl = $('#modal-handlabel');
       if(hlEl){
-        const hl = w.handLabel || '';
-        hlEl.innerHTML = (hl ? esc(hl) : '') + (view.winner===view.you && s0.streak>=2 ? `<span class="result-streak">${icon('flame','sm')}${s0.streak} 连胜</span>` : '');
+        const hl = (w.handLabel || '') + (tiePot ? ' · 平分' : '');
+        hlEl.innerHTML = (hl ? esc(hl) : '') + (iWin && s0.streak>=2 ? `<span class="result-streak">${icon('flame','sm')}${s0.streak} 连胜</span>` : '');
       }
       // 闷牌独赢且未亮牌：赢家本人弹窗里也先摆牌背，点「亮牌」后才展示（他人视角 w.cards 本就为 null）
       const hideWinCards = view.winner===view.you && view.wonByFolds && !view.winnerShown
@@ -4916,13 +5004,20 @@
           const net = (meP.potWon||0) - (meP.totalBet||0);
           netHtml = `<span class="rl-v ${net>0?'pos':(net<0?'neg':'')}">${net>0?'+':''}${net}</span>`;
         }
-        // 按池列示：分池结算时逐池一行（池名 + 金额 + 赢家 + 其牌型），单池不加行、与旧版一致
+        // 按池列示：分池结算逐池一行，平局平分也单独一行（池名 + 金额 + 各家 + 牌型与各得），单池单赢家不加行、与旧版一致
         let potRows = '';
-        if(view.potResults && view.potResults.length > 1){
+        if(view.potResults && (view.potResults.length > 1 || tiePot)){
           potRows = view.potResults.map((r, i)=>{
-            const rw = view.players[r.winner];
-            const potName = i===0 ? '主池' : (i===1 ? '边池' : '边池' + i);
-            return `<div class="rl-row"><span class="rl-k">${potName}</span><span class="rl-v">${icon('coin','sm')} ${r.amount} · ${esc(rw ? rw.name : '')}${r.label ? '（' + esc(r.label) + '）' : ''}</span></div>`;
+            const potName = view.potResults.length === 1 ? '底池' : (i===0 ? '主池' : (i===1 ? '边池' : '边池' + i));
+            const winners = (r.tie && Array.isArray(r.winners) && r.winners.length ? r.winners : [r.winner]);
+            const names = winners.map(s=>view.players[s]).filter(Boolean).map(p=>p.name).join('、');
+            let detail = r.label ? esc(r.label) : '';
+            if(r.tie){
+              const amts = Array.isArray(r.shares) && r.shares.length ? r.shares.map(s=>s.amount) : [];
+              const each = amts.length ? (new Set(amts).size === 1 ? `各 ${amts[0]}` : amts.join(' / ')) : '';
+              detail = `${detail ? detail + ' · ' : ''}${winners.length} 家平分${each ? '，' + each : ''}`;
+            }
+            return `<div class="rl-row"><span class="rl-k">${potName}</span><span class="rl-v">${icon('coin','sm')} ${r.amount} · ${esc(names)}${detail ? '（' + detail + '）' : ''}</span></div>`;
           }).join('');
         }
         linesEl.innerHTML =
@@ -4932,19 +5027,25 @@
       }
       const sd = $('#modal-showdown');
       if(sd){
+        const winSeats = winnerSeatsOf(view);
         sd.innerHTML = view.players.map((p,i)=>{
           if(!p.inHand) return '';
           let tag = '';
           if(p.folded) tag = '<span class="cmp-out">已弃牌</span>';
+          else if(tiePot){
+            if(mainPot.winners.includes(i)) tag = `<span class="cmp-win">${icon('trophy','sm')}平分赢家</span>`;
+            else if(view.potResults.some(r=>r.winner===i || (Array.isArray(r.winners) && r.winners.includes(i)))) tag = `<span class="cmp-win">${icon('trophy','sm')}边池赢家</span>`;
+          }
           else if(view.potResults && view.potResults.length > 1){
             if(view.potResults[0].winner===i) tag = `<span class="cmp-win">${icon('trophy','sm')}赢家</span>`;
             else if(view.potResults.some(r=>r.winner===i)) tag = `<span class="cmp-win">${icon('trophy','sm')}边池赢家</span>`;
           }
           else if(i===view.winner) tag = `<span class="cmp-win">${icon('trophy','sm')}赢家</span>`;
           // 已弃牌玩家牌面保密：只摆牌背、不给牌型标签（与桌面摊牌同一可见规则）
-          const cardsHtml = p.cards ? p.cards.map(c=>cardHTML(c)).join('') : [0,1,2].map(()=>backHTML()).join('');
+          const cardsHtml = 
+            p.cards ? p.cards.map(c=>cardHTML(c)).join('') : [0,1,2].map(()=>backHTML()).join('');
           const labelHtml = p.cards ? `<span class="sd-label">${esc(p.handLabel||'')}</span>` : '<span class="sd-label sd-muck">牌面保密</span>';
-          return `<div class="sd-row ${i===view.winner?'win':''} ${p.folded?'out':''}">
+          return `<div class="sd-row ${winSeats.includes(i)?'win':''} ${p.folded?'out':''}">
             <span class="avatar ${avCls(p.color)}">${esc((p.name||'?').slice(0,1))}</span>
             <span class="sd-name${nmTierCls(p.name)}">${esc(p.name)}${i===view.you?'（你）':''}</span>
             <span class="sd-cards">${cardsHtml}</span>
@@ -4956,7 +5057,7 @@
       const meT = view.players[view.you];
       $('#modal-text').innerHTML = meT
         ? `你的筹码：${icon('coin','sm')} ${meT.chips} · 本场净胜筹码 ${s.profit>=0?'+':''}${s.profit} · ${s.hands} 局 · 胜率 ${rate}%（参考）${s.biggestPot?' · 最大底池 '+s.biggestPot:''}`
-        : (view.potResults && view.potResults.length > 1 ? `观战中 · 本局分 ${view.potResults.length} 个池结算，明细见上方` : `观战中 · 本局底池由 ${esc(w.name)} 赢得`);
+        : (tiePot ? `观战中 · 本局 ${tieN} 家平分底池，明细见上方` : (view.potResults && view.potResults.length > 1 ? `观战中 · 本局分 ${view.potResults.length} 个池结算，明细见上方` : `观战中 · 本局底池由 ${esc(w.name)} 赢得`));
       $('#modal-next').style.display = Game.mode==='guest' ? 'none' : '';
       $('#modal-next').textContent = Game.mode==='guest' ? '' : '下一局';
       if(Game.mode==='guest') $('#modal-text').innerHTML += '<br>等待房主开始下一局…';
@@ -5017,13 +5118,16 @@
         const meP = view.you >= 0 ? view.players[view.you] : null;
         let net = null;
         if(meP && meP.inHand) net = (meP.potWon||0) - (meP.totalBet||0);
+        // 平局平分：记录里带上「平分」标记；「我是否赢了」按全体赢家座位判（含平分与边池）
+        const mainPot = view.potResults && view.potResults[0];
+        const tie = !!(mainPot && mainPot.tie && Array.isArray(mainPot.winners) && mainPot.winners.length > 1);
         this.data.unshift({
           ts: Date.now(),
           mode: Game.mode==='single' ? '单机' : '联机',
           winner: String(w.name || '玩家'),
           pot, net,
-          label: w.handLabel || '',
-          mine: view.winner===view.you,
+          label: (w.handLabel || '') + (tie ? ' · 平分' : ''),
+          mine: winnerSeatsOf(view).includes(view.you),
         });
         this.data = this.data.slice(0,10);
         this.save();
@@ -5509,7 +5613,10 @@
           }
           return pots.map(pot=>pot.amount);
         })(),
-        potResults: E.potResults ? E.potResults.map(r=>({ amount:r.amount, winner:r.winner, label:r.label })) : null,
+        potResults: E.potResults ? E.potResults.map(r=>({ amount:r.amount, winner:r.winner, winners:(r.winners||[r.winner]).slice(), shares:(r.shares||[{ index:r.winner, amount:r.amount }]).map(s=>({ index:s.index, amount:s.amount })), label:r.label, tie:!!r.tie })) : null,
+        /* 本局全体赢家座位（含平分各份与边池赢家，按座位序）：三端统计「我是否赢了」、
+           结算高亮与座位金环一律走这一条，不再只认主池第一位赢家 */
+        winnerSeats: ended ? winnerSeatsOf({ winner:E.winner, potResults:E.potResults }) : [],
         ante: E.settings.ante, maxRounds: E.settings.maxRounds, maxStake: E.settings.maxStake, reliefAmt: E.settings.relief, buyIn: E.settings.buyIn,
         turn: E.turn, round: E.round, winner: E.winner, winLabel: E.winLabel,
         wonByFolds: !!E.wonByFolds, winnerShown: !!E.winnerShown,
@@ -7430,6 +7537,16 @@
     defineComponent('Duel', { render: maybeShowDuel, hide: hideCompareBanner });
     defineComponent('ResultModal', { render: showResultModal, hide: hideModal });
     defineComponent('Settings', { render: buildThemeSeg, applyTheme });
+    </script>
+    <script>
+    /* PWA（v4.0.5）：仅在真正的 HTTP/HTTPS 部署里注册 Service Worker——
+       添加到主屏幕后全屏启动、打开过一次后断网也能秒开。
+       双击本地单文件（file://）时协议不符，整段直接跳过：不报错、不外链，单文件离线照常能玩。 */
+    if((location.protocol === 'http:' || location.protocol === 'https:') && 'serviceWorker' in navigator){
+      window.addEventListener('load', function(){
+        navigator.serviceWorker.register('./sw.js', { scope:'./' }).catch(function(){ /* 环境不支持时静默降级，不影响玩法 */ });
+      });
+    }
     </script>
   </body>
 </html>

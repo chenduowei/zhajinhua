@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="炸金花">
+  <title>炸金花三张牌</title>
+  <defs>
+    <linearGradient id="felt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#14684c"/>
+      <stop offset="1" stop-color="#073626"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#felt)"/>
+  <rect x="14" y="14" width="484" height="484" rx="99" fill="none" stroke="#d9a441" stroke-width="14"/>
+  <g transform="rotate(10 256 256)">
+    <rect x="240" y="135" width="169" height="241" rx="22" fill="#fdfcf7"/>
+    <text x="256" y="208" font-family="Georgia, 'Times New Roman', serif" font-size="72" font-weight="bold" fill="#b01e24">A</text>
+    <path d="M324 232c-16-21-42-13-42 15 0 18 16 26 30 22-2 9-6 16-12 22h48c-6-6-10-13-12-22 14 4 30-4 30-22 0-28-26-36-42-15z" fill="#14213d"/>
+  </g>
+</svg>
