@@ -623,6 +623,9 @@
       /* v3.12 分层：飞筹层提到 verdict 横幅（z 60）与结算弹窗（z 150）之上——下注/收池
          飞筹全程压在最上层绘制，筹码飞入赢家头像的整段动画不被任何页面遮挡 */
       .fly-chip{ position:fixed; z-index:170; pointer-events:none; }
+      /* 合并出的大面额（四位/五位以上）收小字号，不溢出 28px 筹码圆面 */
+      .fly-chip.long{ font-size:9px; letter-spacing:-.5px; }
+      .fly-chip.xlong{ font-size:7px; letter-spacing:-.5px; }
 
       /* action bar：紧凑的操作坞，与牌桌之间有明确分隔线，尽量少占纵向空间 */
       .actionbar{
@@ -2214,7 +2217,7 @@
           </div></div></div>
         </div>
         <div class="more-row"><button class="more-link" id="btn-more" type="button">更多设置</button></div>
-        <p class="app-version">v4.0.2</p>
+        <p class="app-version">v4.0.3</p>
       </div>
     </section>
 
@@ -3467,6 +3470,24 @@
       if(amt>=500) return ['c500','500']; if(amt>=100) return ['c100','100'];
       if(amt>=50) return ['c50','50']; if(amt>=20) return ['c20','20']; return ['c10','10'];
     }
+    /* 面额拆分（飞筹动画用）：把一笔金额按 500/100/50/20/10 贪心拆成筹码，
+       从大到小排列，面额之和恒等于金额本身。余数 1–9（自定义底注）单独一枚
+       印实际余数、配色 c10；金额小于 10 就一枚印实际金额；金额 ≤0 返回空数组。
+       枚数封顶 8：超过时反复把最小的两枚合并成一枚（印合并后的和、配色按
+       chipFor(和)），大额全下/大底池也不拖节奏，总额始终精确。 */
+    function decomposeChips(amount){
+      let rest = Math.round(Number(amount) || 0);
+      if(rest <= 0) return [];
+      const vals = [];
+      [500,100,50,20,10].forEach(v=>{ while(rest>=v){ vals.push(v); rest -= v; } });
+      if(rest > 0) vals.push(rest);
+      while(vals.length > 8){
+        vals.sort((a,b)=>b-a);
+        vals.push(vals.pop() + vals.pop());
+      }
+      return vals.sort((a,b)=>b-a)
+        .map(v=>({ cls: v<10 ? 'c10' : chipFor(v)[0], txt:String(v) }));
+    }
     function potChipsHTML(pot){
       if(pot<=0) return '';
       let rest=pot, out=[];
@@ -3938,24 +3959,31 @@
       lp.scrollTop = 0;
     }
     /* 下注飞筹：从出注座位牌位飞向底池中心（480ms 抛物线，与下注音效同时起步）。
-       枚数随金额相对底注的档位变化：<×2 一枚 / ×2~×4 两枚 / ≥×4 一小叠 4 枚错落，
-       闷牌/看牌倍率不改变这条呈现规则（只看实付金额与底注之比）。 */
+       筹码按实付金额面额拆分（decomposeChips）：飞出的面额加起来正好等于这笔
+       实际付出的金额，像真牌桌推筹码一样；枚数多时间隔收紧，总起飞跨度约
+       330ms 以内，不拖节奏。 */
     function flyChip(seatIdx, amount){
       if(reducedMotion()) return;
       const seatEl = document.querySelector(`.seat[data-seat="${seatIdx}"]`);
       const potEl = $('#pot-amount');
       if(!seatEl || !potEl) return;
-      const ante = Game.view ? Game.view.ante : 10;
-      const ratio = (amount || ante) / Math.max(1, ante);
-      const count = ratio < 2 ? 1 : (ratio < 4 ? 2 : 4);
-      for(let i=0;i<count;i++) setTimeout(()=>flyOneChip(seatEl, potEl, amount, i, count), i*55);
+      const chips = decomposeChips(amount);
+      const stagger = Math.min(55, 330/Math.max(1, chips.length-1));
+      chips.forEach((spec,i)=>setTimeout(()=>flyOneChip(seatEl, potEl, spec, i, chips.length), i*stagger));
     }
-    function flyOneChip(seatEl, potEl, amount, i, count){
+    /* 单枚飞筹元素：面额印在筹码上；合并出的四位以上面额收小字号（.long/.xlong）
+       不溢出圆面。下注飞筹与结算收池共用。 */
+    function flyChipEl(spec){
+      const chip = document.createElement('span');
+      chip.className = 'chip fly-chip ' + spec.cls
+        + (spec.txt.length>=5 ? ' xlong' : spec.txt.length===4 ? ' long' : '');
+      chip.textContent = spec.txt;
+      return chip;
+    }
+    function flyOneChip(seatEl, potEl, spec, i, count){
       if(!seatEl.isConnected) return;
       const s = seatEl.getBoundingClientRect(), p = potEl.getBoundingClientRect();
-      const chip = document.createElement('span');
-      const [cls,txt] = chipFor(amount||10);
-      chip.className = 'chip fly-chip ' + cls; chip.textContent = txt;
+      const chip = flyChipEl(spec);
       const jx = count>1 ? (i - (count-1)/2) * 9 : 0;   // 叠筹横向错落
       const jy = count>1 ? (i%2) * 6 : 0;
       chip.style.left = (s.left + s.width/2 - 14 + jx)+'px'; chip.style.top = (s.top + 20 + jy)+'px';
@@ -3968,32 +3996,35 @@
         { transform:`translate(${dx}px, ${dy}px) scale(.7)`, opacity:.9 }
       ], { duration:480, easing:'cubic-bezier(.2,.7,.3,1)' }).onfinish = ()=>chip.remove();
     }
-    /* 结算收池：从底池中心向赢家座位飞 3 枚筹码（间隔 90ms，抛物线 520ms），结算条出现前播完；
-       时长走标准档；系统减弱动效时直接不飞、数字原地落定 */
-    function collectPot(seatIdx){
+    /* 结算收池：底池按面额拆分（decomposeChips）从底池中心飞向赢家座位，
+       面额加起来正好等于赢得的底池金额（抛物线 520ms），结算条出现前播完；
+       枚数少时间隔 90ms、多时收紧到总起飞跨度约 450ms 以内；时长走标准档；
+       系统减弱动效时直接不飞、数字原地落定 */
+    function collectPot(seatIdx, amount){
       if(animScale() <= 0) return;
       const potEl = $('#pot-amount');
       const seatEl = document.querySelector(`.seat[data-seat="${seatIdx}"]`);
       if(!potEl || !seatEl) return;
       const p = potEl.getBoundingClientRect(), s = seatEl.getBoundingClientRect();
-      const [cls, txt] = chipFor(100);
-      for(let i=0;i<3;i++){
-        // 落点音与飞行节奏对齐：第 i 枚在 i×90ms 起飞、520ms 落地时响一声
-        AudioFX.chipLand(i*0.09 + 0.52);
+      const chips = decomposeChips(amount);
+      const stagger = Math.min(90, 450/Math.max(1, chips.length-1));
+      chips.forEach((spec,i)=>{
+        // 落点音与飞行节奏对齐：第 i 枚起飞后 520ms 落地时响一声
+        AudioFX.chipLand(i*stagger/1000 + 0.52);
         setTimeout(()=>{
-          const chip = document.createElement('span');
-          chip.className = 'chip fly-chip ' + cls; chip.textContent = txt;
-          chip.style.left = (p.left + p.width/2 - 14)+'px'; chip.style.top = (p.top + p.height/2 - 14)+'px';
+          const chip = flyChipEl(spec);
+          const jx = chips.length>1 ? (i - (chips.length-1)/2) * 9 : 0;   // 起点横向错落，同下注飞筹
+          chip.style.left = (p.left + p.width/2 - 14 + jx)+'px'; chip.style.top = (p.top + p.height/2 - 14)+'px';
           document.body.appendChild(chip);
-          const dx = (s.left + s.width/2) - (p.left + p.width/2);
+          const dx = (s.left + s.width/2) - (p.left + p.width/2) + jx*0.4;
           const dy = (s.top + 33) - (p.top + p.height/2);
           chip.animate([
             { transform:'translate(0,0) scale(.7)', opacity:.9 },
             { transform:`translate(${dx*0.7}px, ${dy - 46}px) scale(1.05)`, opacity:1, offset:0.7 },
             { transform:`translate(${dx}px, ${dy}px) scale(1)`, opacity:1 }
           ], { duration:Math.round(520*animScale()), easing:'cubic-bezier(.2,.7,.3,1)' }).onfinish = ()=>chip.remove();
-        }, i*90);
-      }
+        }, i*stagger);
+      });
     }
     function celebrate(seatIdx){
       const cs = animScale();
@@ -4428,7 +4459,7 @@
         // 仪式关/减弱动效：筹码瞬间到位，不飞不滚（数字由常规渲染直接落定）
         Game.duelPotHold = null;
       } else {
-        if(potAmt > 0) collectPot(duel.winner);
+        if(potAmt > 0) collectPot(duel.winner, potAmt);
         rollPotToZero(potAmt, 900);
         const wP = v.players[duel.winner];
         if(wP) rollSeatChips(duel.winner, Math.max(0, wP.chips - potAmt), wP.chips, 900);
@@ -4717,7 +4748,7 @@
         // 稀有牌型（豹子/顺金）走全屏金档，普通赢牌仍是辉光 + 飞筹的 1–2 秒档
         const rareB = rareCelebrate(view);
         if(!rareB && view.winner>=0) celebrate(view.winner);
-        if(view.winner>=0 && potAmt>0) collectPot(view.winner);
+        if(view.winner>=0 && potAmt>0) collectPot(view.winner, potAmt);
         if(rareB){ /* 深和弦 + 重震动已在 rareCelebrate 内播完 */ }
         else if(view.winner===view.you) AudioFX.win();
         else if(me && me.inHand && !me.folded) AudioFX.lose();
@@ -4728,7 +4759,7 @@
       // 稀有牌型（豹子/顺金）走全屏金档，其余赢牌维持 1–2 秒辉光 + 筹码飞行，保护节奏
       const rareC = rareCelebrate(view);
       if(!rareC && view.winner>=0) celebrate(view.winner);
-      if(view.winner>=0 && potAmt>0) collectPot(view.winner);
+      if(view.winner>=0 && potAmt>0) collectPot(view.winner, potAmt);
       if(rareC){ /* 深和弦 + 重震动已在 rareCelebrate 内播完 */ }
       else if(view.winner===view.you) AudioFX.win();
       else if(me && me.inHand && !me.folded) AudioFX.lose();
