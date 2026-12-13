@@ -21,7 +21,7 @@ SERIF = '/usr/share/fonts/truetype/freefont/FreeSerif.ttf'
 
 
 def rounded_gradient(size, radius, pad=0):
-    """圆角方 + 竖向渐变 + 金色描边（在 size 画布内，pad 为四周透明留白）"""
+    """竖向渐变底 + 金色描边；pad=0 为圆角方（圆角外透明），pad>0 为满幅方形 + 内缩金边（maskable）"""
     w = size
     grad = Image.new('RGB', (1, w))
     for y in range(w):
@@ -29,12 +29,13 @@ def rounded_gradient(size, radius, pad=0):
         grad.putpixel((0, y), tuple(int(GREEN_TOP[i] + (GREEN_BOTTOM[i] - GREEN_TOP[i]) * t) for i in range(3)))
     grad = grad.resize((w, w))
 
-    mask = Image.new('L', (w, w), 0)
-    d = ImageDraw.Draw(mask)
-    d.rounded_rectangle([pad, pad, w - 1 - pad, w - 1 - pad], radius=radius, fill=255)
-
     img = Image.new('RGBA', (w, w), (0, 0, 0, 0))
-    img.paste(grad, (0, 0), mask)
+    if pad > 0:
+        img.paste(grad, (0, 0))  # maskable：整幅铺满，系统怎么裁都不露透明
+    else:
+        mask = Image.new('L', (w, w), 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, w - 1, w - 1], radius=radius, fill=255)
+        img.paste(grad, (0, 0), mask)
 
     d2 = ImageDraw.Draw(img)
     lw = max(2, round(w * 0.028))
