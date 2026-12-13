@@ -2165,6 +2165,393 @@
       }
       .raise-chip .rc-amt{ position:relative; z-index:1; }
       .raise-chip:active{ transform:scale(.94) translateY(1px); }
+
+      /* ====================================================================
+         v5.0.0 · 牌桌本体（Table as an Object）
+         方案见 docs/ui-design-plan.md。本块只改呈现层：引擎、P2P 协议、结算
+         口径、座位坐标（SLOT_POS_M）、44px 触控底线、按钮终身配色表一律不动。
+         六段：1 牌桌场（满屏毡面 + 皮革围边）· 2 桌心（底池唯一锚点）·
+         3 座位（两行信息单元 + 玻璃气泡）· 4 操作坞与顶栏 · 5 抽屉退场与首屏 ·
+         6 动效与减弱动效。
+         原则：材料分层（毡 / 皮革 / 金线 / 纸 / 陶）靠明度差区分，不靠彩色光；
+         一屏只允许一处「响」（行动者），其余退到第二层。
+         ==================================================================== */
+
+      /* ---- 1a) 牌桌场：从顶栏到操作坞整片毡面（原来上下两条黑带就此消失）。
+                #screen-game 铺一层深毡作底，.table-wrap 叠编织纹与四周内暗角：
+                毡面在房间灯下从中间亮、向四角收暗，不再是一块漂浮的椭圆。 ---- */
+      #screen-game{
+        background:
+          repeating-linear-gradient(45deg, rgba(255,255,255,.009) 0 1px, rgba(255,255,255,0) 1px 4px),
+          repeating-linear-gradient(-45deg, rgba(0,0,0,.026) 0 1px, rgba(0,0,0,0) 1px 4px),
+          radial-gradient(58% 30% at 50% -4%, rgba(255,246,214,.05) 0%, rgba(255,246,214,0) 72%),
+          radial-gradient(96% 62% at 50% 40%, rgba(17,104,62,.42) 0%, rgba(9,58,36,.26) 46%, rgba(3,16,9,0) 82%),
+          linear-gradient(180deg, #04170e 0%, #062014 34%, #04170e 72%, #030f08 100%);
+      }
+      /* 毡面编织纹单独一层（不叠径向光）：与 #screen-game 的底色共用同一张布，
+         顶栏下方 / 操作坞上方不再出现第二种绿；4px 周期的两个 45° 极低对比线，
+         远看是绒面、近看有织纹，不在高分屏上产生摩尔纹 */
+      .table-wrap{
+        background:
+          repeating-linear-gradient(45deg, rgba(255,255,255,.010) 0 1px, rgba(255,255,255,0) 1px 4px),
+          repeating-linear-gradient(-45deg, rgba(0,0,0,.028) 0 1px, rgba(0,0,0,0) 1px 4px);
+        overflow:hidden;
+      }
+
+      /* ---- 1b) 牌桌本体：毡面编织纹（两组 45° 极低对比细线，随牌桌一起铺），
+               中心椭圆柔光仍是主光源；围边重排为「内暗缝 1px → 皮革 6px →
+               金线 1px → 外暗边 5px → 落影」，比原来三层硬边更像一张真桌。 ---- */
+      .table{
+        background:
+          repeating-linear-gradient(45deg, rgba(255,255,255,.022) 0 1px, rgba(255,255,255,0) 1px 3px),
+          repeating-linear-gradient(-45deg, rgba(0,0,0,.050) 0 1px, rgba(0,0,0,0) 1px 3px),
+          radial-gradient(ellipse at 50% 34%, rgba(255,246,206,.055) 0%, rgba(255,246,206,0) 46%),
+          radial-gradient(ellipse at 50% 42%, var(--felt-center) 0%, var(--felt) 45%, var(--felt-deep) 78%, var(--felt-edge) 100%);
+        box-shadow:
+          0 0 0 1px rgba(0,0,0,.55),
+          0 0 0 7px #432a14,
+          0 0 0 8px rgba(232,193,90,.50),
+          0 0 0 13px #24140a,
+          0 22px 44px rgba(0,0,0,.50),
+          inset 0 2px 0 rgba(255,255,255,.05),
+          inset 0 0 84px rgba(0,0,0,.40);
+      }
+      /* 围边受光：只在围边那一圈（桌体外缘 13px）叠「上亮下暗」的渐变，
+         皮革因此有鼓起来的圆柱感；只画在桌体之外，不压任何座位与牌。 */
+      .table::after{
+        content:""; position:absolute; inset:-13px; border-radius:50%; pointer-events:none;
+        background:linear-gradient(180deg,
+          rgba(255,236,190,.20) 0%, rgba(255,236,190,.05) 26%,
+          rgba(0,0,0,.10) 58%, rgba(0,0,0,.34) 100%);
+        -webkit-mask:radial-gradient(closest-side, rgba(0,0,0,0) calc(100% - 13px), #000 calc(100% - 13px));
+        mask:radial-gradient(closest-side, rgba(0,0,0,0) calc(100% - 13px), #000 calc(100% - 13px));
+      }
+      /* 内圈金线：从「印刷线」降为「压印线」，比毡面亮一点点即止 */
+      .table::before{
+        border-color:rgba(243,210,122,.12);
+        box-shadow:inset 0 0 70px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,246,206,.05);
+      }
+
+      /* ---- 2) 桌心：底池是唯一锚点。托盘从黑洞改为压印凹槽（只比毡面暗一档），
+              四行固定：底池 / 金额 / 筹码面额 / 元信息；筹码不再负边距叠压数字。 ---- */
+      /* 底池区：不再画一只椭圆托盘（360px 下文字会从椭圆两角“溢”到钹面上），
+         改为钹面上的一层柔影光池＋居中大字：远看是钹面凹下去的阴影，
+         没有边框、没有分层，数字就落在阴影正中。 */
+      .table-center{
+        padding:10px 14px 9px;
+        border:0; border-radius:50%;
+        background:
+          radial-gradient(58% 40% at 50% 42%, rgba(255,240,200,.045) 0%, rgba(255,240,200,0) 72%),
+          radial-gradient(66% 52% at 50% 46%, rgba(0,0,0,.26) 0%, rgba(0,0,0,.15) 54%, rgba(0,0,0,.04) 76%, rgba(0,0,0,0) 100%);
+        box-shadow:none;
+      }
+      .table-center::before{ display:none; }
+      .pot-label{
+        font-size:11px; letter-spacing:.24em; text-indent:.24em;
+        color:rgba(245,239,224,.58); font-weight:600; line-height:1.2;
+      }
+      .pot-amount{
+        font-size:clamp(1.9rem,4.2vw,2.6rem); line-height:1.14; letter-spacing:-.01em;
+        color:var(--gold-bright);
+        text-shadow:0 2px 10px rgba(0,0,0,.55), 0 0 20px rgba(232,193,90,.16);
+        margin-top:0;
+      }
+      /* 底池跳动：只给缩放与金光，不再把数字刷成白色（白字在毡面上像曝光过度） */
+      @keyframes potPulse{
+        0%{ transform:scale(1); }
+        38%{ transform:scale(1.08); color:var(--gold-bright); text-shadow:0 2px 12px rgba(0,0,0,.5), 0 0 26px rgba(255,217,122,.46); }
+        100%{ transform:scale(1); }
+      }
+      /* 庄家/秒数小徽：贴在头像角上的一枚小胸章（16px + 暗色垫环），
+         不再是一颗浮在半空的白球 */
+      .dealer-badge{
+        top:-3px; right:-3px; width:13px; height:13px; font-size:8px;
+        border:1px solid var(--gold); background:#f7ecd2; color:#1b1406;
+        box-shadow:0 0 0 1.5px rgba(3,14,9,.85), 0 2px 5px rgba(0,0,0,.45);
+      }
+      .turn-sec{
+        left:-7px; top:-7px; min-width:18px; height:18px; padding:0 4px; font-size:10px;
+        border:1px solid rgba(255,255,255,.6);
+        box-shadow:0 0 0 1.5px rgba(3,14,9,.8), 0 2px 6px rgba(0,0,0,.4);
+      }
+      .pot-chips{ gap:3px; margin-top:5px; min-height:18px; }
+      .pot-chips .chip + .chip{ margin-left:0; }
+      .pot-chips .chip{ width:20px; height:20px; font-size:9px; letter-spacing:-.02em; }
+      /* 面额行是最多 5 枚的「展示用」陶片：金额本身由上方大字负责，
+         超过 5 枚只会把托盘撑破，故只画前 5 枚 */
+      .pot-chips .chip:nth-child(n+6){ display:none; }
+      .pot-chips:empty{ display:none; }
+      .stake-line{
+        display:block; margin-top:5px; padding:0; background:none; border:0;
+        font-size:11px; letter-spacing:.01em; line-height:1.35;
+        color:rgba(245,239,224,.60); font-variant-numeric:tabular-nums;
+        white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+      }
+      .pot-split{ font-size:11px; margin-top:3px; }
+      /* 桌心文案允许两行，但要求两行等长（不再出现「结 / 算」孤字）；
+         不支持的浏览器回退到普通换行，不影响布局 */
+      .center-msg{ text-wrap:balance; }
+      /* 局末：底池已派完，收起大号「0」与单注行，桌心只留牌型与赢家文案 */
+      .table-center.settled .pot-label,
+      .table-center.settled .pot-amount,
+      .table-center.settled .pot-chips,
+      .table-center.settled .pot-split,
+      .table-center.settled .stake-line{ display:none; }
+      @media (min-width:641px){
+        .pot-amount{ font-size:clamp(2.1rem,2.6vw,2.9rem); }
+        .pot-chips .chip{ width:24px; height:24px; font-size:11px; }
+      }
+      /* 大屏桌心：牌桌宽到 920 时，底池托盘与数字同步放大一档，
+         不然 250px 的托盘会像贴在桌面中央的一张小便签 */
+      @media (min-width:900px){
+        .table-center{ width:min(38%,360px); padding:14px 20px 12px; }
+        .pot-amount{ font-size:3.1rem; }
+        .pot-label{ font-size:12px; }
+        .pot-chips{ margin-top:7px; min-height:24px; }
+        .pot-chips .chip{ width:26px; height:26px; font-size:12px; }
+        .stake-line{ font-size:12px; margin-top:7px; }
+        .pot-split{ font-size:12px; }
+      }
+
+      @media (max-width:640px) and (orientation:portrait){
+        .table{ aspect-ratio:1/1.32; width:min(94vw, calc((100dvh - 232px) * .7576)); }
+      }
+      @media (max-width:640px) and (orientation:portrait) and (max-height:700px){
+        .table{ aspect-ratio:1/1.26; width:min(94vw, calc((100dvh - 240px) * .7937)); }
+      }
+
+      /* ---- 3a) 座位：名牌改两行制（头像 | 名字 / 筹码），宽度不再越过座位舱、
+               4 位筹码也撑不破；名字过长只省略名字，筹码一位不动。 ---- */
+      .seat .plate{
+        display:grid;
+        grid-template-columns:auto minmax(0,1fr);
+        grid-template-areas:"av nm" "av ch";
+        align-items:center; column-gap:6px; row-gap:0;
+        padding:3px 9px 3px 3px; border-radius:13px; text-align:left;
+        max-width:100%;
+        background:rgba(3,14,9,.64);
+        border:1px solid rgba(255,255,255,.12);
+        box-shadow:0 2px 8px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.05);
+      }
+      /* 头像缩到 22px：两行文字（12+11）与它齐高，名牌不再被头像撑高；计时环同步缩到 31px。
+         名牌总高控制在 34–35px：座位舱 88 里「牌 35 + 状态行 12 + 名牌 35」刚好放得下 */
+      .seat .plate .avatar-wrap{ grid-area:av; width:22px; height:22px; }
+      .seat .plate .avatar{ width:100%; height:100%; font-size:11px; border-width:1.5px; }
+      .seat .plate .timer-ring{ width:31px; height:31px; }
+      .seat .plate .nm{
+        grid-area:nm; min-width:0; max-width:none;
+        font-size:12px; line-height:1.15; letter-spacing:.01em;
+        white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+      }
+      .seat .plate .chips{
+        grid-area:ch; min-width:0; font-size:11px; line-height:1.15; font-weight:700;
+        color:var(--gold-bright); opacity:.92; white-space:nowrap;
+      }
+      .seat .plate .chips .ic{ width:11px; height:11px; }
+      .seat.me .plate .nm{ max-width:none; }
+      /* 状态行：两行名牌多占 2px，标签与下注药丸同步收一档，仍落在牌与名牌之间 */
+      /* 状态标签退为「第二层」：闷牌中性灰、看牌绿、掉线红、全下才给金边；
+         字重 900 → 700、字号 12 → 11，不再和底池/行动者抢亮度 */
+      .blind-tag,.seen-tag,.off-tag,.allin-tag{
+        font-size:11px; line-height:1.1; padding:0 6px; font-weight:700; letter-spacing:.02em;
+      }
+      .blind-tag{ background:rgba(2,10,6,.55); color:rgba(245,239,224,.74); border-color:rgba(255,255,255,.13); }
+      .seat .bet-chip{ padding:0 6px; background:rgba(2,10,6,.55); border-color:rgba(255,255,255,.13); }
+      .bet-amt{ font-size:11px; line-height:1.1; font-weight:700; color:rgba(245,239,224,.86); }
+      @media (max-width:640px) and (orientation:portrait){
+        .seat-mid{ bottom:36px; }
+        .seat.me .seat-mid{ bottom:38px; }
+      }
+      @media (max-width:640px) and (orientation:portrait) and (max-height:700px){
+        .seat-mid{ bottom:32px; }
+        .seat.me .seat-mid{ bottom:34px; }
+        .seat .plate{ padding:2px 8px 2px 2px; }
+        .seat .plate .nm{ font-size:11.5px; line-height:1.1; }
+        .seat .plate .chips{ font-size:10.5px; line-height:1.1; }
+      }
+
+      /* ---- 3b) 行动气泡：米白药丸 → 深色玻璃。桌面上不再撒白点/金点；
+               气泡只说「刚刚做了什么」，具体金额在状态行与底池里，所以只给
+               1px 白边、不给金边——一屏唯一的金色留给底池与行动者。 ---- */
+      .seat .bubble{
+        background:linear-gradient(180deg, rgba(9,26,17,.90), rgba(5,17,11,.92));
+        color:rgba(245,239,224,.90); border:1px solid rgba(255,255,255,.13);
+        font-size:11px; font-weight:600; letter-spacing:.02em;
+        padding:2px 9px; border-radius:var(--r-pill);
+        box-shadow:0 6px 16px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.06);
+        -webkit-backdrop-filter:blur(6px) saturate(1.2); backdrop-filter:blur(6px) saturate(1.2);
+        text-shadow:0 1px 2px rgba(0,0,0,.5);
+      }
+      .seat .bubble::after{ border-top-color:rgba(6,20,13,.92); }
+      .seat.pos-top .bubble::after{ border-bottom-color:rgba(6,20,13,.92); }
+      /* 已弃牌的座位不再留「弃牌」气泡：座位本身已变淡、记录里有，
+         牌桌上多一枚黑药丸只是噪声 */
+      .seat.folded .bubble{ display:none; }
+      .seat .bubble.emoji{ font-size:16px; padding:1px 7px; }
+
+      /* 对决幽灵手牌下方的名字签：与座位名牌拉开层级（不再是一件金边药丸），
+         两者叠在一起时读得出「哪张是飞来的牌」 */
+      .duel-hand .duel-name{
+        font-size:11px; font-weight:700; color:rgba(245,239,224,.92);
+        background:rgba(2,10,6,.72); border:1px solid rgba(255,255,255,.14);
+        padding:1px 8px; box-shadow:0 3px 8px rgba(0,0,0,.4);
+      }
+      .duel-hand{ filter:drop-shadow(0 8px 14px rgba(0,0,0,.42)); }
+
+      /* ---- 4a) 操作坞：与毡面同色系的半透明底座 + 1px 白色顶线，去掉金色与内高光；
+               坞不再像贴了条黑色塑料边。 ---- */
+      .actionbar{
+        background:linear-gradient(0deg, rgba(4,14,9,.94), rgba(4,14,9,.66));
+        border-top:1px solid rgba(255,255,255,.07);
+        box-shadow:0 -10px 24px rgba(0,0,0,.32);
+        -webkit-backdrop-filter:blur(14px) saturate(1.25); backdrop-filter:blur(14px) saturate(1.25);
+      }
+      .turn-hint{ font-size:12px; color:rgba(245,239,224,.72); letter-spacing:.01em; }
+      .turn-hint b{ color:var(--gold-bright); font-weight:700; }
+      .turn-count{ font-size:12px; }
+      /* 加注 / 互动浮层原本是 .98 半透底，白字按钮会在下面透出淡淡一层（深色底上特别明显）。
+         浮层本来就是“完全覆盖按钮槽位”的，底色改实心，透字彻底消失；
+         圆角、高度、三档筹码与取消键一字不动。 */
+      .raise-row, .emoji-bar{
+        background:linear-gradient(0deg, #06140f, #04100b);
+      }
+      /* 秒数药丸退为中信息：只在 ≤10 秒转红 */
+      .turn-count{
+        background:rgba(0,0,0,.28); border-color:rgba(255,255,255,.12);
+        color:rgba(245,239,224,.78); font-weight:600;
+      }
+
+      /* 结算条：亮牌 / 查看结算 / 下一局三钮同行时，文案仍必须完整——
+         按钮收紧（字号 12、左右内边距 8）并把间隙压到 4px，给文字让出宽 */
+      .result-strip{ gap:8px; }
+      .result-strip .rs-btns{ gap:4px; }
+      .result-strip .btn{ padding:.3rem .62rem; font-size:12px; min-height:40px; }
+      .result-strip .rs-text{ font-size:12px; }
+      @media (min-width:900px){
+        .result-strip{ gap:12px; }
+        .result-strip .rs-btns{ gap:6px; }
+        .result-strip .btn{ padding:.35rem .9rem; font-size:13px; }
+        .result-strip .rs-text{ font-size:13px; }
+      }
+
+      /* ---- 4b) 操作按钮：终身配色表原样保留（弃牌红灰 / 跟注蓝绿 / 加注金橙 /
+               全压深红金边 / 信息蓝灰），只去掉彩色外发光与玻璃高光——
+               单层渐变 + 顶部 1px 白光 + 底部 1px 暗线 + 一层柔和落影。
+               44px 等高、圆角 12、语义色一处不改。 ---- */
+      .act-btn{
+        font-weight:700; letter-spacing:.02em; font-size:14px;
+        box-shadow:0 4px 12px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.12), inset 0 -1px 0 rgba(0,0,0,.20);
+      }
+      .act-btn::after{
+        background:linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0) 50%);
+        box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
+      }
+      .act-btn .sub{ font-size:11px; font-weight:600; opacity:.88; font-variant-numeric:tabular-nums; }
+      .act-btn.fold{
+        background:linear-gradient(180deg,#6f4540,#432c29);
+        border-color:rgba(255,255,255,.16);
+        box-shadow:0 4px 12px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.08), inset 0 -1px 0 rgba(0,0,0,.20);
+      }
+      .act-btn.primary{
+        background:linear-gradient(180deg,#2f9e86,#1f6f8c);
+        border-color:rgba(255,255,255,.18);
+        box-shadow:0 4px 12px rgba(0,0,0,.30), 0 2px 10px rgba(31,111,140,.20), inset 0 1px 0 rgba(255,255,255,.14), inset 0 -1px 0 rgba(0,0,0,.18);
+      }
+      .act-btn.raise{
+        background:linear-gradient(180deg,#f0c060,#d98a1c);
+        border-color:rgba(255,255,255,.22);
+        box-shadow:0 4px 12px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(120,70,6,.28);
+      }
+      .act-btn.allin{
+        background:linear-gradient(180deg,#8a2320,#521110);
+        border:1px solid var(--gold-deep);
+        box-shadow:0 4px 14px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 1px rgba(232,193,90,.18);
+      }
+      .act-btn.warn{
+        background:linear-gradient(180deg,#3b6481,#233f52);
+        border-color:rgba(255,255,255,.16);
+        box-shadow:0 4px 12px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.14), inset 0 -1px 0 rgba(0,0,0,.22);
+      }
+      .act-btn:active{ transform:scale(.97); filter:brightness(.95); }
+      .emoji-toggle{ font-size:12px; color:rgba(245,239,224,.80); }
+
+      /* ---- 4c) 顶栏：房号药丸与图标按钮改中性半透明（金框退回成「信息」而不是
+               「按钮」），顶栏本身只是压在毡面上的一层浅浅压暗，不再是黑色条。 ---- */
+      .topbar{
+        background:linear-gradient(180deg, rgba(3,12,7,.82) 0%, rgba(3,12,7,.46) 62%, rgba(3,12,7,0) 100%);
+        border-bottom:0;
+        -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+      }
+      .topbar .pill{
+        background:rgba(0,0,0,.26); border:1px solid rgba(255,255,255,.10);
+        color:rgba(245,239,224,.82); font-weight:600; letter-spacing:.02em;
+      }
+      .icon-btn{
+        width:36px; height:36px; min-height:36px;
+        background:rgba(0,0,0,.24); border:1px solid rgba(255,255,255,.13);
+        color:rgba(245,239,224,.86);
+      }
+      @media (max-width:640px){ .icon-btn{ width:34px; height:34px; min-height:34px; } }
+      .icon-btn:active{ background:rgba(0,0,0,.38); }
+
+      /* ---- 5a) 抽屉退场：关闭时先挂 .closing（面板下落 + 遮罩淡出 180ms），
+               动画结束再移除 .open；纯呈现层状态，连点与重开在 closeMore 里守卫。 ---- */
+      .sheet-mask.closing{ animation:sheet-mask-out .18s cubic-bezier(.32,.72,0,1) both; pointer-events:none; }
+      .sheet-mask.closing .modal.sheet{ animation:sheet-out .18s cubic-bezier(.32,.72,0,1) both; }
+      @keyframes sheet-out{ from{ opacity:1; transform:none; } to{ opacity:0; transform:translateY(18%) scale(.99); } }
+      @keyframes sheet-mask-out{ from{ opacity:1; } to{ opacity:0; } }
+      @media (prefers-reduced-motion: reduce){
+        .sheet-mask.closing, .sheet-mask.closing .modal.sheet{ animation:none !important; }
+      }
+      /* 抽屉内折叠行：标题一行、摘要另起一行（不再断在「无密
+         码」这种孤字上）。只在 #more-mask 内生效，首页折叠区不受影响 */
+      #more-mask .fold-head{
+        display:grid; grid-template-columns:minmax(0,1fr) auto;
+        grid-template-areas:"title arrow" "sum arrow";
+        column-gap:8px; row-gap:2px; align-items:center; padding:11px 0;
+      }
+      #more-mask .fold-title{ grid-area:title; }
+      #more-mask .fold-sum{
+        grid-area:sum; white-space:normal; display:block; overflow:visible;
+        -webkit-line-clamp:unset; line-height:1.5; font-size:12px;
+      }
+      #more-mask .fold-arrow{ grid-area:arrow; align-self:center; }
+
+      /* ---- 5b) 首屏：暖金标题 + 冷光边 + 柔和落影；三张 logo 牌统一落影，
+               与牌桌的纸张质感呼应；「开始游戏」按下沉 1px。 ---- */
+      h1.title{
+        text-shadow:
+          0 1px 0 rgba(255,255,255,.12),
+          0 6px 18px rgba(0,0,0,.42),
+          0 0 34px rgba(232,193,90,.20);
+      }
+      .logo-cards .pcard .back, .logo-cards .pcard .face{
+        box-shadow:0 8px 18px rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.10), inset 0 0 0 1px rgba(0,0,0,.14);
+      }
+      .btn-start{ box-shadow:0 6px 18px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.45); }
+      .btn-start:active{ transform:translateY(1px) scale(.995); }
+
+      /* ---- 6) 动效：行动交接从「闪一下」改为 260ms 呼吸起亮（一次性，不循环），
+               减少霓虹感；减弱动效下与全站口径一致整段关闭。 ---- */
+      .seat.turn-in .plate{ animation:turn-breathe .45s var(--ease-out) both; }
+      @keyframes turn-breathe{
+        0%{ box-shadow:0 2px 6px rgba(0,0,0,.26); }
+        38%{ box-shadow:0 0 0 2px rgba(255,217,122,.72), 0 0 22px rgba(232,193,90,.46), 0 4px 10px rgba(0,0,0,.32); }
+        100%{ box-shadow:0 0 0 2px rgba(255,217,122,.92), 0 0 30px rgba(232,193,90,.68), 0 6px 14px rgba(0,0,0,.42); }
+      }
+      @media (prefers-reduced-motion: reduce){
+        .seat.turn-in, .seat.turn-in .plate{ animation:none !important; }
+      }
+
+      /* ---- 大屏：牌面与名牌整体放大一档（原来 1280 宽下牌只有 37px，像缩略图）；
+               座位坐标与桌体尺寸不动，只让牌与字跟上屏幕。 ---- */
+      @media (min-width:900px){
+        .pcard{ --w:46px; }
+        .seat.me .pcard{ --w:64px; }
+        .seat .cards .pcard + .pcard{ margin-left:-13px; }
+        .seat.me .cards .pcard + .pcard{ margin-left:-17px; }
+        .seat .bubble{ font-size:12px; }
+      }
     </style>
   </head>
   <body>
@@ -2357,7 +2744,7 @@
           </div></div></div>
         </div>
         <div class="more-row"><button class="more-link" id="btn-more" type="button">更多设置</button></div>
-        <p class="app-version">v4.0.6</p>
+        <p class="app-version">v5.0.0</p>
       </div>
     </section>
 
@@ -3949,6 +4336,12 @@
       /* v4.0：决胜对决派彩前底池显示钉住获胜额（duelPotHold），滚到 0 后自动恢复 view 口径 */
       const potDisplayVal = Game.duelPotHold != null ? Game.duelPotHold : view.pot;
       setPotDisplay(potEl, potDisplayVal);
+      /* v5.0.0 局末桌心：筹码已派完、底池归 0，再摆一个大号「0」只是噪声。
+         给桌心挂 .settled，由 CSS 收起「底池 / 金额 / 陶片 / 单注行」四行，
+         只留牌型标签与赢家文案（完整金额在下方结算条与结算页）。
+         只影响呈现，不动底池数值、派彩与结算口径 */
+      const centerEl = document.querySelector('.table-center');
+      if(centerEl) centerEl.classList.toggle('settled', view.phase==='ended');
       if(potDisplayVal !== Game.lastPotChipsPot){ Game.lastPotChipsPot = potDisplayVal; $('#pot-chips').innerHTML = potChipsHTML(potDisplayVal); }
       // 边池拆分：底池按投入分成多个池时托盘补一行构成（主池 + 边池…），单池恒空不占位
       const splitEl = $('#pot-split');
@@ -3959,8 +4352,11 @@
           : '';
       }
       // 桌心只留变化中的数字（单注 / 圈数）；「看牌后 ×2」与操作行上方的轮次提示重复，已删
+      /* v5.0.0：托盘内元信息收为单行（「单注 60 · 1/10 圈」）。旧文案
+         「当前单注 60 · 第 1 / 10 圈」在 360px 宽下会换行成「…圈」孤字一行，
+         而圈数本身已由下方圆点进度表达——此处只留数字，密度与读法都更稳 */
       $('#stake-line').textContent = view.phase==='playing'
-        ? `当前单注 ${view.stake} · 第 ${view.round} / ${view.maxRounds} 圈`
+        ? `单注 ${view.stake} · ${view.round}/${view.maxRounds} 圈`
         : (view.phase==='ended' ? '本局结束' : '等待开局');
       // 加注筹码档快选：金额与筹码配色随底注等比（×1 / ×2 / ×5），超出单注上限的档位置灰
       $$('#raise-row [data-mult]').forEach(b=>{
@@ -5538,7 +5934,9 @@
           (me && me.folded ? '你已弃牌，观战中…' : `等待 <b>${cur ? esc(cur.name) : ''}</b> 行动…`);
         return;
       }
-      hint.innerHTML = '轮到你了！' + (me.seen ? `你的牌型：<b>${esc(me.handLabel||'')}</b>` : '你还在闷牌，看牌后下注 ×2');
+      /* v5.0.0：提示行改短句（「轮到你了！你还在闷牌，看牌后下注 ×2」在 360px
+         下会截成「…」），信息一项不少：「轮到你了」+ 看没看牌 + 看牌后倍率 */
+      hint.innerHTML = '轮到你 · ' + (me.seen ? `牌型 <b>${esc(me.handLabel||'')}</b>` : '闷牌，看牌后 ×2');
       const cost = view.stake * (me.seen?2:1);
       /* 武装态（本轮直选）：费用条浮在坞上沿（口径不变），提示改点头像；
          操作行照常渲染四钮，「比牌」钮此时点按 = 解除武装，不设可见取消钮 */
@@ -7421,10 +7819,26 @@
       AudioFX.click();
       if(!area.hidden){ const ci = $('#inp-code'); if(ci) setTimeout(()=>{ try{ ci.focus(); }catch(e){} }, 60); }
     });
-    /* 「更多」sheet 开关：点遮罩空白处或 × 关闭 */
-    function closeMore(){ const mm = $('#more-mask'); if(mm) mm.classList.remove('open'); }
+    /* 「更多」sheet 开关：点遮罩空白处或 × 关闭。
+       v5.0.0 退场：先挂 .closing 播 180ms 下落 + 淡出，结束再移除 .open；
+       · 已关闭 / 正在退场时重复调用直接返回（连点不叠加定时器）
+       · 退场中重新打开时先撤掉 .closing（面板立即可见）
+       · 减弱动效时同步移除，不做等待（与全站 reduced-motion 口径一致）
+       只碰这一个遮罩，结算弹窗与图鉴弹窗的行为一字不动。 */
+    const SHEET_OUT_MS = 180;
+    function closeMore(){
+      const mm = $('#more-mask');
+      if(!mm || !mm.classList.contains('open') || mm.classList.contains('closing')) return;
+      if(reducedMotion()){ mm.classList.remove('open','closing'); return; }
+      mm.classList.add('closing');
+      setTimeout(()=>{ mm.classList.remove('open','closing'); }, SHEET_OUT_MS);
+    }
     const moreBtn = $('#btn-more');
-    if(moreBtn) moreBtn.addEventListener('click', ()=>{ const mm = $('#more-mask'); if(mm) mm.classList.add('open'); AudioFX.click(); });
+    if(moreBtn) moreBtn.addEventListener('click', ()=>{
+      const mm = $('#more-mask');
+      if(mm){ mm.classList.remove('closing'); mm.classList.add('open'); }
+      AudioFX.click();
+    });
     const moreCloseBtn = $('#more-close');
     if(moreCloseBtn) moreCloseBtn.addEventListener('click', ()=>{ closeMore(); AudioFX.click(); });
     const moreMaskEl = $('#more-mask');
