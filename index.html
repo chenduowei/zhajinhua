@@ -2217,7 +2217,7 @@
           </div></div></div>
         </div>
         <div class="more-row"><button class="more-link" id="btn-more" type="button">更多设置</button></div>
-        <p class="app-version">v4.0.3</p>
+        <p class="app-version">v4.0.4</p>
       </div>
     </section>
 
@@ -4026,6 +4026,60 @@
         }, i*stagger);
       });
     }
+    /* ---------------- 分池派彩与结算口径（v4.0.4） ----------------
+       这三个纯函数只服务视图层：结算时按 potResults 逐池飞筹、决胜对决按各赢家
+       实得金额滚分、顶栏文案在分池多人赢时注明分池结算。口径与引擎 settleShowdown
+       / computePots 一致——各池金额之和恒等于派彩前底池（筹码守恒）。 */
+    /* @pot-view-begin */
+    /* 分池赢家实得：potResults 有多个池时按座位汇总（主池赢家只算主池 + 他赢的边池，
+       不再把总底池算到他头上）；单池 / 无分池明细时整池归本局赢家。
+       返回 { 座位下标: 实得金额 }，用于决胜对决的座位滚分起点。 */
+    function potWonBySeat(view, potAmt){
+      const out = {};
+      if(!view) return out;
+      const results = Array.isArray(view.potResults) ? view.potResults : null;
+      if(results && results.length > 1){
+        results.forEach(r=>{
+          if(!r || r.winner < 0 || !(r.amount > 0)) return;
+          out[r.winner] = (out[r.winner] || 0) + r.amount;
+        });
+        return out;
+      }
+      if(view.winner >= 0 && potAmt > 0) out[view.winner] = potAmt;
+      return out;
+    }
+    /* 结算收池：potResults 有多个池时逐池飞筹——每池飞向它自己的赢家、飞的是该池
+       金额（池与池之间错开 260ms，看得清谁赢下哪一池）；单池或没有分池明细时
+       维持整池飞给本局赢家（旧口径）。返回飞出的池数，0 表示没飞。 */
+    function collectPotsForView(view, potAmt){
+      if(!view || !(potAmt > 0)) return 0;
+      const results = Array.isArray(view.potResults) ? view.potResults : null;
+      if(!results || results.length <= 1){
+        if(view.winner < 0) return 0;
+        collectPot(view.winner, potAmt);
+        return 1;
+      }
+      let n = 0;
+      results.forEach(r=>{
+        if(!r || r.winner < 0 || !(r.amount > 0)) return;
+        const delay = n * 260;
+        if(delay > 0) setTimeout(()=>collectPot(r.winner, r.amount), delay);
+        else collectPot(r.winner, r.amount);
+        n++;
+      });
+      return n;
+    }
+    /* 结算顶栏文案：分池且赢家不止一人时点名主池赢家并注明分池结算；
+       单池 / 同一人包揽全部池时保持原「X 赢下本局」口径。 */
+    function settleCenterMsg(ended, winnerName, potResults){
+      if(!ended || !winnerName) return '';
+      const results = Array.isArray(potResults) ? potResults : null;
+      if(results && results.length > 1 && new Set(results.map(r=>r.winner)).size > 1){
+        return `${winnerName} 赢主池 · 分 ${results.length} 个池结算`;
+      }
+      return `${winnerName} 赢下本局`;
+    }
+    /* @pot-view-end */
     function celebrate(seatIdx){
       const cs = animScale();
       if(cs <= 0) return;
@@ -4459,10 +4513,17 @@
         // 仪式关/减弱动效：筹码瞬间到位，不飞不滚（数字由常规渲染直接落定）
         Game.duelPotHold = null;
       } else {
-        if(potAmt > 0) collectPot(duel.winner, potAmt);
+        // 分池派彩：每池飞向自己的赢家；滚分按各赢家实得金额计起点，
+        // 主池赢家不再按总底池扣（主池与边池不同人赢时起点不串位）
+        if(potAmt > 0) collectPotsForView(v, potAmt);
         rollPotToZero(potAmt, 900);
-        const wP = v.players[duel.winner];
-        if(wP) rollSeatChips(duel.winner, Math.max(0, wP.chips - potAmt), wP.chips, 900);
+        const wonBySeat = potWonBySeat(v, potAmt);
+        Object.keys(wonBySeat).forEach((k, i)=>{
+          const seat = +k, wP = v.players[seat];
+          if(!wP) return;
+          const run = ()=>rollSeatChips(seat, Math.max(0, wP.chips - wonBySeat[k]), wP.chips, 900);
+          if(i === 0) run(); else setTimeout(run, i * 260);
+        });
       }
       const me = v.players[v.you];
       if(rareD){ /* 深和弦已播，不再叠普通胜负音 */ }
@@ -4748,7 +4809,7 @@
         // 稀有牌型（豹子/顺金）走全屏金档，普通赢牌仍是辉光 + 飞筹的 1–2 秒档
         const rareB = rareCelebrate(view);
         if(!rareB && view.winner>=0) celebrate(view.winner);
-        if(view.winner>=0 && potAmt>0) collectPot(view.winner, potAmt);
+        if(potAmt>0) collectPotsForView(view, potAmt);
         if(rareB){ /* 深和弦 + 重震动已在 rareCelebrate 内播完 */ }
         else if(view.winner===view.you) AudioFX.win();
         else if(me && me.inHand && !me.folded) AudioFX.lose();
@@ -4759,7 +4820,7 @@
       // 稀有牌型（豹子/顺金）走全屏金档，其余赢牌维持 1–2 秒辉光 + 筹码飞行，保护节奏
       const rareC = rareCelebrate(view);
       if(!rareC && view.winner>=0) celebrate(view.winner);
-      if(view.winner>=0 && potAmt>0) collectPot(view.winner, potAmt);
+      if(potAmt>0) collectPotsForView(view, potAmt);
       if(rareC){ /* 深和弦 + 重震动已在 rareCelebrate 内播完 */ }
       else if(view.winner===view.you) AudioFX.win();
       else if(me && me.inHand && !me.folded) AudioFX.lose();
@@ -5453,7 +5514,7 @@
         turn: E.turn, round: E.round, winner: E.winner, winLabel: E.winLabel,
         wonByFolds: !!E.wonByFolds, winnerShown: !!E.winnerShown,
         winAmount: ended ? E.players[E.winner] && lastPotAmount : '',
-        centerMsg: ended && E.winner>=0 ? `${E.players[E.winner].name} 赢下本局` : '',
+        centerMsg: settleCenterMsg(ended, E.winner>=0 && E.players[E.winner] ? E.players[E.winner].name : '', E.potResults),
         turnLeft: Math.max(0, Math.round((E.turnDeadline - Date.now())/1000)),
         lastCompare: E.lastCompare || null,
         log: E.log.slice(),

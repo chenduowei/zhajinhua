@@ -99,3 +99,69 @@ test('客户端和房主消息方向及牌局动作校验', () => {
   assert.equal(Protocol.isAction({ type: 'compare', target: 2.5 }), false);
   assert.equal(Protocol.isAction({ type: 'cheat' }), false);
 });
+
+// 分池派彩（v4.0.4）：从 index.html 的 @pot-view-begin / @pot-view-end 标记之间抽三个纯函数，
+// stub 掉 collectPot 与 setTimeout 记录调用顺序，守住「每池飞给自己的赢家」「按实得滚分」「顶栏分池文案」
+function potViewHelpers() {
+  const begin = html.indexOf('@pot-view-begin');
+  const end = html.indexOf('@pot-view-end');
+  assert.notEqual(begin, -1, '源码缺少分池视图段起点标记');
+  assert.notEqual(end, -1, '源码缺少分池视图段终点标记');
+  const source = html.slice(html.indexOf('\n', begin) + 1, html.lastIndexOf('\n', end));
+  const events = [];
+  const context = vm.createContext({
+    collectPot: (seat, amt) => { events.push({ kind: 'fly', seat, amt }); },
+    setTimeout: (fn, ms) => { events.push({ kind: 'delay', ms }); fn(); return 0; },
+  });
+  vm.runInContext(`${source}\nglobalThis.pv = { potWonBySeat, collectPotsForView, settleCenterMsg };`, context);
+  return { ...context.pv, events };
+}
+
+test('分池收池：单池整池飞给赢家，多池逐池飞给各自的赢家并错峰', () => {
+  const { collectPotsForView, events } = potViewHelpers();
+  const flies = () => events.filter(e => e.kind === 'fly');
+
+  events.length = 0;
+  assert.equal(collectPotsForView({ winner: 1, potResults: [{ amount: 480, winner: 1, label: '对子' }] }, 480), 1);
+  assert.deepEqual(flies(), [{ kind: 'fly', seat: 1, amt: 480 }], '单池：整池飞给本局赢家');
+  assert.equal(events.some(e => e.kind === 'delay'), false, '单池不插错峰');
+
+  events.length = 0;
+  assert.equal(collectPotsForView({ winner: 2, potResults: null }, 300), 1);
+  assert.deepEqual(flies(), [{ kind: 'fly', seat: 2, amt: 300 }], '无分池明细：整池飞给赢家');
+
+  events.length = 0;
+  const multi = { winner: 0, potResults: [{ amount: 200, winner: 0, label: '顺子' }, { amount: 600, winner: 2, label: '金花' }] };
+  assert.equal(collectPotsForView(multi, 800), 2);
+  assert.deepEqual(flies(), [
+    { kind: 'fly', seat: 0, amt: 200 },
+    { kind: 'fly', seat: 2, amt: 600 },
+  ], '每池飞向自己的赢家、飞行该池金额');
+  assert.deepEqual(events[1], { kind: 'delay', ms: 260 }, '第二池错开 260ms');
+  assert.equal(multi.potResults.reduce((sum, r) => sum + r.amount, 0), 800, '跨池合计恒等于底池');
+
+  events.length = 0;
+  assert.equal(collectPotsForView({ winner: -1, potResults: null }, 0), 0, '无底池不飞');
+});
+
+test('分池实得按座位汇总，决胜派彩滚分起点不再用总底池', () => {
+  const { potWonBySeat } = potViewHelpers();
+  // 沙盒里造的对象原型与本 realm 不同，比较前转成普通对象
+  const plain = (o) => JSON.parse(JSON.stringify(o));
+  const multi = { winner: 0, potResults: [{ amount: 200, winner: 0 }, { amount: 600, winner: 2 }] };
+  assert.deepEqual(plain(potWonBySeat(multi, 800)), { 0: 200, 2: 600 }, '主池赢家只算主池，边池归边池赢家');
+  assert.deepEqual(plain(potWonBySeat({ winner: 1, potResults: [{ amount: 200, winner: 1 }, { amount: 600, winner: 1 }] }, 800)), { 1: 800 }, '同一人包揽全部池：实得为各池之和');
+  assert.deepEqual(plain(potWonBySeat({ winner: 1, potResults: [{ amount: 480, winner: 1 }] }, 480)), { 1: 480 }, '单池实得为整池');
+  assert.deepEqual(plain(potWonBySeat({ winner: 1, potResults: null }, 480)), { 1: 480 }, '无分池明细实得为整池');
+  assert.deepEqual(plain(potWonBySeat({ winner: -1, potResults: null }, 0)), {}, '无人赢：实得为空');
+});
+
+test('结算顶栏文案：分池多人赢注明分池，单池与同一人包揽保持原文案', () => {
+  const { settleCenterMsg } = potViewHelpers();
+  assert.equal(settleCenterMsg(true, '阿明', [{ amount: 200, winner: 0 }, { amount: 600, winner: 2 }]), '阿明 赢主池 · 分 2 个池结算');
+  assert.equal(settleCenterMsg(true, '阿明', [{ amount: 800, winner: 0 }]), '阿明 赢下本局');
+  assert.equal(settleCenterMsg(true, '阿明', [{ amount: 200, winner: 0 }, { amount: 600, winner: 0 }]), '阿明 赢下本局');
+  assert.equal(settleCenterMsg(true, '阿明', null), '阿明 赢下本局');
+  assert.equal(settleCenterMsg(false, '阿明', [{ amount: 200, winner: 0 }, { amount: 600, winner: 2 }]), '');
+  assert.equal(settleCenterMsg(true, '', [{ amount: 200, winner: 0 }, { amount: 600, winner: 2 }]), '');
+});
