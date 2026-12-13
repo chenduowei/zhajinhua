@@ -514,7 +514,7 @@
       .seat .bet-chip{
         display:inline-flex; align-items:center; gap:4px;
         background:rgba(2,10,6,.72); border:1px solid var(--gold-border-hi); border-radius:var(--r-pill);
-        padding:2px 8px 2px 2px; box-shadow:0 3px 8px rgba(0,0,0,.4);
+        padding:2px 8px; box-shadow:0 3px 8px rgba(0,0,0,.4);
       }
       .bet-amt{ font-size:var(--fs-12); color:var(--gold-bright); font-weight:900; }
       /* 行动气泡：朝桌面中心方向弹出；上方座位朝下弹，其余朝上弹，永不压住自己的牌 */
@@ -551,7 +551,7 @@
       @media (max-width:640px){
         .blind-tag,.seen-tag,.off-tag,.allin-tag{ padding:1px 6px; }
         .allin-tag{ padding-top:0; padding-bottom:0; }
-        .seat .bet-chip{ padding:2px 6px 2px 2px; }
+        .seat .bet-chip{ padding:2px 6px; }
       }
 
       /* playing cards */
@@ -1944,7 +1944,7 @@
         .duel-hand .duel-name{ padding:.1rem .5rem; margin-top:4px; }
         .duel-hint{ font-size:11px; bottom:9%; }
         .seat .plate{ padding:2px 7px 2px 2px; gap:4px; }
-        .seat .bet-chip{ padding:1px 6px 1px 1px; }
+        .seat .bet-chip{ padding:1px 6px; }
         .turn-hint{ font-size:12px; }
         .emoji-toggle{ padding:.3rem .6rem; font-size:12px; }
         .result-strip{ gap:6px; padding:0 6px; }
@@ -2214,7 +2214,7 @@
           </div></div></div>
         </div>
         <div class="more-row"><button class="more-link" id="btn-more" type="button">更多设置</button></div>
-        <p class="app-version">v4.0.1</p>
+        <p class="app-version">v4.0.2</p>
       </div>
     </section>
 
@@ -3589,7 +3589,7 @@
             seat.dataset.deal = '1'; seat.dataset.dx = dx; seat.dataset.dy = dy;
           }
         }
-        const betChip = p.totalBet>0 ? `<span class="bet-chip"><span class="chip sm ${chipFor(p.totalBet)[0]}">${chipFor(p.totalBet)[1]}</span><span class="bet-amt">${p.totalBet}</span></span>` : '';
+        const betChip = p.totalBet>0 ? `<span class="bet-chip"><span class="bet-amt">${p.totalBet}</span></span>` : '';
         const isRevealedCmp = disp!==0 && p.revealed && view.phase==='playing' && !faceBlocked;
         const isOffline = p.connected===false;
         const hasEventTag = isRevealedCmp || isOffline;
@@ -3718,10 +3718,13 @@
       // 我的牌翻牌动画（看牌、被比牌亮牌、结算摊牌都会翻开到牌面）
       // 例外：闷牌独赢未亮牌时赢家本人的牌也不翻开，直到点「亮牌」（winnerShown 后此式转真，翻牌动画随之播放）
       const myP0 = view.players[view.you];
-      // 自己闷牌比牌、判定同拍座位确认翻开时，自己的翻牌结构同样在此翻起
+      // 自己参战比牌、判定同拍座位确认翻开时，自己的翻牌结构同样在此翻起；
+      // 但闷牌 + 非决胜时不翻（与 seatConfirm / mySeatConfirmWin 同一放行条件：
+      // 本人已看牌或决胜比牌才放行），座位手牌全程牌背、不响翻牌音
       const srMine = Game.seatReveal;
       const mySeatConfirm = !!(srMine && srMine.handId===view.handId && srMine.shown && !srMine.done
-        && (view.you===srMine.a || view.you===srMine.b));
+        && (view.you===srMine.a || view.you===srMine.b)
+        && ((myP0 && myP0.seen) || srMine.final));
       const myRevealedNow = !!(myP0 && !Game.coverMine && (myP0.seen || mySeatConfirm || (view.phase==='ended' && !(view.wonByFolds && !view.winnerShown && view.winner===view.you))));
       if(myRevealedNow && !Game.prevMySeen){
         requestAnimationFrame(()=>requestAnimationFrame(()=>{
