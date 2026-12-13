@@ -48,8 +48,8 @@ if (!/FINAL_COMPARE_HOLD_MS/.test(html)) ok('旧决胜常量 FINAL_COMPARE_HOLD_
 else bad('FINAL_COMPARE_HOLD_MS 仍存在（v4.0 已删除旧 10 秒仪式常量）');
 
 // 7) 路线图版本与回归测试
-if (/当前版本为 v4\.0\.2(?:[。.]|$)/.test(roadmap)) ok('路线图版本为 v4.0.2');
-else bad('路线图当前版本未同步为 v4.0.2');
+if (/当前版本为 v4\.0\.3(?:[。.]|$)/.test(roadmap)) ok('路线图版本为 v4.0.3');
+else bad('路线图当前版本未同步为 v4.0.3');
 if (readFileSync(new URL('../tests/game-protocol.test.mjs', import.meta.url), 'utf8').includes('node:test')) ok('牌局规则与联机消息自动化测试存在');
 else bad('缺少牌局规则与联机消息自动化测试');
 
@@ -207,14 +207,24 @@ if (!/进入游戏/.test(html)) ok('身份按钮「进入游戏」文案已删�
 else bad('仍有「进入游戏」文案残留（身份按钮应统一为「保存」）');
 if (!/轻点手牌即可看牌/.test(html) && !/look-hint/.test(html)) ok('「轻点手牌即可看牌」提示已删除（look-hint 零残留）');
 else bad('「轻点手牌即可看牌」提示仍存在（v4.0.1 已删除）');
-if (/app-version">v4\.0\.2</.test(html)) ok('首页版本号为 v4.0.2');
-else bad('首页版本号不是 v4.0.2');
+if (/app-version">v4\.0\.3</.test(html)) ok('首页版本号为 v4.0.3');
+else bad('首页版本号不是 v4.0.3');
 
 // 12) v4.0.2 修复：闷牌座位亮牌、下注图标删除
 if (/const mySeatConfirm = !![\s\S]{0,200}?\(\(myP0 && myP0\.seen\) \|\| srMine\.final\)/.test(html)) ok('mySeatConfirm 放行条件齐全（已看牌或决胜才翻本人座位手牌）');
 else bad('mySeatConfirm 漏放行条件（闷牌比牌座位手牌会短暂亮牌）');
 if (!/const betChip = [^\n]*chip sm/.test(html)) ok('下注数旁小筹码图标已删除（betChip 只剩数字）');
 else bad('betChip 仍带小筹码图标（v4.0.2 已删除）');
+
+// 13) v4.0.3 飞筹面额真实：下注与收池按面额拆分
+if (/function decomposeChips\(amount\)/.test(html)) ok('decomposeChips 面额拆分存在');
+else bad('decomposeChips 缺失（飞筹面额拆分）');
+if (/function flyChip\(seatIdx, amount\)[\s\S]{0,400}?decomposeChips\(amount\)/.test(html)) ok('flyChip 按实付金额面额拆分飞筹');
+else bad('flyChip 未按面额拆分');
+if (/function collectPot\(seatIdx, amount\)[\s\S]{0,400}?decomposeChips\(amount\)/.test(html)) ok('collectPot 按底池金额面额拆分收池');
+else bad('collectPot 未按底池面额拆分');
+if ((html.match(/collectPot\([^)]*, potAmt\)/g) || []).length >= 3) ok('收池三处调用点均传 potAmt');
+else bad('收池调用点未传 potAmt');
 
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
 console.log('\n全部检查通过');
