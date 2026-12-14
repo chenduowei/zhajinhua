@@ -77,8 +77,10 @@ function summaryHarness() {
   vm.runInContext(
     `${declaration(html, 'function summaryRows(E)')}\n` +
     `${declaration(html, 'function fmtChips(n)')}\n` +
+    `${declaration(html, 'function dispWidth(str)')}\n` +
+    `${declaration(html, 'function summaryTextFrom(rows, meta)')}\n` +
     `${declaration(html, 'function summaryText(E)')}\n` +
-    `globalThis.api = { summaryRows, summaryText, fmtChips };`,
+    `globalThis.api = { summaryRows, summaryText, summaryTextFrom, fmtChips };`,
     context
   );
   return context.api;
@@ -240,10 +242,18 @@ test('总结算：按净盈亏排序、净盈亏 = 筹码 − 总买入、文案
   assert.equal(rows[1].totalBuyIn, 3000);
 
   const text = api.summaryText(E);
-  assert.match(text, /全场总结算（共 6 局 · 底注 10 · 每份带入 1000）/);
-  assert.match(text, /1\. 阿稳 {2}净 \+1,400/);
-  assert.match(text, /3\. 我 {2}净 −1,800/);
-  assert.match(text, /合计净盈亏 0（账已对平）/);
+  assert.match(text, /炸金花战绩 · 共 6 局（底注 10 · 带入 1,000）/);
+  assert.match(text, /合计 0 · 账已对平/);
+  // v5.2.0 对齐：名字按显示宽度补齐、净盈亏右对齐成列（汉字宽 2 / ASCII 宽 1）
+  const lines = text.split('\n').slice(1, 4);
+  const dw = (str) => [...str].reduce((w, ch) => w + (ch.codePointAt(0) > 0x2e7f ? 2 : 1), 0);
+  const netEnds = lines.map((l) => {
+    const m = l.match(/[+−±][\d,]+/);
+    return dw(l.slice(0, m.index)) + m[0].length;
+  });
+  assert.ok(netEnds.every((x) => x === netEnds[0]), '净盈亏列右对齐：' + lines.join(' / '));
+  assert.equal(lines[0], '1 阿稳 +1,400  买入 1,000 · 余 2,400');
+  assert.equal(lines[2], '3 我   −1,800  买入 2,000（补1次） · 余 200');
 });
 
 test('局中收场：进行中的一局作废退注后，筹码仍与总买入对平', () => {
@@ -263,4 +273,46 @@ test('局中收场：进行中的一局作废退注后，筹码仍与总买入�
   assert.equal(sum(E.players.map((p) => p.chips - p.totalBuyIn)), 0, '退注后净盈亏仍相加为 0');
   assert.ok(E.log.some((l) => l.includes('下注已原路退回')));
   assert.equal(api.voidInProgressHand(E), false, '已结束的牌局不再重复退注');
+});
+
+test('补码引擎守卫（v5.2.0）：付得起跟注时局中补码被拒，付不起才放行', () => {
+  const api = engineHarness();
+  const E = api.createEngine(
+    [{ id: 'me', name: '我' }, { id: 'b', name: '别人' }],
+    { ante: 10, maxRounds: 10, buyIn: 1000 }
+  );
+  assert.equal(api.startHand(E), true);
+  const seat = E.turn;
+  const p = E.players[seat];
+  const need = api.costOf(E, p);
+  assert.ok(p.chips >= need, '开局筹码付得起跟注');
+  const before = p.chips;
+  assert.equal(api.applyAction(E, seat, { type: 'rebuy' }), '筹码足够，无需补码');
+  assert.equal(p.chips, before, '被拒不入账');
+  assert.equal(p.rebuyCount, 0);
+  // 掏空到付不起：补码放行，补完仍是本人回合
+  p.chips = need - 1;
+  assert.equal(api.applyAction(E, seat, { type: 'rebuy' }), null);
+  assert.equal(p.rebuyCount, 1);
+  assert.equal(E.turn, seat, '补码不结束回合');
+  // 补完付得起了，再补被拒（堵反复补码重置倒计时）
+  assert.equal(api.applyAction(E, seat, { type: 'rebuy' }), '筹码足够，无需补码');
+});
+
+test('版本握手（v5.2.0）：protoVersionOk 只认当前 APP_VERSION', () => {
+  const m = html.match(/const APP_VERSION = '(v[\d.]+)'/);
+  assert.ok(m, 'index.html 应有 APP_VERSION 常量');
+  const context = vm.createContext({});
+  vm.runInContext(
+    `const APP_VERSION = '${m[1]}';\n` +
+    `${declaration(html, 'function protoVersionOk(ver)')}\n` +
+    `globalThis.api = { protoVersionOk, APP_VERSION };`,
+    context
+  );
+  const { protoVersionOk, APP_VERSION } = context.api;
+  assert.equal(protoVersionOk(APP_VERSION), true);
+  assert.equal(protoVersionOk('v5.1.0'), false, '老版本不放行');
+  assert.equal(protoVersionOk(undefined), false, '老房主/老客人不带 ver 不放行');
+  assert.equal(protoVersionOk(null), false);
+  assert.ok(html.includes(`<p class="app-version">${APP_VERSION}</p>`), '首页标签与 APP_VERSION 同版');
 });
