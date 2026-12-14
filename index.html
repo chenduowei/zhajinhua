@@ -611,14 +611,22 @@
       .pcard .face.red{ color:var(--card-red); } .pcard .face.blk{ color:var(--card-ink); }
       .pcard .corner{ position:absolute; display:flex; flex-direction:column; align-items:center; line-height:1; font-weight:900; }
       /* v5.0.1 牌面三层分工（修「小花色与大花色重合」）：角标只当「索引」——点数 .30 +
-         小花色 .21，两位点数（10）再收 -.1em 字距；中心大花色退到 .38w 正中。改前
-         角标 .32/.24 加中心花色 .74 居中，任何一档都必然压在角标上（24–64px 全档位
-         实测交叠 2–24px）。现在几何上彻底分开：角标贴角 6%，中心花色比角标小花色
-         大 1.8 倍且四周留白 ≥1.3px（24px 小牌也不擦边）。7px / 6px 字号地板保留，
-         极小牌面仍锐利可读；量尺见 tools/measure-cards.mjs（不进 CI 红线）。 */
+         小花色 .21；中心大花色退到 .38w 正中。改前角标 .32/.24 加中心花色 .74 居中，
+         任何一档都必然压在角标上（24–64px 全档位实测交叠 2–24px）。现在几何上彻底
+         分开：角标贴角 6%，中心花色比角标小花色大 1.8 倍，24–64px 全档位墨迹实测
+         与角标仍留 ≥1.0px。7px / 6px 字号地板保留，极小牌面仍锐利可读；量尺见
+         tools/measure-cards.mjs（不进 CI 红线）。 */
+      /* v5.0.2 角标同轴（修「小花色跟数字没对齐」）：v5.0.1 给点数留过 -.1em 字距，
+         而字距只加在末字之后——整串点数因此相对自身盒子右偏 .05em（19.2px 字号下
+         近 1px），小花色没有这层偏移，两者上下就对不齐。改为零字距：单字符点数与
+         「10」都按自身字宽居中，盒子中心即墨迹中心；再用对称的 -.05em 左右外边距
+         把两侧字边裁掉一点，角标整体宽度不变、仍不擦中心大花色。24–64px 全档位、
+         四花色、上下两个角标实测：点数与小花色的墨迹中线偏差从最多 1.4px 收进
+         0.4px 以内（A / 7 / K ≤0.18px，只「10」留 0.4px）；角标↔中心花色墨迹
+         留白最小 1.0px。 */
       .pcard .corner.tl{ top:5%; left:6%; }
       .pcard .corner.br{ bottom:5%; right:6%; transform:rotate(180deg); }
-      .pcard .corner .rk{ font-size:max(7px, calc(var(--w)*.30)); letter-spacing:-.1em; }
+      .pcard .corner .rk{ font-size:max(7px, calc(var(--w)*.30)); letter-spacing:0; margin:0 -.05em; }
       .pcard .corner .st{ font-size:max(6px, calc(var(--w)*.21)); margin-top:calc(var(--w)*.008); }
       .pcard .pip{
         position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
@@ -2755,7 +2763,7 @@
           </div></div></div>
         </div>
         <div class="more-row"><button class="more-link" id="btn-more" type="button">更多设置</button></div>
-        <p class="app-version">v5.0.1</p>
+        <p class="app-version">v5.0.2</p>
       </div>
     </section>
 

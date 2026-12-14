@@ -8,6 +8,7 @@
 // 18) v5.0.0 牌桌本体（满屏毡面 / 底池单锚点 / 两行名牌 / 玻璃气泡 / 操作坞去彩光 / 抽屉退场）
 // 19) v5.0.1 闷牌决胜隐私（决胜比牌与局末摊牌不再公开闷牌牌面 / 亮牌扩到闷牌赢家）
 //     · 牌面小花色与大花色分层（角标当索引、大花色退居中）/ 聊天行「名字：内容」
+// 20) v5.0.2 牌面角标同轴（点数零字距居中 / 对称负外边距裁字边 / 与小花色同一条中线）
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -19,7 +20,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v5.0.1';
+const VERSION = 'v5.0.2';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -557,10 +558,10 @@ else bad('牌背仍是旧 5px 白斜纹（小牌上碎成噪点）');
 if (/\.pcard \.back::before\{[\s\S]{0,260}?inset 0 0 0 3px rgba\(243,210,122,\.30\)/.test(html))
   ok('牌背双层金线内框存在（1px 金线 + 暗缝 + 1px 细金线）');
 else bad('牌背双层金线内框缺失');
-if (/\.pcard \.corner \.rk\{ font-size:max\(7px, calc\(var\(--w\)\*\.30\)\); letter-spacing:-.1em; \}/.test(html)
+if (/\.pcard \.corner \.rk\{ font-size:max\(7px, calc\(var\(--w\)\*\.30\)\); letter-spacing:0; margin:0 -\.05em; \}/.test(html)
   && /\.pcard \.corner \.st\{ font-size:max\(6px, calc\(var\(--w\)\*\.21\)\)/.test(html))
-  ok('牌面角标只当索引（点数 .30 / 花色 .21，两位点数 -.1em 字距，带 7px / 6px 字号地板）');
-else bad('牌面角标比例未收紧（窄牌面角标仍拥挤）');
+  ok('牌面角标只当索引（点数 .30 零字距居中 / 花色 .21，带 7px / 6px 字号地板）');
+else bad('牌面角标比例未收紧或点数仍在用负字距（会相对小花色右偏）');
 if (/\.seat \.plate\{[\s\S]{0,400}?border:1px solid rgba\(255,255,255,\.10\)[\s\S]{0,120}?box-shadow:0 2px 6px/.test(html))
   ok('普通座位名牌已静音（描边 .10 / 投影 2-6，退居背景层）');
 else bad('普通座位名牌仍是重描边重投影（视觉重心未分层）');
@@ -703,6 +704,23 @@ if ((html.match(/chat-sep">：/g) || []).length === 1) ok('冒号只出现在聊
 else bad('冒号出现在多处渲染里（聊天与记录口径又混了）');
 if (html.includes("return esc(m).replace(/^(.*赢得底池.*)$/,'<b>$1</b>');")) ok('对局记录仍是自然主谓句渲染（不加冒号）');
 else bad('对局记录渲染被改动（与聊天的区分度丢了）');
+
+// 20) v5.0.2 牌面角标同轴（点数与小花色落在同一条竖直中线上）：
+//     病根是负字距只加在末字之后——整串点数相对自身盒子右偏半格字距（19.2px 字号
+//     下近 1px），小花色没有这层偏移，上下就对不齐。红线：角标点数不得再用负字距；
+//     居中靠字号与对称外边距，不靠字距。
+const rkRule = (html.match(/\.pcard \.corner \.rk\{[^}]*\}/) || [''])[0];
+const stRule = (html.match(/\.pcard \.corner \.st\{[^}]*\}/) || [''])[0];
+if (rkRule && !/letter-spacing:-[.\d]/.test(rkRule)) ok('角标点数不再用负字距（不再相对小花色右偏半格）');
+else bad('角标点数又加了负字距（点数会相对小花色右偏，上下角标对不齐）');
+if (/letter-spacing:0;/.test(rkRule)) ok('角标点数零字距（单字符与「10」都按自身字宽居中）');
+else bad('角标点数未显式把字距归零（居中会随字体漂移）');
+if (/margin:0 -\.05em;/.test(rkRule)) ok('两位点数靠对称负外边距裁字边（角标宽度不变、中线不动）');
+else bad('两位点数缺对称裁边（角标被撑宽，会擦到中心花色）');
+if (/margin-top:calc\(var\(--w\)\*\.008\)/.test(stRule)) ok('角标小花色保持同一竖直节奏（margin-top .008w）');
+else bad('角标小花色的竖直间距被改动（点数与花色的上下关系会变）');
+if ((html.match(/\.pcard \.corner \.(rk|st)\{/g) || []).length === 2) ok('点数与小花色各只有一条样式（上下两个角标共用，不留第二套）');
+else bad('角标样式不止两条（上下角标可能各写一套口径）');
 
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
 console.log('\n全部检查通过');

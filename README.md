@@ -2,7 +2,7 @@
 
 > 三张牌的胆量与运气，装进一个 HTML 文件里。打开链接就能开局，不用注册，不用下载 🎉
 
-![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v5.0.1-brightgreen)
+![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v5.0.2-brightgreen)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-%E5%9C%A8%E7%BA%BF%E6%B8%B8%E7%8E%A9-blue)](https://chenduowei.github.io/zhajinhua/)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
@@ -10,12 +10,18 @@
 
 | 入口 | 说明 |
 | --- | --- |
-| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | **最新版 v5.0.1，推荐从这里进** |
+| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | **最新版 v5.0.2，推荐从这里进** |
 | 🇨🇳 [腾讯云 CloudBase](https://zhajinhua-d9g06qyzda75a60a4-1551875811.tcloudbaseapp.com/) | 国内访问入口 |
 
 **和朋友开局只要三步**：打开链接 → 在首页写个昵称、选个头像 → 房主点「创建房间」，把 4 位房号发给大家，朋友点「加入房间」输入房号即可。房间还能设 4 位密码 🔐，记得密码私聊发，别写在群里。
 
 无账号、无注册、无广告、无充值、无 VIP：打开链接就是牌桌。
+
+## 🆕 v5.0.2 要点 · 牌面角标同轴
+
+- **点数与小花色落在同一条中线**：v5.0.1 给角标点数留的 `-.1em` 字距只加在末字之后，整串点数相对自己的盒子右偏半个字距（64px 牌上近 1px），小花色没有这层偏移。这版把字距归零——单字符与「10」都按自身字宽居中，「10」改用对称的 `-.05em` 左右外边距裁字边，角标宽度不变、仍不擦中心大花色
+- **实测**：24–64px 全档位、四花色、上下两个角标共 160 组，点数与小花色的墨迹中线偏差从最多 1.35px 收到 0.38px 以内（A / 7 / K ≤0.18px），对比图见 `downloads/zhajinhua-v5.0.2/`
+- **只动角标排版**：牌面比例、中心大花色 .38w、规则与协议一律未改
 
 ## 🆕 v5.0.1 要点 · 闷牌决胜隐私 + 牌面与聊天行细节
 
@@ -171,7 +177,7 @@ v4.0 已删除「动画速度」设置（仪式固定标准档）；季节主题
 
 ## 🗺️ 版本与计划
 
-- 当前版本 **v5.0.1**，完整更新记录见 [CHANGELOG.md](CHANGELOG.md)
+- 当前版本 **v5.0.2**，完整更新记录见 [CHANGELOG.md](CHANGELOG.md)
 - 后续规划（P2P 联机实测、iPhone 390px 真机布局复核等）见 [ROADMAP.md](ROADMAP.md)
 - 每次提交先过 `node scripts/check.mjs` 检查再发布；关键规则常量（30 秒回合、桌内对决仪式参战 4.0/6.5 秒、旁观 2.2/3.5 秒）与版本同步由脚本校验，AI 教练等红线被明确禁止
 
