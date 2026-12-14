@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v5.4.17';
+const VERSION = 'v5.5.0';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -777,7 +777,7 @@ else bad('补码仍会重置当前行动者的倒计时');
 if (/SUMMARY:'summary'/.test(html) && /MSG\.SUMMARY\]\),/.test(html) && /t:MSG\.SUMMARY, rows:summaryRows\(E\)/.test(html))
   ok('总结算广播全桌（MSG.SUMMARY 房主→客人/观战，老客人丢弃无副作用）');
 else bad('总结算仍只有房主看得到');
-if (/function summaryTextFrom\(rows, meta\)/.test(html) && html.includes('🥇') && /function showSummaryFrom\(rows, meta\)/.test(html))
+if (/function summaryTextFrom\(rows, meta\)/.test(html) && html.includes('🥇') && /function showSummaryFrom\(rows, meta, record\)/.test(html))
   ok('复制战绩文案走行式纯函数（一人两行，微信粘贴不靠对齐）');
 else bad('复制战绩文案未行式化');
 // 22.4 飞筹落点头像：赢家收入恒从底池飞入头像，下注从头像飞出
@@ -961,6 +961,29 @@ if (/decisiveReveal = !!\(E\.lastCompare && E\.lastCompare\.final/.test(html)
     && /selfMask = \(party && meP && !meP\.seen && !ci\.final\)/.test(html))
   ok('决胜比牌/摊牌双方亮牌（含闷牌），弃牌独赢仍保密');
 else bad('决胜亮牌口径未更新');
+
+// 37) v5.4.18 决胜结果等比牌动画判定后再公布
+if (/duelPending/.test(html) && /Game\.pendingResult = \{ handId: view\.handId \}/.test(html))
+  ok('决胜比牌结算条与桌心赢家等判定落定再公布');
+else bad('决胜结果仍抢先公布');
+
+// 38) v5.5.0 定版五项
+if (/function sha256Hex/.test(html) && /E\.commits\[i\] = cardCommit/.test(html)
+    && /revealSalt: \(ended && reveal/.test(html) && /modal-fair/.test(html))
+  ok('发牌承诺-揭示：开局公布哈希、局末揭示已公开座位、结算页验算');
+else bad('发牌承诺-揭示未落地');
+if (/humanStats/.test(html) && /bluffBoost/.test(html) && /诈唬平衡/.test(html))
+  ok('困难 AI 对手建模 + 诈唬平衡');
+else bad('AI 建模/诈唬未落地');
+if (/createDynamicsCompressor/.test(html) && /createStereoPanner/.test(html) && /seatPan\(seatIdx\)/.test(html))
+  ok('音效层次：限幅 + 混响发送 + 座位声像');
+else bad('音效层次未落地');
+if (/@keyframes deal-in\{[\s\S]{0,300}55%/.test(html) && /offset:0\.96/.test(html))
+  ok('发牌弧线回弹 + 飞筹重力弧落地小弹');
+else bad('动画物理感未落地');
+if (/zjh-session-history/.test(html) && /btn-session-history/.test(html) && /hist\.slice\(0, 50\)/.test(html))
+  ok('好友对局历史：本地保存 50 场，更多设置回看');
+else bad('对局历史未落地');
 
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
 console.log('\n全部检查通过');
