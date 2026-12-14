@@ -12,6 +12,8 @@
 // 21) v5.1.0 首页四改 + 去全下边池改补码 + 全场总结算（单池 / 补码记账 / 净盈亏守恒）
 // 22) v5.2.0 九项优化（版本握手 / 补码引擎守卫 / 总结算广播全桌 / 飞筹落点头像 /
 //     座位呼吸感 / 结算行对齐 / 复制文案对齐 / 大屏牌桌 / 按钮文案对齐）
+// 23) v5.3.0 九项反馈（飞筹锚桌心 / 座位上限 8 / 弃牌提亮 / 复制文案表格 /
+//     只留经典绿 / 等大手牌 / 弃牌可互动 / 桌面文字胶囊加大 / 加注五档）
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -23,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v5.2.0';
+const VERSION = 'v5.3.0';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -601,8 +603,8 @@ else bad('名牌仍可横向溢出（压到邻座的牌）');
 // 18.5 气泡退到第二层：深色玻璃、弃牌后收起
 if (/\.seat \.bubble\{[\s\S]{0,320}?background:linear-gradient\(180deg, rgba\(9,26,17,\.90\)/.test(html)) ok('行动气泡为深色玻璃（桌面不再撒米白药丸）');
 else bad('行动气泡仍是米白药丸');
-if (html.includes('.seat.folded .bubble{ display:none; }')) ok('已弃牌座位不再留「弃牌」气泡');
-else bad('弃牌座位仍留多余气泡');
+if (html.includes('.seat.folded .bubble:not(.emoji):not(.chat){ display:none; }')) ok('已弃牌座位只藏行动气泡（表情/聊天气泡保留，v5.3.0）');
+else bad('弃牌座位气泡规则不对');
 // 18.6 按钮：保留终身配色表的色相，去掉彩色外发光
 const primaryBlock = (html.match(/\.act-btn\.primary\{[^}]*\}/g) || []).pop() || '';
 if (primaryBlock.includes('#2f9e86') && primaryBlock.includes('#1f6f8c')) ok('跟注按钮仍是蓝绿（终身配色表色相未变）');
@@ -775,9 +777,9 @@ else bad('补码仍会重置当前行动者的倒计时');
 if (/SUMMARY:'summary'/.test(html) && /MSG\.SUMMARY\]\),/.test(html) && /t:MSG\.SUMMARY, rows:summaryRows\(E\)/.test(html))
   ok('总结算广播全桌（MSG.SUMMARY 房主→客人/观战，老客人丢弃无副作用）');
 else bad('总结算仍只有房主看得到');
-if (/function summaryTextFrom\(rows, meta\)/.test(html) && /function dispWidth\(str\)/.test(html) && /function showSummaryFrom\(rows, meta\)/.test(html))
-  ok('复制战绩文案走对齐纯函数（名字补齐 + 净盈亏右对齐成列）');
-else bad('复制战绩文案未对齐');
+if (/function summaryTextFrom\(rows, meta\)/.test(html) && html.includes('| # | 玩家 | 净盈亏 | 买入 | 余 |') && /function showSummaryFrom\(rows, meta\)/.test(html))
+  ok('复制战绩文案走表格纯函数（Markdown 表格，列列对齐）');
+else bad('复制战绩文案未表格化');
 // 22.4 飞筹落点头像：赢家收入恒从底池飞入头像，下注从头像飞出
 if ((html.match(/querySelector\('\.avatar-wrap'\)/g) || []).length >= 2 && !/s\.top \+ 33/.test(html))
   ok('飞筹锚定头像（收池落点头像中心、下注起点头像中心，不再落座位顶部）');
@@ -795,6 +797,39 @@ else bad('操作按钮文案仍参差（两行 / 一行）');
 if (/@media \(min-width:1280px\)\{[\s\S]{0,200}?\.table\{ width:min\(78vw,1180px\)/.test(html))
   ok('大屏牌桌放大（1280+ 牌桌 1180 上限 + 座位同步放大）');
 else bad('桌面端仍是手机页面居中');
+
+// 23) v5.3.0 九项反馈
+if (/function potAnchorEl\(\)\{ return document\.querySelector\('\.table-center'\)/.test(html)
+  && (html.match(/const potEl = potAnchorEl\(\);/g) || []).length === 2)
+  ok('飞筹锚点恒为桌心（下注落点 + 收池起点都是底池中心，局末隐藏底池数字也不跑偏）');
+else bad('飞筹仍锚 #pot-amount（局末被隐藏时从左上角飞出）');
+if (/const MAX_SEATS = 8;/.test(html) && /7:\[\[50,87\]/.test(html) && /8:\[\[50,87\]/.test(html)
+  && /Math\.min\(MAX_SEATS, n\)/.test(html) && !/players\.length >= 6|roster\.length>=6|count >= 6/.test(html))
+  ok('联机座位上限 8（7/8 人桌面 + 竖屏坐标齐全，满员/补位/大厅空位同一口径）');
+else bad('座位上限未升到 8 或坐标缺失');
+if (/\.sd-row\.out\{ opacity:\.88; \}/.test(html) && /\.seat\.folded\{ opacity:\.62/.test(html))
+  ok('弃牌提亮（结算页弃牌行 .88、桌上弃牌座位 .62）');
+else bad('弃牌仍过暗');
+if (!/data-theme|data-season|seg-theme|seg-season|applyTheme|applySeason/.test(html))
+  ok('牌桌主题只留经典绿（午夜蓝 / 绛红 / 季节主题零残留）');
+else bad('主题删除不干净');
+if (/\.seat \.pcard, \.seat\.me \.pcard\{ --w:42px; \}/.test(html)
+  && /\.seat \.pcard, \.seat\.me \.pcard\{ --w:32px; \}/.test(html))
+  ok('所有座位手牌等大（桌面 42 / 手机 32，自己不再放大）');
+else bad('手牌大小仍不一致');
+if (/\.seat\.folded \.bubble:not\(\.emoji\):not\(\.chat\)\{ display:none; \}/.test(html))
+  ok('弃牌后可发表情 / 文字（只藏行动气泡，互动气泡照常显示）');
+else bad('弃牌座位仍藏互动气泡');
+if (/@media \(min-width:1024px\)\{[\s\S]{0,300}?\.seat \.plate \.nm\{ font-size:14px; font-weight:800; \}/.test(html))
+  ok('桌面文字胶囊加大加粗（≥1024 名牌 14/800、标签与下注 12/800）');
+else bad('桌面文字未加大');
+if (/\[1,2,3,4,5\]\.some\(m=>S\.ante\*m === add\)/.test(html)
+  && (html.match(/class="raise-chip chip c\d+" data-mult="[1-5]"/g) || []).length === 5)
+  ok('加注五档（引擎白名单与 UI 五枚筹码同一口径 1-5×底注）');
+else bad('加注档位未升到五档');
+if (/\.act-btn \.lbl,\.act-btn \.sub\{ display:flex; align-items:center; justify-content:center; width:100%/.test(html))
+  ok('操作按钮文字上下左右居中');
+else bad('按钮文字未居中');
 
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
 console.log('\n全部检查通过');

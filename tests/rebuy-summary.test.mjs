@@ -77,7 +77,6 @@ function summaryHarness() {
   vm.runInContext(
     `${declaration(html, 'function summaryRows(E)')}\n` +
     `${declaration(html, 'function fmtChips(n)')}\n` +
-    `${declaration(html, 'function dispWidth(str)')}\n` +
     `${declaration(html, 'function summaryTextFrom(rows, meta)')}\n` +
     `${declaration(html, 'function summaryText(E)')}\n` +
     `globalThis.api = { summaryRows, summaryText, summaryTextFrom, fmtChips };`,
@@ -244,16 +243,13 @@ test('总结算：按净盈亏排序、净盈亏 = 筹码 − 总买入、文案
   const text = api.summaryText(E);
   assert.match(text, /炸金花战绩 · 共 6 局（底注 10 · 带入 1,000）/);
   assert.match(text, /合计 0 · 账已对平/);
-  // v5.2.0 对齐：名字按显示宽度补齐、净盈亏右对齐成列（汉字宽 2 / ASCII 宽 1）
-  const lines = text.split('\n').slice(1, 4);
-  const dw = (str) => [...str].reduce((w, ch) => w + (ch.codePointAt(0) > 0x2e7f ? 2 : 1), 0);
-  const netEnds = lines.map((l) => {
-    const m = l.match(/[+−±][\d,]+/);
-    return dw(l.slice(0, m.index)) + m[0].length;
-  });
-  assert.ok(netEnds.every((x) => x === netEnds[0]), '净盈亏列右对齐：' + lines.join(' / '));
-  assert.equal(lines[0], '1 阿稳 +1,400  买入 1,000 · 余 2,400');
-  assert.equal(lines[2], '3 我   −1,800  买入 2,000（补1次） · 余 200');
+  // v5.3.0 表格版：Markdown 表格五行（表头 + 分隔 + 三行数据），列列对齐
+  const lines = text.split('\n');
+  assert.equal(lines[2], '| # | 玩家 | 净盈亏 | 买入 | 余 |');
+  assert.equal(lines[3], '|---|---|---|---|---|');
+  assert.equal(lines[4], '| 1 | 阿稳 | +1,400 | 1,000 | 2,400 |');
+  assert.equal(lines[5], '| 2 | 闷神 | +400 | 3,000（补2次） | 3,400 |');
+  assert.equal(lines[6], '| 3 | 我 | −1,800 | 2,000（补1次） | 200 |');
 });
 
 test('局中收场：进行中的一局作废退注后，筹码仍与总买入对平', () => {
@@ -315,4 +311,21 @@ test('版本握手（v5.2.0）：protoVersionOk 只认当前 APP_VERSION', () =>
   assert.equal(protoVersionOk(undefined), false, '老房主/老客人不带 ver 不放行');
   assert.equal(protoVersionOk(null), false);
   assert.ok(html.includes(`<p class="app-version">${APP_VERSION}</p>`), '首页标签与 APP_VERSION 同版');
+});
+
+test('加注五档（v5.3.0）：引擎只接受底注 ×[1,2,3,4,5]，档外拒绝', () => {
+  const api = engineHarness();
+  const E = api.createEngine(
+    [{ id: 'me', name: '我' }, { id: 'b', name: '别人' }],
+    { ante: 10, maxRounds: 10, buyIn: 5000 }
+  );
+  assert.equal(api.startHand(E), true);
+  const seat = E.turn;
+  assert.equal(api.applyAction(E, seat, { type: 'raise', amount: 15 }), '加注金额无效');
+  assert.equal(api.applyAction(E, seat, { type: 'raise', amount: 60 }), '加注金额无效');
+  assert.equal(api.applyAction(E, seat, { type: 'raise', amount: 30 }), null, '+30 档可加');
+  assert.equal(E.stake, 40);
+  const seat2 = E.turn;
+  assert.equal(api.applyAction(E, seat2, { type: 'raise', amount: 40 }), null, '+40 档可加');
+  assert.equal(E.stake, 80);
 });
