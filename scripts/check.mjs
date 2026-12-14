@@ -746,6 +746,9 @@ else bad('总结算缺少合计行');
 if (/id="btn-settle"/.test(html) && /function refreshGameMenuRows\(\)\{/.test(html) && /settleRow\.hidden = guestSide/.test(html))
   ok('牌桌菜单出口按身份分流：房主 / 单机「结束本场 · 看总结算」，客人「离开牌桌」');
 else bad('牌桌菜单没有结束本场入口或身份分流');
+if (/\.gm-row\[hidden\]\{ display:none !important; \}/.test(html))
+  ok('菜单行 hidden 守卫生效（.gm-row 是 display:flex，不守一条就藏不住）');
+else bad('缺 .gm-row[hidden] 守卫（离开牌桌与结束本场会同时出现）');
 
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
 console.log('\n全部检查通过');

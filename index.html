@@ -2596,6 +2596,9 @@
         .home-alt-row, details.guide-mini{ max-width:380px; }
       }
 
+      /* 菜单出口二选一：.gm-row 是 display:flex，hidden 属性会被它盖掉，必须显式守一条 */
+      .gm-row[hidden]{ display:none !important; }
+
       /* ---------- 5) 全场总结算页 ---------- */
       #summary-mask{ z-index:180; }
       .modal.summary-modal{ width:min(520px,100%); text-align:left; max-height:88dvh; overflow-y:auto; }
