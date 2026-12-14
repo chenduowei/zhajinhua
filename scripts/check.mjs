@@ -6,6 +6,8 @@
 // 15) v4.0.5 平局平分（引擎结算 + 视图分钱） 16) v4.0.5 轻量 PWA（主屏幕 + 离线缓存，不破单文件零外链）
 // 17) v4.0.6 UI 质感（牌背/牌面/名牌分层/首屏/底部抽屉与操作坞，只动呈现层）
 // 18) v5.0.0 牌桌本体（满屏毡面 / 底池单锚点 / 两行名牌 / 玻璃气泡 / 操作坞去彩光 / 抽屉退场）
+// 19) v5.0.1 闷牌决胜隐私（决胜比牌与局末摊牌不再公开闷牌牌面 / 亮牌扩到闷牌赢家）
+//     · 牌面小花色与大花色分层（角标当索引、大花色退居中）/ 聊天行「名字：内容」
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -17,7 +19,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v5.0.0';
+const VERSION = 'v5.0.1';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -242,8 +244,8 @@ if (seenWrites === 1) ok('seen 只由自愿看牌写入一处（p.seen = true �
 else bad(`p.seen = true 出现 ${seenWrites} 处（应仅自愿看牌一处）`);
 
 // 11) v4.0.1 修复：闷牌隐私遮蔽、结算摊牌、首页收尾
-if (/maskSeat/.test(html)) ok('闷牌比牌遮蔽 maskSeat 已定义（幽灵手牌/座位翻牌/判定/记录不泄本人闷牌）');
-else bad('未发现 maskSeat（闷牌被比牌仍会向本人泄牌）');
+if (/const maskA = selfMask===ci\.a \|\| !A\.cards;/.test(html)) ok('闷牌比牌遮蔽 maskA / maskB 已定义（幽灵手牌/座位翻牌/判定/记录不泄闷牌一手）');
+else bad('未发现 maskA / maskB（闷牌被比牌仍会向本人泄牌）');
 if (/ownWinHidden/.test(html)) ok('闷牌独赢标签遮蔽 ownWinHidden 已定义（未亮牌不挂本人牌型标签）');
 else bad('未发现 ownWinHidden（闷牌独赢未亮牌仍会显示牌型）');
 if (/return !\(p && p\.cards\)/.test(html)) ok('结算摊牌遮蔽门双向判定（公开才摊开、未公开一律遮蔽）');
@@ -256,8 +258,8 @@ if (html.includes(`class="app-version">${VERSION}<`)) ok(`首页版本号为 ${V
 else bad(`首页版本号不是 ${VERSION}`);
 
 // 12) v4.0.2 修复：闷牌座位亮牌、下注图标删除
-if (/const mySeatConfirm = !![\s\S]{0,200}?\(\(myP0 && myP0\.seen\) \|\| srMine\.final\)/.test(html)) ok('mySeatConfirm 放行条件齐全（已看牌或决胜才翻本人座位手牌）');
-else bad('mySeatConfirm 漏放行条件（闷牌比牌座位手牌会短暂亮牌）');
+if (/const mySeatConfirm = !![^;]{0,260}?myP0\.seen\)\);/.test(html)) ok('mySeatConfirm 只对已看牌者放行（闷牌参战者座位全程牌背）');
+else bad('mySeatConfirm 放行条件不对（闷牌比牌座位手牌会短暂亮牌）');
 if (!/const betChip = [^\n]*chip sm/.test(html)) ok('下注数旁小筹码图标已删除（betChip 只剩数字）');
 else bad('betChip 仍带小筹码图标（v4.0.2 已删除）');
 
@@ -555,9 +557,9 @@ else bad('牌背仍是旧 5px 白斜纹（小牌上碎成噪点）');
 if (/\.pcard \.back::before\{[\s\S]{0,260}?inset 0 0 0 3px rgba\(243,210,122,\.30\)/.test(html))
   ok('牌背双层金线内框存在（1px 金线 + 暗缝 + 1px 细金线）');
 else bad('牌背双层金线内框缺失');
-if (/\.pcard \.corner \.rk\{ font-size:max\(7px, calc\(var\(--w\)\*\.32\)\)/.test(html)
-  && /\.pcard \.corner \.st\{ font-size:max\(6px, calc\(var\(--w\)\*\.24\)\)/.test(html))
-  ok('牌面角标比例收紧（点数 .32 / 花色 .24，带 7px / 6px 字号地板）');
+if (/\.pcard \.corner \.rk\{ font-size:max\(7px, calc\(var\(--w\)\*\.30\)\); letter-spacing:-.1em; \}/.test(html)
+  && /\.pcard \.corner \.st\{ font-size:max\(6px, calc\(var\(--w\)\*\.21\)\)/.test(html))
+  ok('牌面角标只当索引（点数 .30 / 花色 .21，两位点数 -.1em 字距，带 7px / 6px 字号地板）');
 else bad('牌面角标比例未收紧（窄牌面角标仍拥挤）');
 if (/\.seat \.plate\{[\s\S]{0,400}?border:1px solid rgba\(255,255,255,\.10\)[\s\S]{0,120}?box-shadow:0 2px 6px/.test(html))
   ok('普通座位名牌已静音（描边 .10 / 投影 2-6，退居背景层）');
@@ -656,6 +658,51 @@ else bad('大屏牌面未放大（1280 宽下仍像缩略图）');
 if (html.includes("centerEl.classList.toggle('settled', view.phase==='ended')") && /\.table-center\.settled \.pot-amount,/.test(html))
   ok('局末桌心收起底池 / 单注行，只留牌型与赢家文案（不再显示大号 0）');
 else bad('局末仍以「底池 0」占据桌心');
+
+// 19) v5.0.1 闷牌决胜隐私 + 牌面分层 + 聊天行格式（红线：零外链 / 引擎与协议照旧）：
+//     本节只断言「这一版到底改成了什么样」，具体裁剪行为由 tests/blind-privacy.test.mjs 逐条验证。
+// 19.1 闷牌保密门存在于 buildView，且决胜比牌与局末摊牌都过这道门
+if (/const blindHidden = !p\.seen && !\(i===E\.winner && E\.winnerShown\);/.test(html)) ok('视图带闷牌保密门（blindHidden）');
+else bad('视图缺少闷牌保密门（闷牌者仍会被摊牌公开）');
+if (/const endedReveal = ended && p\.inHand && !p\.folded && !blindHidden &&/.test(html)) ok('局末摊牌揭示过闷牌保密门（未亮牌的闷牌者不公开）');
+else bad('局末摊牌未过闷牌保密门（决胜 / 封顶摊牌仍公开闷牌牌面）');
+if (/const decisiveReveal = !!\(E\.lastCompare && E\.lastCompare\.final && \(E\.lastCompare\.a===i \|\| E\.lastCompare\.b===i\) && !blindHidden\)/.test(html))
+  ok('决胜比牌揭示过闷牌保密门（只对已看牌一方公开）');
+else bad('决胜比牌揭示未过闷牌保密门（闷牌的决胜会向第三方亮牌）');
+// 19.2 亮牌资格单点：引擎 canShowHand + 视图 viewCanShowHand，三处入口不各写条件
+if (/function canShowHand\(E, seat\)\{/.test(html) && /return !!E\.wonByFolds \|\| !p\.seen;/.test(html))
+  ok('亮牌资格单点在引擎（弃牌独赢或全程闷牌，且本人是赢家）');
+else bad('引擎缺少亮牌资格函数（闷牌赢家赢下决胜 / 摊牌后无法亮牌）');
+if (/function viewCanShowHand\(view\)\{/.test(html) && /return !!view\.wonByFolds \|\| !!\(meP && !meP\.seen\);/.test(html))
+  ok('客户端亮牌入口走同一口径（viewCanShowHand）');
+else bad('客户端亮牌条件仍写死 wonByFolds（闷牌赢家赢下决胜后无亮牌钮）');
+const showBtnConds = (html.match(/\$\('#(?:rs|modal)-show'\);[\s\S]{0,80}?\.hidden = !viewCanShowHand\(view\);/g) || []).length;
+if (showBtnConds === 2) ok('结算条与结算弹窗的亮牌钮都走 viewCanShowHand（2 处）');
+else bad(`亮牌钮还有硬编码条件（应有 2 处走 viewCanShowHand，实际 ${showBtnConds} 处）`);
+if (/if\(!canShowHand\(E, seat\)\) return;/.test(html) && /if\(!canShowHand\(E, Game\.myIdx\)\) return;/.test(html))
+  ok('房主中转与本端置标记都走 canShowHand（客人 / 单机同一口径）');
+else bad('亮牌校验仍有第二套条件（房主或本端自行判断）');
+// 19.3 对决舞台按「本端有没有牌面」遮蔽，不再靠 final 一刀切
+if (/const reveal = !!\(A\.cards && B\.cards\);/.test(html) && /const maskA = selfMask===ci\.a \|\| !A\.cards;/.test(html) && /const maskB = selfMask===ci\.b \|\| !B\.cards;/.test(html))
+  ok('对决舞台按每一侧是否有牌面分别遮蔽（maskA / maskB）');
+else bad('对决舞台仍按 final / maskSeat 一刀切（闷牌一方会被舞台亮牌）');
+if (!/maskSeat/.test(html)) ok('旧 maskSeat 单座位遮蔽已彻底移除（不留半套口径）');
+else bad('仍残留 maskSeat 旧口径（与 maskA / maskB 双轨）');
+// 19.4 牌面分层：大花色退居中、尺寸收小，与角标几何分开
+if (/\.pcard \.pip\{[\s\S]{0,180}?font-size:calc\(var\(--w\)\*\.38\)/.test(html)) ok('中心大花色收小到 .38w（与角标几何分开）');
+else bad('中心大花色仍是 .74w（任何档位都压在角标上）');
+if (/\.pcard \.corner\.tl\{ top:5%; left:6%; \}/.test(html) && /\.pcard \.corner\.br\{ bottom:5%; right:6%; transform:rotate\(180deg\); \}/.test(html))
+  ok('角标贴角 6% / 5%（给中心花色腾出留白）');
+else bad('角标内缩量未改（中心花色仍会擦到角标）');
+// 19.5 聊天行「名字：内容」与对局记录（自然主谓句）可一眼区分
+if (html.includes('<span class="chat-sep">：</span>')) ok('聊天行名字后带中文冒号（名字：内容）');
+else bad('聊天行缺中文冒号分隔');
+if (html.includes('.chat-row .chat-sep{')) ok('冒号有独立样式（淡一档，不抢名字）');
+else bad('冒号缺样式（沿用正文色会抢名字）');
+if ((html.match(/chat-sep">：/g) || []).length === 1) ok('冒号只出现在聊天行模板一处（对局记录不跟着改）');
+else bad('冒号出现在多处渲染里（聊天与记录口径又混了）');
+if (html.includes("return esc(m).replace(/^(.*赢得底池.*)$/,'<b>$1</b>');")) ok('对局记录仍是自然主谓句渲染（不加冒号）');
+else bad('对局记录渲染被改动（与聊天的区分度丢了）');
 
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
 console.log('\n全部检查通过');

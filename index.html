@@ -610,16 +610,19 @@
       .pcard.red{ color:var(--card-red); } .pcard.blk{ color:var(--card-ink); }
       .pcard .face.red{ color:var(--card-red); } .pcard .face.blk{ color:var(--card-ink); }
       .pcard .corner{ position:absolute; display:flex; flex-direction:column; align-items:center; line-height:1; font-weight:900; }
-      /* v4.0.6 角标：窄牌（手机对手 24–27px / 桌面小牌 37px）角标与中心花色挤在一处，
-         改法是不改字号阶梯而是收紧比例——角标更贴角、点数 .34→.32、花色 .26→.24，
-         并给极小牌面留 7px / 6px 地板，保证缩放后仍锐利可读 */
-      .pcard .corner.tl{ top:4.5%; left:7.5%; }
-      .pcard .corner.br{ bottom:4.5%; right:7.5%; transform:rotate(180deg); }
-      .pcard .corner .rk{ font-size:max(7px, calc(var(--w)*.32)); }
-      .pcard .corner .st{ font-size:max(6px, calc(var(--w)*.24)); margin-top:calc(var(--w)*.012); }
+      /* v5.0.1 牌面三层分工（修「小花色与大花色重合」）：角标只当「索引」——点数 .30 +
+         小花色 .21，两位点数（10）再收 -.1em 字距；中心大花色退到 .38w 正中。改前
+         角标 .32/.24 加中心花色 .74 居中，任何一档都必然压在角标上（24–64px 全档位
+         实测交叠 2–24px）。现在几何上彻底分开：角标贴角 6%，中心花色比角标小花色
+         大 1.8 倍且四周留白 ≥1.3px（24px 小牌也不擦边）。7px / 6px 字号地板保留，
+         极小牌面仍锐利可读；量尺见 tools/measure-cards.mjs（不进 CI 红线）。 */
+      .pcard .corner.tl{ top:5%; left:6%; }
+      .pcard .corner.br{ bottom:5%; right:6%; transform:rotate(180deg); }
+      .pcard .corner .rk{ font-size:max(7px, calc(var(--w)*.30)); letter-spacing:-.1em; }
+      .pcard .corner .st{ font-size:max(6px, calc(var(--w)*.21)); margin-top:calc(var(--w)*.008); }
       .pcard .pip{
-        position:absolute; left:50%; top:55%; transform:translate(-50%,-50%);
-        font-size:calc(var(--w)*.74); line-height:1; opacity:.92;
+        position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+        font-size:calc(var(--w)*.38); line-height:1; opacity:.92;
         text-shadow:0 1px 0 rgba(255,255,255,.55);
       }
       /* v4.0.6 牌背重做：旧版是两组 45° 白斜纹（在 24–27px 小牌上碎成噪点）加大号「金」字
@@ -800,6 +803,12 @@
       .sd-cards{ display:flex; gap:2px; margin-left:auto; }
       .sd-cards .pcard{ --w:27px; }
       .sd-label{ font-weight:900; color:var(--gold-bright); white-space:nowrap; }
+      /* v5.0.1：牌型标签与身份标签（赢家 / 已弃牌）同排时不得各自断成两行
+         （闷牌赢家点「亮牌」后「对子」+「赢家」同排最明显）——身份标签不换行、
+         不压缩，空间不够时让名字先截断 */
+      .sd-row .cmp-win, .sd-row .cmp-out{ flex:none; white-space:nowrap; }
+      .sd-row .sd-label{ flex:none; }
+      .sd-row .sd-name{ flex:0 1 auto; min-width:0; }
 
       /* 结算主信息：赢家牌型大字金色 + 底池 / 本局净盈亏 / 连胜 分行呈现 */
       .result-hand{
@@ -1313,6 +1322,8 @@
       .chat-badge[hidden]{ display:none; }
       .chat-row{ padding:2px 0; word-break:break-word; }
       .chat-row .chat-name{ color:var(--gold-bright); font-weight:900; }
+      /* v5.0.1：名字与正文之间的中文冒号——只做分隔、不抢戏（默许色，比名字淡一档） */
+      .chat-row .chat-sep{ color:var(--ink-dim); font-weight:900; }
       .chat-row.self .chat-name{ color:var(--success); }
       .spec-tag{
         display:inline-block; margin:0 4px; padding:0 5px; border-radius:var(--r-pill);
@@ -2687,7 +2698,7 @@
           <ol class="guide-steps">
             <li><span class="g-num">1</span><span><b>联机：</b>点「创建房间」把房号发给朋友，或在下方输入朋友的房号加入。</span></li>
             <li><span class="g-num">2</span><span><b>闷牌更省：</b>闷牌下注更便宜，看牌后下注 ×2，前期闷牌性价比高。</span></li>
-            <li><span class="g-num">3</span><span><b>比牌亮牌：</b>比牌时双方互相亮牌（只有参战两人能看见），败者弃牌；点「比牌」后再点对手头像即可比牌。局末只摊开未弃牌玩家的牌，已弃牌的牌面保密。</span></li>
+            <li><span class="g-num">3</span><span><b>比牌亮牌：</b>比牌时双方互相亮牌（只有参战两人能看见），败者弃牌；点「比牌」后再点对手头像即可比牌。局末只摊开未弃牌、且已经看过牌的玩家的牌；已弃牌与闷牌到底的人，牌面对其他人和观战一律保密——闷牌赢下的那一局要点「亮牌」才公开。</span></li>
           </ol>
         </div>
 
@@ -2744,7 +2755,7 @@
           </div></div></div>
         </div>
         <div class="more-row"><button class="more-link" id="btn-more" type="button">更多设置</button></div>
-        <p class="app-version">v5.0.0</p>
+        <p class="app-version">v5.0.1</p>
       </div>
     </section>
 
@@ -3504,7 +3515,7 @@
         return true;
       }
       E.potResults = results;
-      E.wonByFolds = false; // 摊牌结算：未弃牌者本就公开，不属自愿亮牌范畴
+      E.wonByFolds = false; // 摊牌结算：胜负来自比牌大小，不是「弃牌独赢」（闷牌者仍不随摊牌亮牌，见 buildView）
       const tieWin = results.some(r => r.tie);
       if(results.length === 1 && !tieWin){
         // 单池单赢家：旧路径不建 _potAwards，派彩与日志文案与 v4.0.4 逐字一致
@@ -3573,6 +3584,17 @@
       E.phase=ENGINE_PHASE.ENDED; E.turn=-1;
       E.players.forEach(p=>{ if(p.inHand && !p.folded && p.cards.length===3) p.handLabel = evalHand(p.cards).label; });
       E.lastEvent = {type:'win', player:winnerIdx};
+    }
+    /* 自愿亮牌资格（引擎权威口径·单点写入）：结算期 + 本人是赢家 + 尚未亮过 +
+       牌面对别人仍是秘密——靠弃牌独赢（wonByFolds），或赢下决胜比牌 / 封顶摊牌
+       但全程闷牌（!seen：v5.0.1 起闷牌者的牌面不再随摊牌公开，只能自愿亮）。
+       单机/房主本地直接看这个函数置 winnerShown；客人发 SHOWHAND，房主用同一
+       函数校验——两套判断绝不分叉。 */
+    function canShowHand(E, seat){
+      if(!E || E.phase!==ENGINE_PHASE.ENDED || seat<0 || E.winner!==seat || E.winnerShown) return false;
+      const p = E.players && E.players[seat];
+      if(!p) return false;
+      return !!E.wonByFolds || !p.seen;
     }
     function nextTurn(E){
       const alive = alivePlayers(E);
@@ -4122,7 +4144,7 @@
         seat.className = 'seat' + posCls + (isMeSeat?' me':'') + (isFollowed?' followed':'') + (p.folded&&p.inHand?' folded':'') +
           (view.turn===seatIdx && view.phase==='playing' ? ' turn':'') +
           (view.phase==='ended' && winnerSeatsOf(view).includes(seatIdx) ? ' winner':'') +
-          (view.phase==='ended' && view.wonByFolds && view.winnerShown && seatIdx===view.winner ? ' hand-shown':'') + armCls +
+          (view.phase==='ended' && view.winnerShown && seatIdx===view.winner ? ' hand-shown':'') + armCls +
           (Game.speakingSeats && Game.speakingSeats.has(seatIdx) ? ' speaking':'') +
           (Game.propArm ? ' prop-pick' : '');
         seat.style.left = x+'%'; seat.style.top = y+'%';
@@ -4136,13 +4158,14 @@
           && (seatIdx===Game.seatReveal.a || seatIdx===Game.seatReveal.b));
         if(p.inHand && p.cardCount>0){
           if(isMeSeat && p.cards){
-            // 闷牌独赢且未自愿亮牌时，连赢家本人也先不翻开自己的牌——点「亮牌」后才同步看到
-            const hideOwn = view.phase==='ended' && view.wonByFolds && !view.winnerShown && view.winner===view.you && !p.seen;
+            // 闷牌赢家未自愿亮牌时，连赢家本人也先不翻开自己的牌——点「亮牌」后才同步看到
+            // （v5.0.1：不再限「靠弃牌独赢」，赢下决胜比牌 / 封顶摊牌的闷牌赢家同样先盖着）
+            const hideOwn = view.phase==='ended' && !view.winnerShown && view.winner===view.you && !p.seen;
             // 自己闷牌比牌时座位手牌不翻开确认（本轮修，与幽灵手牌同一遮蔽
             // 口径）：闷牌参战者本人一手在判定拍同样保持牌背——seatConfirm 只对
-            // 已看牌者（本就亮开、无实际作用）与决胜比牌（本局即结束、结算
-            // 摊牌口径）放行；闷牌 + 非决胜时本人座位全程牌背、「点击看牌」签保留
-            const seatConfirm = !!(srSeat && Game.seatReveal.shown && !Game.seatReveal.done && (p.seen || Game.seatReveal.final));
+            // 已看牌者放行（本人已看牌时座位本就亮着）；闷牌者（含决胜比牌）
+            // 本人座位全程牌背、「点击看牌」签保留，v5.0.1 起决胜也不再例外
+            const seatConfirm = !!(srSeat && Game.seatReveal.shown && !Game.seatReveal.done && p.seen);
             cards = myFlipHTML(p.cards, !hideOwn && !Game.coverMine && (p.seen || view.phase==='ended' || seatConfirm));
           } else if(p.cards){
             if(faceBlocked){
@@ -4180,8 +4203,8 @@
         /* 自己座位的标签多一条临时通道：本人参战比牌且座位确认窗开着（判定同拍、
            未落定）时挂标签——与座位翻开同窗出现、同窗消失，纯对决呈现，不读 seen
            之外的任何状态；落定后闷牌赢家无标签（手牌已翻回牌背、走「点击看牌」） */
-        // 闷牌参战者本人标签同座位翻开一并遮蔽（非决胜不挂本人牌型标签）
-        const mySeatConfirmWin = !!(isMeSeat && srSeat && Game.seatReveal.shown && !Game.seatReveal.done && (p.seen || Game.seatReveal.final));
+        // 闷牌参战者本人标签同座位翻开一并遮蔽（含决胜比牌，v5.0.1）
+        const mySeatConfirmWin = !!(isMeSeat && srSeat && Game.seatReveal.shown && !Game.seatReveal.done && p.seen);
         const labelHtml = (p.inHand && p.handLabel && !faceBlocked && (view.phase==='ended'
           || (isMeSeat ? (view.phase==='playing' && !p.folded && ((p.seen && !Game.coverMine) || mySeatConfirmWin)) : p.revealed)))
           ? `<div class="seat-hand-label"><span class="hand-label sm">${esc(p.handLabel)}</span></div>` : '';
@@ -4296,16 +4319,18 @@
         Haptics.play('tap');
       }
       // 我的牌翻牌动画（看牌、被比牌亮牌、结算摊牌都会翻开到牌面）
-      // 例外：闷牌独赢未亮牌时赢家本人的牌也不翻开，直到点「亮牌」（winnerShown 后此式转真，翻牌动画随之播放）
+      // 例外：闷牌赢家未亮牌时本人的牌也不翻开，直到点「亮牌」（winnerShown 后此式转真，翻牌动画随之播放）
       const myP0 = view.players[view.you];
       // 自己参战比牌、判定同拍座位确认翻开时，自己的翻牌结构同样在此翻起；
-      // 但闷牌 + 非决胜时不翻（与 seatConfirm / mySeatConfirmWin 同一放行条件：
-      // 本人已看牌或决胜比牌才放行），座位手牌全程牌背、不响翻牌音
+      // 但闷牌参战者不翻（与 seatConfirm / mySeatConfirmWin 同一放行条件：本人已看牌才放行），
+      // 座位手牌全程牌背、不响翻牌音
       const srMine = Game.seatReveal;
       const mySeatConfirm = !!(srMine && srMine.handId===view.handId && srMine.shown && !srMine.done
         && (view.you===srMine.a || view.you===srMine.b)
-        && ((myP0 && myP0.seen) || srMine.final));
-      const myRevealedNow = !!(myP0 && !Game.coverMine && (myP0.seen || mySeatConfirm || (view.phase==='ended' && !(view.wonByFolds && !view.winnerShown && view.winner===view.you))));
+        && (myP0 && myP0.seen));
+      // 闷牌赢家未亮牌：本人牌面也不翻开（v5.0.1 扩到决胜比牌 / 封顶摊牌的闷牌赢家）
+      const myHiddenWin = !!(view.phase==='ended' && view.winner===view.you && !view.winnerShown && myP0 && !myP0.seen);
+      const myRevealedNow = !!(myP0 && !Game.coverMine && (myP0.seen || mySeatConfirm || (view.phase==='ended' && !myHiddenWin)));
       if(myRevealedNow && !Game.prevMySeen){
         requestAnimationFrame(()=>requestAnimationFrame(()=>{
           table.querySelectorAll('[data-flip]').forEach(el=>el.classList.add('flipped'));
@@ -4801,8 +4826,8 @@
     function clearDuelTimers(){ if(duel) duel.timers.forEach(id=>clearTimeout(id)); if(duel) duel.timers = []; }
     function duelAt(ms, fn){ if(!duel) return; const id = setTimeout(()=>{ if(duel) fn(); }, ms); duel.timers.push(id); }
     /* 构建并启动一场对决呈现。data 字段：a/b/loser/final/cost/pot/winAmount/
-       aName/bName/aCards/bCards（非决胜旁观者恒 null；决胜比牌全场公开、
-       旁观/观战同样非空）/party/reveal/replay。 */
+       aName/bName/aCards/bCards（非本端可见的牌面为 null）/party/reveal/maskA/maskB/replay。
+       maskA / maskB：该侧手牌在本端只摆牌背（闷牌参战者本人一手，或本端无此侧牌面）。 */
     function startDuel(data){
       hideDuelVisuals();
       const table = $('#table'); if(!table) return;
@@ -4810,8 +4835,8 @@
       const winner = data.loser===data.a ? data.b : data.a;
       const prof = duelProfile(data.party, data.final);
       duel = { a:data.a, b:data.b, loser:data.loser, winner, final:!!data.final, party:!!data.party,
-        maskSeat: (data.maskSeat!=null ? data.maskSeat : -1),
-        reveal: !!(data.party || data.final),
+        maskA: !!data.maskA, maskB: !!data.maskB,
+        reveal: !!(data.reveal && data.aCards && data.bCards),
         replay:!!data.replay, profile:prof, timers:[], settled:false, verdictShown:false, payoffDone:false,
         flipped:new Set(), data };
       Game.duel = duel;
@@ -4842,8 +4867,8 @@
         layer.appendChild(el);
         return el;
       };
-      // 遮蔽侧（闷牌参战者本人一手）幽灵牌只建牌背：无牌面 DOM、永不翻开
-      const handB = mkHand(data.b, duel.maskSeat===data.b ? null : data.bCards, data.bName, true), handA = mkHand(data.a, duel.maskSeat===data.a ? null : data.aCards, data.aName, false);
+      // 遮蔽侧（闷牌一手 / 本端无牌面）幽灵牌只建牌背：无牌面 DOM、永不翻开
+      const handB = mkHand(data.b, duel.maskB ? null : data.bCards, data.bName, true), handA = mkHand(data.a, duel.maskA ? null : data.aCards, data.aName, false);
       duel.handA = handA; duel.handB = handB;
       const seatCenter = idx=>{
         const seatEl = table.querySelector(`.seat[data-seat="${idx}"] .cards`) || table.querySelector(`.seat[data-seat="${idx}"]`);
@@ -4961,15 +4986,17 @@
         const wKey = duel.decide.glow;
         const lKey = new Set([evalHand(lCards).tie[0]]);
         const bIsWinner = winner===data.b;
-        // 遮蔽侧不入揭示队列：本人闷牌一手在幽灵层全程牌背（对方一手照常逐张翻）
-        const seqB = (duel.maskSeat===data.b ? [] : orderFor(data.bCards, bIsWinner ? wKey : lKey)).map(i=>({ el:handB, i }));
-        const seqA = (duel.maskSeat===data.a ? [] : orderFor(data.aCards, bIsWinner ? lKey : wKey)).map(i=>({ el:handA, i }));
+        // 遮蔽侧不入揭示队列：闷牌一手 / 本端无牌面的一手在幽灵层全程牌背（另一手照常逐张翻）
+        const seqB = (duel.maskB ? [] : orderFor(data.bCards, bIsWinner ? wKey : lKey)).map(i=>({ el:handB, i }));
+        const seqA = (duel.maskA ? [] : orderFor(data.aCards, bIsWinner ? lKey : wKey)).map(i=>({ el:handA, i }));
         duel.flipQueue = seqB.concat(seqA);
         duel.flipQueue.forEach((f, k)=>{ duelAt(prof.flipStart + k*prof.stagger, ()=>duelFlip(f, k)); });
         // 参战者点自己的幽灵牌 = 立即翻完自己的牌（慢揭/点开在本端完成，不拖旁观者）；
-        // 遮蔽侧不绑：本人闷牌一手没有可翻之牌，也不给可点形态
+        // 遮蔽侧不绑：被遮蔽的一手没有可翻之牌，也不给可点形态
         [handA, handB].forEach(el=>{
-          if(parseInt(el.dataset.seat,10) === (Game.view ? Game.view.you : -1) && parseInt(el.dataset.seat,10) !== duel.maskSeat){
+          const seatOf = parseInt(el.dataset.seat,10);
+          const masked = el===handA ? duel.maskA : duel.maskB;
+          if(seatOf === (Game.view ? Game.view.you : -1) && !masked){
             el.classList.add('mine');
             if(!el.dataset.bound){ el.dataset.bound = '1'; el.addEventListener('pointerdown', ev=>{ ev.stopPropagation(); duelFlipOwn(el); }); }
           }
@@ -5010,10 +5037,10 @@
          座位手牌后亮（确认），结果锚定到具体座位。只翻双方座位：遮蔽
          门只认这两座，其余座位无牌面通道、全程牌背；非决胜比牌观战/
          旁观视角的 view 里双方牌面本就为 null，座位无可翻之牌、保持
-         牌背；决胜比牌 buildView 已对全场下发双方牌面，旁观/观战座位
-         同样在这一拍翻开确认，与参战者看到同一条揭示顺序。翻开走一次
-         整桌重渲染（对决层独立于座位 DOM，幽灵手牌不受影响），时序
-         折进判定停留、不另加总时长 */
+         牌背；决胜比牌也只翻「本端真有牌面」的座位——闷牌一方在第三方
+         与观战视角仍为牌背（v5.0.1），座位层由 seatFaceBlocked 按
+         cards 是否下发双向把关。翻开走一次整桌重渲染（对决层独立于
+         座位 DOM，幽灵手牌不受影响），时序折进判定停留、不另加总时长 */
       const srV = Game.seatReveal;
       if(srV && srV.a===duel.a && srV.b===duel.b && !srV.shown){
         srV.shown = true; srV.flipAnimated = false;
@@ -5035,11 +5062,11 @@
            胜 阿稳 · 赢 320」；平牌比牌方负为例外，规则信息保留一句短注。
            牌型标签取引擎口径 winnerLabel，缺失时用本地判定 handTxt 兜底 */
         if(duel.reveal && duel.decide){
-          /* 闷牌参战者视角不点本人牌型：胜方恰是被遮蔽的本人时点名牌型
-             等于把本人手牌用文字亮出；平牌时双方牌型相同，点名任一方
+          /* 闷牌一方不点牌型：胜方恰是被遮蔽的一手时点名牌型
+             等于把这一手用文字亮出；平牌时双方牌型相同，点名任一方
              同样泄底——两种情形只报胜负（与旁观口径一致），其余照常 */
-          const maskIn = duel.maskSeat===duel.a || duel.maskSeat===duel.b;
-          const hideLbl = maskIn && (duel.winner===duel.maskSeat || duel.decide.tie);
+          const maskIn = duel.maskA || duel.maskB;
+          const hideLbl = (duel.winner===duel.a ? duel.maskA : duel.maskB) || (duel.decide.tie && maskIn);
           const wLbl = d.winnerLabel || duel.decide.handTxt;
           txt = hideLbl
             ? `<b>${esc(wName)}</b> 胜 ${esc(lName)}` + (duel.final && d.winAmount ? ` · 赢 ${d.winAmount}` : '')
@@ -5060,15 +5087,15 @@
         const lEl = duel.winner===duel.a ? duel.handB : duel.handA;
         const wCards = duel.winner===duel.a ? d.aCards : d.bCards;
         // 遮蔽侧无牌面：决定牌金光只打在真亮开的胜方手上（遮蔽侧本就只有牌背）
-        if(duel.winner!==duel.maskSeat) wEl.querySelectorAll('.pcard').forEach((pc, i)=>{ if(wCards && duel.decide.glow.has(wCards[i].r)) pc.classList.add('key'); });
+        if(!(duel.winner===duel.a ? duel.maskA : duel.maskB)) wEl.querySelectorAll('.pcard').forEach((pc, i)=>{ if(wCards && duel.decide.glow.has(wCards[i].r)) pc.classList.add('key'); });
         const tagW = wEl.querySelector('.duel-tag'), tagL = lEl.querySelector('.duel-tag');
         // 小签统一挂在各自手牌下方（两手已左右对称同高，下方是同一条空带），
         // 不探出桌沿；判定信息已移至顶栏正中，牌桌上不再有任何结果遮挡物
         const towardPot = (el, tag)=>{ if(!tag) return; tag.style.top = 'auto'; tag.style.bottom = '-24px'; };
         // 牌型小签同药丸口径：被遮蔽一侧不挂签；平牌时双方同型，两签同隐
-        const maskIn2 = duel.maskSeat===duel.a || duel.maskSeat===duel.b;
-        const hideWTag = maskIn2 && (duel.winner===duel.maskSeat || duel.decide.tie);
-        const hideLTag = maskIn2 && (duel.loser===duel.maskSeat || duel.decide.tie);
+        const maskIn2 = duel.maskA || duel.maskB;
+        const hideWTag = (duel.winner===duel.a ? duel.maskA : duel.maskB) || (duel.decide.tie && maskIn2);
+        const hideLTag = (duel.loser===duel.a ? duel.maskA : duel.maskB) || (duel.decide.tie && maskIn2);
         if(tagW && d.winnerLabel && !hideWTag){ tagW.textContent = d.winnerLabel; towardPot(wEl, tagW); tagW.hidden = false; }
         if(tagL && d.loserLabel && !hideLTag){ tagL.textContent = d.loserLabel; towardPot(lEl, tagL); tagL.hidden = false; }
         lEl.classList.add('loser'); lEl.style.opacity = ''; // 清掉行进拍的内联不透明度，让 .loser 的 40% 压暗生效
@@ -5225,18 +5252,18 @@
       const rec = { key: view.handId + ':' + ci.seq, handId: view.handId, a: ci.a, b: ci.b,
         aName: A ? A.name : '', bName: B ? B.name : '', aColor: A ? A.color : 0, bColor: B ? B.color : 0,
         winner, loser: ci.loser, final: !!ci.final, party: data.party,
-        aCards: data.maskSeat===ci.a ? null : data.aCards, bCards: data.maskSeat===ci.b ? null : data.bCards,
-        /* 闷牌参战者本人一侧不记牌型（与呈现同一遮蔽口径）：记录面板局内
-           可开，记下本人牌型等于把免费看牌存进记录里；对方一侧照常记 */
-        aLabel: data.maskSeat===ci.a ? '' : (data.aCards && A ? (A.handLabel || evalHand(data.aCards).label) : ''),
-        bLabel: data.maskSeat===ci.b ? '' : (data.bCards && B ? (B.handLabel || evalHand(data.bCards).label) : ''),
+        aCards: data.maskA ? null : data.aCards, bCards: data.maskB ? null : data.bCards,
+        /* 被遮蔽的一侧（闷牌一手 / 本端无牌面）不记牌型（与呈现同一口径）：
+           记录面板局内可开，记下闷牌一手牌型等于把免费看牌存进记录里；另一侧照常记 */
+        aLabel: data.maskA ? '' : (data.aCards && A ? (A.handLabel || evalHand(data.aCards).label) : ''),
+        bLabel: data.maskB ? '' : (data.bCards && B ? (B.handLabel || evalHand(data.bCards).label) : ''),
         cost: ci.cost || 0, winAmount: parseInt(view.winAmount,10) || 0 };
       rec.winnerLabel = winner===ci.a ? rec.aLabel : rec.bLabel;
       rec.loserLabel = winner===ci.a ? rec.bLabel : rec.aLabel;
       if((data.party || data.reveal) && data.aCards && data.bCards){
         const dec = duelDecide(winner===ci.a ? data.aCards : data.bCards, winner===ci.a ? data.bCards : data.aCards);
-        // 遮蔽在场且胜方是本人、或平牌（双方同型）时，判定行只报胜负不点牌型
-        const maskHide = data.maskSeat>=0 && (winner===data.maskSeat || dec.tie);
+        // 胜方被遮蔽、或平牌（双方同型）时，判定行只报胜负不点牌型
+        const maskHide = (winner===ci.a ? data.maskA : data.maskB) || (dec.tie && (data.maskA || data.maskB));
         rec.verdictText = maskHide
           ? `${winner===ci.a ? rec.aName : rec.bName} 胜`
           : `${winner===ci.a ? rec.aName : rec.bName} ${dec.handTxt} 胜` + (dec.tie ? ' · 平牌比牌方负' : '');
@@ -5261,26 +5288,28 @@
       const A = view.players[ci.a], B = view.players[ci.b];
       if(!A || !B) return;
       const party = ci.a===view.you || ci.b===view.you;
-      /* 揭示口径（本轮）：参战双方互见（party）；决胜比牌（ci.final）对所有视角
-         开放揭示（reveal）——buildView 已按同一口径把双方牌面下发给每一端，
-         旁观/观战端拿到的 A.cards/B.cards 非空，幽灵手牌亮明、判定含牌型、
-         座位手牌翻开确认。非决胜比牌 reveal 恒等于 party，旁观者牌面仍为
-         null、只见牌背。party 本身不变：仪式时序档（参战完整 / 旁观压缩）
-         仍按 party 分流，决胜旁观仍走压缩档，只是内容改为全揭示。 */
-      const reveal = party || !!ci.final;
-      /* 闷牌参战者本人一手遮蔽（本轮修）：本端正是参战者、本人尚未看牌、
-         且非决胜比牌时，本人一手在本端全程按未揭示处理（maskSeat=本人座位）：
-         幽灵手牌恒牌背不翻、座位判定拍不翻开确认、判定药丸/小签不点本人
-         牌型、对局记录不记本人牌型——杜绝「闷牌被比牌时自己的牌被短暂
-         亮出、比完却仍是闷牌」的免费看牌。对方一手照常按参战互见揭示；
-         决胜比牌本局即结束、结算本就摊牌，不走此遮蔽（maskSeat=-1）。
+      /* 揭示口径（v5.0.1）：能否算出牌型只看「本端实拿到两副牌面没有」——
+           · 参战双方互见（revealedTo）→ party 端 A.cards / B.cards 都有；
+           · 旁观/观战：非决胜恒为 null（只见牌背）；决胜比牌只有双方都已看牌
+             才全桌公开，闷牌那一方的牌面在第三方与观战视角仍是 null。
+         所以这里直接以数据为准：两副牌面都有 → reveal（幽灵手牌亮明、判定含牌型、
+         座位翻牌确认）；缺一侧 → 只报胜负、不点牌型，幽灵手牌缺的一侧恒为牌背。 */
+      const reveal = !!(A.cards && B.cards);
+      /* 闷牌参战者本人一手遮蔽：本端正是参战者、且本人尚未看牌时，本人一手在本端
+         全程按未揭示处理（幽灵手牌恒牌背不翻、座位判定拍不翻开确认、判定药丸/小签
+         不点本人牌型、对局记录不记本人牌型）——杜绝「闷牌被比牌时自己的牌被短暂
+         亮出、比完却仍是闷牌」的免费看牌。v5.0.1 起决胜比牌也走这条（闷牌赢家不再
+         被动亮牌，要看得点结算期的「亮牌」，那就等于向全桌公开）；第三方与观战端
+         则按 buildView 的同一隐私口径（闷牌一侧 cards 为 null）遮蔽。
          遮蔽纯本端呈现：view 数据与引擎 seen 一字不动 */
       const meP = party && view.you>=0 ? view.players[view.you] : null;
-      const maskSeat = (party && !ci.final && meP && !meP.seen) ? view.you : -1;
+      const selfMask = (party && meP && !meP.seen) ? view.you : -1;
+      const maskA = selfMask===ci.a || !A.cards;
+      const maskB = selfMask===ci.b || !B.cards;
       const data = { a:ci.a, b:ci.b, loser:ci.loser, final:!!ci.final, cost:ci.cost||0,
         pot: view.pot, winAmount: parseInt(view.winAmount,10)||0,
         aName:A.name, bName:B.name, aColor:A.color, bColor:B.color,
-        aCards: reveal ? A.cards : null, bCards: reveal ? B.cards : null, party, reveal, replay:false, maskSeat };
+        aCards: A.cards, bCards: B.cards, party, reveal, replay:false, maskA, maskB };
       const rec = recordDuel(view, ci, data);
       data.winnerName = rec.winner===ci.a ? rec.aName : rec.bName;
       data.winnerLabel = rec.winnerLabel; data.loserLabel = rec.loserLabel;
@@ -5436,6 +5465,15 @@
     function presentResult(view){
       showResultStrip(view);
     }
+    /* 结算期「亮牌」入口统一口径（客户端只读 view，与引擎 canShowHand 条件一致）：
+       本人是本局赢家、尚未亮牌，且牌面对别人仍是秘密（靠弃牌独赢，或赢下决胜
+       比牌 / 封顶摊牌但全程闷牌）。三处入口（结算条、结算弹窗、本端动作）
+       全走这一函数，不各写一套条件。 */
+    function viewCanShowHand(view){
+      if(!view || view.phase!=='ended' || view.you<0 || view.winner!==view.you || view.winnerShown) return false;
+      const meP = view.players && view.players[view.you];
+      return !!view.wonByFolds || !!(meP && !meP.seen);
+    }
     function hideResultStrip(){
       const strip = $('#result-strip'); if(strip) strip.hidden = true;
       Game.resultStripHand = 0;
@@ -5462,7 +5500,7 @@
         ? `<b>${esc(w.name)}</b> 等 <b>${mainPot.winners.length}</b> 家平分 · 底池 ${potAmt}`
         : `<b>${esc(w.name)}</b> 净胜 <b>${net>=0?'+':''}${net}</b> · 底池 ${potAmt}`;
       const showBtn = $('#rs-show');
-      if(showBtn) showBtn.hidden = !(view.phase==='ended' && view.winner===view.you && view.wonByFolds && !view.winnerShown);
+      if(showBtn) showBtn.hidden = !viewCanShowHand(view);
       /* 救济金随条同行：资格与旧操作行口径一致（非客人 + 本人筹码不足底注），
          条上钮与条同高替换操作行，坞高不因救济金多出一行 */
       const reliefBtn = $('#rs-relief');
@@ -5512,14 +5550,15 @@
         const hl = (w.handLabel || '') + (tiePot ? ' · 平分' : '');
         hlEl.innerHTML = (hl ? esc(hl) : '') + (iWin && s0.streak>=2 ? `<span class="result-streak">${icon('flame','sm')}${s0.streak} 连胜</span>` : '');
       }
-      // 闷牌独赢且未亮牌：赢家本人弹窗里也先摆牌背，点「亮牌」后才展示（他人视角 w.cards 本就为 null）
-      const hideWinCards = view.winner===view.you && view.wonByFolds && !view.winnerShown
+      /* 闷牌赢家且未亮牌：赢家本人弹窗里也先摆牌背，点「亮牌」后才展示（他人视角 w.cards 本就为 null）
+         v5.0.1：不再限「靠弃牌独赢」——赢下决胜比牌 / 封顶摊牌但全程闷牌同样先盖着 */
+      const hideWinCards = view.winner===view.you && !view.winnerShown
         && !(view.players[view.you] && view.players[view.you].seen);
       $('#modal-cards').innerHTML = (w.cards && !hideWinCards) ? w.cards.map(c=>cardHTML(c)).join('') : [0,1,2].map(()=>backHTML()).join('');
-      /* 亮牌钮只在真正可亮牌时出现：独赢（靠弃牌）+ 已结束 + 本人是赢家 +
-         尚未亮过，四条全满足才渲染出来，其余状态一律 hidden 不出现 */
+      /* 亮牌钮只在真正可亮牌时出现：已结束 + 本人是赢家 + 尚未亮过 + 牌面仍保密
+         （弃牌独赢或全程闷牌），全满足才渲染出来，其余状态一律 hidden 不出现 */
       const showBtn = $('#modal-show');
-      if(showBtn) showBtn.hidden = !(view.phase==='ended' && view.winner===view.you && view.wonByFolds && !view.winnerShown);
+      if(showBtn) showBtn.hidden = !viewCanShowHand(view);
       renderModalSeats();
       // 底池总额独立一行；本局净盈亏 = 我赢时（底池 − 我的总下注）/ 落败时 −我的总下注，带正负号与红绿
       const linesEl = $('#modal-lines');
@@ -5787,9 +5826,13 @@
     function renderChatList(){
       const box = $('#chat-list'); if(!box) return;
       if(!Game.chatLog.length){ box.innerHTML = '<div class="chat-empty">还没有人发言，点下方「互动」聊一句吧</div>'; return; }
-      // 与对局记录同一展示口径：最新在最上方（倒序），只改呈现不改存储顺序
+      /* 与对局记录同一展示口径：最新在最上方（倒序），只改呈现不改存储顺序。
+         v5.0.1：发言行是「名字：内容」——名字后加中文冒号与正文明确分隔，
+         与对局记录的自然主谓句（「阿稳 跟注 10」）一眼可分；自己的发言、
+         他人发言、观战发言走同一行模板，历史加载亦同。冒号只在本行模板里加，
+         座位气泡不带名字，仍只显示纯文本。 */
       box.innerHTML = Game.chatLog.slice().reverse().map(en=>
-        `<div class="chat-row${en.self ? ' self' : ''}"><span class="chat-name">${esc(en.name || '玩家')}</span>${en.spec ? '<span class="spec-tag">观战</span>' : ''}${esc(en.text || '')}</div>`
+        `<div class="chat-row${en.self ? ' self' : ''}"><span class="chat-name">${esc(en.name || '玩家')}</span>${en.spec ? '<span class="spec-tag">观战</span>' : ''}<span class="chat-sep">：</span>${esc(en.text || '')}</div>`
       ).join('');
     }
     function sendChat(){
@@ -6036,14 +6079,16 @@
     /* （旧 mkLookBtn / 手牌小开关均已删：看牌入口就是手牌本身——轻点或长按
        0.4s 看牌、看牌后轻点切换盖牌，绑定在 renderGame 的座位渲染里；键盘 L 看牌不变） */
     function hideModal(){ $('#modal-mask').classList.remove('open'); }
-    /* ---------------- 自愿亮牌（v3.8） ----------------
-       仅「靠弃牌独赢」（wonByFolds，含闷牌获胜）的赢家本人在结算窗口内可点：
+    /* ---------------- 自愿亮牌（v3.8；v5.0.1 扩到闷牌赢家） ----------------
+       赢家本人在结算窗口内可点，条件统一走 viewCanShowHand / 引擎 canShowHand：
+       「靠弃牌独赢」或「赢下决胜比牌 / 封顶摊牌但全程闷牌」。
        单机/房主本地直接置引擎权威标记 winnerShown；客人只发 SHOWHAND 消息，
-       由房主校验（必须是赢家本人、结算期、未亮过）后置标记并随 STATE 广播全桌（含观战者）。
-       下一局 startHand 会清零两标记，按钮随结算窗口结束自然消失。 */
+       由房主校验（必须是赢家本人、结算期、牌面仍保密、未亮过）后置标记并随
+       STATE 广播全桌（含观战者）。下一局 startHand 会清零两标记，按钮随结算
+       窗口结束自然消失。 */
     function doShowHand(){
       const view = Game.view;
-      if(!view || view.phase!=='ended' || !view.wonByFolds || view.winnerShown || view.winner!==view.you) return;
+      if(!viewCanShowHand(view)) return;
       AudioFX.click(); Haptics.play('tap');
       if(Game.mode==='guest'){
         /* 客人点按即给反馈：消息发出当刻先 toast 确认，不等房主广播回来
@@ -6054,7 +6099,7 @@
         return;
       }
       const E = Game.E;
-      if(!E || E.phase!=='ended' || E.winner!==Game.myIdx || !E.wonByFolds || E.winnerShown) return;
+      if(!canShowHand(E, Game.myIdx)) return;
       E.winnerShown = true;
       engLog(E, `${E.players[E.winner].name} 亮出了自己的牌`);
       afterChange();
@@ -6156,21 +6201,26 @@
         log: E.log.slice(),
         players: E.players.map((p,i)=>{
           // 可见规则：自己的牌永远下发；与我比过牌的人对我亮牌（仅参战双方互相可见）；
-          // 结算摊牌只公开未弃牌玩家的牌——已弃牌的牌面按真实牌局规则保密（muck），
-          // 诈唬弃掉的底牌不被全桌看穿；比牌落败方对参战对手仍可见，对第三方保密。
+          // 结算摊牌公开未弃牌、且已经看过牌（seen）玩家的牌——已弃牌的牌面按真实牌局
+          // 规则保密（muck），诈唬弃掉的底牌不被全桌看穿；比牌落败方对参战对手仍可见，
+          // 对第三方保密。闷牌到局末的玩家（决胜比牌 / 封顶摊牌 / 靠弃牌独赢）对别人
+          // 一律保牌背（v5.0.1：决胜与摊牌也不再被动公开），只能由本人点「亮牌」公开；
           // 自愿亮牌（v3.8）：靠弃牌独赢时赢家不属「摊牌公开」——默认对所有他人保密，
           // 仅赢家本人在结算期点「亮牌」后（winnerShown）才随状态广播公开；
           // 观战者（youIdx===-1）走同一条裁剪：i===youIdx 永不成立、revealedTo 不含 -1，
           // 未公开底牌对比牌双方之外任何人一律不可见，结算公开口径与在座玩家完全一致。
           const revealedToMe = !!(p.revealedTo && p.revealedTo.includes(youIdx));
-          const endedReveal = ended && p.inHand && !p.folded && (!E.wonByFolds || E.winnerShown || i!==E.winner);
-          /* 决胜比牌公开揭示（本轮）：lastCompare.final 为真（本局最后一比、比完即
-             摊牌）时，两名比牌者的牌面对所有视角开放——含比牌落败方（虽已 folded、
-             不走 endedReveal）。安全口径：决胜比牌后本局即结束，这两手牌本就在
-             结算口径内，现在只是把揭示提前到对决高潮，不新增信息泄露；非决胜比牌
-             不走此通道，旁观/观战仍只见牌背、判定不含牌型，口径与改前完全一致。
-             lastCompare 每局开始即清空（startHand），此通道只认本局当前这场比牌。 */
-          const decisiveReveal = !!(E.lastCompare && E.lastCompare.final && (E.lastCompare.a===i || E.lastCompare.b===i));
+          /* 闷牌保密（v5.0.1）：本局结束时仍没看过牌的人（!seen），牌面对别人保持
+             秘密——决胜比牌不公开、封顶摊牌也不公开，第三方与观战只看到牌背与胜负。
+             唯一出口是本人自愿「亮牌」（winnerShown，仅赢家可点，见 canShowHand）。
+             本人自己的视角不受此限（i===youIdx 恒下发），但牌型标签另有口径（下方）。 */
+          const blindHidden = !p.seen && !(i===E.winner && E.winnerShown);
+          const endedReveal = ended && p.inHand && !p.folded && !blindHidden && (!E.wonByFolds || E.winnerShown || i!==E.winner);
+          /* 决胜比牌公开揭示（本轮）：只对已看牌的一方开放——闷牌一方在第三方与观战
+             视角仍是牌背，决胜比牌不再把闷牌者的牌面顺带摊给全场（v5.0.1 收紧）。
+             参战双方之间仍靠 revealedTo 互见以确认胜负：决胜后本局即结束，这两手牌
+             本就已比过大小，判定结果与锚点照旧全桌可见（lastCompare），只是牌面不公开。 */
+          const decisiveReveal = !!(E.lastCompare && E.lastCompare.final && (E.lastCompare.a===i || E.lastCompare.b===i) && !blindHidden);
           const reveal = p.cards.length===3 && (i===youIdx || revealedToMe || endedReveal || decisiveReveal);
           let lbl = '';
           if(p.cards.length===3 && reveal){
@@ -6182,8 +6232,9 @@
                给本人标签，但此局赢家牌面对全桌保密（endedReveal 不下发、本人座位
                hideOwn 盖牌），标签却把牌型用文字亮了出来——等于没看牌先知道牌型。
                口径与牌面一致：本人看过牌（seen）或已点「亮牌」（winnerShown）才给
-               标签；摊牌结算（非 wonByFolds）牌面本就公开，不受此遮蔽影响。 */
-            const ownWinHidden = ended && E.wonByFolds && i===E.winner && !E.winnerShown && !p.seen;
+               标签。v5.0.1 起不再限「靠弃牌独赢」：闷牌赢下决胜比牌 / 封顶摊牌同样
+               不亮牌，本人也不能先拿到牌型文字，要点「亮牌」才公开（canShowHand）。 */
+            const ownWinHidden = ended && i===E.winner && !E.winnerShown && !p.seen;
             if(i===youIdx){ if((p.seen || ended || inCmp) && !ownWinHidden) lbl = evalHand(p.cards).label; }
             else lbl = evalHand(p.cards).label;
           }
@@ -6644,12 +6695,13 @@
         return;
       }
       if(msg.t===MSG.SHOWHAND){
-        // 自愿亮牌：房主权威校验——必须是本局赢家本人、结算期、靠弃牌独赢、且尚未亮过，缺一不可；
-        // 观战者 hostSeatOf 为 -1，天然被拒。通过后置标记并随 STATE 广播全桌（含观战者）。
+        // 自愿亮牌：房主权威校验——必须是本局赢家本人、结算期、牌面仍保密（靠弃牌独赢
+        // 或全程闷牌）、且尚未亮过，缺一不可（canShowHand 单点口径）；观战者 hostSeatOf
+        // 为 -1，天然被拒。通过后置标记并随 STATE 广播全桌（含观战者）。
         const E = Game.E; if(!E) return;
         const seat = hostSeatOf(conn.peer);
         if(seat<0) return;
-        if(E.phase!=='ended' || E.winner!==seat || !E.wonByFolds || E.winnerShown) return;
+        if(!canShowHand(E, seat)) return;
         E.winnerShown = true;
         engLog(E, `${E.players[seat].name} 亮出了自己的牌`);
         afterChange();
