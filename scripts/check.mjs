@@ -9,6 +9,7 @@
 // 19) v5.0.1 闷牌决胜隐私（决胜比牌与局末摊牌不再公开闷牌牌面 / 亮牌扩到闷牌赢家）
 //     · 牌面小花色与大花色分层（角标当索引、大花色退居中）/ 聊天行「名字：内容」
 // 20) v5.0.2 牌面角标同轴（点数零字距居中 / 对称负外边距裁字边 / 与小花色同一条中线）
+// 21) v5.1.0 首页四改 + 去全下边池改补码 + 全场总结算（单池 / 补码记账 / 净盈亏守恒）
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,7 +21,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v5.0.2';
+const VERSION = 'v5.1.0';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -233,9 +234,13 @@ else bad(`发现第三方外链：${hitRef[0]}（单文件离线红线）`);
 if (/window\.Peer\s*=/.test(html) && /PeerJS v1\.5\.4/.test(html)) ok('PeerJS 1.5.4 已内联（联机不再依赖 CDN）');
 else bad('未发现内联 PeerJS 1.5.4（联机组件缺失，离线会开不了房）');
 
-// 10) 边池与闷牌状态：v4.0 新增——按累计投入分池；比牌揭示不写 seen
-if (/function computePots\(players\)/.test(html)) ok('边池 computePots 已定义（按累计投入分池）');
-else bad('未发现 computePots（边池分层缺失）');
+// 10) 底池与闷牌状态：v5.1.0 起只有一个底池——全下 / 边池 / 多池拆分全部下线；比牌揭示不写 seen
+if (!/function computePots\(/.test(html) && !/potLayers/.test(html) && !/\ballIn\b/.test(html) && !/_potAwards/.test(html))
+  ok('全下 / 边池已彻底下线（无 computePots / potLayers / allIn / _potAwards 残留）');
+else bad('仍残留全下或边池代码（computePots / potLayers / allIn / _potAwards）');
+if (/E\.potResults = \[\{ amount, winner/.test(html) && /const awards = E\._awards \|\| \[\{ index:winnerIdx, amount:E\.pot \}\];/.test(html))
+  ok('摊牌结算恒为单池明细（potResults 一条，派彩整池或按份额）');
+else bad('摊牌结算不是单池口径');
 if (/function duelProfile\(party, fin\)/.test(html)
   && ['settle:6500', 'settle:4000', 'settle:3500', 'settle:2200'].every(v => html.includes(v)))
   ok('比牌仪式 duelProfile 四档总时长齐全（参战 4000/6500、旁观 2200/3500）');
@@ -338,60 +343,30 @@ if (pvBegin === -1 || pvEnd === -1 || pvEnd <= pvBegin) {
     eqv(pv.collectPotsForView({ winner: 2, potResults: null }, 300), 1, '无分池明细返回 1 池');
     eqv(flies(), [{ kind: 'fly', seat: 2, amt: 300 }], '无分池明细整池飞给赢家');
 
-    // 多池不同赢家：逐池飞各自金额、池间错开 260ms
-    reset();
-    const multi = { winner: 0, potResults: [{ amount: 200, winner: 0, label: '顺子' }, { amount: 600, winner: 2, label: '金花' }] };
-    eqv(pv.collectPotsForView(multi, 800), 2, '多池返回飞出 2 池');
-    eqv(flies(), [{ kind: 'fly', seat: 0, amt: 200 }, { kind: 'fly', seat: 2, amt: 600 }], '每池飞向自己的赢家、飞行该池金额（主池赢家不再吞下边池）');
-    eqv(events[1], { kind: 'delay', ms: 260 }, '第二池错开 260ms 起飞');
-    eqv(multi.potResults.reduce((sum, r) => sum + r.amount, 0), 800, '跨池金额合计恒等于底池（筹码守恒）');
-
-    // 多池同一人包揽：飞筹仍逐池（每池一笔），但实得汇总为一人的总额
-    reset();
-    const sweep = { winner: 1, potResults: [{ amount: 200, winner: 1 }, { amount: 600, winner: 1 }] };
-    eqv(pv.collectPotsForView(sweep, 800), 2, '同一人包揽多池：逐池飞筹');
-    eqv(flies(), [{ kind: 'fly', seat: 1, amt: 200 }, { kind: 'fly', seat: 1, amt: 600 }], '同一人包揽多池：金额各飞各的、合计不变');
-
-    // potWonBySeat：按座位汇总实得（决胜派彩滚分起点）
-    eqv(pv.potWonBySeat(multi, 800), { 0: 200, 2: 600 }, '分池实得按座位汇总（主池赢家只拿主池）');
-    eqv(pv.potWonBySeat(sweep, 800), { 1: 800 }, '同一人包揽全部池：实得为各池之和');
-    eqv(pv.potWonBySeat({ winner: 1, potResults: [{ amount: 480, winner: 1 }] }, 480), { 1: 480 }, '单池实得为整池');
-    eqv(pv.potWonBySeat({ winner: 1, potResults: null }, 480), { 1: 480 }, '无分池明细实得为整池');
-    eqv(pv.potWonBySeat({ winner: -1, potResults: null }, 0), {}, '无人赢：实得为空');
-
-    // 顶栏结算文案：分池多人赢注明分池，单池 / 同一人包揽保持原文案
-    eqv(pv.settleCenterMsg(true, '阿明', [{ amount: 200, winner: 0 }, { amount: 600, winner: 2 }]), '阿明 赢主池 · 分 2 个池结算', '分池多人赢：注明主池赢家与分池结算');
-    eqv(pv.settleCenterMsg(true, '阿明', [{ amount: 800, winner: 0 }]), '阿明 赢下本局', '单池：保持原文案');
-    eqv(pv.settleCenterMsg(true, '阿明', [{ amount: 200, winner: 0 }, { amount: 600, winner: 0 }]), '阿明 赢下本局', '同一人包揽全部池：保持原文案');
-    eqv(pv.settleCenterMsg(true, '阿明', null), '阿明 赢下本局', '无分池明细：保持原文案');
-    eqv(pv.settleCenterMsg(false, '阿明', [{ amount: 200, winner: 0 }, { amount: 600, winner: 2 }]), '', '对局未结束：顶栏无结算文案');
-    eqv(pv.settleCenterMsg(true, '', [{ amount: 200, winner: 0 }, { amount: 600, winner: 2 }]), '', '无赢家名：顶栏无结算文案');
-
-    // 平局平分（v4.0.5）：单池两家平分、池内每人只飞自己那份，实得按份额汇总
+    // 平局平分（v4.0.5 / v5.1.0 单池）：池内每人只飞自己那份，份间错开 160ms
     const tieView = { winner: 0, winnerSeats: [0, 2], potResults: [{ amount: 481, winner: 0, winners: [0, 2], shares: [{ index: 0, amount: 241 }, { index: 2, amount: 240 }], label: '对子', tie: true }] };
     reset();
     eqv(pv.collectPotsForView(tieView, 481), 2, '单池平分：飞出两份');
     eqv(flies(), [{ kind: 'fly', seat: 0, amt: 241 }, { kind: 'fly', seat: 2, amt: 240 }], '单池平分：各飞各的份额（余数归前一位）');
     eqv(events[1], { kind: 'delay', ms: 160 }, '单池平分：第二份错开 160ms');
-    eqv(tieView.potResults[0].shares.reduce((s, x) => s + x.amount, 0), 481, '平分份额合计恒等于该池金额');
+    eqv(tieView.potResults[0].shares.reduce((s2, x) => s2 + x.amount, 0), 481, '平分份额合计恒等于该池金额');
     eqv(pv.potWonBySeat(tieView, 481), { 0: 241, 2: 240 }, '平分：按份额汇总实得');
     eqv(pv.winnerSeatsOf(tieView), [0, 2], '平分：全体赢家座位');
     eqv(pv.settleCenterMsg(true, '阿明', tieView.potResults), '阿明 等 2 家平分本局', '平分：顶栏说清几家平分');
-    // 分池 + 平局：主池两家平分，边池另归一人
-    const tieMulti = { winner: 0, potResults: [
-      { amount: 300, winner: 0, winners: [0, 1], shares: [{ index: 0, amount: 150 }, { index: 1, amount: 150 }], label: '豹子', tie: true },
-      { amount: 200, winner: 2, winners: [2], shares: [{ index: 2, amount: 200 }], label: '对子', tie: false },
-    ] };
+    // 单赢家：整池飞给赢家、顶栏原文案（v5.1.0 只有一个底池）
+    eqv(pv.settleCenterMsg(true, '阿明', [{ amount: 800, winner: 0 }]), '阿明 赢下本局', '单赢家：保持原文案');
+    eqv(pv.potWonBySeat({ winner: 1, potResults: [{ amount: 480, winner: 1 }] }, 480), { 1: 480 }, '单赢家实得为整池');
+    // 多池旧明细（老客户端 / 老存档视图）不再拆分：只认第一条，金额不外泄
     reset();
-    eqv(pv.collectPotsForView(tieMulti, 500), 3, '分池+平局：主池两份 + 边池一份');
-    eqv(flies(), [{ kind: 'fly', seat: 0, amt: 150 }, { kind: 'fly', seat: 1, amt: 150 }, { kind: 'fly', seat: 2, amt: 200 }], '分池+平局：每份各飞各的座位与金额');
-    eqv(pv.potWonBySeat(tieMulti, 500), { 0: 150, 1: 150, 2: 200 }, '分池+平局：实得按座位合计');
-    eqv(pv.winnerSeatsOf(tieMulti), [0, 1, 2], '分池+平局：全体赢家座位包含平分两家与边池赢家');
-    eqv(tieMulti.potResults.reduce((s, r) => s + r.amount, 0), 500, '分池+平局：跨池合计恒等于底池');
-    eqv(pv.settleCenterMsg(true, '阿明', tieMulti.potResults), '阿明 等 2 家平分 · 分 2 个池结算', '分池+平局：顶栏两者都写');
+    eqv(pv.collectPotsForView({ winner: 0, potResults: [{ amount: 200, winner: 0 }, { amount: 600, winner: 2 }] }, 800), 1, '旧多池明细只按首条飞一份');
+    eqv(flies(), [{ kind: 'fly', seat: 0, amt: 200 }], '旧多池明细不再向第二条的座位飞筹');
+    // 顶栏：无明细 / 未结束 / 无名均不给文案
+    eqv(pv.settleCenterMsg(true, '阿明', null), '阿明 赢下本局', '无明细：保持原文案');
+    eqv(pv.settleCenterMsg(false, '阿明', tieView.potResults), '', '对局未结束：顶栏无结算文案');
+    eqv(pv.settleCenterMsg(true, '', tieView.potResults), '', '无赢家名：顶栏无结算文案');
 
-    if (!pvFails) ok(`分池派彩沙盒断言通过（${pvChecks} 项：逐池飞筹 / 错峰 / 跨池守恒 / 实得汇总 / 顶栏文案 / 平局平分）`);
-    else bad(`分池派彩沙盒断言失败 ${pvFails} 项（共 ${pvChecks} 项）`);
+    if (!pvFails) ok(`派彩沙盒断言通过（${pvChecks} 项：单池整池 / 平分各飞份额 / 实得汇总 / 顶栏文案）`);
+    else bad(`派彩沙盒断言失败 ${pvFails} 项（共 ${pvChecks} 项）`);
   }
 }
 
@@ -410,7 +385,7 @@ if (settleStart === -1 || settleEnd === -1 || endHandStart === -1 || endHandEnd 
   const ctx = vm.createContext({});
   let sd = null;
   try {
-    vm.runInContext(`${coreSrc15}\nconst ENGINE_PHASE = { IDLE:'idle', PLAYING:'playing', ENDED:'ended' };\nfunction engLog(E, m){ E.log.push(m); }\n${endHandSrc}\n${settleSrc}\nglobalThis.sd = { settleShowdown, computePots };`, ctx);
+    vm.runInContext(`${coreSrc15}\nconst ENGINE_PHASE = { IDLE:'idle', PLAYING:'playing', ENDED:'ended' };\nfunction engLog(E, m){ E.log.push(m); }\n${endHandSrc}\n${settleSrc}\nglobalThis.sd = { settleShowdown };`, ctx);
     sd = ctx.sd;
   } catch (e) {
     bad('平局平分沙盒执行失败：' + (e && e.message ? e.message : e));
@@ -426,11 +401,11 @@ if (settleStart === -1 || settleEnd === -1 || endHandStart === -1 || endHandEnd 
     };
     const mkP = (name, pairs, bet, patch) => Object.assign({
       name, cards: pairs.map(([r, s]) => ({ r, s })), inHand:true, folded:false,
-      totalBet:bet, chips:0, potWon:0, allIn:false, seen:false, spectator:false, handLabel:'',
+      totalBet:bet, chips:0, potWon:0, seen:false, spectator:false, handLabel:'',
     }, patch || {});
     const mkE = (players) => ({
       players, pot: players.reduce((s, p) => s + (p.inHand ? p.totalBet : 0), 0),
-      phase:'playing', winner:-1, winLabel:'', log:[], potResults:null, _potAwards:null,
+      phase:'playing', winner:-1, winLabel:'', log:[], potResults:null, _awards:null, handsPlayed:0,
     });
     const chips = (E) => E.players.map(p => p.chips);
     const sum = (a) => a.reduce((s, x) => s + x, 0);
@@ -464,21 +439,19 @@ if (settleStart === -1 || settleEnd === -1 || endHandStart === -1 || endHandEnd 
     eqs(chips(e2), [76, 75, 0], '余数：筹码分毫不差、弃牌者不拿');
     eqs(sum(chips(e2)), sum(e2.players.map(p => p.totalBet)), '余数：筹码守恒');
 
-    // 15.3 分池 + 平局：主池两家豹子平分，边池归唯一贡献者
+    // 15.3 整池只有一份：三家都未弃牌时，整池归唯一最大的一家（不再有边池分层）
     const e3 = mkE([
       mkP('阿明', [[7, 0], [7, 1], [7, 2]], 100),
       mkP('小狐', [[7, 1], [7, 2], [7, 3]], 100),
       mkP('豪哥', [[9, 0], [9, 1], [3, 2]], 300),
     ]);
     sd.settleShowdown(e3, '封顶开牌');
-    eqs(e3.potResults.length, 2, '分池+平局：两个池');
-    eqs(e3.potResults[0].amount, 300, '分池+平局：主池 300');
-    eqs(e3.potResults[0].winners, [0, 1], '分池+平局：主池两家并列');
-    eqs(e3.potResults[0].shares, [{ index: 0, amount: 150 }, { index: 1, amount: 150 }], '分池+平局：主池各 150');
-    eqs(e3.potResults[1].winner, 2, '分池+平局：边池归豪哥');
-    eqs(chips(e3), [150, 150, 200], '分池+平局：各池各归各人');
-    eqs(sum(chips(e3)), sum(e3.players.map(p => p.totalBet)), '分池+平局：筹码守恒');
-    eqs(e3.potResults.reduce((s, r) => s + r.amount, 0), 500, '分池+平局：跨池合计恒等于底池');
+    eqs(e3.potResults.length, 1, '整池：只有一条结算明细');
+    eqs(e3.potResults[0].amount, 500, '整池：三人投入全部进同一个池');
+    eqs(e3.potResults[0].winner, 0, '整池：两家豹子并列，座位序最先者为位置赢家');
+    eqs(e3.potResults[0].winners, [0, 1], '整池：豹子并列两家都算赢家');
+    eqs(chips(e3), [250, 250, 0], '整池：500 分给并列两家各 250');
+    eqs(sum(chips(e3)), sum(e3.players.map(p => p.totalBet)), '整池：筹码守恒');
 
     // 15.4 单赢家：旧路径与旧文案逐字不变（不建 _potAwards，只记「赢得底池」）
     const e4 = mkE([
@@ -493,7 +466,7 @@ if (settleStart === -1 || settleEnd === -1 || endHandStart === -1 || endHandEnd 
     eqs(e4.winLabel, '封顶开牌 · 金花', '单赢家：winLabel 不带平分后缀');
     eqs(e4.log.some(l => l.includes('赢得底池 960（封顶开牌 · 金花）')), true, '单赢家：日志文案与旧版一致');
 
-    if (!f15) ok(`平局平分结算沙盒断言通过（${c15} 项：同点平分 / 余数守恒 / 分池+平局 / 单赢家不变 / 筹码守恒）`);
+    if (!f15) ok(`平局平分结算沙盒断言通过（${c15} 项：同点平分 / 余数守恒 / 整池单份 / 单赢家不变 / 筹码守恒）`);
     else bad(`平局平分结算沙盒断言失败 ${f15} 项（共 ${c15} 项）`);
   }
 }
@@ -569,10 +542,9 @@ else bad('普通座位名牌仍是重描边重投影（视觉重心未分层）'
   .forEach(sel => { if (html.includes(sel + '{') || html.includes(sel + '{ ')) ok(`焦点态名牌高光存在：${sel.trim()}`); else bad(`焦点态名牌高光缺失：${sel.trim()}`); });
 if (!/0 2px 0 #7a5c14/.test(html)) ok('首页标题硬棕倒角阴影已删除（改柔和质感阴影 + 微光）');
 else bad('首页标题仍是 0 2px 0 #7a5c14 硬倒角');
-if (/\.logo-cards\{ height:80px; margin-bottom:7px; \}/.test(html)
-  && /\.welcome-greet\{ font-size:var\(--fs-20\); font-weight:900; color:var\(--ink\); line-height:1\.35; margin:0 0 4px; \}/.test(html))
-  ok('首屏 logo 区与「欢迎回来 + 称号」已收紧');
-else bad('首屏 logo 区 / 欢迎行未收紧');
+if (/\.id-card\{[\s\S]{0,240}?grid-template-columns:44px 1fr auto/.test(html) && /\.id-card-title\{/.test(html) && /\.id-edit\{/.test(html))
+  ok('首屏身份区收成一条个人名片（头像 / 昵称 + 称号 / 编辑）');
+else bad('首屏身份区未收成名片行');
 if (/\.modal\.sheet::before\{[\s\S]{0,220}?width:36px; height:4px; border-radius:999px/.test(html))
   ok('底部 sheet 有 iOS 风格拖拽指示条（36×4 圆角条）');
 else bad('底部 sheet 拖拽指示条缺失');
@@ -589,7 +561,7 @@ else bad('.raise-chip 仍是虚线边框');
 ['.chip.c10','.chip.c20','.chip.c50','.chip.c100','.chip.c500'].forEach(sel => {
   if (html.includes(sel + '{')) ok(`筹码识别色保留：${sel}`); else bad(`筹码识别色丢失：${sel}`);
 });
-['.act-btn.fold','.act-btn.primary','.act-btn.raise','.act-btn.allin'].forEach(sel => {
+['.act-btn.fold','.act-btn.primary','.act-btn.raise','.act-btn.rebuy'].forEach(sel => {
   if (html.includes(sel + '{')) ok(`按钮终身配色表保留：${sel}`); else bad(`按钮终身配色表缺失：${sel}`);
 });
 
@@ -721,6 +693,59 @@ if (/margin-top:calc\(var\(--w\)\*\.008\)/.test(stRule)) ok('角标小花色保�
 else bad('角标小花色的竖直间距被改动（点数与花色的上下关系会变）');
 if ((html.match(/\.pcard \.corner \.(rk|st)\{/g) || []).length === 2) ok('点数与小花色各只有一条样式（上下两个角标共用，不留第二套）');
 else bad('角标样式不止两条（上下角标可能各写一套口径）');
+
+// 21) v5.1.0 首页四改 + 去全下边池改补码 + 全场总结算：
+//     本节守「这一版到底改成了什么样」；补码记账与净盈亏守恒的行为由 tests/rebuy-summary.test.mjs 逐条跑。
+// 21.1 首页四处
+if (/\.id-card\{[\s\S]{0,200}?grid-template-columns:44px 1fr auto/.test(html)
+  && html.includes('id="id-card-avatar"') && html.includes('id="id-card-name"') && html.includes('id="id-card-title"'))
+  ok('个人名片行：头像色标 + 昵称 + 称号 + 编辑（一条网格，不再左右两套对齐）');
+else bad('个人名片行缺失（欢迎行仍是左对齐 + 居中下划线链接）');
+if (html.includes('>单机对局</button>') && html.includes('id="btn-start"') && !html.includes('id="btn-single"'))
+  ok('1 + 2 主次按钮：主按钮定死「单机对局」，重复的单机胶囊已删');
+else bad('主次按钮仍有重复的单机入口（#btn-single）或主按钮文案不一致');
+if (!/id="guide-card"/.test(html) && !/\.guide-card\{/.test(html) && /<details class="guide-mini"/.test(html))
+  ok('「新手三步」大黄框已删，换成一行折叠提示（details.guide-mini）');
+else bad('新手三步仍是占面积的大金框（guide-card）');
+if (/@media \(min-width:900px\)\{[\s\S]{0,400}?#screen-home \.home-card\{[\s\S]{0,260}?border-radius:30px/.test(html)
+  && /\.btn-start\{ max-width:430px/.test(html))
+  ok('桌面宽屏聚拢容器 + 主按钮收窄（430 / 桌面 380px，不再拉得过长）');
+else bad('宽屏没有聚拢容器或主按钮仍未收窄');
+// 21.2 规则：补码取代全下
+if (/function rebuyChips\(E, idx, units\)\{/.test(html) && /p\.chips \+= add; p\.totalBuyIn \+= add; p\.rebuyCount/.test(html))
+  ok('补码记账单点：chips / totalBuyIn / rebuyCount 一次写齐');
+else bad('缺少补码记账函数（或三个字段没有一起写）');
+if (/totalBuyIn: d\.chips!=null \? d\.chips : S\.buyIn, rebuyCount:0,/.test(html)) ok('每位玩家的总买入初始化为初始带入');
+else bad('玩家没有 totalBuyIn / rebuyCount 字段');
+if (/\['look','call','fold','rebuy'\]\.includes\(a\.type\)/.test(html)) ok('补码是协议合法动作（客人可发、房主校验）');
+else bad('协议不认 rebuy 动作（联机客人无法补码）');
+if (/if\(p\.chips < c\) return '筹码不足，请补码或弃牌';/.test(html)) ok('跟注付不起时引擎明确要求补码或弃牌（不再部分支付 / 全下）');
+else bad('跟注仍可部分支付（全下残留）');
+if (/if\(p\.chips < need\)\{[\s\S]{0,260}?return \{type:'rebuy'\}/.test(html) && /function aiWantsRebuy\(E, p, per\)\{/.test(html))
+  ok('单机 AI 钱不够时按人格决定补码或弃牌');
+else bad('AI 钱不够时没有补码策略');
+if (html.includes("mkBtn('补码', 'rebuy'") && /hint\.innerHTML = '轮到你 · <b>筹码不够<\/b>，补码继续或弃牌'/.test(html))
+  ok('操作行钱不够时只给「补码 + 弃牌」两个选择');
+else bad('操作行仍会给出付不起的跟注 / 全下');
+if (!/relief/.test(html)) ok('救济金彻底下线（不再有不记账的注资）');
+else bad('仍有 relief 救济金残留（总结算会对不平）');
+// 21.3 全场总结算页
+if (/function summaryRows\(E\)\{/.test(html) && /net:\(p\.chips\|\|0\) - totalBuyIn/.test(html)) ok('总结算净盈亏口径 = 最终筹码 − 总买入');
+else bad('总结算没有净盈亏口径');
+if (/id="summary-mask"/.test(html) && /id="summary-list"/.test(html) && /id="summary-copy"/.test(html) && /id="summary-home"/.test(html))
+  ok('总结算页齐全：名单 / 复制战绩 / 返回首页');
+else bad('总结算页缺元素');
+if (/if\(\(E\.handsPlayed\|\|0\) < 1\)\{ toast\('本场还没打完一局，直接退出'\); leaveToHome\(\); return; \}/.test(html))
+  ok('总结算只在打过至少 1 局时出现（一局没打完直接退）');
+else bad('总结算缺少「至少 1 局」判据');
+if (/function voidInProgressHand\(E\)\{[\s\S]{0,320}?p\.chips \+= p\.totalBet; p\.totalBet = 0;/.test(html) && /voidInProgressHand\(E\);/.test(html))
+  ok('局中收场：进行中的一局作废（voidInProgressHand）、下注原路退回（账单不会把没派出的钱算成亏损）');
+else bad('局中收场没有退回下注（净盈亏会对不平）');
+if (html.includes("'合计净盈亏 0 · 账已对平'")) ok('总结算底部给出净盈亏合计（0 = 账已对平）');
+else bad('总结算缺少合计行');
+if (/id="btn-settle"/.test(html) && /function refreshGameMenuRows\(\)\{/.test(html) && /settleRow\.hidden = guestSide/.test(html))
+  ok('牌桌菜单出口按身份分流：房主 / 单机「结束本场 · 看总结算」，客人「离开牌桌」');
+else bad('牌桌菜单没有结束本场入口或身份分流');
 
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
 console.log('\n全部检查通过');

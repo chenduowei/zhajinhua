@@ -1,0 +1,266 @@
+// v5.1.0 · 补码记账 + 房间总结算（纯逻辑单测）
+// 从 index.html 抽引擎与总结算的纯函数，在 vm 沙盒里跑：
+//   1) 补码记账：chips / totalBuyIn / rebuyCount 三个字段一起写，观战者不给补
+//   2) 钱不够：跟注被引擎明确拒绝、补码后同一回合可继续跟注、局间任何在座玩家都能补
+//   3) 单机 AI：钱不够只回「补码」或「弃牌」，补了也付不起时直接弃（不空转）
+//   4) 全场守恒：连打多局（含 AI 自动补码）后「剩余筹码之和 == 总买入之和」，净盈亏相加为 0
+//   5) 总结算：按净盈亏排序、净盈亏口径 = 筹码 − 总买入、文案带「账已对平」
+//   6) 局中收场：进行中的一局作废退注后仍然守恒
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+
+function declaration(source, marker) {
+  const start = source.indexOf(marker);
+  assert.notEqual(start, -1, `源码缺少声明：${marker}`);
+  const open = source.indexOf('{', start);
+  assert.notEqual(open, -1, `声明缺少函数体：${marker}`);
+  let depth = 0;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    else if (source[i] === '}' && --depth === 0) return source.slice(start, i + 1);
+  }
+  assert.fail(`声明未闭合：${marker}`);
+}
+
+function markedBlock(begin, end) {
+  const b = html.indexOf(begin);
+  const e = html.indexOf(end);
+  assert.notEqual(b, -1, `源码缺少标记：${begin}`);
+  assert.notEqual(e, -1, `源码缺少标记：${end}`);
+  return html.slice(html.indexOf('\n', b) + 1, html.lastIndexOf('\n', e));
+}
+
+const ENGINE_FNS = [
+  'function normSettings(s)', 'function engLog(E, msg)', 'function createEngine(defs, settings)',
+  'function alivePlayers(E)', 'function costOf(E, p)', 'function payInto(E, p, amt)',
+  'function rebuyChips(E, idx, units)', 'function settleShowdown(E, prefix)',
+  'function startHand(E)', 'function endHand(E, winnerIdx, label)', 'function voidInProgressHand(E)',
+  'function canShowHand(E, seat)', 'function nextTurn(E)', 'function applyAction(E, actorIdx, act)',
+  'function resolveShowdownWinner(players)', 'function pickWinnersAmong(players, idxs)',
+  'function compareHands(a, b)', 'function evalHand(cards)', 'function handStrength(cards)',
+  'function aiDecide(E, idx, diff)', 'function aiDecideCore(E, idx, p, per, diff)',
+  'function aiWantsRebuy(E, p, per)', 'function pickRaiseAmt(E, p, per)',
+  'function mcEquity(E, p, trials)', 'function shuffleDeck(deck)', 'function randBelow(n)',
+];
+
+function engineHarness() {
+  const core = markedBlock('@engine-core-begin', '@engine-core-end');
+  const context = vm.createContext({});
+  vm.runInContext(
+    `${core}\n` +
+    `const ENGINE_PHASE = { IDLE:'idle', PLAYING:'playing', ENDED:'ended' };\n` +
+    `const TURN_SECONDS = 30;\n` +
+    `let handSeq = 0;\n` +
+    `const AVATAR_COLORS = ['#a','#b','#c','#d','#e','#f'];\n` +
+    `const ANTE_MIN = 1, ANTE_MAX = 50, BUYIN_OPTIONS = [500,1000,2000,5000];\n` +
+    `const DEFAULT_SETTINGS = { ante:10, maxRounds:10, buyIn:1000 };\n` +
+    `const PERSONAS = {\n` +
+    `  steady: { name:'阿稳', lookP:0.88, lookRound:2, foldLine:0.19, raiseP:0.14, bluffP:0.02, raisePLine:0.50, compareP:0.36, compareLine:0.62, compareRound:3, swing:0, raiseAmts:[10,10,10,20], eqOff:0.05, rebuyP:0.80 },\n` +
+    `  cannon: { name:'大炮', lookP:0.62, lookRound:3, foldLine:0.16, raiseP:0.46, bluffP:0.13, raisePLine:0.45, compareP:0.42, compareLine:0.44, compareRound:2, swing:0, raiseAmts:[20,50,50,20], eqOff:-0.05, rebuyP:0.92 },\n` +
+    `  blind:  { name:'闷神', lookP:0.14, lookRound:5, foldLine:0.30, raiseP:0.12, bluffP:0.03, blindFoldP:0.32, raisePLine:0.50, compareP:0.10, compareLine:0.58, compareRound:3, swing:0, raiseAmts:[10,20,20,10], eqOff:0.02, rebuyP:0.66 },\n` +
+    `  fox:    { name:'小狐', lookP:0.70, lookRound:3, foldLine:0.19, raiseP:0.20, bluffP:0.13, raisePLine:0.50, compareP:0.50, compareLine:0.48, compareRound:2, swing:0.16, raiseAmts:[10,20,50,20], eqOff:0, rebuyP:0.84 },\n` +
+    `  rich:   { name:'豪哥', lookP:0.55, lookRound:3, foldLine:0.17, raiseP:0.36, bluffP:0.12, raisePLine:0.48, compareP:0.34, compareLine:0.50, compareRound:2, swing:0, raiseAmts:[50,50,20,50], eqOff:-0.03, rebuyP:0.95 },\n` +
+    `};\n` +
+    ENGINE_FNS.map((m) => declaration(html, m)).join('\n') + '\n' +
+    `globalThis.api = { createEngine, startHand, applyAction, aiDecide, rebuyChips, voidInProgressHand, costOf };`,
+    context
+  );
+  return context.api;
+}
+
+function summaryHarness() {
+  const context = vm.createContext({});
+  vm.runInContext(
+    `${declaration(html, 'function summaryRows(E)')}\n` +
+    `${declaration(html, 'function fmtChips(n)')}\n` +
+    `${declaration(html, 'function summaryText(E)')}\n` +
+    `globalThis.api = { summaryRows, summaryText, fmtChips };`,
+    context
+  );
+  return context.api;
+}
+
+const aiDefs = ['steady', 'cannon', 'blind', 'fox', 'rich']
+  .map((persona, i) => ({ id: 'ai' + i, name: 'P' + i, isAI: true, persona }));
+const sum = (arr) => arr.reduce((s, x) => s + x, 0);
+const chipsSum = (E) => sum(E.players.map((p) => p.chips));
+const buyInSum = (E) => sum(E.players.map((p) => p.totalBuyIn));
+
+test('补码记账：chips / totalBuyIn / rebuyCount 一起写，观战者不给补', () => {
+  const api = engineHarness();
+  const E = api.createEngine([{ id: 'me', name: '我' }, { id: 'b', name: '别人' }], { ante: 10, maxRounds: 10, buyIn: 1000 });
+  assert.deepEqual(E.players.map((p) => p.chips), [1000, 1000]);
+  assert.deepEqual(E.players.map((p) => p.totalBuyIn), [1000, 1000]);
+  assert.deepEqual(E.players.map((p) => p.rebuyCount), [0, 0]);
+
+  const add = api.rebuyChips(E, 0, 1);
+  assert.equal(add, 1000, '补一份带入 = buyIn');
+  assert.equal(E.players[0].chips, 2000);
+  assert.equal(E.players[0].totalBuyIn, 2000, '补码同时记进总买入');
+  assert.equal(E.players[0].rebuyCount, 1);
+
+  const two = api.rebuyChips(E, 1, 2);
+  assert.equal(two, 2000, '一次补两份');
+  assert.equal(E.players[1].rebuyCount, 2);
+  assert.equal(E.players[1].totalBuyIn, 3000);
+
+  E.players[1].spectator = true;
+  assert.equal(api.rebuyChips(E, 1, 1), 0, '观战者不给补');
+  assert.equal(E.players[1].chips, 3000, '观战者筹码不动');
+});
+
+test('钱不够：跟注被拒 → 补码 → 同一回合继续跟注', () => {
+  const api = engineHarness();
+  const E = api.createEngine([{ id: 'me', name: '我' }, { id: 'b', name: '别人' }], { ante: 10, maxRounds: 10, buyIn: 1000 });
+  assert.equal(api.startHand(E), true);
+  const seat = 0;
+  E.turn = seat;
+  E.players[seat].chips = 5;
+  E.players[seat].totalBuyIn = 1005; // 之前的账：初始 1000 + 已补 5（人为设置一个不平衡的起点，只看这一段行为）
+
+  assert.equal(api.applyAction(E, seat, { type: 'call' }), '筹码不足，请补码或弃牌');
+  assert.equal(E.players[seat].chips, 5, '被拒时一分不扣');
+  assert.equal(E.turn, seat, '被拒时回合不动');
+
+  assert.equal(api.applyAction(E, seat, { type: 'rebuy' }), null);
+  assert.equal(E.players[seat].chips, 1005, '补一份带入后够跟注');
+  assert.equal(E.turn, seat, '补码不结束回合');
+  assert.equal(E.players[seat].rebuyCount, 1);
+
+  assert.equal(api.applyAction(E, seat, { type: 'call' }), null, '补完照常跟注');
+  assert.equal(E.players[seat].totalBet, 20, '跟注按实付记账');
+});
+
+test('局间补码：任何在座玩家都能补；局中不是自己回合则不能补', () => {
+  const api = engineHarness();
+  const E = api.createEngine([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }], { ante: 10, maxRounds: 10, buyIn: 1000 });
+  assert.equal(api.startHand(E), true);
+  const notTurn = [0, 1, 2].find((i) => i !== E.turn && E.players[i].inHand);
+  assert.equal(api.applyAction(E, notTurn, { type: 'rebuy' }), '还没轮到你', '局中不是自己回合不能补');
+  assert.equal(api.applyAction(E, notTurn, { type: 'call' }), '还没轮到你');
+
+  // 结算期：谁都能补
+  E.phase = 'ended'; E.turn = -1;
+  E.players.forEach((p) => { p.chips = 10; });
+  E.players.forEach((p) => { p.totalBuyIn = 1000; p.rebuyCount = 0; });
+  assert.equal(api.applyAction(E, 1, { type: 'rebuy' }), null, '结算期补码放行');
+  assert.equal(E.players[1].chips, 1010);
+  assert.equal(E.players[1].totalBuyIn, 2000);
+});
+
+test('联机补码：房主引擎按座位记账（客人 ACTION 走的就是这条路径）', () => {
+  const api = engineHarness();
+  const E = api.createEngine([
+    { id: 'host', name: '房主' }, { id: 'g1', name: '客人' }, { id: 'g2', name: '旁观' },
+  ], { ante: 10, maxRounds: 10, buyIn: 1000 });
+  E.players[2].spectator = true;
+  assert.equal(api.startHand(E), true);
+  // 客人座位（1）轮到时由房主引擎补码：房主用 applyAction(E, seat, {type:'rebuy'}) 记账
+  E.turn = 1;
+  E.players[1].chips = 0;
+  assert.equal(api.applyAction(E, 1, { type: 'rebuy' }), null, '房主替客人补码成功');
+  assert.equal(E.players[1].chips, 1000);
+  assert.equal(E.players[1].totalBuyIn, 2000);
+  assert.equal(E.players[1].rebuyCount, 1);
+  // 不是客人回合时，房主引擎同样拒绝（客人伪造抢补被拦）
+  E.turn = 0;
+  assert.equal(api.applyAction(E, 1, { type: 'rebuy' }), '还没轮到你');
+  // 观战者不能补（房主单点拦截）
+  assert.equal(api.applyAction(E, 2, { type: 'rebuy' }), '观战中不能补码');
+});
+
+test('单机 AI：钱不够只回补码或弃牌；补了也付不起就直接弃（不空转）', () => {
+  const api = engineHarness();
+  const E = api.createEngine(aiDefs, { ante: 10, maxRounds: 10, buyIn: 500 });
+  assert.equal(api.startHand(E), true);
+  // 高注 + 已看牌：单注 500 时看牌跟注要 1000，补一份 500 仍不够 → 只能弃
+  E.stake = 500;
+  const idx = E.turn;
+  E.players[idx].chips = 3;
+  E.players[idx].seen = true;
+  for (let i = 0; i < 40; i++) {
+    const act = api.aiDecide(E, idx, 'normal');
+    assert.ok(['rebuy', 'fold'].includes(act.type), `钱不够时不得产生 ${act.type}`);
+    assert.equal(act.type, 'fold', '补一份带入也付不起时应弃牌');
+  }
+  // 普通注额：允许补码继续
+  E.stake = 10;
+  E.players[idx].chips = 3;
+  const acts = new Set();
+  for (let i = 0; i < 200; i++) acts.add(api.aiDecide(E, idx, 'normal').type);
+  assert.ok(acts.has('rebuy'), '付得起时 AI 会补码');
+  assert.ok(!acts.has('call') && !acts.has('raise') && !acts.has('compare'), '钱不够时绝不产生付不起的动作');
+});
+
+test('全场守恒：连打 120 局（含 AI 自动补码）后剩余筹码之和 == 总买入之和', () => {
+  const api = engineHarness();
+  const E = api.createEngine(aiDefs, { ante: 10, maxRounds: 10, buyIn: 1000 });
+  let hands = 0, guard = 0;
+  while (hands < 120 && guard++ < 200000) {
+    if (E.phase !== 'playing' && !api.startHand(E)) break;
+    const idx = E.turn;
+    if (idx < 0) break;
+    const act = api.aiDecide(E, idx, 'normal');
+    const err = api.applyAction(E, idx, act);
+    if (err) {
+      const err2 = api.applyAction(E, idx, { type: 'fold' });
+      assert.equal(err2, null, `兜底弃牌被拒：${err2}`);
+    }
+    if (E.phase === 'ended') hands++;
+  }
+  assert.ok(hands >= 100, `应打完至少 100 局（实际 ${hands}）`);
+  assert.equal(E.handsPlayed, hands, 'handsPlayed 与打完的局数一致');
+  assert.equal(chipsSum(E), buyInSum(E), '筹码守恒：剩余之和 == 总买入之和');
+  assert.equal(sum(E.players.map((p) => p.chips - p.totalBuyIn)), 0, '全场净盈亏相加为 0');
+  assert.ok(E.players.some((p) => p.rebuyCount > 0), 'AI 在筹码不够时确实补过码');
+  // 没有任何筹码凭空消失或产生
+  assert.ok(E.players.every((p) => p.chips >= 0), '筹码不为负');
+});
+
+test('总结算：按净盈亏排序、净盈亏 = 筹码 − 总买入、文案带「账已对平」', () => {
+  const api = summaryHarness();
+  const E = {
+    handsPlayed: 6,
+    settings: { ante: 10, maxRounds: 10, buyIn: 1000 },
+    players: [
+      { name: '阿稳', color: '#a', chips: 2400, totalBuyIn: 1000, rebuyCount: 0, isAI: true },
+      { name: '我', color: '#b', chips: 200, totalBuyIn: 2000, rebuyCount: 1, isAI: false },
+      { name: '闷神', color: '#c', chips: 3400, totalBuyIn: 3000, rebuyCount: 2, isAI: true },
+    ],
+  };
+  const rows = api.summaryRows(E);
+  assert.deepEqual(rows.map((r) => r.name), ['阿稳', '闷神', '我'], '按净盈亏从高到低');
+  assert.deepEqual(rows.map((r) => r.net), [1400, 400, -1800], '净盈亏 = 最终筹码 − 总买入');
+  assert.equal(rows.reduce((s, r) => s + r.net, 0), 0, '净盈亏之和为 0');
+  assert.equal(rows[1].rebuyCount, 2);
+  assert.equal(rows[1].totalBuyIn, 3000);
+
+  const text = api.summaryText(E);
+  assert.match(text, /全场总结算（共 6 局 · 底注 10 · 每份带入 1000）/);
+  assert.match(text, /1\. 阿稳 {2}净 \+1,400/);
+  assert.match(text, /3\. 我 {2}净 −1,800/);
+  assert.match(text, /合计净盈亏 0（账已对平）/);
+});
+
+test('局中收场：进行中的一局作废退注后，筹码仍与总买入对平', () => {
+  const api = engineHarness();
+  const E = api.createEngine(aiDefs, { ante: 10, maxRounds: 10, buyIn: 1000 });
+  assert.equal(api.startHand(E), true);
+  assert.equal(E.phase, 'playing', '开局后本局进行中');
+  // 手工造一笔下注：当前行动者掏 100 进底池（等价于他跟了一注）
+  const seat = E.turn;
+  E.players[seat].chips -= 100; E.players[seat].totalBet += 100; E.pot += 100;
+  assert.ok(E.pot > 0, '底池里有正在打的钱');
+  assert.ok(chipsSum(E) < buyInSum(E), '下注中的钱不在玩家手里');
+  assert.equal(api.voidInProgressHand(E), true, '收场作废本局');
+  assert.equal(E.phase, 'ended');
+  assert.equal(E.pot, 0, '底池清零');
+  assert.equal(chipsSum(E), buyInSum(E), '退注后：剩余之和 == 总买入之和');
+  assert.equal(sum(E.players.map((p) => p.chips - p.totalBuyIn)), 0, '退注后净盈亏仍相加为 0');
+  assert.ok(E.log.some((l) => l.includes('下注已原路退回')));
+  assert.equal(api.voidInProgressHand(E), false, '已结束的牌局不再重复退注');
+});

@@ -22,7 +22,6 @@ const evalHandSource = declaration(html, 'function evalHand(cards)');
 const compareHandsSource = declaration(html, 'function compareHands(a, b)');
 const showdownSource = declaration(html, 'function resolveShowdownWinner(players)');
 const winnersSource = declaration(html, 'function pickWinnersAmong(players, idxs)');
-const potsSource = declaration(html, 'function computePots(players)');
 const ruleContext = vm.createContext({ RANK_TXT: { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' } });
 vm.runInContext(`${evalHandSource}\n${compareHandsSource}\n${winnersSource}\n${showdownSource}\nglobalThis.rules = { evalHand, compareHands, pickWinnersAmong, resolveShowdownWinner };`, ruleContext);
 const { evalHand, compareHands, resolveShowdownWinner, pickWinnersAmong } = ruleContext.rules;
@@ -92,10 +91,10 @@ function showdownHarness() {
   const endHandSource = declaration(html, 'function endHand(E, winnerIdx, label)');
   const context = vm.createContext({});
   vm.runInContext(
-    `${evalHandSource}\n${compareHandsSource}\n${winnersSource}\n${potsSource}\n` +
+    `${evalHandSource}\n${compareHandsSource}\n${winnersSource}\n` +
     `const ENGINE_PHASE = { IDLE:'idle', PLAYING:'playing', ENDED:'ended' };\n` +
     `function engLog(E, m){ E.log.push(m); }\n${endHandSource}\n${settleSource}\n` +
-    `globalThis.sd = { settleShowdown, computePots };`,
+    `globalThis.sd = { settleShowdown };`,
     context
   );
   return context.sd;
@@ -103,11 +102,11 @@ function showdownHarness() {
 
 const mkPlayer = (name, pairs, bet, patch) => Object.assign({
   name, cards: pairs.map(([r, s]) => ({ r, s })), inHand: true, folded: false,
-  totalBet: bet, chips: 0, potWon: 0, allIn: false, seen: false, spectator: false, handLabel: '',
+  totalBet: bet, chips: 0, potWon: 0, seen: false, spectator: false, handLabel: '',
 }, patch || {});
 const mkEngine = (players) => ({
   players, pot: players.reduce((s, p) => s + (p.inHand ? p.totalBet : 0), 0),
-  phase: 'playing', winner: -1, winLabel: '', log: [], potResults: null, _potAwards: null,
+  phase: 'playing', winner: -1, winLabel: '', log: [], potResults: null, _awards: null, handsPlayed: 0,
 });
 const chipsOf = (E) => E.players.map((p) => p.chips);
 const sumOf = (a) => a.reduce((s, x) => s + x, 0);
@@ -171,19 +170,19 @@ test('撞牌平分底池：同点数各一半，余数按座位序，分池+平�
   assert.deepEqual(chipsOf(e2), [76, 75, 0], '余数 1 枚归座位序前一位，弃牌者不拿');
   assert.equal(sumOf(chipsOf(e2)), sumOf(e2.players.map((p) => p.totalBet)));
 
-  // 分池 + 平局：主池两家豹子平分，边池归唯一高投入者
+  // 整池一份（v5.1.0）：三家投入全部进同一个池，两家豹子并列平分
   const e3 = mkEngine([
     mkPlayer('阿明', [[7, 0], [7, 1], [7, 2]], 100),
     mkPlayer('小狐', [[7, 1], [7, 2], [7, 3]], 100),
     mkPlayer('豪哥', [[9, 0], [9, 1], [3, 2]], 300),
   ]);
   sd.settleShowdown(e3, '封顶开牌');
-  assert.equal(e3.potResults.length, 2);
-  assert.equal(e3.potResults[0].amount, 300);
-  assert.deepEqual(plain(e3.potResults[0].shares), [{ index: 0, amount: 150 }, { index: 1, amount: 150 }]);
-  assert.equal(e3.potResults[1].winner, 2, '边池归豪哥');
-  assert.deepEqual(chipsOf(e3), [150, 150, 200]);
-  assert.equal(e3.potResults.reduce((s, r) => s + r.amount, 0), 500, '跨池合计恒等于底池');
+  assert.equal(e3.potResults.length, 1, '只有一个底池');
+  assert.equal(e3.potResults[0].amount, 500, '整池 = 三家投入之和');
+  assert.equal(e3.potResults[0].tie, true);
+  assert.deepEqual(plain(e3.potResults[0].shares), [{ index: 0, amount: 250 }, { index: 1, amount: 250 }]);
+  assert.deepEqual(chipsOf(e3), [250, 250, 0], '整池平分，弃牌 / 输家不拿');
+  assert.equal(sumOf(chipsOf(e3)), sumOf(e3.players.map((p) => p.totalBet)), '筹码守恒');
 });
 
 test('单赢家结算保持旧路径：整池归赢家、文案逐字不变', () => {
@@ -234,51 +233,44 @@ function potViewHelpers() {
   return { ...context.pv, events };
 }
 
-test('分池收池：单池整池飞给赢家，多池逐池飞给各自的赢家并错峰', () => {
+test('收池：单赢家整池飞给他，平分时每份各飞各的', () => {
   const { collectPotsForView, events } = potViewHelpers();
   const flies = () => events.filter(e => e.kind === 'fly');
 
   events.length = 0;
   assert.equal(collectPotsForView({ winner: 1, potResults: [{ amount: 480, winner: 1, label: '对子' }] }, 480), 1);
   assert.deepEqual(flies(), [{ kind: 'fly', seat: 1, amt: 480 }], '单池：整池飞给本局赢家');
-  assert.equal(events.some(e => e.kind === 'delay'), false, '单池不插错峰');
+  assert.equal(events.some(e => e.kind === 'delay'), false, '单赢家不插错峰');
 
   events.length = 0;
   assert.equal(collectPotsForView({ winner: 2, potResults: null }, 300), 1);
-  assert.deepEqual(flies(), [{ kind: 'fly', seat: 2, amt: 300 }], '无分池明细：整池飞给赢家');
+  assert.deepEqual(flies(), [{ kind: 'fly', seat: 2, amt: 300 }], '无结算明细：整池飞给赢家');
 
   events.length = 0;
-  const multi = { winner: 0, potResults: [{ amount: 200, winner: 0, label: '顺子' }, { amount: 600, winner: 2, label: '金花' }] };
-  assert.equal(collectPotsForView(multi, 800), 2);
-  assert.deepEqual(flies(), [
-    { kind: 'fly', seat: 0, amt: 200 },
-    { kind: 'fly', seat: 2, amt: 600 },
-  ], '每池飞向自己的赢家、飞行该池金额');
-  assert.deepEqual(events[1], { kind: 'delay', ms: 260 }, '第二池错开 260ms');
-  assert.equal(multi.potResults.reduce((sum, r) => sum + r.amount, 0), 800, '跨池合计恒等于底池');
+  const tie = { winner: 0, potResults: [{ amount: 481, winner: 0, winners: [0, 2], shares: [{ index: 0, amount: 241 }, { index: 2, amount: 240 }], tie: true }] };
+  assert.equal(collectPotsForView(tie, 481), 2, '平分：飞出两份');
+  assert.deepEqual(flies(), [{ kind: 'fly', seat: 0, amt: 241 }, { kind: 'fly', seat: 2, amt: 240 }], '平分：各飞各的份额');
+  assert.deepEqual(events[1], { kind: 'delay', ms: 160 }, '第二份错开 160ms');
 
   events.length = 0;
   assert.equal(collectPotsForView({ winner: -1, potResults: null }, 0), 0, '无底池不飞');
 });
 
-test('分池实得按座位汇总，决胜派彩滚分起点不再用总底池', () => {
+test('实得按座位汇总：单赢家整池，平分各算各的份额', () => {
   const { potWonBySeat } = potViewHelpers();
   // 沙盒里造的对象原型与本 realm 不同，比较前转成普通对象
   const plain = (o) => JSON.parse(JSON.stringify(o));
-  const multi = { winner: 0, potResults: [{ amount: 200, winner: 0 }, { amount: 600, winner: 2 }] };
-  assert.deepEqual(plain(potWonBySeat(multi, 800)), { 0: 200, 2: 600 }, '主池赢家只算主池，边池归边池赢家');
-  assert.deepEqual(plain(potWonBySeat({ winner: 1, potResults: [{ amount: 200, winner: 1 }, { amount: 600, winner: 1 }] }, 800)), { 1: 800 }, '同一人包揽全部池：实得为各池之和');
-  assert.deepEqual(plain(potWonBySeat({ winner: 1, potResults: [{ amount: 480, winner: 1 }] }, 480)), { 1: 480 }, '单池实得为整池');
-  assert.deepEqual(plain(potWonBySeat({ winner: 1, potResults: null }, 480)), { 1: 480 }, '无分池明细实得为整池');
+  assert.deepEqual(plain(potWonBySeat({ winner: 1, potResults: [{ amount: 480, winner: 1 }] }, 480)), { 1: 480 }, '单赢家实得为整池');
+  assert.deepEqual(plain(potWonBySeat({ winner: 1, potResults: [{ amount: 481, winner: 0, winners: [0, 2], shares: [{ index: 0, amount: 241 }, { index: 2, amount: 240 }], tie: true }] }, 481)), { 0: 241, 2: 240 }, '平分：按份额汇总');
+  assert.deepEqual(plain(potWonBySeat({ winner: 1, potResults: null }, 480)), { 1: 480 }, '无明细实得为整池');
   assert.deepEqual(plain(potWonBySeat({ winner: -1, potResults: null }, 0)), {}, '无人赢：实得为空');
 });
 
-test('结算顶栏文案：分池多人赢注明分池，单池与同一人包揽保持原文案', () => {
+test('结算顶栏文案：平分说清几家，其余「赢下本局」', () => {
   const { settleCenterMsg } = potViewHelpers();
-  assert.equal(settleCenterMsg(true, '阿明', [{ amount: 200, winner: 0 }, { amount: 600, winner: 2 }]), '阿明 赢主池 · 分 2 个池结算');
   assert.equal(settleCenterMsg(true, '阿明', [{ amount: 800, winner: 0 }]), '阿明 赢下本局');
-  assert.equal(settleCenterMsg(true, '阿明', [{ amount: 200, winner: 0 }, { amount: 600, winner: 0 }]), '阿明 赢下本局');
+  assert.equal(settleCenterMsg(true, '阿明', [{ amount: 481, winner: 0, winners: [0, 2], tie: true }]), '阿明 等 2 家平分本局');
   assert.equal(settleCenterMsg(true, '阿明', null), '阿明 赢下本局');
-  assert.equal(settleCenterMsg(false, '阿明', [{ amount: 200, winner: 0 }, { amount: 600, winner: 2 }]), '');
-  assert.equal(settleCenterMsg(true, '', [{ amount: 200, winner: 0 }, { amount: 600, winner: 2 }]), '');
+  assert.equal(settleCenterMsg(false, '阿明', [{ amount: 800, winner: 0 }]), '');
+  assert.equal(settleCenterMsg(true, '', [{ amount: 800, winner: 0 }]), '');
 });
