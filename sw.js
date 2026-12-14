@@ -1,4 +1,4 @@
-/* 炸金花 · 轻量 Service Worker（v5.4.17）
+/* 炸金花 · 轻量 Service Worker（v5.5.0）
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
  * 双击本地单文件（file://）时根本不会走到这里——单文件离线玩法零影响。
@@ -13,7 +13,7 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v5.4.17';
+const VERSION = 'v5.5.0';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
