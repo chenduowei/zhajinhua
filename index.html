@@ -41,7 +41,7 @@
     <style>
       :root{
         color-scheme: dark;
-        /* 牌桌主题变量组：经典绿（默认）。午夜蓝 / 绛红只覆盖这一组变量，不动任何布局 */
+        /* 牌桌主题变量组：经典绿（唯一主题，v5.3.0 删除午夜蓝 / 绛红 / 季节主题） */
         --felt:#0d5c38; --felt-deep:#07331f; --felt-edge:#052a18; --felt-center:#127a46;
         --bg-glow-a:#14532d; --bg-glow-b:#0a3d24; --bg-top:#071f13; --bg-bottom:#04150c;
         --gold:#e8c15a; --gold-bright:#ffd97a; --gold-dim:#a9853a; --gold-deep:#cfa63f;
@@ -84,18 +84,6 @@
           linear-gradient(180deg,var(--bg-top),var(--bg-bottom) 70%);
         background-color:var(--bg-bottom);
         min-height:100dvh; overflow-x:hidden;
-      }
-      /* 午夜蓝主题：只换绒面与氛围色 */
-      html[data-theme="blue"]{
-        --felt:#17507e; --felt-deep:#0d3355; --felt-edge:#081f38; --felt-center:#2a6db3;
-        --bg-glow-a:#174a75; --bg-glow-b:#0d3050; --bg-top:#081a2e; --bg-bottom:#04101e;
-        --panel:#0e2036; --panel2:#081627;
-      }
-      /* 绛红主题：生涯达到「牌桌老手」后解锁 */
-      html[data-theme="red"]{
-        --felt:#7e1f2c; --felt-deep:#521420; --felt-edge:#380c16; --felt-center:#a8323e;
-        --bg-glow-a:#6e1b28; --bg-glow-b:#47101c; --bg-top:#2a0a12; --bg-bottom:#180409;
-        --panel:#2b1219; --panel2:#1d0a10;
       }
       button,[role="button"],select,input:not([type="checkbox"]){ min-height:2.25rem; }
       button{ font-family:inherit; cursor:pointer; touch-action:manipulation; }
@@ -220,10 +208,6 @@
       .seg button:disabled{ opacity:.45; cursor:not-allowed; }
       .seg button .ic{ width:14px; height:14px; }
       .pwd-input{ letter-spacing:.35em; text-align:center; font-weight:900; }
-      .theme-row{ display:flex; justify-content:center; align-items:center; gap:8px; margin-top:10px; flex-wrap:wrap; }
-      .theme-row .set-label{ width:auto; }
-      .theme-lock-note{ width:100%; text-align:left; font-size:var(--fs-12); color:var(--ink-dim); margin-top:2px; }
-      .theme-lock-note:empty{ display:none; }
       /* ---------- 单机生涯面板 ---------- */
       .career-box{
         margin-top:12px; padding:11px 12px; border-radius:var(--r-tile);
@@ -489,7 +473,7 @@
       .seat.turn-in .plate{ animation:turn-flash .45s var(--ease-out) both; }
       @keyframes turn-in{ 0%{ transform:translateY(0);} 35%{ transform:translateY(-5px);} 100%{ transform:translateY(0);} }
       @keyframes turn-flash{ 0%{ box-shadow:0 2px 6px rgba(0,0,0,.26);} 35%{ box-shadow:0 0 0 3px rgba(255,217,122,.9), 0 0 30px rgba(255,217,122,.8);} 100%{ box-shadow:0 2px 6px rgba(0,0,0,.26);} }
-      .seat.folded{ opacity:.48; filter:grayscale(.5); }
+      .seat.folded{ opacity:.62; filter:grayscale(.35); }
       .seat.winner .plate{
         border-color:var(--gold-bright);
         box-shadow:0 0 0 2px rgba(255,217,122,.6), 0 0 28px rgba(255,217,122,.68), 0 4px 12px rgba(0,0,0,.4);
@@ -637,6 +621,7 @@
         text-shadow:0 1px 1px rgba(0,0,0,.5);
       }
       .chip.c10{ background:var(--chip-blue);} .chip.c20{ background:var(--chip-green);}
+      .chip.c30{ background:#c97b1e;} .chip.c40{ background:#8e44ad;}
       .chip.c50{ background:var(--chip-red);} .chip.c100{ background:var(--chip-black);}
       .chip.c500{ background:var(--chip-purple);}
       .chip.sm{ width:24px; height:24px; font-size:var(--fs-12); border-width:2px; letter-spacing:-.5px; }
@@ -706,7 +691,7 @@
         background:rgba(255,255,255,.05); color:var(--ink-dim); border:1px solid rgba(255,255,255,.18);
         font-size:var(--fs-13); font-weight:700;
       }
-      @media (max-width:640px){ .raise-chip{ width:52px; height:52px; min-height:52px; } }
+      @media (max-width:640px){ .raise-chip{ width:48px; height:48px; min-height:48px; } }
       /* 看牌手势预告：按下自己的牌时整手微抬（仍是牌背，零信息泄露）+ 细进度环；
          轻点抬手即看牌、长按满 0.4s 也看牌（旧「短点轻抖」已随点按看牌取消） */
       .seat.me .cards{ transition:transform var(--dur-fast) var(--ease-io); touch-action:none; -webkit-touch-callout:none; }
@@ -774,7 +759,7 @@
         .sd-cards .pcard{ --w:24px; }
       }
       .sd-row.win{ border-color:var(--gold-border-hi); box-shadow:0 0 16px rgba(255,217,122,.28); }
-      .sd-row.out{ opacity:.62; }
+      .sd-row.out{ opacity:.88; }
       .sd-row .avatar{ width:26px; height:26px; font-size:var(--fs-13); border-width:1px; }
       .sd-name{ font-weight:700; white-space:nowrap; max-width:92px; overflow:hidden; text-overflow:ellipsis; }
       .sd-cards{ display:flex; gap:2px; }
@@ -1469,8 +1454,6 @@
          4) 等宽数字：底池 / 名牌筹码 / 下注额 / 判定药丸统一 tabular-nums。
          5) 座位小反应：赢 .win-bounce 轻跳、弃牌 .fold-slump 蔫一下，纯 CSS 位移。
          6) 牌堆：已删除（原常驻可见起点取消），发牌弧线改从桌心出发，见下方注。
-         7) 季节主题（冬日）：只改 body 外围氛围（背景渐变 + 雪点 + 亮色外框），
-            毡面变量与牌桌布局一律不动；data-season 缺失 / off 时完全回退现状。 */
       .avatar{
         border:2px solid var(--gold-dim);
         box-shadow:0 0 0 1px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.28), 0 2px 6px rgba(0,0,0,.35);
@@ -1569,39 +1552,10 @@
       }
       .vchip.on{ color:#241a02; background:linear-gradient(180deg,var(--gold-bright),var(--gold-deep)); border-color:transparent; }
       .vchip.listen-only{ color:var(--gold-bright); border-color:var(--gold-border-hi); }
-      /* 季节主题 · 冬日（JJ 式清新明快，只画在外围）：亮蓝绿氛围渐变 + 雪点 + 冰蓝外框；
-         毡面变量（--felt*）与牌桌几何完全不参与，关掉即回到原氛围 */
-      /* 冬日时画布底色同步换成冬日渐变末色，防版本号下方再现异色带 */
-      html[data-season="winter"]{ background-color:#06231f; }
-      html[data-season="winter"] body{
-        background-color:#06231f;
-        background:
-          radial-gradient(1100px 640px at 50% -10%, #2e7d9b 0%, transparent 60%),
-          radial-gradient(900px 560px at 50% 115%, #1d6a72 0%, transparent 55%),
-          linear-gradient(180deg,#0e3d52,#082a33 55%,#06231f);
-      }
-      html[data-season="winter"] body::before{
-        content:""; position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.55;
-        background-image:
-          radial-gradient(circle, rgba(255,255,255,.9) 1.6px, transparent 2.2px),
-          radial-gradient(circle, rgba(255,255,255,.65) 1.1px, transparent 1.7px),
-          radial-gradient(circle, rgba(210,240,255,.5) 2.2px, transparent 3px);
-        background-size:190px 190px, 130px 130px, 260px 260px;
-        background-position:12px 30px, 60px 90px, 30px 150px;
-        animation:season-snow 26s linear infinite;
-      }
-      @keyframes season-snow{ from{ background-position:12px 30px, 60px 90px, 30px 150px; } to{ background-position:42px 220px, 84px 220px, 62px 410px; } }
-      html[data-season="winter"] body::after{
-        content:""; position:fixed; inset:5px; z-index:2; pointer-events:none; border-radius:16px;
-        border:1.5px solid rgba(186,230,253,.38);
-        box-shadow:inset 0 0 0 1px rgba(255,255,255,.06), inset 0 0 34px rgba(125,211,252,.10);
-      }
-      html[data-season="winter"] .screen{ position:relative; z-index:1; }
       /* （「我的」内的最近对局列表与分享本局已按真机反馈整块删除：记录数据
          仍照常写入本地存储 zjh-history，只是不再有任何界面呈现，见 HandHistory） */
       @media (prefers-reduced-motion: reduce){
         .seat.win-bounce,.seat.fold-slump,.seat.prop-hit,.gold-flash.go{ animation:none !important; }
-        html[data-season="winter"] body::before{ animation:none !important; }
       }
 
       /* ---------- 首页移动端适配修复（首页 / 等候区） ----------
@@ -1639,8 +1593,6 @@
          声音行此前居中，现与 .set-row 同一左对齐，标签列宽统一 64px。
          牌桌与局内界面不受影响。 */
       #screen-home .subtitle{ padding:0 16px; }
-      .theme-row{ justify-content:flex-start; }
-      .theme-row .set-label{ width:64px; }
       .sound-row{ justify-content:flex-start; }
       @media (max-width:640px){
         #screen-home .subtitle{ padding:0 13px; }
@@ -1697,7 +1649,7 @@
       #more-mask .fold-title{ font-size:var(--fs-16); }
       #more-mask .fold-sum{ font-size:var(--fs-13); }
       #more-mask .set-label{ font-size:var(--fs-13); }
-      #more-mask .set-hint, #more-mask .theme-lock-note{ font-size:var(--fs-13); }
+      #more-mask .set-hint{ font-size:var(--fs-13); }
       #more-mask .seg button{ font-size:var(--fs-13); }
       #more-mask .rules{ font-size:var(--fs-14); line-height:1.8; }
       #more-mask .career-head b{ font-size:var(--fs-14); }
@@ -1848,19 +1800,17 @@
       @media (prefers-reduced-motion: reduce){
         .flip-inner.my-flip{ transition:none; }
       }
-      #more-mask .set-row, #more-mask .theme-row, #more-mask .sound-row{ justify-content:flex-start; text-align:left; }
-      #more-mask .theme-row .set-label{ width:64px; flex:none; text-align:left; }
+      #more-mask .set-row, #more-mask .sound-row{ justify-content:flex-start; text-align:left; }
       #more-mask .set-label{ font-size:var(--fs-14); text-align:left; }
       #more-mask .seg button{ font-size:var(--fs-14); }
-      #more-mask .set-hint, #more-mask .theme-lock-note{ font-size:var(--fs-14); text-align:left; }
+      #more-mask .set-hint{ font-size:var(--fs-14); text-align:left; }
       #more-mask .sound-row .btn.small{ font-size:var(--fs-14); }
 
       /* ---------- 本轮真机反馈五项 · 收口 ----------
          1) 「更多」sheet 单一左对齐线（逐行实查结论）：sheet 内边距 16px 处是
             外层边缘，面板内缘（桌面 +16 / 手机 +13）才是内容线——分组标题
             （房间设置 / 单机设置 / 我的 / 设置 / 玩法速览）与每一行标签
-            （底注 / 封顶圈数 / 筹码带入 / 房间密码 / AI 难度 / 牌桌主题 /
-            季节主题）此前都已落在面板内缘线上，但页题「更多设置」
+            （底注 / 封顶圈数 / 筹码带入 / 房间密码 / AI 难度）此前都已落在面板内缘线上，但页题「更多设置」
             停在外层边缘（少 16px）、身份行又多出 2px 杂散内边距（.sheet-id
             的 2px），三条线并存即真机所见「没对齐」。本块把页题与身份行
             一并推到面板内缘线：全 sheet 的标题与标签从此共用同一左边缘
@@ -1869,7 +1819,6 @@
             不再跟在分段钮后方半行起笔。 */
       #more-mask .modal.sheet h2{ padding-left:16px; }
       #more-mask .sheet-id{ padding:2px 16px 14px; }
-      #more-mask .theme-row .set-hint{ flex:1 1 100%; }
       @media (max-width:640px){
         #more-mask .modal.sheet h2{ padding-left:13px; }
         #more-mask .sheet-id{ padding-left:13px; padding-right:13px; }
@@ -2363,7 +2312,8 @@
       .seat.pos-top .bubble::after{ border-bottom-color:rgba(6,20,13,.92); }
       /* 已弃牌的座位不再留「弃牌」气泡：座位本身已变淡、记录里有，
          牌桌上多一枚黑药丸只是噪声 */
-      .seat.folded .bubble{ display:none; }
+      /* 弃牌座位只藏行动气泡（噪声）；表情 / 聊天气泡照常显示——弃牌后也能互动（v5.3.0） */
+      .seat.folded .bubble:not(.emoji):not(.chat){ display:none; }
       .seat .bubble.emoji{ font-size:16px; padding:1px 7px; }
 
       /* 对决幽灵手牌下方的名字签：与座位名牌拉开层级（不再是一件金边药丸），
@@ -2423,6 +2373,7 @@
         background:linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0) 50%);
         box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
       }
+      .act-btn .lbl,.act-btn .sub{ display:flex; align-items:center; justify-content:center; width:100%; text-align:center; }
       .act-btn .lbl{ line-height:1.1; }
       .act-btn .sub{ font-size:11px; line-height:1.1; min-height:12px; font-weight:600; opacity:.88; font-variant-numeric:tabular-nums; }
       .act-btn.fold{
@@ -2665,6 +2616,44 @@
         .seat.me .seat-mid{ bottom:46px; }
         #screen-home .home-card{ width:min(640px,100%); }
       }
+      /* ---------- v5.3.0 等大手牌 + 桌面文字胶囊（末尾覆盖） ----------
+         所有座位手牌同一尺寸（自己不再放大）；座位舱同步调整承接，
+         牌 / 状态行 / 名牌三段间隙不挤压。7-8 人手机端舱体收一档。 */
+      .seat .pcard, .seat.me .pcard{ --w:42px; }
+      .seat{ height:122px; margin-top:-61px; }
+      .seat-mid, .seat.me .seat-mid{ bottom:42px; }
+      @media (max-width:640px) and (orientation:portrait){
+        .seat .pcard, .seat.me .pcard{ --w:32px; }
+        .seat{ width:104px; height:104px; margin-left:-52px; margin-top:-52px; }
+        .seat.me{ width:148px; height:108px; margin-left:-74px; margin-top:-54px; }
+        .seat-mid, .seat.me .seat-mid{ bottom:45px; }
+        .table[data-seats="7"] .seat, .table[data-seats="8"] .seat{ width:96px; height:98px; margin-left:-48px; margin-top:-49px; }
+        .table[data-seats="7"] .seat.me, .table[data-seats="8"] .seat.me{ width:140px; height:104px; margin-left:-70px; margin-top:-52px; }
+        .table[data-seats="7"] .seat .pcard, .table[data-seats="8"] .seat .pcard{ --w:29px; }
+      }
+      @media (max-width:640px) and (orientation:portrait) and (max-height:700px){
+        .seat .pcard, .seat.me .pcard{ --w:28px; }
+        .seat{ width:98px; height:96px; margin-left:-49px; margin-top:-48px; }
+        .seat.me{ width:138px; height:100px; margin-left:-69px; margin-top:-50px; }
+        .seat-mid, .seat.me .seat-mid{ bottom:41px; }
+      }
+      /* 桌面文字与胶囊加大加粗（≥1024），间距同步放宽保呼吸感 */
+      @media (min-width:1024px){
+        .seat .plate{ padding:5px 12px 5px 5px; column-gap:8px; }
+        .seat .plate .nm{ font-size:14px; font-weight:800; }
+        .seat .plate .chips{ font-size:13px; font-weight:800; }
+        .blind-tag,.seen-tag,.off-tag{ font-size:12px; font-weight:800; padding:2px 8px; }
+        .bet-amt{ font-size:12px; font-weight:800; }
+        .seat .bet-chip{ padding:2px 8px; }
+        .seat .bubble{ font-size:12px; font-weight:700; padding:3px 10px; }
+        .turn-hint{ font-size:13px; }
+        .stake-line{ font-size:12px; }
+      }
+      @media (min-width:1280px){
+        .seat .pcard, .seat.me .pcard{ --w:46px; }
+        .seat{ height:136px; margin-top:-68px; }
+        .seat-mid, .seat.me .seat-mid{ bottom:48px; }
+      }
     </style>
   </head>
   <body>
@@ -2759,7 +2748,7 @@
             <button class="btn ghost small" id="btn-spectate" type="button">观战本桌</button>
             <span class="set-hint">只想看牌或房间满员时可以观战，看不到任何未公开的底牌</span>
           </div>
-          <p class="hint-note note-left" id="join-full-note" style="display:none">这个房间已满员，6 人都在座，暂时进不了座位。可以先观战本桌，等有人离开后再加入。<button class="btn ghost small" id="btn-spectate2" type="button">观战本桌</button></p>
+          <p class="hint-note note-left" id="join-full-note" style="display:none">这个房间已满员，8 人都在座，暂时进不了座位。可以先观战本桌，等有人离开后再加入。<button class="btn ghost small" id="btn-spectate2" type="button">观战本桌</button></p>
           <div class="spacer-12"></div>
           <span class="field-label">房间密码 <span class="set-hint">房主设了密码才需要填</span></span>
           <input id="inp-join-pwd" class="pwd-input" type="tel" inputmode="numeric" maxlength="4" placeholder="4 位数字，没设密码可留空" autocomplete="off" />
@@ -2837,16 +2826,6 @@
               <input type="range" id="vol-slider" min="0" max="100" step="1" value="80" aria-label="音量" />
               <button class="btn ghost small" id="btn-haptics">震动：开</button>
             </div>
-            <div class="theme-row">
-              <span class="set-label">牌桌主题</span>
-              <span class="seg" id="seg-theme"></span>
-              <span class="theme-lock-note" id="theme-lock-note"></span>
-            </div>
-            <div class="theme-row">
-              <span class="set-label">季节主题</span>
-              <span class="seg" id="seg-season"></span>
-              <span class="set-hint">季节主题只换牌桌外围的氛围与装饰，毡面与牌桌布局不变，默认关。</span>
-            </div>
           </div></div></div>
         </div>
 
@@ -2865,7 +2844,7 @@
           </div></div></div>
         </div>
         <div class="more-row"><button class="more-link" id="btn-more" type="button">更多设置</button></div>
-        <p class="app-version">v5.2.0</p>
+        <p class="app-version">v5.3.0</p>
       </div>
     </section>
 
@@ -2978,6 +2957,8 @@
         <div class="raise-row" id="raise-row">
           <button class="raise-chip chip c10" data-mult="1" aria-label="加注 10"><span class="rc-amt">+10</span></button>
           <button class="raise-chip chip c20" data-mult="2" aria-label="加注 20"><span class="rc-amt">+20</span></button>
+          <button class="raise-chip chip c30" data-mult="3" aria-label="加注 30"><span class="rc-amt">+30</span></button>
+          <button class="raise-chip chip c40" data-mult="4" aria-label="加注 40"><span class="rc-amt">+40</span></button>
           <button class="raise-chip chip c50" data-mult="5" aria-label="加注 50"><span class="rc-amt">+50</span></button>
           <button class="raise-cancel" id="raise-cancel">取消</button>
         </div>
@@ -3148,7 +3129,7 @@
     /* 应用版本（v5.2.0 起协议握手用）：HELLO / WELCOME 互带 ver，不一致就明确提示刷新，
        不让新旧版本混桌——PWA 缓存有一访滞后，老客人进新房主房间时补码动作会被老协议
        丢弃、客人只能卡着等超时。与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言。 */
-    const APP_VERSION = 'v5.2.0';
+    const APP_VERSION = 'v5.3.0';
     function protoVersionOk(ver){ return ver === APP_VERSION; }
     const MSG = Object.freeze({
       HELLO:'hello', WELCOME:'welcome', STATE:'state', ACTION:'action',
@@ -3279,7 +3260,7 @@
 
     /* ---------------- 偏好（音效 / 音量 / 震动，单键持久化） ---------------- */
     const Prefs = {
-      data:{ sound:true, vol:0.8, haptics:true, theme:'green', name:'', avatarColor: AVATAR_COLORS[0], difficulty:'normal', season:'off', lookHintSeen:false },
+      data:{ sound:true, vol:0.8, haptics:true, name:'', avatarColor: AVATAR_COLORS[0], difficulty:'normal', lookHintSeen:false },
       load(){
         try{
           const raw = localStorage.getItem('zjh-prefs');
@@ -3289,15 +3270,12 @@
               if(typeof p.sound==='boolean') this.data.sound = p.sound;
               if(typeof p.vol==='number' && isFinite(p.vol)) this.data.vol = Math.min(1, Math.max(0, p.vol));
               if(typeof p.haptics==='boolean') this.data.haptics = p.haptics;
-              if(['green','blue','red'].includes(p.theme)) this.data.theme = p.theme;
               if(typeof p.name==='string' && p.name.trim()) this.data.name = p.name.trim();
               if(AVATAR_COLORS.includes(p.avatarColor)) this.data.avatarColor = p.avatarColor;
               if(['easy','normal','hard'].includes(p.difficulty)) this.data.difficulty = p.difficulty;
               /* 「动画速度」设置已删除：仪式速度固定标准档；老存档里的 cmpSpeed
                  键从此不再读取（留在存储里不动、不报错） */
-              /* 季节主题（纯本地呈现偏好，只换外围氛围）：winter 冬日 / off 关；
-                 默认关——老存档无此字段时为关，已明确选过的照存档值走 */
-              if(['winter','off'].includes(p.season)) this.data.season = p.season;
+              /* 牌桌主题 / 季节主题已删除（v5.3.0 只留经典绿）：老存档的 theme / season 键不再读取 */
               /* 手牌可点提示已阅标记：看过一次牌后「轻点手牌看牌」提示永久消失；老存档无此字段默认未阅 */
               if(p.lookHintSeen===true) this.data.lookHintSeen = true;
             }
@@ -3768,9 +3746,9 @@
       }
       if(act.type==='raise'){
         const S = E.settings;
-        // 加注额只接受底注 ×[1,2,5] 三档（与 UI 快选、AI 选档同一口径）；其余一律拒绝，不做静默改写
+        // 加注额只接受底注 ×[1,2,3,4,5] 五档（与 UI 快选、AI 选档同一口径）；其余一律拒绝，不做静默改写
         const add = act.amount;
-        if(![S.ante, S.ante*2, S.ante*5].includes(add)) return '加注金额无效';
+        if(![1,2,3,4,5].some(m=>S.ante*m === add)) return '加注金额无效';
         if(E.stake + add > S.maxStake) return '已达单注上限';
         // 资金校验先于注额变更：先算新注额与全额应付，付不起直接拒绝——E.stake 不涨、状态不变，
         // 杜绝「先涨注额再被余额封顶实付」让零筹码玩家凭空抬注迫使全桌跟高注
@@ -3851,7 +3829,7 @@
       // 保证 AI 给出的加注永远不会被引擎资金校验拒绝（驱动层报错即代为弃牌，绝不能走到那条路）
       const k = E.settings.ante / 10;
       const mult = p.seen ? 2 : 1;
-      const arr = (per.raiseAmts || [10,20,50]).map(a=>a*k).filter(a=>E.stake + a <= E.settings.maxStake && (E.stake + a) * mult <= p.chips);
+      const arr = (per.raiseAmts || [10,20,30,40,50]).map(a=>a*k).filter(a=>E.stake + a <= E.settings.maxStake && (E.stake + a) * mult <= p.chips);
       if(!arr.length) return 0;
       return arr[(Math.random()*arr.length)|0];
     }
@@ -3958,7 +3936,7 @@
         }
         if(alive===2 && blindOpp && q > 0.72 + eqOff && E.stake < E.settings.maxStake){
           const mult2 = p.seen ? 2 : 1;
-          const tiers2 = [E.settings.ante, E.settings.ante*2, E.settings.ante*5].filter(a=>E.stake + a <= E.settings.maxStake && (E.stake + a) * mult2 <= p.chips);
+          const tiers2 = [1,2,3,4,5].map(m=>E.settings.ante*m).filter(a=>E.stake + a <= E.settings.maxStake && (E.stake + a) * mult2 <= p.chips);
           if(tiers2.length) return {type:'raise', amount: tiers2[tiers2.length - 1]};
         }
         if(winProb > 0.55 + eqOff && q > (blindOpp ? 0.78 : 0.85) + eqOff && rnd < per.raiseP && E.stake < E.settings.maxStake){
@@ -4067,12 +4045,15 @@
       return true;
     }
     async function keepAwake(){ try{ if(navigator.wakeLock && !Game.wakeLock){ Game.wakeLock = await navigator.wakeLock.request('screen'); Game.wakeLock.addEventListener('release', ()=>{ Game.wakeLock=null; }); } }catch(e){} }
+    const MAX_SEATS = 8;   // 联机座位上限（v5.3.0 由 6 升 8；单机仍 1+5 AI）
     const SLOT_POS = {
       2:[[50,86],[50,14]],
       3:[[50,86],[14,40],[86,40]],
       4:[[50,86],[11,58],[50,14],[89,58]],
       5:[[50,86],[10,62],[18,20],[82,20],[90,62]],
       6:[[50,87],[10,64],[17,22],[50,13],[83,22],[90,64]],
+      7:[[50,87],[9,66],[13,38],[32,16],[68,16],[87,38],[91,66]],
+      8:[[50,87],[10,70],[8,42],[22,18],[50,12],[78,18],[92,42],[90,70]],
     };
     /* 竖屏座位坐标（历轮呼吸感再分配）：左右列内收至 18.5/81.5、上排内座
        22.5/77.5（5 人 24.5/75.5）、顶部 y 17~17.5、上排 y 23~24.5、左右列
@@ -4085,10 +4066,12 @@
       4:[[50,81],[18.5,58],[50,17],[81.5,58]],
       5:[[50,81],[18.5,62],[24.5,23],[75.5,23],[81.5,62]],
       6:[[50,81],[18.5,64.5],[22.5,24.5],[50,17.5],[77.5,24.5],[81.5,64.5]],
+      7:[[50,81],[18.5,66],[16.5,44],[30,21],[70,21],[83.5,44],[81.5,66]],
+      8:[[50,81],[18.5,68],[16.5,48],[24,25],[50,16.5],[76,25],[83.5,48],[81.5,68]],
     };
     function slotPos(n){
-      const t = Math.max(2, Math.min(6, n));
-      return (window.innerWidth <= 640 ? SLOT_POS_M[t] : SLOT_POS[t]) || SLOT_POS[6];
+      const t = Math.max(2, Math.min(MAX_SEATS, n));
+      return (window.innerWidth <= 640 ? SLOT_POS_M[t] : SLOT_POS[t]) || SLOT_POS[MAX_SEATS];
     }
     function cardHTML(c, extra){
       const red = RED_SUITS.has(c.s);
@@ -4222,6 +4205,7 @@
       table.classList.toggle('in-play', view.phase==='playing');
       table.querySelectorAll('.seat').forEach(el=>el.remove());
       const n = view.players.length;
+      table.dataset.seats = n;   // 7-8 人时 CSS 收一档座位舱保呼吸感
       const pos = slotPos(n);
       const anchor = viewAnchor(view);
       const isNewHand = view.handId !== Game.lastHandRendered;
@@ -4664,10 +4648,14 @@
        筹码按实付金额面额拆分（decomposeChips）：飞出的面额加起来正好等于这笔
        实际付出的金额，像真牌桌推筹码一样；枚数多时间隔收紧，总起飞跨度约
        330ms 以内，不拖节奏。 */
+    /* 飞筹的底池锚点恒为桌心（.table-center）中心：#pot-amount 在局末会被
+       .settled 收起（display:none，rect 全零），锚它会让赢家收入从屏幕左上角
+       飞出——v5.3.0 改锚桌心，任何阶段起点/落点都是底池中心。 */
+    function potAnchorEl(){ return document.querySelector('.table-center') || $('#pot-amount'); }
     function flyChip(seatIdx, amount){
       if(reducedMotion()) return;
       const seatEl = document.querySelector(`.seat[data-seat="${seatIdx}"]`);
-      const potEl = $('#pot-amount');
+      const potEl = potAnchorEl();
       if(!seatEl || !potEl) return;
       const chips = decomposeChips(amount);
       const stagger = Math.min(55, 330/Math.max(1, chips.length-1));
@@ -4706,7 +4694,7 @@
        系统减弱动效时直接不飞、数字原地落定 */
     function collectPot(seatIdx, amount){
       if(animScale() <= 0) return;
-      const potEl = $('#pot-amount');
+      const potEl = potAnchorEl();
       const seatEl = document.querySelector(`.seat[data-seat="${seatIdx}"]`);
       if(!potEl || !seatEl) return;
       // 赢家收入恒从底池飞入头像：起点底池中心、落点头像中心，不从别处飞（v5.2.0）
@@ -5509,7 +5497,6 @@
           // 补码是局间注资、买入是本金，都发生在本局之外，不计入单局净变化。
           const handNet = (me.potWon||0) - (me.totalBet||0);
           Career.record(iWin, handNet);
-          refreshThemeLock();
         }
         updateHomeStats();
       }
@@ -5725,8 +5712,6 @@
       { min:0, name:'新手上路' }, { min:1, name:'初露锋芒' }, { min:3, name:'渐入佳境' },
       { min:6, name:'牌桌老手' }, { min:12, name:'金花高手' }, { min:20, name:'金花王者' },
     ];
-    /* 绛红主题的解锁门槛：阶梯中档「牌桌老手」 */
-    const RED_UNLOCK = LEVEL_LADDER[3];
     function levelForWins(w){
       let cur = LEVEL_LADDER[0], next = null;
       for(let i=0;i<LEVEL_LADDER.length;i++){
@@ -5750,7 +5735,6 @@
       save(){ try{ localStorage.setItem('zjh-career', JSON.stringify(this.data)); }catch(e){} },
       record(won, netDelta){ this.data.hands++; if(won) this.data.wins++; if(Number.isFinite(netDelta)) this.data.net += netDelta|0; this.save(); },
       level(){ return levelForWins(this.data.wins); },
-      redUnlocked(){ return this.data.wins >= RED_UNLOCK.min; }
     };
     /* ---------------- 局后小记忆（v4.0 第二步 · 清单第 10 条） ----------------
        本地对局记录：只记每局的公开结果（时间 / 模式 / 赢家 / 底池 / 我的净胜 / 赢家
@@ -6240,7 +6224,7 @@
       const E = Game.E;
       if(Game.mode!=='host' || !E || E.phase!=='ended') return;
       if(isAdd){
-        if(E.players.length >= 6) return;
+        if(E.players.length >= MAX_SEATS) return;
         const np = pickAIPersona(E.players.filter(p=>p.isAI).map(p=>p.persona));
         E.players.push({
           id:'ai-'+Date.now(), name:PERSONAS[np].name, isAI:true, persona:np,
@@ -6683,7 +6667,7 @@
         const count = inGame ? Game.E.players.length : (Game.roster ? Game.roster.length : 1);
         // 满员明确拒绝：与密码错误（JOIN_DENIED/password）、房间不存在（客人侧 peer-unavailable）三路分开，
         // 客人端据 ROOMFULL 显示「房间已满 + 观战入口」，绝不落入重连/连接失败文案
-        if(count >= 6){ try{ conn.send({t:MSG.ROOMFULL}); }catch(e){} setTimeout(()=>{ try{conn.close();}catch(e){} }, 300); return; }
+        if(count >= MAX_SEATS){ try{ conn.send({t:MSG.ROOMFULL}); }catch(e){} setTimeout(()=>{ try{conn.close();}catch(e){} }, 300); return; }
         Game.conns[conn.peer] = conn;
         if(inGame){
           const E = Game.E;
@@ -6895,7 +6879,7 @@
     }
     /* 等候区补位一个 AI（人设优先取未在桌者，全占用时轮换）；移除后的空位不自动补回，只能经此手动补 */
     function addAIToRoster(){
-      if(!Game.roster || Game.roster.length>=6) return;
+      if(!Game.roster || Game.roster.length>=MAX_SEATS) return;
       const key = pickAIPersona(Game.roster.filter(r=>r.isAI).map(r=>r.persona));
       Game.roster.push({ id:'ai-'+Date.now(), name:PERSONAS[key].name, isAI:true, persona:key, chips:normSettings(Game.settings).buyIn });
       AudioFX.click(); renderHostLobby(); broadcastLobby();
@@ -6925,7 +6909,7 @@
         }
         list.appendChild(row);
       });
-      for(let i=roster.length;i<6;i++){
+      for(let i=roster.length;i<MAX_SEATS;i++){
         const row = document.createElement('div'); row.className='seat-row empty';
         const lab = document.createElement('span'); lab.textContent = '虚位以待'; row.appendChild(lab);
         // 空位旁「加 AI」：被移除的 AI 不自动补回，房主点这里才重新补位（人设优先取未在桌者）
@@ -6944,7 +6928,7 @@
       });
       const act = $('#lobby-actions'); act.innerHTML = '';
       const aiBtn = document.createElement('button'); aiBtn.className='btn ghost'; aiBtn.innerHTML = icon('robot','sm') + '添加 AI 补位';
-      aiBtn.disabled = roster.length>=6;
+      aiBtn.disabled = roster.length>=MAX_SEATS;
       aiBtn.addEventListener('click', ()=>{ addAIToRoster(); });
       const startBtn = document.createElement('button'); startBtn.className='btn'; startBtn.textContent='开始对局';
       startBtn.disabled = roster.length<2;
@@ -7549,7 +7533,7 @@
           return;
         }
         const isSpec = msg.spectate===true && msg.seat===-1;
-        if(!isSpec && (!Number.isInteger(msg.seat) || msg.seat < 0 || msg.seat > 5)) return;
+        if(!isSpec && (!Number.isInteger(msg.seat) || msg.seat < 0 || msg.seat > MAX_SEATS-1)) return;
         if(isSpec) Game.spectating = true;
         Game.myIdx = msg.seat;
         if(Game.joining){
@@ -7594,7 +7578,7 @@
         Game.lastJoinCode = Game.code;
         const ci2 = $('#inp-code'); if(ci2 && Game.lastJoinCode) ci2.value = Game.lastJoinCode;
         const fnote = $('#join-full-note'); if(fnote) fnote.style.display = '';
-        toast('房间已满（6 人都在座），可以观战本桌');
+        toast('房间已满（8 人都在座），可以观战本桌');
       }
       if(msg.t===MSG.TOAST){ toast(msg.msg); }
       if(msg.t===MSG.SUMMARY){
@@ -7750,27 +7734,24 @@
       }).sort((a, b)=> b.net - a.net || a.index - b.index);
     }
     function fmtChips(n){ return Math.round(n).toLocaleString('en-US'); }
-    /* 复制战绩文案（v5.2.0 排版对齐）：名字按显示宽度补齐（汉字按 2、ASCII 按 1，
-       缺口用半角空格补），净盈亏右对齐成一列，买入 / 余跟在后面——贴进微信群
-       一眼能对账。纯函数 summaryTextFrom 供房主本机、客人收到广播后共用与单测。 */
-    function dispWidth(str){
-      let w = 0;
-      for(const ch of String(str)) w += ch.codePointAt(0) > 0x2e7f ? 2 : 1;
-      return w;
-    }
+    /* 复制战绩文案（v5.3.0 表格版）：Markdown 表格——支持渲染的地方直接成表，
+       纯文本粘贴也结构分明、列列对齐。纯函数 summaryTextFrom 供房主本机、
+       客人收到广播后共用与单测。 */
     function summaryTextFrom(rows, meta){
       const head = `炸金花战绩 · 共 ${meta.hands||0} 局（底注 ${meta.ante} · 带入 ${fmtChips(meta.buyIn)}）`;
-      const nameW = Math.max(0, ...rows.map(r=>dispWidth(r.name)));
-      const netStrs = rows.map(r=> (r.net > 0 ? '+' : (r.net < 0 ? '−' : '±')) + fmtChips(Math.abs(r.net)));
-      const netW = Math.max(0, ...netStrs.map(t=>t.length));
       const lines = rows.map((r, i)=>{
-        const namePad = ' '.repeat(Math.max(0, nameW - dispWidth(r.name)));
-        const netPad = ' '.repeat(Math.max(0, netW - netStrs[i].length));
+        const sign = r.net > 0 ? '+' : (r.net < 0 ? '−' : '±');
         const rebuy = r.rebuyCount ? `（补${r.rebuyCount}次）` : '';
-        return `${i+1} ${r.name}${namePad} ${netPad}${netStrs[i]}  买入 ${fmtChips(r.totalBuyIn)}${rebuy} · 余 ${fmtChips(r.chips)}`;
+        const name = String(r.name).replace(/\|/g, '｜');
+        return `| ${i+1} | ${name} | ${sign}${fmtChips(Math.abs(r.net))} | ${fmtChips(r.totalBuyIn)}${rebuy} | ${fmtChips(r.chips)} |`;
       });
       const total = rows.reduce((s, r)=> s + r.net, 0);
-      return [head, ...lines, `合计 ${total === 0 ? '0 · 账已对平' : (total > 0 ? '+' : '−') + fmtChips(Math.abs(total))}`].join('\n');
+      return [head, '',
+        '| # | 玩家 | 净盈亏 | 买入 | 余 |',
+        '|---|---|---|---|---|',
+        ...lines, '',
+        `合计 ${total === 0 ? '0 · 账已对平' : (total > 0 ? '+' : '−') + fmtChips(Math.abs(total))}`,
+      ].join('\n');
     }
     function summaryText(E){
       return summaryTextFrom(summaryRows(E), {
@@ -7906,43 +7887,6 @@
       if(ciH) ciH.addEventListener('input', ()=>{ uiSettings.host.anteVal = ciH.value; refreshHostSummary(); });
       draw();
     }
-    const THEME_OPTS = [
-      { value:'green', label:'经典绿' }, { value:'blue', label:'午夜蓝' }, { value:'red', label:'绛红' },
-    ];
-    function buildThemeSeg(){
-      const unlocked = Career.redUnlocked();
-      const opts = THEME_OPTS.map(o=> o.value==='red' && !unlocked
-        ? { value:o.value, label: icon('lock','sm') + '绛红', disabled:true }
-        : o);
-      buildSeg($('#seg-theme'), opts, Prefs.data.theme, v=>applyTheme(v));
-      const note = $('#theme-lock-note');
-      if(note) note.textContent = unlocked ? '' : `绛红主题：生涯达到「${RED_UNLOCK.name}」（单机 ${RED_UNLOCK.min} 胜场）后解锁`;
-    }
-    function refreshThemeLock(){
-      // 生涯新解锁绛红时刷新主题选择器的锁定状态（已在用且被锁定属异常状态，兜底回经典绿）
-      if(Prefs.data.theme==='red' && !Career.redUnlocked()) applyTheme('green');
-      buildThemeSeg();
-    }
-    /* 季节主题（v4.0 第二步 · 清单第 6 条）：只切换 html[data-season]——CSS 只改 body
-       外围氛围（背景渐变 / 雪点 / 亮色外框），毡面主题（data-theme）与牌桌布局完全
-       独立、互不覆盖；关掉即移除属性回到原氛围 */
-    function buildSeasonSeg(){
-      buildSeg($('#seg-season'), [{ value:'winter', label:'冬日' }, { value:'off', label:'关' }], Prefs.data.season, v=>applySeason(v));
-    }
-    function applySeason(name){
-      if(name === 'winter') document.documentElement.setAttribute('data-season', 'winter');
-      else document.documentElement.removeAttribute('data-season');
-      Prefs.data.season = name; Prefs.save();
-      buildSeasonSeg();
-      refreshSettingsSummary();
-    }
-    function applyTheme(name){
-      if(name==='red' && !Career.redUnlocked()) name = 'green';
-      document.documentElement.setAttribute('data-theme', name);
-      Prefs.data.theme = name; Prefs.save();
-      buildThemeSeg();
-      refreshSettingsSummary();
-    }
 
     /* ---------- 首页折叠区（v2.1）：整行标题点击展开/收起，展开状态不持久化，刷新后恢复默认收起 ---------- */
     function refreshHostSummary(){
@@ -7959,9 +7903,7 @@
     }
     function refreshSettingsSummary(){
       const el = $('#settings-sum'); if(!el) return;
-      const tn = { green:'经典绿', blue:'午夜蓝', red:'绛红' }[Prefs.data.theme] || '经典绿';
-      const sn = Prefs.data.season === 'winter' ? '冬日' : '无季节';
-      el.textContent = `${tn}，${sn}，音效${AudioFX.enabled ? '开' : '关'}，震动${Haptics.enabled ? '开' : '关'}`;
+      el.textContent = `音效${AudioFX.enabled ? '开' : '关'}，震动${Haptics.enabled ? '开' : '关'}`;
     }
     $$('.fold-head').forEach(h=>{
       h.addEventListener('click', ()=>{
@@ -8343,8 +8285,6 @@
     });
     const foldStore = $('#home-fold-store'); if(foldStore) foldStore.remove();
     initSettingSegs();
-    applyTheme(Prefs.data.theme);
-    applySeason(Prefs.data.season);
     updateHomeStats();
     applyIdentityToHome();
     // App 打开即首页（欢迎页已合一，首页为初始 active 屏）：身份区按有无存档
@@ -8372,7 +8312,7 @@
     defineComponent('Seat', { selector:'.seat' });
     defineComponent('Duel', { render: maybeShowDuel, hide: hideCompareBanner });
     defineComponent('ResultModal', { render: showResultModal, hide: hideModal });
-    defineComponent('Settings', { render: buildThemeSeg, applyTheme });
+    defineComponent('Settings', { render: refreshSettingsSummary });
     </script>
     <script>
     /* PWA（v4.0.5）：仅在真正的 HTTP/HTTPS 部署里注册 Service Worker——
