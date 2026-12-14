@@ -496,11 +496,11 @@
       }
       /* 状态行：牌与名牌之间的独立槽位，横排居中，标签与下注筹码永不竖排、不压牌不压名牌 */
       .seat-mid{
-        position:absolute; left:50%; bottom:35px; transform:translateX(-50%); z-index:6;
+        position:absolute; left:50%; bottom:40px; transform:translateX(-50%); z-index:6;
         display:flex; align-items:center; justify-content:center; gap:5px; white-space:nowrap; pointer-events:none;
       }
       @media (max-width:640px){ .seat-mid{ bottom:33px; gap:4px; } }
-      .seat.me .seat-mid{ bottom:35px; }
+      .seat.me .seat-mid{ bottom:40px; }
       /* 下注筹码：状态行内的固定槽位药丸，不再贴牌角 */
       .seat .bet-chip{
         display:inline-flex; align-items:center; gap:4px;
@@ -762,15 +762,22 @@
          阶段：VS 入场(0s) → 逐张翻牌(.35s起) → 判定高光(.95s) → 精读停留(至9s) */
       /* showdown list in result modal */
       #modal-showdown{ display:grid; gap:6px; margin:12px 0 4px; text-align:left; }
+      /* v5.2.0 结算行定宽列：头像 / 名字 / 手牌 / 牌型 / 身份签五列几何恒定，
+         所有玩家的手牌对齐成一列，不再随名字与标签长短左右漂移 */
       .sd-row{
-        display:flex; align-items:center; gap:8px; padding:6px 9px; border-radius:var(--r-tile);
+        display:grid; grid-template-columns:26px minmax(0,1fr) 85px 54px 62px;
+        align-items:center; column-gap:8px; padding:6px 9px; border-radius:var(--r-tile);
         background:rgba(0,0,0,.3); border:1px solid rgba(255,255,255,.09); font-size:var(--fs-13);
+      }
+      @media (max-width:380px){
+        .sd-row{ grid-template-columns:24px minmax(0,1fr) 76px 48px 56px; column-gap:6px; padding:6px 7px; }
+        .sd-cards .pcard{ --w:24px; }
       }
       .sd-row.win{ border-color:var(--gold-border-hi); box-shadow:0 0 16px rgba(255,217,122,.28); }
       .sd-row.out{ opacity:.62; }
       .sd-row .avatar{ width:26px; height:26px; font-size:var(--fs-13); border-width:1px; }
       .sd-name{ font-weight:700; white-space:nowrap; max-width:92px; overflow:hidden; text-overflow:ellipsis; }
-      .sd-cards{ display:flex; gap:2px; margin-left:auto; }
+      .sd-cards{ display:flex; gap:2px; }
       .sd-cards .pcard{ --w:27px; }
       .sd-label{ font-weight:900; color:var(--gold-bright); white-space:nowrap; }
       /* v5.0.1：牌型标签与身份标签（赢家 / 已弃牌）同排时不得各自断成两行
@@ -2290,8 +2297,8 @@
         display:grid;
         grid-template-columns:auto minmax(0,1fr);
         grid-template-areas:"av nm" "av ch";
-        align-items:center; column-gap:6px; row-gap:0;
-        padding:3px 9px 3px 3px; border-radius:13px; text-align:left;
+        align-items:center; column-gap:7px; row-gap:1px;
+        padding:4px 10px 4px 4px; border-radius:14px; text-align:left;
         max-width:100%;
         background:rgba(3,14,9,.64);
         border:1px solid rgba(255,255,255,.12);
@@ -2299,7 +2306,7 @@
       }
       /* 头像缩到 22px：两行文字（12+11）与它齐高，名牌不再被头像撑高；计时环同步缩到 31px。
          名牌总高控制在 34–35px：座位舱 88 里「牌 35 + 状态行 12 + 名牌 35」刚好放得下 */
-      .seat .plate .avatar-wrap{ grid-area:av; width:22px; height:22px; }
+      .seat .plate .avatar-wrap{ grid-area:av; width:23px; height:23px; }
       .seat .plate .avatar{ width:100%; height:100%; font-size:11px; border-width:1.5px; }
       .seat .plate .timer-ring{ width:31px; height:31px; }
       .seat .plate .nm{
@@ -2317,19 +2324,25 @@
       /* 状态标签退为「第二层」：闷牌中性灰、看牌绿、掉线红；
          字重 900 → 700、字号 12 → 11，不再和底池/行动者抢亮度 */
       .blind-tag,.seen-tag,.off-tag{
-        font-size:11px; line-height:1.1; padding:0 6px; font-weight:700; letter-spacing:.02em;
+        font-size:11px; line-height:1.1; padding:1px 7px; font-weight:700; letter-spacing:.02em;
       }
       .blind-tag{ background:rgba(2,10,6,.55); color:rgba(245,239,224,.74); border-color:rgba(255,255,255,.13); }
-      .seat .bet-chip{ padding:0 6px; background:rgba(2,10,6,.55); border-color:rgba(255,255,255,.13); }
+      .seat .bet-chip{ padding:1px 7px; background:rgba(2,10,6,.55); border-color:rgba(255,255,255,.13); }
       .bet-amt{ font-size:11px; line-height:1.1; font-weight:700; color:rgba(245,239,224,.86); }
+      /* v5.2.0 座位呼吸感：状态行（下注药丸 + 标签）与名牌之间留出真实间隙，
+         座位舱同步加高 6px 承接，牌 / 状态行 / 名牌三段互不挤压 */
       @media (max-width:640px) and (orientation:portrait){
-        .seat-mid{ bottom:36px; }
-        .seat.me .seat-mid{ bottom:38px; }
+        .seat{ height:94px; margin-top:-47px; }
+        .seat.me{ height:114px; margin-top:-57px; }
+        .seat-mid{ bottom:41px; }
+        .seat.me .seat-mid{ bottom:41px; }
       }
       @media (max-width:640px) and (orientation:portrait) and (max-height:700px){
-        .seat-mid{ bottom:32px; }
-        .seat.me .seat-mid{ bottom:34px; }
-        .seat .plate{ padding:2px 8px 2px 2px; }
+        .seat{ height:88px; margin-top:-44px; }
+        .seat.me{ height:104px; margin-top:-52px; }
+        .seat-mid{ bottom:37px; }
+        .seat.me .seat-mid{ bottom:37px; }
+        .seat .plate{ padding:3px 8px 3px 3px; }
         .seat .plate .nm{ font-size:11.5px; line-height:1.1; }
         .seat .plate .chips{ font-size:10.5px; line-height:1.1; }
       }
@@ -2410,10 +2423,11 @@
         background:linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0) 50%);
         box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
       }
-      .act-btn .sub{ font-size:11px; font-weight:600; opacity:.88; font-variant-numeric:tabular-nums; }
+      .act-btn .lbl{ line-height:1.1; }
+      .act-btn .sub{ font-size:11px; line-height:1.1; min-height:12px; font-weight:600; opacity:.88; font-variant-numeric:tabular-nums; }
       .act-btn.fold{
-        background:linear-gradient(180deg,#6f4540,#432c29);
-        border-color:rgba(255,255,255,.16);
+        background:linear-gradient(180deg,#7d5049,#52352f);
+        border-color:rgba(255,255,255,.24);
         box-shadow:0 4px 12px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.08), inset 0 -1px 0 rgba(0,0,0,.20);
       }
       .act-btn.primary{
@@ -2635,6 +2649,22 @@
         .sum-row .avatar{ width:27px; height:27px; font-size:12px; }
         .sum-net{ font-size:15px; }
       }
+      /* ---------- v5.2.0 大屏牌桌（置于样式表末尾，覆盖前文同名规则） ----------
+         1280+ 时牌桌与座位同步放大一档，不再是手机页面居中贴在桌面上；
+         座位坐标仍是百分比，舱体放大只吃毡面留白；44px 按钮红线不动。 */
+      @media (min-width:1280px){
+        .table{ width:min(78vw,1180px); }
+        .seat{ width:160px; height:132px; margin-left:-80px; margin-top:-66px; }
+        .seat.me{ width:212px; height:158px; margin-left:-106px; margin-top:-79px; }
+        .pcard{ --w:42px; }
+        .seat.me .pcard{ --w:58px; }
+        .seat .plate .avatar-wrap{ width:26px; height:26px; }
+        .seat .plate .nm{ font-size:13px; }
+        .seat .plate .chips{ font-size:12px; }
+        .seat-mid{ bottom:46px; }
+        .seat.me .seat-mid{ bottom:46px; }
+        #screen-home .home-card{ width:min(640px,100%); }
+      }
     </style>
   </head>
   <body>
@@ -2835,7 +2865,7 @@
           </div></div></div>
         </div>
         <div class="more-row"><button class="more-link" id="btn-more" type="button">更多设置</button></div>
-        <p class="app-version">v5.1.0</p>
+        <p class="app-version">v5.2.0</p>
       </div>
     </section>
 
@@ -3115,15 +3145,20 @@
       return PhaseMachine.derive(view, { compareShowing: duelActive() });
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
+    /* 应用版本（v5.2.0 起协议握手用）：HELLO / WELCOME 互带 ver，不一致就明确提示刷新，
+       不让新旧版本混桌——PWA 缓存有一访滞后，老客人进新房主房间时补码动作会被老协议
+       丢弃、客人只能卡着等超时。与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言。 */
+    const APP_VERSION = 'v5.2.0';
+    function protoVersionOk(ver){ return ver === APP_VERSION; }
     const MSG = Object.freeze({
       HELLO:'hello', WELCOME:'welcome', STATE:'state', ACTION:'action',
       JOIN_DENIED:'join-denied', LOBBY:'lobby', GAMESTART:'gamestart',
       EMOJI:'emoji', TOAST:'toast', ROOMFULL:'roomfull', SHOWHAND:'showhand', CHAT:'chat',
-      PROP:'prop', VOICE:'voice',
+      PROP:'prop', VOICE:'voice', SUMMARY:'summary',
     });
     const Protocol = {
       CLIENT_TYPES: new Set([MSG.HELLO, MSG.ACTION, MSG.EMOJI, MSG.SHOWHAND, MSG.CHAT, MSG.PROP, MSG.VOICE]),
-      HOST_TYPES: new Set([MSG.WELCOME, MSG.JOIN_DENIED, MSG.ROOMFULL, MSG.TOAST, MSG.LOBBY, MSG.GAMESTART, MSG.STATE, MSG.EMOJI, MSG.CHAT, MSG.PROP, MSG.VOICE]),
+      HOST_TYPES: new Set([MSG.WELCOME, MSG.JOIN_DENIED, MSG.ROOMFULL, MSG.TOAST, MSG.LOBBY, MSG.GAMESTART, MSG.STATE, MSG.EMOJI, MSG.CHAT, MSG.PROP, MSG.VOICE, MSG.SUMMARY]),
       /* v4.0 第二步 · 扔道具入站校验：道具种类只认白名单（egg/flower/kiss），
          目标必须是合法座位下标；与聊天同一口径——非法一律由房主丢弃不中转 */
       PROP_KINDS: new Set(['egg','flower','kiss']),
@@ -3690,12 +3725,17 @@
         if(E.phase===ENGINE_PHASE.IDLE) return '对局还没开始';
         // 局中只有「轮到你」或「你这局没入局（筹码不够底注，正在等下一局）」两种情形可以补
         if(E.phase===ENGINE_PHASE.PLAYING && E.turn!==actorIdx && p.inHand) return '还没轮到你';
+        // 局中在局补码只在付不起跟注时开放（与 UI「筹码不够」同一口径 costOf）：
+        // 付得起就不许局中加深筹码，也堵住反复补码重置倒计时的拖局路径。
+        // 局间补码与未入局等待补码不受此限（记账口径不变，总结算照样对平）。
+        if(E.phase===ENGINE_PHASE.PLAYING && p.inHand && p.chips >= costOf(E, p)) return '筹码足够，无需补码';
         const add = rebuyChips(E, actorIdx);
         if(!add) return '补码失败';
         p.lastAction = '补码 ' + add;
         engLog(E, `${p.name} 补码 ${add}（第 ${p.rebuyCount} 次），本场带入 ${p.totalBuyIn}`);
         E.lastEvent = {type:'rebuy', player:actorIdx, amount:add};
-        if(E.phase===ENGINE_PHASE.PLAYING) E.turnDeadline = Date.now() + TURN_SECONDS*1000;
+        // 只有轮到本人补码才重置其倒计时；等待入局者补码不延长当前行动者的时限
+        if(E.phase===ENGINE_PHASE.PLAYING && E.turn===actorIdx) E.turnDeadline = Date.now() + TURN_SECONDS*1000;
         return null;
       }
       if(E.phase!==ENGINE_PHASE.PLAYING) return '当前不在对局中';
@@ -4644,21 +4684,23 @@
     }
     function flyOneChip(seatEl, potEl, spec, i, count){
       if(!seatEl.isConnected) return;
-      const s = seatEl.getBoundingClientRect(), p = potEl.getBoundingClientRect();
+      // 起点锚定本人头像（筹码从自己面前的筹码堆出发），落点底池中心（v5.2.0）
+      const avEl = seatEl.querySelector('.avatar-wrap') || seatEl;
+      const s = avEl.getBoundingClientRect(), p = potEl.getBoundingClientRect();
       const chip = flyChipEl(spec);
       const jx = count>1 ? (i - (count-1)/2) * 9 : 0;   // 叠筹横向错落
       const jy = count>1 ? (i%2) * 6 : 0;
-      chip.style.left = (s.left + s.width/2 - 14 + jx)+'px'; chip.style.top = (s.top + 20 + jy)+'px';
+      chip.style.left = (s.left + s.width/2 - 14 + jx)+'px'; chip.style.top = (s.top + s.height/2 - 14 + jy)+'px';
       document.body.appendChild(chip);
       const dx = (p.left + p.width/2) - (s.left + s.width/2) + jx*0.4;
-      const dy = (p.top + p.height/2) - (s.top + 33);
+      const dy = (p.top + p.height/2) - (s.top + s.height/2);
       chip.animate([
         { transform:'translate(0,0) scale(1)', opacity:1 },
         { transform:`translate(${dx*0.7}px, ${dy - 46}px) scale(1.05)`, opacity:1, offset:0.7 },
         { transform:`translate(${dx}px, ${dy}px) scale(.7)`, opacity:.9 }
       ], { duration:480, easing:'cubic-bezier(.2,.7,.3,1)' }).onfinish = ()=>chip.remove();
     }
-    /* 结算收池：底池按面额拆分（decomposeChips）从底池中心飞向赢家座位，
+    /* 结算收池：底池按面额拆分（decomposeChips）从底池中心飞入赢家头像（v5.2.0 落点锚定头像），
        面额加起来正好等于赢得的底池金额（抛物线 520ms），结算条出现前播完；
        枚数少时间隔 90ms、多时收紧到总起飞跨度约 450ms 以内；时长走标准档；
        系统减弱动效时直接不飞、数字原地落定 */
@@ -4667,7 +4709,9 @@
       const potEl = $('#pot-amount');
       const seatEl = document.querySelector(`.seat[data-seat="${seatIdx}"]`);
       if(!potEl || !seatEl) return;
-      const p = potEl.getBoundingClientRect(), s = seatEl.getBoundingClientRect();
+      // 赢家收入恒从底池飞入头像：起点底池中心、落点头像中心，不从别处飞（v5.2.0）
+      const avEl = seatEl.querySelector('.avatar-wrap') || seatEl;
+      const p = potEl.getBoundingClientRect(), s = avEl.getBoundingClientRect();
       const chips = decomposeChips(amount);
       const stagger = Math.min(90, 450/Math.max(1, chips.length-1));
       chips.forEach((spec,i)=>{
@@ -4679,7 +4723,7 @@
           chip.style.left = (p.left + p.width/2 - 14 + jx)+'px'; chip.style.top = (p.top + p.height/2 - 14)+'px';
           document.body.appendChild(chip);
           const dx = (s.left + s.width/2) - (p.left + p.width/2) + jx*0.4;
-          const dy = (s.top + 33) - (p.top + p.height/2);
+          const dy = (s.top + s.height/2) - (p.top + p.height/2);
           chip.animate([
             { transform:'translate(0,0) scale(.7)', opacity:.9 },
             { transform:`translate(${dx*0.7}px, ${dy - 46}px) scale(1.05)`, opacity:1, offset:0.7 },
@@ -5662,7 +5706,7 @@
             <span class="avatar ${avCls(p.color)}">${esc((p.name||'?').slice(0,1))}</span>
             <span class="sd-name${nmTierCls(p.name)}">${esc(p.name)}${i===view.you?'（你）':''}</span>
             <span class="sd-cards">${cardsHtml}</span>
-            ${labelHtml}${tag}</div>`;
+            ${labelHtml}<span class="sd-tag">${tag}</span></div>`;
         }).join('');
       }
       const s = Game.stats;
@@ -6098,7 +6142,9 @@
     function mkBtn(label, cls, fn, sub){
       const b = document.createElement('button');
       b.className = 'act-btn ' + (cls||'');
-      b.innerHTML = `<span class="lbl">${label}</span>` + (sub!=null ? `<span class="sub">${icon('coin','sm')}${sub}</span>` : '');
+      // 副标签槽位恒定占位（v5.2.0）：无金额的按钮也留一行空副标，
+      // 四钮主文案基线对齐，不再两行 / 一行参差
+      b.innerHTML = `<span class="lbl">${label}</span><span class="sub">${sub!=null ? icon('coin','sm')+sub : '&nbsp;'}</span>`;
       // 按压即时反馈（清单第 4 条）：缩放由 .act-btn:active 承担，按下瞬间补一声轻 pop
       b.addEventListener('pointerdown', ()=>AudioFX.pop());
       b.addEventListener('click', ()=>{ fn(); });
@@ -6519,10 +6565,10 @@
       return Game.E.players.findIndex(p=>p.id===peerId);
     }
     function hostSendWelcome(conn, seat){
-      try{ conn.send({t:MSG.WELCOME, code:Game.code, seat, settings:Game.settings, hasPwd: !!Game.roomPassword}); }catch(e){}
+      try{ conn.send({t:MSG.WELCOME, ver:APP_VERSION, code:Game.code, seat, settings:Game.settings, hasPwd: !!Game.roomPassword}); }catch(e){}
     }
     function hostSendSpectWelcome(conn){
-      try{ conn.send({t:MSG.WELCOME, code:Game.code, seat:-1, spectate:true, settings:Game.settings, hasPwd: !!Game.roomPassword}); }catch(e){}
+      try{ conn.send({t:MSG.WELCOME, ver:APP_VERSION, code:Game.code, seat:-1, spectate:true, settings:Game.settings, hasPwd: !!Game.roomPassword}); }catch(e){}
     }
     /* 观战者名单（公开信息：昵称 + 头像色），随 LOBBY 广播给全桌 */
     function spectatorList(){
@@ -6548,6 +6594,14 @@
     function hostOnDataInner(conn, msg){
       if(!Protocol.isClientMessage(msg)) return;
       if(msg.t===MSG.HELLO){
+        // 版本握手（v5.2.0）：新旧版本不混桌。先发 TOAST 让老客人也看得懂原因，
+        // 再 JOIN_DENIED/version 断开（老客人会把原因显示成密码错误，但 TOAST 已先到）。
+        if(!protoVersionOk(msg.ver)){
+          try{ conn.send({t:MSG.TOAST, msg:'与房主版本不一致，请刷新页面后重新加入'}); }catch(e){}
+          try{ conn.send({t:MSG.JOIN_DENIED, reason:'version'}); }catch(e){}
+          setTimeout(()=>{ try{ conn.close(); }catch(e){} }, 300);
+          return;
+        }
         // 入站昵称只留 16 字协议安全上限（防滥用载荷，非显示截断）：新昵称输入端已限 6 字、
         // 旧存档最长 8 字，正常名字永远到不了这条线，全站显示完整不截断（v3.12）
         const name = (typeof msg.name==='string' && msg.name.trim() ? msg.name : '玩家').slice(0,16);
@@ -7400,7 +7454,7 @@
     function guestOpenConn(peer){
       const conn = peer.connect(PEER_PREFIX + Game.code, { reliable:true });
       Game.hostConn = conn;
-      conn.on('open', ()=>{ conn.send({t:MSG.HELLO, name:Game.myName || defaultName(), pwd: Game.joinPwd || '', avatar: Prefs.data.avatarColor, spectate: !!Game.spectating}); });
+      conn.on('open', ()=>{ conn.send({t:MSG.HELLO, ver:APP_VERSION, name:Game.myName || defaultName(), pwd: Game.joinPwd || '', avatar: Prefs.data.avatarColor, spectate: !!Game.spectating}); });
       conn.on('data', msg=>guestOnData(msg));
       conn.on('close', ()=>guestOnHostGone(conn));
       conn.on('error', ()=>guestOnHostGone(conn));
@@ -7474,10 +7528,26 @@
         const sb3 = $('#btn-spectate'); if(sb3) sb3.disabled = false;
         Game.mode = 'single'; Game.hostConn = null;
         if(Game.peer){ try{ Game.peer.destroy(); }catch(e){} Game.peer = null; }
-        toast(msg.reason==='spec-full' ? '观战席也已满（10 人），请稍后再试' : '密码不正确，请核对后重试');
+        toast(msg.reason==='spec-full' ? '观战席也已满（10 人），请稍后再试'
+          : msg.reason==='version' ? '与房主版本不一致，请刷新页面后重新加入'
+          : '密码不正确，请核对后重试');
         return;
       }
       if(msg.t===MSG.WELCOME){
+        // 版本握手（v5.2.0）：老房主的 WELCOME 不带 ver，同样判不一致——
+        // 明确提示刷新并离场，不进桌、不走掉线重连（joinDenied 守卫）。
+        if(!protoVersionOk(msg.ver)){
+          Game.joinDenied = true;
+          Game.joining = false; Game.spectating = false; Game.rejoining = false;
+          clearTimeout(Game.joinTimer); Game.joinTimer = null;
+          clearTimeout(Game.rejoinTimer); Game.rejoinTimer = null;
+          const jb3 = $('#btn-join'); if(jb3) jb3.disabled = false;
+          const sb5 = $('#btn-spectate'); if(sb5) sb5.disabled = false;
+          Game.mode = 'single'; Game.hostConn = null;
+          if(Game.peer){ try{ Game.peer.destroy(); }catch(e){} Game.peer = null; }
+          toast('与房主版本不一致，请刷新页面后重新加入');
+          return;
+        }
         const isSpec = msg.spectate===true && msg.seat===-1;
         if(!isSpec && (!Number.isInteger(msg.seat) || msg.seat < 0 || msg.seat > 5)) return;
         if(isSpec) Game.spectating = true;
@@ -7527,6 +7597,25 @@
         toast('房间已满（6 人都在座），可以观战本桌');
       }
       if(msg.t===MSG.TOAST){ toast(msg.msg); }
+      if(msg.t===MSG.SUMMARY){
+        // 房主结束本场广播的总结算（v5.2.0）：只认数值字段、行数封顶，
+        // 渲染与房主同一口径；复制战绩走存下的同一份数据。
+        if(!Array.isArray(msg.rows) || !msg.meta) return;
+        const rows = msg.rows.slice(0, 16).map(r=>({
+          name: String((r && r.name) || '玩家').slice(0, 16),
+          color: r && AVATAR_COLORS.includes(r.color) ? r.color : null,
+          isAI: !!(r && r.isAI), spectator: !!(r && r.spectator),
+          totalBuyIn: Number(r && r.totalBuyIn) || 0,
+          rebuyCount: Number(r && r.rebuyCount) || 0,
+          chips: Number(r && r.chips) || 0,
+          net: Number(r && r.net) || 0,
+        }));
+        const meta = { hands:Number(msg.meta.hands)||0, ante:Number(msg.meta.ante)||0, buyIn:Number(msg.meta.buyIn)||0 };
+        closeGameMenu();
+        showSummaryFrom(rows, meta);
+        toast('房主已结束本场，全场总结算如下');
+        return;
+      }
       if(msg.t===MSG.LOBBY){
         if(!Array.isArray(msg.roster)) return;
         if(msg.settings){ const ls3 = $('#lobby-settings'); if(ls3) ls3.innerHTML = settingsLineHTML(msg.settings, msg.hasPwd); }
@@ -7661,22 +7750,45 @@
       }).sort((a, b)=> b.net - a.net || a.index - b.index);
     }
     function fmtChips(n){ return Math.round(n).toLocaleString('en-US'); }
-    function summaryText(E){
-      const rows = summaryRows(E);
-      const head = `炸金花 · 全场总结算（共 ${E.handsPlayed||0} 局 · 底注 ${E.settings.ante} · 每份带入 ${E.settings.buyIn}）`;
+    /* 复制战绩文案（v5.2.0 排版对齐）：名字按显示宽度补齐（汉字按 2、ASCII 按 1，
+       缺口用半角空格补），净盈亏右对齐成一列，买入 / 余跟在后面——贴进微信群
+       一眼能对账。纯函数 summaryTextFrom 供房主本机、客人收到广播后共用与单测。 */
+    function dispWidth(str){
+      let w = 0;
+      for(const ch of String(str)) w += ch.codePointAt(0) > 0x2e7f ? 2 : 1;
+      return w;
+    }
+    function summaryTextFrom(rows, meta){
+      const head = `炸金花战绩 · 共 ${meta.hands||0} 局（底注 ${meta.ante} · 带入 ${fmtChips(meta.buyIn)}）`;
+      const nameW = Math.max(0, ...rows.map(r=>dispWidth(r.name)));
+      const netStrs = rows.map(r=> (r.net > 0 ? '+' : (r.net < 0 ? '−' : '±')) + fmtChips(Math.abs(r.net)));
+      const netW = Math.max(0, ...netStrs.map(t=>t.length));
       const lines = rows.map((r, i)=>{
-        const sign = r.net > 0 ? '+' : (r.net < 0 ? '−' : '±');
-        const rebuy = r.rebuyCount ? `，补码 ${r.rebuyCount} 次` : '';
-        return `${i+1}. ${r.name}  净 ${sign}${fmtChips(Math.abs(r.net))}  买入 ${fmtChips(r.totalBuyIn)}${rebuy}  余 ${fmtChips(r.chips)}`;
+        const namePad = ' '.repeat(Math.max(0, nameW - dispWidth(r.name)));
+        const netPad = ' '.repeat(Math.max(0, netW - netStrs[i].length));
+        const rebuy = r.rebuyCount ? `（补${r.rebuyCount}次）` : '';
+        return `${i+1} ${r.name}${namePad} ${netPad}${netStrs[i]}  买入 ${fmtChips(r.totalBuyIn)}${rebuy} · 余 ${fmtChips(r.chips)}`;
       });
       const total = rows.reduce((s, r)=> s + r.net, 0);
-      return [head, ...lines, `合计净盈亏 ${total === 0 ? '0（账已对平）' : (total > 0 ? '+' : '−') + fmtChips(Math.abs(total))}`].join('\n');
+      return [head, ...lines, `合计 ${total === 0 ? '0 · 账已对平' : (total > 0 ? '+' : '−') + fmtChips(Math.abs(total))}`].join('\n');
+    }
+    function summaryText(E){
+      return summaryTextFrom(summaryRows(E), {
+        hands: E.handsPlayed||0, ante: E.settings.ante, buyIn: E.settings.buyIn,
+      });
     }
     function showSummary(){
       const E = Game.E; if(!E) return;
-      const rows = summaryRows(E);
+      showSummaryFrom(summaryRows(E), {
+        hands: E.handsPlayed||0, ante: E.settings.ante, buyIn: E.settings.buyIn,
+      });
+    }
+    /* 总结算页渲染单点：房主本机账本与客人收到的广播账本走同一呈现；
+       数据存 Game.summaryData，复制战绩在客人端同样可用。 */
+    function showSummaryFrom(rows, meta){
+      Game.summaryData = { rows, meta };
       const sub = $('#summary-sub'), list = $('#summary-list'), foot = $('#summary-foot');
-      if(sub) sub.textContent = `共 ${E.handsPlayed||0} 局 · 底注 ${E.settings.ante} · 每份带入 ${E.settings.buyIn}`;
+      if(sub) sub.textContent = `共 ${meta.hands||0} 局 · 底注 ${meta.ante} · 每份带入 ${meta.buyIn}`;
       if(list){
         list.innerHTML = rows.map((r, i)=>{
           const sign = r.net > 0 ? '+' : (r.net < 0 ? '−' : '');
@@ -7712,11 +7824,18 @@
       if((E.handsPlayed||0) < 1){ toast('本场还没打完一局，直接退出'); leaveToHome(); return; }
       voidInProgressHand(E);
       closeGameMenu();
+      // 全场总结算广播全桌（v5.2.0）：客人 / 观战同步看到同一张账单并可复制战绩，
+      // 不再只有房主有账。老客人入站校验不认 summary 类型会直接丢弃，无副作用。
+      const payload = { t:MSG.SUMMARY, rows:summaryRows(E),
+        meta:{ hands:E.handsPlayed||0, ante:E.settings.ante, buyIn:E.settings.buyIn } };
+      Object.values(Game.conns||{}).forEach(c=>{ try{ c.send(payload); }catch(e){} });
+      Object.values(Game.spectators||{}).forEach(sp=>{ if(sp.conn && sp.conn.open){ try{ sp.conn.send(payload); }catch(e){} } });
       showSummary();
     }
     function copySummary(){
-      const E = Game.E; if(!E) return;
-      const text = summaryText(E);
+      const data = Game.summaryData;
+      if(!data && !Game.E) return;
+      const text = data ? summaryTextFrom(data.rows, data.meta) : summaryText(Game.E);
       const done = ()=>toast('战绩已复制，发给朋友就能对账');
       const fallback = ()=>{
         try{

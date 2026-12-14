@@ -10,6 +10,8 @@
 //     · 牌面小花色与大花色分层（角标当索引、大花色退居中）/ 聊天行「名字：内容」
 // 20) v5.0.2 牌面角标同轴（点数零字距居中 / 对称负外边距裁字边 / 与小花色同一条中线）
 // 21) v5.1.0 首页四改 + 去全下边池改补码 + 全场总结算（单池 / 补码记账 / 净盈亏守恒）
+// 22) v5.2.0 九项优化（版本握手 / 补码引擎守卫 / 总结算广播全桌 / 飞筹落点头像 /
+//     座位呼吸感 / 结算行对齐 / 复制文案对齐 / 大屏牌桌 / 按钮文案对齐）
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -21,7 +23,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v5.1.0';
+const VERSION = 'v5.2.0';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -274,7 +276,7 @@ if (/function decomposeChips\(amount\)/.test(html)) ok('decomposeChips 面额拆
 else bad('decomposeChips 缺失（飞筹面额拆分）');
 if (/function flyChip\(seatIdx, amount\)[\s\S]{0,400}?decomposeChips\(amount\)/.test(html)) ok('flyChip 按实付金额面额拆分飞筹');
 else bad('flyChip 未按面额拆分');
-if (/function collectPot\(seatIdx, amount\)[\s\S]{0,400}?decomposeChips\(amount\)/.test(html)) ok('collectPot 按底池金额面额拆分收池');
+if (/function collectPot\(seatIdx, amount\)[\s\S]{0,800}?decomposeChips\(amount\)/.test(html)) ok('collectPot 按底池金额面额拆分收池');
 else bad('collectPot 未按底池面额拆分');
 if (/collectPotsForView\(view, potAmt\)[\s\S]{0,400}?collectPot\(view\.winner, potAmt\)/.test(html)) ok('collectPotsForView 单池时整池飞给赢家（旧口径兜底）');
 else bad('collectPotsForView 缺少单池整池兜底');
@@ -749,6 +751,50 @@ else bad('牌桌菜单没有结束本场入口或身份分流');
 if (/\.gm-row\[hidden\]\{ display:none !important; \}/.test(html))
   ok('菜单行 hidden 守卫生效（.gm-row 是 display:flex，不守一条就藏不住）');
 else bad('缺 .gm-row[hidden] 守卫（离开牌桌与结束本场会同时出现）');
+
+// 22) v5.2.0 九项优化：评审五项 + 真机反馈四项
+// 22.1 版本握手：APP_VERSION 与首页标签 / sw.js 同步，HELLO / WELCOME 互带 ver
+const swJs = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+if (html.includes(`const APP_VERSION = '${VERSION}'`) && swJs.includes(`const VERSION = '${VERSION}'`))
+  ok('APP_VERSION / 首页标签 / sw.js VERSION 三处同版（' + VERSION + '）');
+else bad('版本号三处不一致（APP_VERSION / 首页 / sw.js）');
+if (/t:MSG\.HELLO, ver:APP_VERSION/.test(html) && (html.match(/t:MSG\.WELCOME, ver:APP_VERSION/g) || []).length === 2)
+  ok('HELLO / WELCOME（座位 + 观战）互带 ver 版本握手');
+else bad('版本握手缺失（新旧版本会混桌）');
+if (/if\(!protoVersionOk\(msg\.ver\)\)/.test(html) && html.includes("reason:'version'") && html.includes('与房主版本不一致，请刷新页面后重新加入'))
+  ok('版本不一致双向拦截并明确提示刷新（房主拒老客人、客人拒老房主）');
+else bad('版本不一致没有明确拦截与提示');
+// 22.2 补码引擎守卫：付得起不许局中补码，等待者补码不重置行动者倒计时
+if (html.includes("p.chips >= costOf(E, p)) return '筹码足够，无需补码'"))
+  ok('局中在局补码只在付不起跟注时开放（引擎守卫，与 UI 同口径）');
+else bad('补码引擎无守卫（付得起也能局中加深 / 反复补码拖局）');
+if (/E\.phase===ENGINE_PHASE\.PLAYING && E\.turn===actorIdx\) E\.turnDeadline/.test(html))
+  ok('补码重置倒计时只限本人回合（等待入局者补码不延长他人时限）');
+else bad('补码仍会重置当前行动者的倒计时');
+// 22.3 总结算广播全桌 + 复制文案对齐
+if (/SUMMARY:'summary'/.test(html) && /MSG\.SUMMARY\]\),/.test(html) && /t:MSG\.SUMMARY, rows:summaryRows\(E\)/.test(html))
+  ok('总结算广播全桌（MSG.SUMMARY 房主→客人/观战，老客人丢弃无副作用）');
+else bad('总结算仍只有房主看得到');
+if (/function summaryTextFrom\(rows, meta\)/.test(html) && /function dispWidth\(str\)/.test(html) && /function showSummaryFrom\(rows, meta\)/.test(html))
+  ok('复制战绩文案走对齐纯函数（名字补齐 + 净盈亏右对齐成列）');
+else bad('复制战绩文案未对齐');
+// 22.4 飞筹落点头像：赢家收入恒从底池飞入头像，下注从头像飞出
+if ((html.match(/querySelector\('\.avatar-wrap'\)/g) || []).length >= 2 && !/s\.top \+ 33/.test(html))
+  ok('飞筹锚定头像（收池落点头像中心、下注起点头像中心，不再落座位顶部）');
+else bad('飞筹仍锚定座位顶部（赢家收入不飞入头像）');
+// 22.5 座位呼吸感 + 结算行对齐 + 按钮文案对齐 + 大屏
+if (/\.seat-mid\{ bottom:41px; \}/.test(html) && /column-gap:7px; row-gap:1px/.test(html))
+  ok('座位呼吸感：状态行与名牌留间隙、名牌内距放宽（舱体同步加高承接）');
+else bad('座位仍拥挤（状态行贴名牌）');
+if (/\.sd-row\{[^}]*grid-template-columns:26px minmax\(0,1fr\) 85px 54px 62px/.test(html) && html.includes('<span class="sd-tag">'))
+  ok('结算行定宽五列（所有玩家手牌对齐成列）');
+else bad('结算行手牌未对齐');
+if (html.includes("'<span class=\"sub\">'") || /class="sub">\$\{sub!=null/.test(html))
+  ok('操作按钮副标签槽位恒定占位（四钮主文案基线对齐）');
+else bad('操作按钮文案仍参差（两行 / 一行）');
+if (/@media \(min-width:1280px\)\{[\s\S]{0,200}?\.table\{ width:min\(78vw,1180px\)/.test(html))
+  ok('大屏牌桌放大（1280+ 牌桌 1180 上限 + 座位同步放大）');
+else bad('桌面端仍是手机页面居中');
 
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
 console.log('\n全部检查通过');
