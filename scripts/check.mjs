@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v5.3.0';
+const VERSION = 'v5.4.17';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -268,8 +268,8 @@ if (html.includes(`class="app-version">${VERSION}<`)) ok(`首页版本号为 ${V
 else bad(`首页版本号不是 ${VERSION}`);
 
 // 12) v4.0.2 修复：闷牌座位亮牌、下注图标删除
-if (/const mySeatConfirm = !![^;]{0,260}?myP0\.seen\)\);/.test(html)) ok('mySeatConfirm 只对已看牌者放行（闷牌参战者座位全程牌背）');
-else bad('mySeatConfirm 放行条件不对（闷牌比牌座位手牌会短暂亮牌）');
+if (/myP0\.seen \|\| srMine\.final/.test(html)) ok('mySeatConfirm 中途只对已看牌者放行，决胜双方座位翻开');
+else bad('mySeatConfirm 放行条件不对');
 if (!/const betChip = [^\n]*chip sm/.test(html)) ok('下注数旁小筹码图标已删除（betChip 只剩数字）');
 else bad('betChip 仍带小筹码图标（v4.0.2 已删除）');
 
@@ -416,8 +416,8 @@ if (settleStart === -1 || settleEnd === -1 || endHandStart === -1 || endHandEnd 
 
     // 15.1 同点数同牌型平局：单池 200，两家各 100
     const e1 = mkE([
-      mkP('阿明', [[8, 0], [8, 1], [14, 2]], 100),
-      mkP('小狐', [[8, 2], [8, 3], [14, 0]], 100),
+      mkP('阿明', [[8, 0], [8, 1], [14, 2]], 100, { seen:true }),
+      mkP('小狐', [[8, 2], [8, 3], [14, 0]], 100, { seen:true }),
     ]);
     sd.settleShowdown(e1, '封顶开牌');
     eqs(e1.potResults.length, 1, '同点平局：一个池');
@@ -459,8 +459,8 @@ if (settleStart === -1 || settleEnd === -1 || endHandStart === -1 || endHandEnd 
 
     // 15.4 单赢家：旧路径与旧文案逐字不变（不建 _potAwards，只记「赢得底池」）
     const e4 = mkE([
-      mkP('阿明', [[2, 1], [8, 1], [13, 1]], 480),
-      mkP('小狐', [[9, 0], [9, 1], [3, 2]], 480),
+      mkP('阿明', [[2, 1], [8, 1], [13, 1]], 480, { seen:true }),
+      mkP('小狐', [[9, 0], [9, 1], [3, 2]], 480, { seen:true }),
     ]);
     sd.settleShowdown(e4, '封顶开牌');
     eqs(e4.potResults.length, 1, '单赢家：一个池');
@@ -631,28 +631,28 @@ if (html.includes("hint.innerHTML = '轮到你 · '") && !/hint\.innerHTML = '�
 else bad('轮次提示仍偏长（360px 下会被省略号截断）');
 if (/@media \(min-width:900px\)\{[\s\S]{0,260}?\.pcard\{ --w:46px; \}/.test(html)) ok('≥900px 牌面放大一档（对手 46 / 自己 64）');
 else bad('大屏牌面未放大（1280 宽下仍像缩略图）');
-// 18.10 局末桌心不再摆大号「0」
-if (html.includes("centerEl.classList.toggle('settled', view.phase==='ended')") && /\.table-center\.settled \.pot-amount,/.test(html))
-  ok('局末桌心收起底池 / 单注行，只留牌型与赢家文案（不再显示大号 0）');
-else bad('局末仍以「底池 0」占据桌心');
+// 18.10 局末桌心（v5.4.4 口径）：持续显示底池总额与圈数，只收陶片行
+if (html.includes("centerEl.classList.toggle('settled', view.phase==='ended')") && /\.table-center\.settled \.pot-chips\{ display:none; \}/.test(html))
+  ok('局末桌心保留底池总额/圈数，只收陶片行（不显示大号 0）');
+else bad('局末桌心口径不对');
 
 // 19) v5.0.1 闷牌决胜隐私 + 牌面分层 + 聊天行格式（红线：零外链 / 引擎与协议照旧）：
 //     本节只断言「这一版到底改成了什么样」，具体裁剪行为由 tests/blind-privacy.test.mjs 逐条验证。
 // 19.1 闷牌保密门存在于 buildView，且决胜比牌与局末摊牌都过这道门
 if (/const blindHidden = !p\.seen && !\(i===E\.winner && E\.winnerShown\);/.test(html)) ok('视图带闷牌保密门（blindHidden）');
 else bad('视图缺少闷牌保密门（闷牌者仍会被摊牌公开）');
-if (/const endedReveal = ended && p\.inHand && !p\.folded && !blindHidden &&/.test(html)) ok('局末摊牌揭示过闷牌保密门（未亮牌的闷牌者不公开）');
-else bad('局末摊牌未过闷牌保密门（决胜 / 封顶摊牌仍公开闷牌牌面）');
-if (/const decisiveReveal = !!\(E\.lastCompare && E\.lastCompare\.final && \(E\.lastCompare\.a===i \|\| E\.lastCompare\.b===i\) && !blindHidden\)/.test(html))
-  ok('决胜比牌揭示过闷牌保密门（只对已看牌一方公开）');
-else bad('决胜比牌揭示未过闷牌保密门（闷牌的决胜会向第三方亮牌）');
+if (/const endedReveal = ended && p\.inHand && !p\.folded && \(!E\.wonByFolds/.test(html)) ok('局末摊牌未弃牌者亮牌（v5.4.17 决胜双方亮牌，弃牌独赢保密）');
+else bad('局末摊牌口径不对');
+if (/const decisiveReveal = !!\(E\.lastCompare && E\.lastCompare\.final && \(E\.lastCompare\.a===i \|\| E\.lastCompare\.b===i\)\);/.test(html))
+  ok('决胜比牌双方亮牌（闷牌亦然）');
+else bad('决胜比牌亮牌口径不对');
 // 19.2 亮牌资格单点：引擎 canShowHand + 视图 viewCanShowHand，三处入口不各写条件
-if (/function canShowHand\(E, seat\)\{/.test(html) && /return !!E\.wonByFolds \|\| !p\.seen;/.test(html))
-  ok('亮牌资格单点在引擎（弃牌独赢或全程闷牌，且本人是赢家）');
-else bad('引擎缺少亮牌资格函数（闷牌赢家赢下决胜 / 摊牌后无法亮牌）');
-if (/function viewCanShowHand\(view\)\{/.test(html) && /return !!view\.wonByFolds \|\| !!\(meP && !meP\.seen\);/.test(html))
+if (/function canShowHand\(E, seat\)\{/.test(html) && /return !!E\.wonByFolds;/.test(html))
+  ok('亮牌资格单点在引擎（只剩弃牌独赢）');
+else bad('引擎亮牌资格口径不对');
+if (/function viewCanShowHand\(view\)\{/.test(html) && /return !!view\.wonByFolds;/.test(html))
   ok('客户端亮牌入口走同一口径（viewCanShowHand）');
-else bad('客户端亮牌条件仍写死 wonByFolds（闷牌赢家赢下决胜后无亮牌钮）');
+else bad('客户端亮牌条件口径不对');
 const showBtnConds = (html.match(/\$\('#(?:rs|modal)-show'\);[\s\S]{0,80}?\.hidden = !viewCanShowHand\(view\);/g) || []).length;
 if (showBtnConds === 2) ok('结算条与结算弹窗的亮牌钮都走 viewCanShowHand（2 处）');
 else bad(`亮牌钮还有硬编码条件（应有 2 处走 viewCanShowHand，实际 ${showBtnConds} 处）`);
@@ -719,7 +719,7 @@ else bad('宽屏没有聚拢容器或主按钮仍未收窄');
 if (/function rebuyChips\(E, idx, units\)\{/.test(html) && /p\.chips \+= add; p\.totalBuyIn \+= add; p\.rebuyCount/.test(html))
   ok('补码记账单点：chips / totalBuyIn / rebuyCount 一次写齐');
 else bad('缺少补码记账函数（或三个字段没有一起写）');
-if (/totalBuyIn: d\.chips!=null \? d\.chips : S\.buyIn, rebuyCount:0,/.test(html)) ok('每位玩家的总买入初始化为初始带入');
+if (/totalBuyIn: Number\.isFinite\(d\.totalBuyIn\)/.test(html)) ok('每位玩家的总买入初始化为初始带入（恢复时续用账目）');
 else bad('玩家没有 totalBuyIn / rebuyCount 字段');
 if (/\['look','call','fold','rebuy'\]\.includes\(a\.type\)/.test(html)) ok('补码是协议合法动作（客人可发、房主校验）');
 else bad('协议不认 rebuy 动作（联机客人无法补码）');
@@ -770,16 +770,16 @@ else bad('版本不一致没有明确拦截与提示');
 if (html.includes("p.chips >= costOf(E, p)) return '筹码足够，无需补码'"))
   ok('局中在局补码只在付不起跟注时开放（引擎守卫，与 UI 同口径）');
 else bad('补码引擎无守卫（付得起也能局中加深 / 反复补码拖局）');
-if (/E\.phase===ENGINE_PHASE\.PLAYING && E\.turn===actorIdx\) E\.turnDeadline/.test(html))
+if (/E\.turn===actorIdx && !E\._rbResetDone/.test(html))
   ok('补码重置倒计时只限本人回合（等待入局者补码不延长他人时限）');
 else bad('补码仍会重置当前行动者的倒计时');
 // 22.3 总结算广播全桌 + 复制文案对齐
 if (/SUMMARY:'summary'/.test(html) && /MSG\.SUMMARY\]\),/.test(html) && /t:MSG\.SUMMARY, rows:summaryRows\(E\)/.test(html))
   ok('总结算广播全桌（MSG.SUMMARY 房主→客人/观战，老客人丢弃无副作用）');
 else bad('总结算仍只有房主看得到');
-if (/function summaryTextFrom\(rows, meta\)/.test(html) && html.includes('| # | 玩家 | 净盈亏 | 买入 | 余 |') && /function showSummaryFrom\(rows, meta\)/.test(html))
-  ok('复制战绩文案走表格纯函数（Markdown 表格，列列对齐）');
-else bad('复制战绩文案未表格化');
+if (/function summaryTextFrom\(rows, meta\)/.test(html) && html.includes('🥇') && /function showSummaryFrom\(rows, meta\)/.test(html))
+  ok('复制战绩文案走行式纯函数（一人两行，微信粘贴不靠对齐）');
+else bad('复制战绩文案未行式化');
 // 22.4 飞筹落点头像：赢家收入恒从底池飞入头像，下注从头像飞出
 if ((html.match(/querySelector\('\.avatar-wrap'\)/g) || []).length >= 2 && !/s\.top \+ 33/.test(html))
   ok('飞筹锚定头像（收池落点头像中心、下注起点头像中心，不再落座位顶部）');
@@ -788,12 +788,12 @@ else bad('飞筹仍锚定座位顶部（赢家收入不飞入头像）');
 if (/\.seat-mid\{ bottom:41px; \}/.test(html) && /column-gap:7px; row-gap:1px/.test(html))
   ok('座位呼吸感：状态行与名牌留间隙、名牌内距放宽（舱体同步加高承接）');
 else bad('座位仍拥挤（状态行贴名牌）');
-if (/\.sd-row\{[^}]*grid-template-columns:26px minmax\(0,1fr\) 85px 54px 62px/.test(html) && html.includes('<span class="sd-tag">'))
+if (/\.sd-row\{[^}]*grid-template-columns:26px minmax\(0,1fr\) 103px 54px 62px/.test(html) && html.includes('<span class="sd-tag">'))
   ok('结算行定宽五列（所有玩家手牌对齐成列）');
 else bad('结算行手牌未对齐');
-if (html.includes("'<span class=\"sub\">'") || /class="sub">\$\{sub!=null/.test(html))
-  ok('操作按钮副标签槽位恒定占位（四钮主文案基线对齐）');
-else bad('操作按钮文案仍参差（两行 / 一行）');
+if (/class="amt"/.test(html) && !/class="sub">/.test(html))
+  ok('操作按钮单行化（金额并入主文案，无空副行占位）');
+else bad('操作按钮仍有空副行');
 if (/@media \(min-width:1280px\)\{[\s\S]{0,200}?\.table\{ width:min\(78vw,1180px\)/.test(html))
   ok('大屏牌桌放大（1280+ 牌桌 1180 上限 + 座位同步放大）');
 else bad('桌面端仍是手机页面居中');
@@ -810,12 +810,12 @@ else bad('座位上限未升到 8 或坐标缺失');
 if (/\.sd-row\.out\{ opacity:\.88; \}/.test(html) && /\.seat\.folded\{ opacity:\.62/.test(html))
   ok('弃牌提亮（结算页弃牌行 .88、桌上弃牌座位 .62）');
 else bad('弃牌仍过暗');
-if (!/data-theme|data-season|seg-theme|seg-season|applyTheme|applySeason/.test(html))
-  ok('牌桌主题只留经典绿（午夜蓝 / 绛红 / 季节主题零残留）');
-else bad('主题删除不干净');
-if (/\.seat \.pcard, \.seat\.me \.pcard\{ --w:42px; \}/.test(html)
-  && /\.seat \.pcard, \.seat\.me \.pcard\{ --w:32px; \}/.test(html))
-  ok('所有座位手牌等大（桌面 42 / 手机 32，自己不再放大）');
+if (!/data-season|seg-season|applySeason/.test(html))
+  ok('季节主题零残留（v5.4.0 只加回主题色，不加回季节主题）');
+else bad('季节主题残留');
+if (/\.seat \.pcard, \.seat\.me \.pcard\{ --w:48px; \}/.test(html)
+  && /\.seat \.pcard, \.seat\.me \.pcard\{ --w:36px; \}/.test(html))
+  ok('所有座位手牌等大（桌面 48 / 手机 36，v5.4.0 再加大一档）');
 else bad('手牌大小仍不一致');
 if (/\.seat\.folded \.bubble:not\(\.emoji\):not\(\.chat\)\{ display:none; \}/.test(html))
   ok('弃牌后可发表情 / 文字（只藏行动气泡，互动气泡照常显示）');
@@ -830,6 +830,137 @@ else bad('加注档位未升到五档');
 if (/\.act-btn \.lbl,\.act-btn \.sub\{ display:flex; align-items:center; justify-content:center; width:100%/.test(html))
   ok('操作按钮文字上下左右居中');
 else bad('按钮文字未居中');
+
+// 24) v5.4.0 七项反馈（按钮真居中 / 手牌加大扇面等同 / 气泡 3 秒 / 文案行式 /
+ //     主题色与牌背加回 / 局末桌心加大 / 结算手牌加大）
+if (/\.act-btn\{ padding:0; gap:2px; letter-spacing:0; \}/.test(html)
+  && /class="amt"/.test(html) && !html.includes("'<span class=\"sub\">'"))
+  ok('操作按钮单行化（金额并入主文案，无空副行，四钮真居中）');
+else bad('按钮仍有空副行');
+if (/\.seat \.cards \.pcard \+ \.pcard, \.seat\.me \.cards \.pcard \+ \.pcard\{ margin-left:-11px; \}/.test(html))
+  ok('扇面重叠全座位等同（自己的牌不再看着更小）');
+else bad('扇面重叠仍不一致');
+if (/const BUBBLE_MS = 3000;/.test(html) && /function restoreBubbles\(\)/.test(html)
+  && (html.match(/showSeatBubble\(seatIdx, '(emoji|chat)'/g) || []).length === 2)
+  ok('互动气泡固定 3 秒且重绘不消失（表情/文字同一口径）');
+else bad('气泡时长或贴回逻辑不对');
+if (/html\[data-theme="blue"\]/.test(html) && /html\[data-theme="red"\]/.test(html)
+  && /html\[data-cardback="black"\]/.test(html) && html.includes('id="seg-theme"') && html.includes('id="seg-cardback"')
+  && /tableTheme:'green', cardBack:'red'/.test(html))
+  ok('主题色三款 + 牌背四款加回设置（新键名，老存档不突然变色）');
+else bad('主题/牌背未加回或键名不对');
+if (/\.table-center\.settled \.center-msg\{[\s\S]{0,200}?font-size:17px; font-weight:800/.test(html)
+  && /\.table-center\.settled \.hand-label\{ font-size:16px/.test(html))
+  ok('局末桌心文案加大加粗（赢家行 17/800 金字、牌型签 16）');
+else bad('局末桌心文案未加大');
+if (/\.sd-cards \.pcard\{ --w:33px; \}/.test(html) && /\.sd-cards \.pcard\{ --w:29px; \}/.test(html))
+  ok('结算页手牌加大（桌面 33 / 小屏 29）');
+else bad('结算手牌未加大');
+
+// 25) v5.4.1 三项反馈（我的牌略大 / 状态行重设计 / 文案极简）
+if (/\.seat\.me \.pcard\{ --w:54px; \}/.test(html) && /\.seat\.me \.pcard\{ --w:40px; \}/.test(html))
+  ok('我的手牌比其他玩家大一档（桌面 54/48、手机 40/36）');
+else bad('我的手牌未略大');
+if (/\.blind-tag,\.seen-tag,\.off-tag,\.fold-tag,\.seat \.bet-chip\{[\s\S]{0,220}?height:23px/.test(html)
+  && html.includes('<span class="fold-tag">弃牌</span>'))
+  ok('状态行定高药丸重设计（闷/看/弃/掉线 + 已下筹码同高同式）');
+else bad('状态行未重设计');
+const sumFn = (html.match(/function summaryTextFrom\(rows, meta\)\{[\s\S]{0,700}?\n    \}/) || [''])[0];
+if (/只留每人最后输赢/.test(html) && sumFn && !sumFn.includes('买入'))
+  ok('复制战绩极简版（只留输赢，无买入/余额）');
+else bad('复制文案未极简');
+
+// 26) v5.4.3 正确性包（评测发现）
+if (/const labelPublic = true;/.test(html) && /label:pubLabel/.test(html))
+  ok('摊牌牌型随双方亮牌公开（v5.4.17）');
+else bad('摊牌牌型口径不对');
+if (/totalBuyIn:E\.settings\.buyIn, rebuyCount:0, potWon:0/.test(html))
+  ok('中途入座补齐记账字段（总结算不 NaN）');
+else bad('中途入座字段不全');
+if (!/s\.roster\.length > 6|i<6\)\{|E\.players\.length < 6/.test(html) && /s\.roster\.length > MAX_SEATS/.test(html))
+  ok('8 人上限无 6 人残留（快照/等候区/加 AI 同一口径）');
+else bad('仍有 6 人残留');
+if (/handSeq,/.test(html) && /handSeq = Math\.max\(handSeq, s\.handSeq\)/.test(html) && /Game\.view = null; Game\.lastViewSig = null;/.test(html))
+  ok('房主恢复局号续用 + 客人入座清旧画面');
+else bad('恢复时序未修');
+if (/Math\.round\(a\*k\)/.test(html)) ok('AI 加注档位取整（自定义底注不误弃）');
+else bad('AI 加注浮点未修');
+if (/_rbResetDone/.test(html)) ok('补码重置倒计时每回合至多一次');
+else bad('补码拖局未封顶');
+if (/\[0-9a-f\]\{32\}/.test(html) && /crypto\.getRandomValues\(b\)/.test(html))
+  ok('客人身份 token 128 位随机');
+else bad('token 仍可枚举');
+if (/calc\(\(100dvh - 205px\) \* 1\.55\)/.test(html) && /max-width:1023px\) and \(orientation:portrait\)/.test(html))
+  ok('桌宽高度预算 + 平板竖屏专属档');
+else bad('几何修正缺失');
+
+// 27) v5.4.4 三项反馈
+if (/本局共 \$\{Math\.min\(view\.round, view\.maxRounds\)\} 圈/.test(html) && /view\.phase==='ended' \? \(parseInt\(view\.winAmount,10\)/.test(html)
+    && !/\.table-center\.settled \.pot-amount,[\s\S]{0,80}display:none/.test(html))
+  ok('局末桌心持续显示底池总额与本局圈数');
+else bad('局末底池/圈数未持续显示');
+if (!/id="modal-home"/.test(html) && !/modal-home/.test(html))
+  ok('结算页已删除「返回主页」（防误触丢总结算）');
+else bad('结算页仍有返回主页');
+if (/zjh-last-summary/.test(html) && /btn-last-summary/.test(html) && /refreshLastSummaryBtn/.test(html))
+  ok('总结算自动保存 + 首页「更多设置」回看入口');
+else bad('总结算保险缺失');
+
+// 28) v5.4.6 判定药丸常显
+if (/hideDuelVisuals\(!!data\.final\)/.test(html) && /duel\.final && !duel\.verdictShown/.test(html))
+  ok('决胜判定药丸覆盖上一条显示，仪式被打断也补显示');
+else bad('判定药丸口径不对');
+
+// 29) v5.4.7 决胜后底池不显示 0
+if (!/rollPotToZero\(potAmt/.test(html) && /Game\.duelPotHold = null;   \/\/ 派彩钉住解除/.test(html))
+  ok('决胜派彩底池数字不滚到 0，局末常显总额');
+else bad('决胜后底池仍会滚到 0');
+
+// 30) v5.4.8 总结算可关闭
+if (/id="summary-close"/.test(html) && /e\.target !== sumMaskEl/.test(html))
+  ok('全场总结算右上角 × 与点空白处均可关闭（不离开牌局）');
+else bad('总结算关闭入口缺失');
+
+// 31) v5.4.9 收场口径
+if (/E\.phase==='playing'\)\{ toast\('本局还没结束/.test(html)
+    && /id="summary-home" type="button">结束本场</.test(html))
+  ok('本局进行中拒绝结束本场；总结算页按钮为「结束本场」');
+else bad('收场口径未更新');
+
+// 32) v5.4.10 箭头呈现加固
+if (/\.duel-arrow::after/.test(html) && /layer\.appendChild\(arrow\)/.test(html)
+    && /arrow:900/.test(html) && !/createElementNS/.test(html))
+  ok('比牌箭头为 HTML div 实现（辉光金线+三角头、幽灵牌之上、生长 900ms）');
+else bad('箭头呈现未加固');
+
+// 33) v5.4.11 聊天口径
+if (/CHAT_MAX = 30/.test(html) && /maxlength="30"/.test(html) && /max-width:calc\(10em/.test(html))
+  ok('互动文字最多 30 字，气泡每行 10 字最多三行');
+else bad('聊天口径未更新');
+
+// 34) v5.4.14 旁观判定条完整 + 保存钮小巧
+if (/胜 \$\{esc\(lName\)\}/.test(html) && /\.welcome-enter\{ justify-self:end/.test(html))
+  ok('旁观判定条含胜负双方名，首页保存钮为右对齐小胶囊');
+else bad('判定条/保存钮未更新');
+
+// 35) v5.4.15 旁观决胜判定条状态化（打断补显示/跨局保留/迟到直显/重入安全）
+if (/FINAL_PILL_MIN_MS = 4500/.test(html) && /hideCompareBannerForNewHand/.test(html)
+  && /showVerdictPill\(verdictPillHTML\(data\), data\.final, key\)/.test(html)
+  && /const cur = duel;/.test(html) && /hideCompareBanner\(true\)/.test(html))
+  ok('决胜判定条状态化：打断补显示、跨局保留 4.5s、迟到直显、重入安全');
+else bad('决胜判定条状态化未更新');
+
+// 35) v5.4.16 非比牌结束也出决胜判定条
+if (/非比牌结束（弃牌独赢\/封顶摊牌）也出决胜判定条/.test(html) && /showVerdictPill\(html, true, view\.handId/.test(html))
+  ok('弃牌独赢/封顶摊牌结束也出决胜判定条覆盖上一条');
+else bad('非比牌结束判定条缺失');
+
+// 36) v5.4.17 决胜双方亮牌
+if (/decisiveReveal = !!\(E\.lastCompare && E\.lastCompare\.final/.test(html)
+    && !/decisiveReveal = [^;]*blindHidden/.test(html)
+    && /selfMask = \(party && meP && !meP\.seen && !ci\.final\)/.test(html))
+  ok('决胜比牌/摊牌双方亮牌（含闷牌），弃牌独赢仍保密');
+else bad('决胜亮牌口径未更新');
 
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
 console.log('\n全部检查通过');

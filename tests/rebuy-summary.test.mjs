@@ -66,7 +66,7 @@ function engineHarness() {
     `  rich:   { name:'豪哥', lookP:0.55, lookRound:3, foldLine:0.17, raiseP:0.36, bluffP:0.12, raisePLine:0.48, compareP:0.34, compareLine:0.50, compareRound:2, swing:0, raiseAmts:[50,50,20,50], eqOff:-0.03, rebuyP:0.95 },\n` +
     `};\n` +
     ENGINE_FNS.map((m) => declaration(html, m)).join('\n') + '\n' +
-    `globalThis.api = { createEngine, startHand, applyAction, aiDecide, rebuyChips, voidInProgressHand, costOf };`,
+    `globalThis.api = { createEngine, startHand, applyAction, aiDecide, rebuyChips, voidInProgressHand, costOf, pickRaiseAmt, settleShowdown, PERSONAS };`,
     context
   );
   return context.api;
@@ -241,15 +241,15 @@ test('总结算：按净盈亏排序、净盈亏 = 筹码 − 总买入、文案
   assert.equal(rows[1].totalBuyIn, 3000);
 
   const text = api.summaryText(E);
-  assert.match(text, /炸金花战绩 · 共 6 局（底注 10 · 带入 1,000）/);
+  assert.match(text, /炸金花战绩 · 共 6 局（底注 10）/);
   assert.match(text, /合计 0 · 账已对平/);
-  // v5.3.0 表格版：Markdown 表格五行（表头 + 分隔 + 三行数据），列列对齐
+  // v5.4.1 极简版：一人一行只留输赢，无买入/余额
   const lines = text.split('\n');
-  assert.equal(lines[2], '| # | 玩家 | 净盈亏 | 买入 | 余 |');
-  assert.equal(lines[3], '|---|---|---|---|---|');
-  assert.equal(lines[4], '| 1 | 阿稳 | +1,400 | 1,000 | 2,400 |');
-  assert.equal(lines[5], '| 2 | 闷神 | +400 | 3,000（补2次） | 3,400 |');
-  assert.equal(lines[6], '| 3 | 我 | −1,800 | 2,000（补1次） | 200 |');
+  assert.equal(lines[1], '————————');
+  assert.equal(lines[2], '🥇 阿稳　+1,400');
+  assert.equal(lines[3], '🥈 闷神　+400');
+  assert.equal(lines[4], '🥉 我　−1,800');
+  assert.ok(!text.includes('买入') && !text.includes('余 '), '文案不含买入/余额');
 });
 
 test('局中收场：进行中的一局作废退注后，筹码仍与总买入对平', () => {
@@ -328,4 +328,57 @@ test('加注五档（v5.3.0）：引擎只接受底注 ×[1,2,3,4,5]，档外拒
   const seat2 = E.turn;
   assert.equal(api.applyAction(E, seat2, { type: 'raise', amount: 40 }), null, '+40 档可加');
   assert.equal(E.stake, 80);
+});
+
+test('v5.4.3 自定义底注 AI 加注取整：档位恒为底注整数倍', () => {
+  const api = engineHarness();
+  for (const ante of [11, 22, 23, 41, 44, 46, 49]) {
+    const E = api.createEngine(
+      [{ id: 'a', name: 'A', isAI: true, persona: 'cannon' }, { id: 'b', name: 'B' }],
+      { ante, maxRounds: 10, buyIn: 5000 }
+    );
+    api.startHand(E);
+    const p = E.players[0]; p.seen = true; p.chips = 5000;
+    for (let i = 0; i < 200; i++) {
+      const amt = api.pickRaiseAmt(E, p, api.PERSONAS.cannon);
+      if (amt) assert.equal(amt % ante, 0, `底注 ${ante} 档位 ${amt} 非整数倍`);
+    }
+  }
+});
+
+test('v5.4.17 闷牌封顶摊牌双方亮牌，牌型文案公开', () => {
+  const api = engineHarness();
+  const E = api.createEngine(
+    [{ id: 'a', name: '闷家' }, { id: 'b', name: '看家' }],
+    { ante: 10, maxRounds: 10, buyIn: 1000 }
+  );
+  api.startHand(E);
+  // 闷家豹子（未看牌），看家散牌（已看牌）
+  E.players[0].cards = [{ r: 9, s: 0 }, { r: 9, s: 1 }, { r: 9, s: 2 }];
+  E.players[0].seen = false;
+  E.players[1].cards = [{ r: 2, s: 0 }, { r: 7, s: 1 }, { r: 12, s: 2 }];
+  E.players[1].seen = true;
+  E.pot = 200;
+  assert.equal(api.settleShowdown(E, '封顶开牌'), true);
+  assert.equal(E.winner, 0);
+  assert.ok(E.winLabel.includes('豹子'), 'winLabel 带牌型：' + E.winLabel);
+  assert.equal(E.potResults[0].label, '豹子');
+});
+
+test('v5.4.3 补码重置倒计时每回合至多一次', () => {
+  const api = engineHarness();
+  const E = api.createEngine(
+    [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }],
+    { ante: 50, maxRounds: 10, buyIn: 500 }
+  );
+  api.startHand(E);
+  const t = E.turn, p = E.players[t];
+  p.seen = true; E.stake = 500; p.chips = 10;   // 应付 1000，一份补码 500 仍不够
+  E.turnDeadline = Date.now() - 5000;   // 模拟已耗掉大半回合
+  const d0 = E.turnDeadline;
+  assert.equal(api.applyAction(E, t, { type: 'rebuy' }), null);
+  const d1 = E.turnDeadline;
+  assert.ok(d1 > d0, '第一次补码重置倒计时');
+  assert.equal(api.applyAction(E, t, { type: 'rebuy' }), null);
+  assert.equal(E.turnDeadline, d1, '第二次补码不再重置');
 });

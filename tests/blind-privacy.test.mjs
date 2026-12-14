@@ -74,7 +74,7 @@ const decisiveTable = () => engine([
   lastCompare: { a: 0, b: 1, loser: 1, seq: 1, at: Date.now(), cost: 20, final: true },
 });
 
-test('决胜比牌：参战双方互见，第三方与观战拿到的闷牌方 cards 为 null、handLabel 为空', () => {
+test('决胜比牌双方亮牌：第三方与观战也看到闷牌方牌面与牌型（v5.4.17）', () => {
   const { buildView } = viewHarness();
   const E = decisiveTable();
 
@@ -88,16 +88,16 @@ test('决胜比牌：参战双方互见，第三方与观战拿到的闷牌方 c
   assert.ok(seatOf(viewB, 0).cards, '参战者 B 通过 revealedTo 看到对手的牌');
 
   const viewC = buildView(E, 2);
-  assert.equal(seatOf(viewC, 1).cards, null, '第三方看不到闷牌方的牌面');
-  assert.equal(seatOf(viewC, 1).handLabel, '', '第三方拿不到闷牌方的牌型文字');
+  assert.ok(seatOf(viewC, 1).cards, '决胜双方亮牌：第三方看到闷牌方牌面');
+  assert.equal(seatOf(viewC, 1).handLabel, '金花', '决胜双方亮牌：第三方拿到牌型');
   assert.equal(seatOf(viewC, 0).cards !== null, true, '决胜比牌不改变已看牌一方的公开口径');
 
   const viewSpec = buildView(E, -1);
-  assert.equal(seatOf(viewSpec, 1).cards, null, '观战同样拿不到闷牌方牌面');
-  assert.equal(seatOf(viewSpec, 1).handLabel, '', '观战同样拿不到闷牌方牌型');
+  assert.ok(seatOf(viewSpec, 1).cards, '观战同样看到决胜亮牌');
+  assert.equal(seatOf(viewSpec, 1).handLabel, '金花', '观战同样拿到牌型');
 });
 
-test('封顶自动摊牌：未亮牌前第三方与观战拿到的闷牌方 cards 为 null', () => {
+test('封顶自动摊牌双方亮牌：第三方与观战看到闷牌方牌面（v5.4.17）', () => {
   const { buildView } = viewHarness();
   const E = engine([
     player('阿稳', [[14, 0], [14, 1], [14, 2]], { seen: true, potWon: 100 }),
@@ -109,18 +109,18 @@ test('封顶自动摊牌：未亮牌前第三方与观战拿到的闷牌方 card
   });
 
   const viewC = buildView(E, 2);
-  assert.equal(seatOf(viewC, 1).cards, null, '摊牌不公开闷牌方的牌面');
-  assert.equal(seatOf(viewC, 1).handLabel, '', '摊牌不公开闷牌方的牌型');
+  assert.ok(seatOf(viewC, 1).cards, '摊牌亮牌：闷牌方牌面公开');
+  assert.equal(seatOf(viewC, 1).handLabel, '对子', '摊牌亮牌：牌型公开');
   assert.ok(seatOf(viewC, 0).cards, '已看牌者的摊牌口径不变（照常公开）');
 
   const viewSpec = buildView(E, -1);
-  assert.equal(seatOf(viewSpec, 1).cards, null, '观战摊牌同样只看到闷牌方牌背');
+  assert.ok(seatOf(viewSpec, 1).cards, '观战摊牌同样看到亮牌');
 
   const viewB = buildView(E, 1);
   assert.ok(seatOf(viewB, 1).cards, '闷牌者本人的牌仍下发给自己');
 });
 
-test('闷牌赢家赢下封顶摊牌：本人端也不强推牌型标签，第三方仍是牌背', () => {
+test('闷牌赢家赢下封顶摊牌：双方亮牌，牌型公开，无需自愿亮牌（v5.4.17）', () => {
   const { buildView, canShowHand } = viewHarness();
   const E = engine([
     player('闷神', [[9, 0], [9, 1], [3, 2]], { seen: false, potWon: 100 }),
@@ -132,13 +132,13 @@ test('闷牌赢家赢下封顶摊牌：本人端也不强推牌型标签，第�
   });
   const viewOwn = buildView(E, 0);
   assert.ok(seatOf(viewOwn, 0).cards, '赢家自己的牌仍下发给自己（牌面自己可看）');
-  assert.equal(seatOf(viewOwn, 0).handLabel, '', '未看牌前本人也不先拿到牌型文字（要点亮牌才公开）');
-  assert.equal(seatOf(buildView(E, 2), 0).handLabel, '', '第三方拿不到牌型');
-  assert.equal(seatOf(buildView(E, 2), 0).cards, null, '第三方只有牌背');
-  assert.equal(canShowHand(E, 0), true, '闷牌赢家可自愿亮牌');
+  assert.equal(seatOf(viewOwn, 0).handLabel, '对子', '摊牌亮牌后本人牌型公开');
+  assert.equal(seatOf(buildView(E, 2), 0).handLabel, '对子', '第三方拿到牌型');
+  assert.ok(seatOf(buildView(E, 2), 0).cards, '第三方看到牌面');
+  assert.equal(canShowHand(E, 0), false, '已亮牌，无需自愿亮牌');
 });
 
-test('闷牌赢家点「亮牌」后全桌可见，亮牌资格只给「牌面仍保密」的赢家', () => {
+test('决胜闷牌赢家已亮牌：全桌可见，无自愿亮牌资格（v5.4.17）', () => {
   const { buildView, canShowHand, viewCanShowHand } = viewHarness();
   const E = engine([
     player('阿稳', [[14, 0], [14, 1], [14, 2]], { seen: true, folded: true }),
@@ -149,16 +149,16 @@ test('闷牌赢家点「亮牌」后全桌可见，亮牌资格只给「牌面�
     lastCompare: { a: 1, b: 0, loser: 0, seq: 1, at: Date.now(), cost: 20, final: true },
   });
 
-  assert.equal(canShowHand(E, 1), true, '闷牌赢家赢下决胜比牌后可自愿亮牌');
+  assert.equal(canShowHand(E, 1), false, '决胜已亮牌，无需自愿亮牌');
   assert.equal(canShowHand(E, 0), false, '已弃牌的人即使座位位置对也不能亮牌');
   assert.equal(canShowHand(E, 2), false, '不是赢家不能亮牌');
   assert.equal(canShowHand(E, -1), false, '观战者不能亮牌');
   const viewWin = buildView(E, 1);
-  assert.equal(viewCanShowHand(viewWin), true, '赢家本端亮牌钮可出现');
+  assert.equal(viewCanShowHand(viewWin), false, '赢家本端不再出现亮牌钮');
   assert.equal(viewCanShowHand(buildView(E, 2)), false, '第三方不出现亮牌钮');
 
   const viewBefore = buildView(E, 2);
-  assert.equal(seatOf(viewBefore, 1).cards, null, '亮牌前第三方只有牌背');
+  assert.ok(seatOf(viewBefore, 1).cards, '决胜亮牌后第三方直接可见');
 
   E.winnerShown = true;
   const viewAfter = buildView(E, 2);
