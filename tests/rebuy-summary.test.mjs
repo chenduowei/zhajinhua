@@ -36,14 +36,15 @@ function markedBlock(begin, end) {
 
 const ENGINE_FNS = [
   'function normSettings(s)', 'function engLog(E, msg)', 'function createEngine(defs, settings)',
-  'function alivePlayers(E)', 'function costOf(E, p)', 'function payInto(E, p, amt)',
+  'function alivePlayers(E)', 'function costOf(E, p)', 'function stakeLevels(ante)',
+  'function raiseTargets(stake, ante)', 'function raiseTargetOk(stake, target, ante, seen, chips)', 'function payInto(E, p, amt)',
   'function rebuyChips(E, idx, units)', 'function settleShowdown(E, prefix)',
   'function startHand(E)', 'function endHand(E, winnerIdx, label)', 'function voidInProgressHand(E)',
   'function canShowHand(E, seat)', 'function nextTurn(E)', 'function applyAction(E, actorIdx, act)',
   'function resolveShowdownWinner(players)', 'function pickWinnersAmong(players, idxs)',
   'function compareHands(a, b)', 'function evalHand(cards)', 'function handStrength(cards)',
   'function aiDecide(E, idx, diff)', 'function aiDecideCore(E, idx, p, per, diff)',
-  'function aiWantsRebuy(E, p, per)', 'function pickRaiseAmt(E, p, per)',
+  'function aiWantsRebuy(E, p, per)', 'function pickRaiseTarget(E, p, per, diff)',
   'function mcEquity(E, p, trials)', 'function shuffleDeck(deck)', 'function randBelow(n)',
 ];
 
@@ -59,14 +60,14 @@ function engineHarness() {
     `const ANTE_MIN = 1, ANTE_MAX = 50, BUYIN_OPTIONS = [500,1000,2000,5000];\n` +
     `const DEFAULT_SETTINGS = { ante:10, maxRounds:10, buyIn:1000 };\n` +
     `const PERSONAS = {\n` +
-    `  steady: { name:'阿稳', lookP:0.88, lookRound:2, foldLine:0.19, raiseP:0.14, bluffP:0.02, raisePLine:0.50, compareP:0.36, compareLine:0.62, compareRound:3, swing:0, raiseAmts:[10,10,10,20], eqOff:0.05, rebuyP:0.80 },\n` +
-    `  cannon: { name:'大炮', lookP:0.62, lookRound:3, foldLine:0.16, raiseP:0.46, bluffP:0.13, raisePLine:0.45, compareP:0.42, compareLine:0.44, compareRound:2, swing:0, raiseAmts:[20,50,50,20], eqOff:-0.05, rebuyP:0.92 },\n` +
-    `  blind:  { name:'闷神', lookP:0.14, lookRound:5, foldLine:0.30, raiseP:0.12, bluffP:0.03, blindFoldP:0.32, raisePLine:0.50, compareP:0.10, compareLine:0.58, compareRound:3, swing:0, raiseAmts:[10,20,20,10], eqOff:0.02, rebuyP:0.66 },\n` +
-    `  fox:    { name:'小狐', lookP:0.70, lookRound:3, foldLine:0.19, raiseP:0.20, bluffP:0.13, raisePLine:0.50, compareP:0.50, compareLine:0.48, compareRound:2, swing:0.16, raiseAmts:[10,20,50,20], eqOff:0, rebuyP:0.84 },\n` +
-    `  rich:   { name:'豪哥', lookP:0.55, lookRound:3, foldLine:0.17, raiseP:0.36, bluffP:0.12, raisePLine:0.48, compareP:0.34, compareLine:0.50, compareRound:2, swing:0, raiseAmts:[50,50,20,50], eqOff:-0.03, rebuyP:0.95 },\n` +
+    `  steady: { name:'阿稳', lookP:0.88, lookRound:2, foldLine:0.19, raiseP:0.14, bluffP:0.02, raisePLine:0.50, compareP:0.36, compareLine:0.62, compareRound:3, swing:0, raiseJumps:[1,1,1,2], eqOff:0.05, rebuyP:0.80 },\n` +
+    `  cannon: { name:'大炮', lookP:0.62, lookRound:3, foldLine:0.16, raiseP:0.46, bluffP:0.13, raisePLine:0.45, compareP:0.42, compareLine:0.44, compareRound:2, swing:0, raiseJumps:[2,2,3,2], eqOff:-0.05, rebuyP:0.92 },\n` +
+    `  blind:  { name:'闷神', lookP:0.14, lookRound:5, foldLine:0.30, raiseP:0.12, bluffP:0.03, blindFoldP:0.32, raisePLine:0.50, compareP:0.10, compareLine:0.58, compareRound:3, swing:0, raiseJumps:[1,1,2,1], eqOff:0.02, rebuyP:0.66 },\n` +
+    `  fox:    { name:'小狐', lookP:0.70, lookRound:3, foldLine:0.19, raiseP:0.20, bluffP:0.13, raisePLine:0.50, compareP:0.50, compareLine:0.48, compareRound:2, swing:0.16, raiseJumps:[1,2,3,2], eqOff:0, rebuyP:0.84 },\n` +
+    `  rich:   { name:'豪哥', lookP:0.55, lookRound:3, foldLine:0.17, raiseP:0.36, bluffP:0.12, raisePLine:0.48, compareP:0.34, compareLine:0.50, compareRound:2, swing:0, raiseJumps:[2,3,3,2], eqOff:-0.03, rebuyP:0.95 },\n` +
     `};\n` +
     ENGINE_FNS.map((m) => declaration(html, m)).join('\n') + '\n' +
-    `globalThis.api = { createEngine, startHand, applyAction, aiDecide, rebuyChips, voidInProgressHand, costOf, pickRaiseAmt, settleShowdown, PERSONAS };`,
+    `globalThis.api = { createEngine, startHand, applyAction, aiDecide, rebuyChips, voidInProgressHand, costOf, pickRaiseTarget, settleShowdown, PERSONAS };`,
     context
   );
   return context.api;
@@ -313,24 +314,26 @@ test('版本握手（v5.2.0）：protoVersionOk 只认当前 APP_VERSION', () =>
   assert.ok(html.includes(`<p class="app-version">${APP_VERSION}</p>`), '首页标签与 APP_VERSION 同版');
 });
 
-test('加注五档（v5.3.0）：引擎只接受底注 ×[1,2,3,4,5]，档外拒绝', () => {
+test('注额阶梯（v5.6.2）：引擎只接受阶梯目标档，非阶梯/向下拒绝', () => {
   const api = engineHarness();
   const E = api.createEngine(
     [{ id: 'me', name: '我' }, { id: 'b', name: '别人' }],
     { ante: 10, maxRounds: 10, buyIn: 5000 }
   );
   assert.equal(api.startHand(E), true);
+  E.players.forEach((p) => { p.seen = true; }); // 看牌付目标档双倍（闷牌半价另有专测）
   const seat = E.turn;
   assert.equal(api.applyAction(E, seat, { type: 'raise', amount: 15 }), '加注金额无效');
-  assert.equal(api.applyAction(E, seat, { type: 'raise', amount: 60 }), '加注金额无效');
-  assert.equal(api.applyAction(E, seat, { type: 'raise', amount: 30 }), null, '+30 档可加');
+  assert.equal(api.applyAction(E, seat, { type: 'raise', amount: 30 }), '加注金额无效');
+  assert.equal(api.applyAction(E, seat, { type: 'raise', amount: 40 }), null, '升两档 10→40');
   assert.equal(E.stake, 40);
   const seat2 = E.turn;
-  assert.equal(api.applyAction(E, seat2, { type: 'raise', amount: 40 }), null, '+40 档可加');
+  assert.equal(api.applyAction(E, seat2, { type: 'raise', amount: 20 }), '加注金额无效', '向下跳档拒绝');
+  assert.equal(api.applyAction(E, seat2, { type: 'raise', amount: 80 }), null, '升一档 40→80');
   assert.equal(E.stake, 80);
 });
 
-test('v5.4.3 自定义底注 AI 加注取整：档位恒为底注整数倍', () => {
+test('v5.6.2 自定义底注 AI 选档：目标恒在注额阶梯上', () => {
   const api = engineHarness();
   for (const ante of [11, 22, 23, 41, 44, 46, 49]) {
     const E = api.createEngine(
@@ -340,8 +343,8 @@ test('v5.4.3 自定义底注 AI 加注取整：档位恒为底注整数倍', () 
     api.startHand(E);
     const p = E.players[0]; p.seen = true; p.chips = 5000;
     for (let i = 0; i < 200; i++) {
-      const amt = api.pickRaiseAmt(E, p, api.PERSONAS.cannon);
-      if (amt) assert.equal(amt % ante, 0, `底注 ${ante} 档位 ${amt} 非整数倍`);
+      const amt = api.pickRaiseTarget(E, p, api.PERSONAS.cannon, 'normal');
+      if (amt) assert.ok([1,2,4,8,16].map(m=>ante*m).includes(amt), `底注 ${ante} 目标 ${amt} 不在阶梯上`);
     }
   }
 });
