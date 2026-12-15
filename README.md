@@ -2,7 +2,7 @@
 
 > 三张牌的胆量与运气，装进一个 HTML 文件。打开链接就能开局——不注册、不下载、无广告、无充值。
 
-![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v5.5.0-brightgreen)
+![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v5.5.4-brightgreen)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-%E5%9C%A8%E7%BA%BF%E6%B8%B8%E7%8E%A9-blue)](https://chenduowei.github.io/zhajinhua/)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
@@ -10,7 +10,7 @@
 
 | 入口 | 说明 |
 | --- | --- |
-| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | 最新版 v5.5.0，推荐 |
+| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | 最新版 v5.5.4，推荐 |
 | 🇨🇳 [腾讯云 CloudBase](https://zhajinhua-d9g06qyzda75a60a4-1551875811.tcloudbaseapp.com/) | 国内入口 |
 | 📥 [离线单文件](https://github.com/chenduowei/zhajinhua/releases/latest) | 下载 Release 附件 `zhajinhua-v*.html`，双击即玩，单机完全离线 |
 
@@ -59,4 +59,4 @@
 - [ROADMAP.md](ROADMAP.md) —— 升级闭环与后续规划
 - [docs/ui-design-plan.md](docs/ui-design-plan.md) —— v5.0.0 牌桌设计方案
 
-当前版本 **v5.5.0**（定版）。牌桌上见——闷牌的胆量，看牌的底气，235 的奇迹。🃏
+当前版本 **v5.5.4**（定版）。牌桌上见——闷牌的胆量，看牌的底气，235 的奇迹。🃏
