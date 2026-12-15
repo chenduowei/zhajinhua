@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v5.5.0';
+const VERSION = 'v5.5.4';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -777,7 +777,7 @@ else bad('补码仍会重置当前行动者的倒计时');
 if (/SUMMARY:'summary'/.test(html) && /MSG\.SUMMARY\]\),/.test(html) && /t:MSG\.SUMMARY, rows:summaryRows\(E\)/.test(html))
   ok('总结算广播全桌（MSG.SUMMARY 房主→客人/观战，老客人丢弃无副作用）');
 else bad('总结算仍只有房主看得到');
-if (/function summaryTextFrom\(rows, meta\)/.test(html) && html.includes('🥇') && /function showSummaryFrom\(rows, meta, record\)/.test(html))
+if (/function summaryTextFrom\(rows, meta\)/.test(html) && html.includes('🥇') && /function showSummaryFrom\(rows, meta, record, peek\)/.test(html))
   ok('复制战绩文案走行式纯函数（一人两行，微信粘贴不靠对齐）');
 else bad('复制战绩文案未行式化');
 // 22.4 飞筹落点头像：赢家收入恒从底池飞入头像，下注从头像飞出
@@ -984,6 +984,20 @@ else bad('动画物理感未落地');
 if (/zjh-session-history/.test(html) && /btn-session-history/.test(html) && /hist\.slice\(0, 50\)/.test(html))
   ok('好友对局历史：本地保存 50 场，更多设置回看');
 else bad('对局历史未落地');
+
+// v5.5.1 更多设置去重复身份行 + 比牌败方弃牌态等落定
+if (!/id="btn-edit-id"/.test(html) && !/sheet-id/.test(html)) ok('更多设置无重复头像编辑');
+else bad('更多设置仍有重复身份行');
+if (/compareFoldHold/.test(html)) ok('比牌未落定前败方不提前显弃牌');
+else bad('比牌弃牌态提前显示');
+
+// v5.5.2 设置折叠摘要初始化即有提示文字
+if (/buildAppearanceSegs\(\);\s*refreshSettingsSummary\(\);/.test(html)) ok('设置摘要初始化刷新');
+else bad('设置摘要初始化为空');
+
+// v5.5.4 查看总结算与结束本场拆开
+if (/btn-summary-peek/.test(html) && /showSummaryPeek/.test(html)) ok('随时查看总结算入口');
+else bad('查看总结算入口缺失');
 
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
 console.log('\n全部检查通过');
