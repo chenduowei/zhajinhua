@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v5.5.4';
+const VERSION = 'v5.6.2';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -774,7 +774,7 @@ if (/E\.turn===actorIdx && !E\._rbResetDone/.test(html))
   ok('补码重置倒计时只限本人回合（等待入局者补码不延长他人时限）');
 else bad('补码仍会重置当前行动者的倒计时');
 // 22.3 总结算广播全桌 + 复制文案对齐
-if (/SUMMARY:'summary'/.test(html) && /MSG\.SUMMARY\]\),/.test(html) && /t:MSG\.SUMMARY, rows:summaryRows\(E\)/.test(html))
+if (/SUMMARY:'summary'/.test(html) && /MSG\.SUMMARY,/.test(html) && /t:MSG\.SUMMARY, rows:summaryRows\(E\)/.test(html))
   ok('总结算广播全桌（MSG.SUMMARY 房主→客人/观战，老客人丢弃无副作用）');
 else bad('总结算仍只有房主看得到');
 if (/function summaryTextFrom\(rows, meta\)/.test(html) && html.includes('🥇') && /function showSummaryFrom\(rows, meta, record, peek\)/.test(html))
@@ -823,10 +823,10 @@ else bad('弃牌座位仍藏互动气泡');
 if (/@media \(min-width:1024px\)\{[\s\S]{0,300}?\.seat \.plate \.nm\{ font-size:14px; font-weight:800; \}/.test(html))
   ok('桌面文字胶囊加大加粗（≥1024 名牌 14/800、标签与下注 12/800）');
 else bad('桌面文字未加大');
-if (/\[1,2,3,4,5\]\.some\(m=>S\.ante\*m === add\)/.test(html)
-  && (html.match(/class="raise-chip chip c\d+" data-mult="[1-5]"/g) || []).length === 5)
-  ok('加注五档（引擎白名单与 UI 五枚筹码同一口径 1-5×底注）');
-else bad('加注档位未升到五档');
+if (/function stakeLevels\(ante\)\{ return \[1,2,4,8,16\]/.test(html)
+  && (html.match(/class="raise-chip chip c\d+" data-jump="[0-2]"/g) || []).length === 3)
+  ok('注额阶梯（引擎五档翻倍与 UI 三个目标钮同一口径）');
+else bad('注额阶梯未落地');
 if (/\.act-btn \.lbl,\.act-btn \.sub\{ display:flex; align-items:center; justify-content:center; width:100%/.test(html))
   ok('操作按钮文字上下左右居中');
 else bad('按钮文字未居中');
@@ -883,8 +883,8 @@ else bad('仍有 6 人残留');
 if (/handSeq,/.test(html) && /handSeq = Math\.max\(handSeq, s\.handSeq\)/.test(html) && /Game\.view = null; Game\.lastViewSig = null;/.test(html))
   ok('房主恢复局号续用 + 客人入座清旧画面');
 else bad('恢复时序未修');
-if (/Math\.round\(a\*k\)/.test(html)) ok('AI 加注档位取整（自定义底注不误弃）');
-else bad('AI 加注浮点未修');
+if (/function pickRaiseTarget/.test(html) && /raiseJumps/.test(html)) ok('AI 按注额阶梯跳档选目标（自定义底注不误弃）');
+else bad('AI 阶梯选档未落地');
 if (/_rbResetDone/.test(html)) ok('补码重置倒计时每回合至多一次');
 else bad('补码拖局未封顶');
 if (/\[0-9a-f\]\{32\}/.test(html) && /crypto\.getRandomValues\(b\)/.test(html))
@@ -995,9 +995,28 @@ else bad('比牌弃牌态提前显示');
 if (/buildAppearanceSegs\(\);\s*refreshSettingsSummary\(\);/.test(html)) ok('设置摘要初始化刷新');
 else bad('设置摘要初始化为空');
 
-// v5.5.4 查看总结算与结束本场拆开
+// v5.6.0 查看总结算与结束本场拆开
 if (/btn-summary-peek/.test(html) && /showSummaryPeek/.test(html)) ok('随时查看总结算入口');
 else bad('查看总结算入口缺失');
+
+// v5.6.0 房主转让
+if (/btn-transfer/.test(html) && /TRANSFER_OFFER/.test(html) && /sanitizeTransferState/.test(html) && /guestAutoMove/.test(html))
+  ok('房主转让：局间选人+接受确认+全员自动重连');
+else bad('房主转让未落地');
+// v5.6.2 注额阶梯：封顶底注16倍，目标钮「升至 X」，无 +金额 换算残留
+if (/maxStake:ante\*16/.test(html) && /function raiseTargets/.test(html) && /'升至 ' \+ t/.test(html)
+  && !/raiseNewStake|raiseTierOk|pickRaiseAmt|data-mult/.test(html))
+  ok('加注：注额阶梯五档翻倍，目标钮显示升至单注，旧换算已清除');
+else bad('注额阶梯未落地');
+// 引擎/UI/AI 共用 raiseTargetOk 合法谓词
+if ((html.match(/raiseTargetOk\(/g) || []).length >= 7) ok('加注目标合法性同一谓词（引擎口径/UI置灰/AI选档）');
+else bad('raiseTargetOk 未覆盖全部加注判定面');
+// v5.6.2 菜单图标：查看总结算（账本）与结束本场（旗）不再同图，六行互不相同
+if (/id="btn-summary-peek"[^>]*><svg class="ic"[^>]*><use href="#i-ledger"\/>/.test(html)
+  && /id="btn-settle"[^>]*><svg class="ic"[^>]*><use href="#i-flag"\/>/.test(html)
+  && /id="i-ledger"/.test(html) && /id="i-flag"/.test(html))
+  ok('菜单图标：查看总结算账本 / 结束本场旗帜，各行互不相同');
+else bad('菜单图标仍重复');
 
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
 console.log('\n全部检查通过');
