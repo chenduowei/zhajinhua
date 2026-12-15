@@ -1670,7 +1670,6 @@
         padding:20px 16px calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
       }
       .modal.sheet h2{ text-align:left; font-size:var(--fs-20,20px); margin-bottom:12px; }
-      .sheet-id{ padding:2px 2px 14px; }
       .sheet-fold-wrap{ padding-top:6px; padding-bottom:10px; }
       .sheet-fold-wrap .fold.in-panel{ border-top:0; margin-top:0; }
       /* 「更多」sheet 字阶统一：全 sheet 只用三档——标题 16 / 正文 14 /
@@ -1846,17 +1845,15 @@
             外层边缘，面板内缘（桌面 +16 / 手机 +13）才是内容线——分组标题
             （房间设置 / 单机设置 / 我的 / 设置 / 玩法速览）与每一行标签
             （底注 / 封顶圈数 / 筹码带入 / 房间密码 / AI 难度）此前都已落在面板内缘线上，但页题「更多设置」
-            停在外层边缘（少 16px）、身份行又多出 2px 杂散内边距（.sheet-id
+            停在外层边缘（少 16px）、身份行又多出 2px 杂散内边距（旧身份行
             的 2px），三条线并存即真机所见「没对齐」。本块把页题与身份行
             一并推到面板内缘线：全 sheet 的标题与标签从此共用同一左边缘
             （桌面距 sheet 左缘 32px / 手机 29px），字阶维持标题 16 / 标签
             与控件 14 的统一口径；主题行提示改为整行独占一行，左边缘同线，
             不再跟在分段钮后方半行起笔。 */
       #more-mask .modal.sheet h2{ padding-left:16px; }
-      #more-mask .sheet-id{ padding:2px 16px 14px; }
       @media (max-width:640px){
         #more-mask .modal.sheet h2{ padding-left:13px; }
-        #more-mask .sheet-id{ padding-left:13px; padding-right:13px; }
       }
       /* 同一对齐线 · 手机端补修（探针实测定位）：手机端 .panel 的 13px 内边距
          规则位置靠后，把 .fold-panel 的 padding:0 压掉——「我的 / 设置 /
@@ -2984,7 +2981,7 @@
           </div></div></div>
         </div>
         <div class="more-row"><button class="more-link" id="btn-more" type="button">更多设置</button></div>
-        <p class="app-version">v5.5.0</p>
+        <p class="app-version">v5.5.4</p>
       </div>
     </section>
 
@@ -3021,7 +3018,8 @@
         <div class="game-menu" id="game-menu" hidden>
           <button class="gm-row" id="btn-sound-menu" type="button"><svg class="ic" aria-hidden="true"><use id="sound-menu-use" href="#i-volume"/></svg><span class="gm-label">音效</span><span class="gm-state" id="sound-state">开</span></button>
           <button class="gm-row" id="btn-voice" type="button"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span class="gm-label">语音</span><span class="gm-state" id="voice-state">关</span></button>
-          <button class="gm-row" id="btn-settle" type="button"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg><span class="gm-label">结束本场 · 看总结算</span></button>
+          <button class="gm-row" id="btn-summary-peek" type="button"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg><span class="gm-label">查看总结算</span></button>
+          <button class="gm-row" id="btn-settle" type="button"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg><span class="gm-label">结束本场</span></button>
           <button class="gm-row" id="btn-exit" type="button"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span class="gm-label">离开牌桌</span></button>
         </div>
       </div>
@@ -3119,14 +3117,6 @@
       <div class="modal sheet">
         <h2>更多设置</h2>
         <button class="modal-close" id="more-close" type="button" aria-label="关闭"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
-        <div class="name-panel sheet-id">
-          <span class="avatar avc0" id="home-avatar">?</span>
-          <div class="id-meta">
-            <div class="id-name" id="home-name">我</div>
-            <div class="id-sub"><span id="home-level-name">新手上路</span></div>
-          </div>
-          <button class="btn ghost small" id="btn-edit-id" type="button">修改</button>
-        </div>
         <div class="panel sheet-fold-wrap" id="last-summary-wrap" hidden>
           <button class="btn ghost" id="btn-last-summary" type="button" style="width:100%">上场总结算 · 回看 / 复制战绩</button>
         </div>
@@ -3286,7 +3276,7 @@
     /* 应用版本（v5.2.0 起协议握手用）：HELLO / WELCOME 互带 ver，不一致就明确提示刷新，
        不让新旧版本混桌——PWA 缓存有一访滞后，老客人进新房主房间时补码动作会被老协议
        丢弃、客人只能卡着等超时。与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言。 */
-    const APP_VERSION = 'v5.5.0';
+    const APP_VERSION = 'v5.5.4';
     function protoVersionOk(ver){ return ver === APP_VERSION; }
     const MSG = Object.freeze({
       HELLO:'hello', WELCOME:'welcome', STATE:'state', ACTION:'action',
@@ -4424,6 +4414,13 @@
        独赢未亮牌的赢家照样扣着（hideOwn 不动）。唯一例外是正在进行的
        对决仪式：决胜比牌引擎先落定 phase、仪式随后走完，判定未落定前
        （sr 未 done）两段揭示口径优先，结算摊牌不得抢跑 */
+    /* 比牌败方弃牌态扣留（v5.5.3）：以 seatReveal 登记为准（座位构建前已登记），
+       不能只看 duel——对决对象在座位渲染之后才创建，第一帧会漏。
+       迟到比牌（登记即 shown、无仪式）不扣留 */
+    function compareFoldHold(view, seatIdx){
+      const sr = Game.seatReveal;
+      return !!(sr && sr.handId===view.handId && !sr.done && !sr.late && (seatIdx===sr.a || seatIdx===sr.b));
+    }
     function seatFaceBlocked(view, seatIdx){
       const sr = Game.seatReveal;
       const inDuel = !!(sr && sr.handId===view.handId && (seatIdx===sr.a || seatIdx===sr.b));
@@ -4527,6 +4524,7 @@
           Game.seatReveal = { key:srKey, handId:view.handId, seq:view.lastCompare.seq,
             a:view.lastCompare.a, b:view.lastCompare.b, final:!!view.lastCompare.final,
             shown: !!(view.lastCompare.at && Date.now() - view.lastCompare.at > 8000),
+            late: !!(view.lastCompare.at && Date.now() - view.lastCompare.at > 8000),
             done:false, flipAnimated:false };
         }
       } else if(!view.lastCompare){ Game.seatReveal = null; }
@@ -4543,7 +4541,10 @@
         const armCls = Game.cmpArm ? (cmpEligible(view, seatIdx)
           ? ' cmp-eligible'
           : (p.inHand ? ' cmp-ineligible' : '')) : '';
-        seat.className = 'seat' + posCls + (isMeSeat?' me':'') + (isFollowed?' followed':'') + (p.folded&&p.inHand?' folded':'') +
+        /* 比牌仪式未落定前参战座位不提前显弃牌态（v5.5.1）：状态/变暗/气泡
+           全部等 duelFinish 落定后同拍翻转，与判定公布同序 */
+        const foldHold = compareFoldHold(view, seatIdx);
+        seat.className = 'seat' + posCls + (isMeSeat?' me':'') + (isFollowed?' followed':'') + (p.folded&&p.inHand&&!foldHold?' folded':'') +
           (view.turn===seatIdx && view.phase==='playing' ? ' turn':'') +
           (view.phase==='ended' && winnerSeatsOf(view).includes(seatIdx) ? ' winner':'') +
           (view.phase==='ended' && view.winnerShown && seatIdx===view.winner ? ' hand-shown':'') + armCls +
@@ -4594,7 +4595,7 @@
         const hasEventTag = isRevealedCmp || isOffline;
         // 状态标签：看牌 / 闷牌 / 观战，复用同一 seat-mid 槽位，不新增行
         let stateTag = hasEventTag ? ''
-          : (p.inHand ? (p.folded ? '<span class="fold-tag">弃牌</span>' : (p.seen ? '<span class="seen-tag">看牌</span>' : '<span class="blind-tag">闷牌</span>')) : (p.spectator ? '<span class="blind-tag">观战</span>' : ''));
+          : (p.inHand ? ((p.folded && !foldHold) ? '<span class="fold-tag">弃牌</span>' : (p.seen ? '<span class="seen-tag">看牌</span>' : '<span class="blind-tag">闷牌</span>')) : (p.spectator ? '<span class="blind-tag">观战</span>' : ''));
         if(isRevealedCmp) stateTag += '<span class="seen-tag">比牌亮牌</span>';
         if(isOffline) stateTag += '<span class="off-tag">已掉线</span>';
         const midRow = (stateTag || betChip) ? `<div class="seat-mid">${stateTag}${betChip}</div>` : '';
@@ -4617,7 +4618,7 @@
            修法：自己座位在标签显示期间不再弹行动气泡（自己的动作由操作坞
            提示行与状态行确认，信息不缺）；他人座位由 CSS .has-hlabel 规则
            把气泡上移错开。两种情形下牌型标签都完整可见、与气泡永不重叠 */
-        const bubble = (p.lastAction && view.phase==='playing' && !(isMeSeat && labelHtml)) ? `<div class="bubble">${esc(p.lastAction)}</div>` : '';
+        const bubble = (p.lastAction && view.phase==='playing' && !(isMeSeat && labelHtml) && !(foldHold && p.lastAction==='比牌落败')) ? `<div class="bubble">${esc(p.lastAction)}</div>` : '';
         const isTurn = view.phase==='playing' && view.turn===seatIdx;
         const pctLeft = view.turnLeft!=null ? Math.max(0,Math.min(1, view.turnLeft/TURN_SECONDS)) : 1;
         const circ = 2*Math.PI*21;
@@ -4678,7 +4679,7 @@
       if(Game.prevFoldHand !== view.handId){ Game.prevFoldHand = view.handId; Game.prevFoldMap = {}; }
       view.players.forEach((p, seatIdx)=>{
         const was = !!Game.prevFoldMap[seatIdx];
-        const nowF = !!(p.inHand && p.folded);
+        const nowF = !!(p.inHand && p.folded && !compareFoldHold(view, seatIdx));
         if(nowF && !was && view.phase==='playing'){
           const el = table.querySelector(`.seat[data-seat="${seatIdx}"]`);
           if(el) el.classList.add('fold-slump');
@@ -5631,6 +5632,8 @@
         flushPendingResult();
       }
       showDuelStrip(d);
+      /* 落定同拍刷新座位：败方弃牌态（状态签/变暗/蔫一下）此刻才出现（v5.5.1） */
+      if(Game.view) renderGame(Game.view);
     }
     function settleDuel(){ duelFinish(true); }
     /* 结算条已改为局末立即呈现（onHandEnded 首步），pendingResult 不再有人
@@ -6183,7 +6186,6 @@
     }
     function updateHomeStats(){
       const el = $('#home-stats'); const s = Game.stats;
-      const lv = $('#home-level-name'); if(lv) lv.textContent = playerLevel();
       const ms = $('#mine-sum');
       if(ms) ms.textContent = s.hands > 0
         ? `本场净胜筹码 ${s.profit>=0?'+':''}${s.profit}，胜率 ${Math.round(s.wins/Math.max(1,s.hands)*100)}%`
@@ -8212,6 +8214,22 @@
         mode: Game.mode === 'single' ? '单机' : '联机',
       }, true);
     }
+    /* 随时查看总结算（v5.5.4）：菜单与结束本场拆开，任何人任何时候可看当前账。
+       数据全在 view 里（chips/totalBuyIn/rebuyCount/handsPlayed），客人/观战本地
+       即可算，不需房主广播；局中把已下注加回剩余，账恒对平。不记录历史、
+       不覆盖上场总结算，关掉回牌桌继续打。 */
+    function showSummaryPeek(){
+      const view = Game.view; if(!view || !Array.isArray(view.players)) return;
+      const playing = view.phase === 'playing';
+      const rows = view.players.map((p, i)=>{
+        const totalBuyIn = p.totalBuyIn != null ? p.totalBuyIn : (p.chips||0);
+        const chips = (p.chips||0) + (playing ? (p.totalBet||0) : 0);
+        return { index:i, name:p.name, color:p.color || null, isAI:!!p.isAI, spectator:!!p.spectator,
+          totalBuyIn, rebuyCount:p.rebuyCount || 0, chips, net:chips - totalBuyIn };
+      }).sort((a, b)=> b.net - a.net || a.index - b.index);
+      showSummaryFrom(rows, { hands:view.handsPlayed||0, ante:view.ante, buyIn:view.buyIn,
+        mode: Game.mode === 'single' ? '单机' : '联机' }, false, true);
+    }
     /* 总结算页渲染单点：房主本机账本与客人收到的广播账本走同一呈现；
        数据存 Game.summaryData，复制战绩在客人端同样可用。 */
     const LAST_SUMMARY_KEY = 'zjh-last-summary';
@@ -8272,15 +8290,18 @@
       });
       $('#history-mask').classList.add('open');
     }
-    function showSummaryFrom(rows, meta, record){
+    function showSummaryFrom(rows, meta, record, peek){
       Game.summaryData = { rows, meta };
+      Game.summaryPeek = !!peek;
       if(record) recordSessionHistory(rows, meta);
       // 保险（v5.4.4）：总结算自动存本地，返回首页后可在「更多设置」回看/复制，
       // 不再点错一步就整场账单丢失。客人端收到广播同样保存
-      try{ localStorage.setItem(LAST_SUMMARY_KEY, JSON.stringify({ rows, meta, ts:Date.now() })); }catch(e){}
+      if(!peek){ try{ localStorage.setItem(LAST_SUMMARY_KEY, JSON.stringify({ rows, meta, ts:Date.now() })); }catch(e){} }
       refreshLastSummaryBtn();
       const sub = $('#summary-sub'), list = $('#summary-list'), foot = $('#summary-foot');
-      if(sub) sub.textContent = `共 ${meta.hands||0} 局 · 底注 ${meta.ante} · 每份带入 ${meta.buyIn} · 已自动保存，可在首页回看`;
+      if(sub) sub.textContent = peek
+        ? `共 ${meta.hands||0} 局 · 底注 ${meta.ante} · 每份带入 ${meta.buyIn} · 本局进行中，含已下注筹码`
+        : `共 ${meta.hands||0} 局 · 底注 ${meta.ante} · 每份带入 ${meta.buyIn} · 已自动保存，可在首页回看`;
       if(list){
         list.innerHTML = rows.map((r, i)=>{
           const sign = r.net > 0 ? '+' : (r.net < 0 ? '−' : '');
@@ -8301,7 +8322,7 @@
       // 局末飞筹 / 纸屑是 position:fixed 的临时元素（z 高于弹窗）：清掉再开页，账单不被筹码压住
       document.querySelectorAll('.fly-chip, .particle').forEach(n=>n.remove());
       const homeBtn = $('#summary-home');
-      if(homeBtn) homeBtn.textContent = Game.summaryFromHome ? '返回首页' : '结束本场';
+      if(homeBtn) homeBtn.textContent = peek ? '返回牌桌' : (Game.summaryFromHome ? '返回首页' : '结束本场');
       Game.summaryFromHome = false;
       const mask = $('#summary-mask'); if(mask) mask.classList.add('open');
       hideModal(); // 结算弹窗若开着，让位给总结算页
@@ -8427,13 +8448,14 @@
         Prefs.data.tableTheme = v; Prefs.save(); applyTableTheme(v); buildAppearanceSegs(); refreshSettingsSummary();
       });
       buildSeg($('#seg-cardback'), CARDBACK_OPTS, Prefs.data.cardBack, v=>{
-        Prefs.data.cardBack = v; Prefs.save(); applyCardBack(v); buildAppearanceSegs();
+        Prefs.data.cardBack = v; Prefs.save(); applyCardBack(v); buildAppearanceSegs(); refreshSettingsSummary();
       });
     }
     function refreshSettingsSummary(){
       const el = $('#settings-sum'); if(!el) return;
       const tn = (THEME_OPTS.find(o=>o.value===Prefs.data.tableTheme) || THEME_OPTS[0]).label;
-      el.textContent = `${tn}，音效${AudioFX.enabled ? '开' : '关'}，震动${Haptics.enabled ? '开' : '关'}`;
+      const cb = (CARDBACK_OPTS.find(o=>o.value===Prefs.data.cardBack) || CARDBACK_OPTS[0]).label;
+      el.textContent = `${tn}，${cb}牌背，音效${AudioFX.enabled ? '开' : '关'}，震动${Haptics.enabled ? '开' : '关'}`;
     }
     $$('.fold-head').forEach(h=>{
       h.addEventListener('click', ()=>{
@@ -8481,10 +8503,6 @@
     }
     function applyIdentityToHome(){
       const nm = Prefs.data.name || '我';
-      const av = $('#home-avatar');
-      if(av){ av.className = 'avatar ' + avCls(Prefs.data.avatarColor); av.textContent = nm.slice(0,1); }
-      const hn = $('#home-name'); if(hn) hn.textContent = nm;
-      const lv = $('#home-level-name'); if(lv) lv.textContent = playerLevel();
       // 首页个人名片（v5.1.0）：同一份身份数据，名片一处填齐，昵称 / 称号 / 色标永不同步跑偏
       const cav = $('#id-card-avatar');
       if(cav){ cav.className = 'avatar ' + avCls(Prefs.data.avatarColor); cav.textContent = nm.slice(0,1); }
@@ -8535,8 +8553,6 @@
     $('#btn-wedit').addEventListener('click', ()=>{ showIdentity('edit'); AudioFX.click(); });
     $('#inp-wname').addEventListener('input', renderAvPick);
     $('#inp-wname').addEventListener('keydown', e=>{ if(e.key === 'Enter' && identityEditing) confirmIdentity(); });
-    const editIdBtn = $('#btn-edit-id');
-    if(editIdBtn) editIdBtn.addEventListener('click', ()=>{ closeMore(); showIdentity('edit'); AudioFX.click(); const z = $('#id-zone'); if(z) z.scrollIntoView({ block:'start' }); });
 
     /* ================= 事件绑定 ================= */
     /* 每次点按都补一次音频解锁：iPhone 切后台回来自动重发手势时也能自愈（原来只监听一次，切走再回就哑了） */
@@ -8790,6 +8806,8 @@
     /* 结束本场（房主 / 单机）：打过至少 1 局就出全场总结算页，否则直接退 */
     const settleBtn = $('#btn-settle');
     if(settleBtn) settleBtn.addEventListener('click', ()=>{ AudioFX.click(); settleRoom(); });
+    const peekBtn = $('#btn-summary-peek');
+    if(peekBtn) peekBtn.addEventListener('click', ()=>{ AudioFX.click(); closeGameMenu(); showSummaryPeek(); });
     const sumCopyBtn = $('#summary-copy');
     if(sumCopyBtn) sumCopyBtn.addEventListener('click', ()=>{ AudioFX.click(); copySummary(); });
     // 总结算关闭（× 与点空白处同效，v5.4.8）：只摘弹窗回当前画面，
@@ -8808,6 +8826,7 @@
     if(sumHomeBtn) sumHomeBtn.addEventListener('click', ()=>{
       AudioFX.click();
       const mask = $('#summary-mask'); if(mask) mask.classList.remove('open');
+      if(Game.summaryPeek){ Game.summaryPeek = false; return; }
       leaveToHome();
     });
     // v3.12 结算手动关闭：只摘弹窗（纯本地视图操作，不发任何联机消息、不开始下一局），
@@ -8852,7 +8871,7 @@
     initSettingSegs();
     applyTableTheme(Prefs.data.tableTheme);
     applyCardBack(Prefs.data.cardBack);
-    buildAppearanceSegs();
+    buildAppearanceSegs(); refreshSettingsSummary();
     updateHomeStats();
     applyIdentityToHome();
     // App 打开即首页（欢迎页已合一，首页为初始 active 屏）：身份区按有无存档
