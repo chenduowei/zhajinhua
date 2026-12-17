@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v5.6.2';
+const VERSION = 'v5.6.4';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -972,8 +972,8 @@ if (/function sha256Hex/.test(html) && /E\.commits\[i\] = cardCommit/.test(html)
     && /revealSalt: \(ended && reveal/.test(html) && /modal-fair/.test(html))
   ok('发牌承诺-揭示：开局公布哈希、局末揭示已公开座位、结算页验算');
 else bad('发牌承诺-揭示未落地');
-if (/humanStats/.test(html) && /bluffBoost/.test(html) && /诈唬平衡/.test(html))
-  ok('困难 AI 对手建模 + 诈唬平衡');
+if (/humanStats/.test(html) && /bluffBoost/.test(html) && /function aiOpponentModel/.test(html))
+  ok('AI 对手建模（正常轻量/困难完整）+ 诈唬自适应');
 else bad('AI 建模/诈唬未落地');
 if (/createDynamicsCompressor/.test(html) && /createStereoPanner/.test(html) && /seatPan\(seatIdx\)/.test(html))
   ok('音效层次：限幅 + 混响发送 + 座位声像');
@@ -1009,7 +1009,8 @@ if (/maxStake:ante\*16/.test(html) && /function raiseTargets/.test(html) && /'�
   ok('加注：注额阶梯五档翻倍，目标钮显示升至单注，旧换算已清除');
 else bad('注额阶梯未落地');
 // 引擎/UI/AI 共用 raiseTargetOk 合法谓词
-if ((html.match(/raiseTargetOk\(/g) || []).length >= 7) ok('加注目标合法性同一谓词（引擎口径/UI置灰/AI选档）');
+// v5.6.4 AI 档位合并为单点 tiers，判定面不减、调用点减少
+if ((html.match(/raiseTargetOk\(/g) || []).length >= 5) ok('加注目标合法性同一谓词（引擎口径/UI置灰/AI选档）');
 else bad('raiseTargetOk 未覆盖全部加注判定面');
 // v5.6.2 菜单图标：查看总结算（账本）与结束本场（旗）不再同图，六行互不相同
 if (/id="btn-summary-peek"[^>]*><svg class="ic"[^>]*><use href="#i-ledger"\/>/.test(html)
@@ -1017,6 +1018,20 @@ if (/id="btn-summary-peek"[^>]*><svg class="ic"[^>]*><use href="#i-ledger"\/>/.t
   && /id="i-ledger"/.test(html) && /id="i-flag"/.test(html))
   ok('菜单图标：查看总结算账本 / 结束本场旗帜，各行互不相同');
 else bad('菜单图标仍重复');
+
+// v5.6.4 AI 结构性决策：赔率/范围胜率/防守/建模助手齐备，且 AI 不读他人牌面
+if (/function aiPotOdds/.test(html) && /function aiRangeEquity/.test(html)
+  && /function aiDefenseP/.test(html) && /function aiOpponentModel/.test(html))
+  ok('AI 结构性决策助手（底池赔率/范围胜率/防守频率/对手建模）');
+else bad('AI 结构性决策助手缺失');
+{
+  const aiStart = html.indexOf('function aiDecideCore');
+  const aiEnd = html.indexOf('</script>', aiStart);
+  const aiSrc = html.slice(aiStart, aiEnd);
+  const peek = /\.q\.cards|qq\.cards|opps[^;]*\.cards|targets[^;]*\.q\.cards/.test(aiSrc);
+  if (!peek) ok('AI 决策不读他人牌面（只用自己牌 + 公开状态）');
+  else bad('AI 决策疑似读取他人牌面');
+}
 
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
 console.log('\n全部检查通过');

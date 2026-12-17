@@ -33,7 +33,9 @@ const FNS = [
   'function compareHands(a, b)', 'function evalHand(cards)', 'function handStrength(cards)',
   'function aiDecide(E, idx, diff)', 'function aiDecideCore(E, idx, p, per, diff)',
   'function aiWantsRebuy(E, p, per)', 'function pickRaiseTarget(E, p, per, diff)',
-  'function mcEquity(E, p, trials)', 'function shuffleDeck(deck)', 'function randBelow(n)',
+  'function mcEquity(E, p, trials)',
+  'function aiPotOdds(E, p)', 'function aiRangeEquity(q, seenOpp, blindOpp, diff)',
+  'function aiDefenseP(diff, per, potRatio)', 'function aiOpponentModel(E, diff)', 'function shuffleDeck(deck)', 'function randBelow(n)',
   'function sanitizeTransferState(s)',
 ];
 function harness() {

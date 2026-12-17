@@ -2,7 +2,7 @@
 
 > 三张牌的胆量与运气，装进一个 HTML 文件。打开链接就能开局——不注册、不下载、无广告、无充值。
 
-![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v5.6.2-brightgreen)
+![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v5.6.4-brightgreen)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-%E5%9C%A8%E7%BA%BF%E6%B8%B8%E7%8E%A9-blue)](https://chenduowei.github.io/zhajinhua/)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
@@ -10,7 +10,7 @@
 
 | 入口 | 说明 |
 | --- | --- |
-| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | 最新版 v5.6.2，推荐 |
+| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | 最新版 v5.6.4，推荐 |
 | 🇨🇳 [腾讯云 CloudBase](https://zhajinhua-d9g06qyzda75a60a4-1551875811.tcloudbaseapp.com/) | 国内入口 |
 | 📥 [离线单文件](https://github.com/chenduowei/zhajinhua/releases/latest) | 下载 Release 附件 `zhajinhua-v*.html`，双击即玩，单机完全离线 |
 
@@ -21,7 +21,7 @@
 ## ✨ 这桌有什么
 
 - **P2P 真人联机**：最多 8 人同桌，房主浏览器当裁判，空位 AI 补位，观战上限 10 人；掉线 10 秒内重连回座，房主误关页 30 分钟内可恢复房间；局间可转让房主（对方确认后新房号全员自动重连，账本原样保留）
-- **单机 AI**：5 个性格对手——阿稳（保守）、大炮（激进）、闷神（爱闷牌）、小狐（狡猾）、豪哥（下注大）；简单 / 正常 / 困难三档，困难档算胜率与底池赔率，还会读你的激进与弃牌倾向、偶尔诈唬偷池
+- **单机 AI**：5 个性格对手——阿稳（保守）、大炮（激进）、闷神（爱闷牌）、小狐（狡猾）、豪哥（下注大）；简单 / 正常 / 困难三档；正常与困难按胜率与底池赔率决策——会防守抓诈唬、强牌榨取价值、读你的激进与弃牌倾向调整打法，困难档估计更准、防守更足
 - **比牌桌内对决**：箭头先行、幽灵手牌对峙、逐张揭示、顶栏判定、派彩飞筹——全程不遮底池，结果在动画落点才公布；决胜比牌全场亮牌，靠弃牌独赢默认不亮，赢家可自愿亮牌
 - **大道至简的牌桌**：满屏毡面、底池单锚点、操作按钮一字排开等高常驻，牌桌永不跳动；三款牌桌主题（经典绿 / 午夜蓝 / 绛红）+ 四款牌背
 - **互动**：文字聊天（限 30 字）、快捷短语、表情、可投掷道具（鸡蛋 / 鲜花 / 亲吻），按住说话语音可选开；弃牌和观战也能发言
@@ -51,7 +51,7 @@
 
 - **单文件**：整个游戏一个 `index.html`（约 660KB，含内联 PeerJS），无构建、零外部依赖、系统字体栈；`manifest.webmanifest` / `sw.js` / 图标仅供网页部署装主屏幕，离线文件不依赖它们
 - **联机**：WebRTC（PeerJS）点对点，房主即裁判——发牌、轮次、比牌、结算都在房主浏览器裁决，协议带版本握手与入站校验
-- **质量门**：每次发布先过 `node scripts/check.mjs`（220 条断言）与 `node --test tests/*.test.mjs`（48 条单测），CI 同步把关
+- **质量门**：每次发布先过 `node scripts/check.mjs`（222 条断言）与 `node --test tests/*.test.mjs`（55 条单测），CI 同步把关
 - **开源**：[MIT License](LICENSE)，欢迎 fork 一桌自己的
 
 ## 🗂️ 文档
@@ -60,4 +60,4 @@
 - [ROADMAP.md](ROADMAP.md) —— 升级闭环与后续规划
 - [docs/ui-design-plan.md](docs/ui-design-plan.md) —— v5.0.0 牌桌设计方案
 
-当前版本 **v5.6.2**（定版）。牌桌上见——闷牌的胆量，看牌的底气，235 的奇迹。🃏
+当前版本 **v5.6.4**（定版）。牌桌上见——闷牌的胆量，看牌的底气，235 的奇迹。🃏

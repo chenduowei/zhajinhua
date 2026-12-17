@@ -45,7 +45,9 @@ const ENGINE_FNS = [
   'function compareHands(a, b)', 'function evalHand(cards)', 'function handStrength(cards)',
   'function aiDecide(E, idx, diff)', 'function aiDecideCore(E, idx, p, per, diff)',
   'function aiWantsRebuy(E, p, per)', 'function pickRaiseTarget(E, p, per, diff)',
-  'function mcEquity(E, p, trials)', 'function shuffleDeck(deck)', 'function randBelow(n)',
+  'function mcEquity(E, p, trials)',
+  'function aiPotOdds(E, p)', 'function aiRangeEquity(q, seenOpp, blindOpp, diff)',
+  'function aiDefenseP(diff, per, potRatio)', 'function aiOpponentModel(E, diff)', 'function shuffleDeck(deck)', 'function randBelow(n)',
 ];
 
 function engineHarness() {
@@ -61,10 +63,10 @@ function engineHarness() {
     `const DEFAULT_SETTINGS = { ante:10, maxRounds:10, buyIn:1000 };\n` +
     `const PERSONAS = {\n` +
     `  steady: { name:'阿稳', lookP:0.88, lookRound:2, foldLine:0.19, raiseP:0.14, bluffP:0.02, raisePLine:0.50, compareP:0.36, compareLine:0.62, compareRound:3, swing:0, raiseJumps:[1,1,1,2], eqOff:0.05, rebuyP:0.80 },\n` +
-    `  cannon: { name:'大炮', lookP:0.62, lookRound:3, foldLine:0.16, raiseP:0.46, bluffP:0.13, raisePLine:0.45, compareP:0.42, compareLine:0.44, compareRound:2, swing:0, raiseJumps:[2,2,3,2], eqOff:-0.05, rebuyP:0.92 },\n` +
-    `  blind:  { name:'闷神', lookP:0.14, lookRound:5, foldLine:0.30, raiseP:0.12, bluffP:0.03, blindFoldP:0.32, raisePLine:0.50, compareP:0.10, compareLine:0.58, compareRound:3, swing:0, raiseJumps:[1,1,2,1], eqOff:0.02, rebuyP:0.66 },\n` +
-    `  fox:    { name:'小狐', lookP:0.70, lookRound:3, foldLine:0.19, raiseP:0.20, bluffP:0.13, raisePLine:0.50, compareP:0.50, compareLine:0.48, compareRound:2, swing:0.16, raiseJumps:[1,2,3,2], eqOff:0, rebuyP:0.84 },\n` +
-    `  rich:   { name:'豪哥', lookP:0.55, lookRound:3, foldLine:0.17, raiseP:0.36, bluffP:0.12, raisePLine:0.48, compareP:0.34, compareLine:0.50, compareRound:2, swing:0, raiseJumps:[2,3,3,2], eqOff:-0.03, rebuyP:0.95 },\n` +
+    `  cannon: { name:'大炮', lookP:0.62, lookRound:3, foldLine:0.16, raiseP:0.46, bluffP:0.09, raisePLine:0.45, compareP:0.42, compareLine:0.44, compareRound:2, swing:0, raiseJumps:[1,2,2,2], eqOff:0, rebuyP:0.92 },\n` +
+    `  blind:  { name:'闷神', lookP:0.14, lookRound:5, foldLine:0.30, raiseP:0.12, bluffP:0.03, blindFoldP:0.45, raisePLine:0.50, compareP:0.10, compareLine:0.58, compareRound:3, swing:0, raiseJumps:[1,1,2,1], eqOff:0.05, rebuyP:0.66 },\n` +
+    `  fox:    { name:'小狐', lookP:0.70, lookRound:3, foldLine:0.19, raiseP:0.20, bluffP:0.13, raisePLine:0.50, compareP:0.50, compareLine:0.48, compareRound:2, swing:0.16, raiseJumps:[1,2,2,2], eqOff:0, rebuyP:0.84 },\n` +
+    `  rich:   { name:'豪哥', lookP:0.55, lookRound:3, foldLine:0.17, raiseP:0.36, bluffP:0.08, raisePLine:0.48, compareP:0.34, compareLine:0.50, compareRound:2, swing:0, raiseJumps:[1,2,2,2], eqOff:0.01, rebuyP:0.95 },\n` +
     `};\n` +
     ENGINE_FNS.map((m) => declaration(html, m)).join('\n') + '\n' +
     `globalThis.api = { createEngine, startHand, applyAction, aiDecide, rebuyChips, voidInProgressHand, costOf, pickRaiseTarget, settleShowdown, PERSONAS };`,
@@ -384,4 +386,32 @@ test('v5.4.3 补码重置倒计时每回合至多一次', () => {
   assert.ok(d1 > d0, '第一次补码重置倒计时');
   assert.equal(api.applyAction(E, t, { type: 'rebuy' }), null);
   assert.equal(E.turnDeadline, d1, '第二次补码不再重置');
+});
+
+test('v5.6.3 AI 单挑比牌：存活 2 人强牌会发起决胜比牌且引擎接受，首圈仍禁比', () => {
+  const api = engineHarness();
+  let compares = 0;
+  for (let trial = 0; trial < 300 && compares === 0; trial++) {
+    const E = api.createEngine(
+      [{ id: 'a', name: '小狐', isAI: true, persona: 'fox' }, { id: 'b', name: '对手' }],
+      { ante: 10, maxRounds: 10, buyIn: 5000 }
+    );
+    api.startHand(E);
+    E.players[0].cards = [{ r: 14, s: 0 }, { r: 13, s: 0 }, { r: 12, s: 0 }]; // 顺金
+    E.players[0].seen = true; E.players[1].seen = true;
+    E.round = 3; E.turn = 0;
+    const act = api.aiDecide(E, 0, 'normal');
+    if (act.type === 'compare') {
+      compares++;
+      assert.equal(act.target, 1);
+      assert.equal(api.applyAction(E, 0, act), null, '单挑决胜比牌引擎接受');
+    }
+  }
+  assert.ok(compares > 0, '300 次决策内 AI 应至少发起一次单挑比牌');
+  const E = api.createEngine(
+    [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }],
+    { ante: 10, maxRounds: 10, buyIn: 5000 }
+  );
+  api.startHand(E); E.round = 1;
+  assert.equal(api.applyAction(E, E.turn, { type: 'compare', target: 1 - E.turn }), '首圈不可比牌');
 });
