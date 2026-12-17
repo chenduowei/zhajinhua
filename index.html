@@ -2984,7 +2984,7 @@
           </div></div></div>
         </div>
         <div class="more-row"><button class="more-link" id="btn-more" type="button">更多设置</button></div>
-        <p class="app-version">v5.6.2</p>
+        <p class="app-version">v5.6.4</p>
       </div>
     </section>
 
@@ -3288,7 +3288,7 @@
     /* 应用版本（v5.2.0 起协议握手用）：HELLO / WELCOME 互带 ver，不一致就明确提示刷新，
        不让新旧版本混桌——PWA 缓存有一访滞后，老客人进新房主房间时补码动作会被老协议
        丢弃、客人只能卡着等超时。与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言。 */
-    const APP_VERSION = 'v5.6.2';
+    const APP_VERSION = 'v5.6.4';
     function protoVersionOk(ver){ return ver === APP_VERSION; }
     const MSG = Object.freeze({
       HELLO:'hello', WELCOME:'welcome', STATE:'state', ACTION:'action',
@@ -4122,10 +4122,10 @@
        eqOff 困难档胜率门槛偏移（正=更谨慎、负=更激进，仅困难档 mcEquity 决策使用，正常/简单档不读） */
     const PERSONAS = {
       steady:  { name:'阿稳', lookP:0.88, lookRound:2, foldLine:0.19, raiseP:0.14, bluffP:0.02, raisePLine:0.50, compareP:0.36, compareLine:0.62, compareRound:3, swing:0,    raiseJumps:[1,1,1,2], eqOff:0.05,  rebuyP:0.80 },
-      cannon:  { name:'大炮', lookP:0.62, lookRound:3, foldLine:0.16, raiseP:0.46, bluffP:0.13, raisePLine:0.45, compareP:0.42, compareLine:0.44, compareRound:2, swing:0,    raiseJumps:[2,2,3,2], eqOff:-0.05, rebuyP:0.92 },
-      blind:   { name:'闷神', lookP:0.14, lookRound:5, foldLine:0.30, raiseP:0.12, bluffP:0.03, blindFoldP:0.32, raisePLine:0.50, compareP:0.10, compareLine:0.58, compareRound:3, swing:0,    raiseJumps:[1,1,2,1], eqOff:0.02,  rebuyP:0.66 },
-      fox:     { name:'小狐', lookP:0.70, lookRound:3, foldLine:0.19, raiseP:0.20, bluffP:0.13, raisePLine:0.50, compareP:0.50, compareLine:0.48, compareRound:2, swing:0.16, raiseJumps:[1,2,3,2], eqOff:0,     rebuyP:0.84 },
-      rich:    { name:'豪哥', lookP:0.55, lookRound:3, foldLine:0.17, raiseP:0.36, bluffP:0.12, raisePLine:0.48, compareP:0.34, compareLine:0.50, compareRound:2, swing:0,    raiseJumps:[2,3,3,2], eqOff:-0.03, rebuyP:0.95 },
+      cannon:  { name:'大炮', lookP:0.62, lookRound:3, foldLine:0.16, raiseP:0.46, bluffP:0.09, raisePLine:0.45, compareP:0.42, compareLine:0.44, compareRound:2, swing:0,    raiseJumps:[1,2,2,2], eqOff:0,     rebuyP:0.92 },
+      blind:   { name:'闷神', lookP:0.14, lookRound:5, foldLine:0.30, raiseP:0.12, bluffP:0.03, blindFoldP:0.45, raisePLine:0.50, compareP:0.10, compareLine:0.58, compareRound:3, swing:0,    raiseJumps:[1,1,2,1], eqOff:0.05,  rebuyP:0.66 },
+      fox:     { name:'小狐', lookP:0.70, lookRound:3, foldLine:0.19, raiseP:0.20, bluffP:0.13, raisePLine:0.50, compareP:0.50, compareLine:0.48, compareRound:2, swing:0.16, raiseJumps:[1,2,2,2], eqOff:0,     rebuyP:0.84 },
+      rich:    { name:'豪哥', lookP:0.55, lookRound:3, foldLine:0.17, raiseP:0.36, bluffP:0.08, raisePLine:0.48, compareP:0.34, compareLine:0.50, compareRound:2, swing:0,    raiseJumps:[1,2,2,2], eqOff:0.01,  rebuyP:0.95 },
     };
     function pickRaiseTarget(E, p, per, diff){
       // 候选 = 阶梯目标档（升一档/升两档/封顶）中付得起全额应付的那些——
@@ -4137,8 +4137,8 @@
       if(diff === 'easy') return Math.random() < 0.8 ? targets[0] : targets[Math.min(1, targets.length-1)];
       const jumps = per.raiseJumps || [1,2];
       let idx = Math.min(jumps[(Math.random()*jumps.length)|0] - 1, targets.length - 1);
-      // 底池够大时价值加注更敢跳：半数机会再往上跳一档（仍在付得起的目标内）
-      if(E.pot >= E.settings.ante * 40 && idx < targets.length - 1 && Math.random() < 0.5) idx++;
+      // 底池够大时价值加注更敢跳：四分之一机会再往上跳一档（仍在付得起的目标内；v5.6.3 模拟调参收紧触顶率）
+      if(E.pot >= E.settings.ante * 80 && idx < targets.length - 1 && Math.random() < 0.25) idx++;
       return targets[idx];
     }
     /* 困难档胜率估计（蒙特卡洛，纯函数）：以 p 自己的 3 张牌为准，从未见的 49 张牌中
@@ -4169,9 +4169,10 @@
       return score / t;
     }
     /* AI 决策入口：diff 为难度档位（'easy' | 'normal' | 'hard'，缺省 / 非法一律 'normal'）。
-       - normal：与 v3.3 的 aiDecide 逐行等价（回归基线，行为零漂移）；
-       - easy：在 normal 决策上加噪声（门槛扰动 + 末尾的动作替换，见 aiDecideCore 与下方替换逻辑）；
-       - hard：未看牌分支与 normal 完全一致（人格闷牌节奏不变），看牌后改走 mcEquity 胜率 + 底池赔率决策。 */
+       - easy：旧粗牌型线 + 噪声（门槛扰动 + 动作替换），保持可战胜；
+       - normal/hard（v5.6.4 结构性决策）：看牌后走 mcEquity 胜率 → 范围胜率 →
+         底池赔率跟/弃、防守频率抓诈唬、价值/薄价值加注、对手建模（正常轻量/困难完整）；
+         闷牌看牌时机看价格，贵注额早看、便宜多闷。 */
     function aiDecide(E, idx, diff){
       const d = (diff==='easy' || diff==='hard') ? diff : 'normal';
       const p = E.players[idx];
@@ -4202,104 +4203,171 @@
       if(s < (per.foldLine || 0.19) * 0.6 && rnd > (per.bluffP || 0.02)) return false;
       return rnd < (per.rebuyP != null ? per.rebuyP : 0.8);
     }
+    /* ---- v5.6.4 结构性决策助手（纯函数，只读公开信息 + 自己牌面推导的 q） ---- */
+    // 底池赔率：跟注价占「底池+跟注价」的比例，即不考虑后续投入时的盈亏平衡胜率
+    function aiPotOdds(E, p){
+      const cost = costOf(E, p);
+      return cost / (E.pot + cost);
+    }
+    /* 范围胜率：q 是对随机手牌的单挑胜率；活到现在的对手是筛选过的范围——
+       已看牌对手范围更强（折扣大），闷牌对手接近随机（折扣小）。逐个对手连乘，
+       得到对全场的有效胜率。困难档折扣更准，正常档略粗。 */
+    function aiRangeEquity(q, seenOpp, blindOpp, diff){
+      const seenAdj = diff==='hard' ? 0.13 : 0.10;
+      const blindAdj = diff==='hard' ? 0.02 : 0.03;
+      return Math.pow(Math.max(0.01, q - seenAdj), seenOpp) *
+             Math.pow(Math.max(0.01, q - blindAdj), blindOpp);
+    }
+    /* 防守频率（抓诈唬）：面对跳档加注时，中等牌力按此概率跟注到底，
+       使对手反复诈唬加注不再是免费赚钱。底池相对跟注价越大越该守（赔率好）；
+       困难档接近最小防守频率，正常档守一半左右；人格微调（阿稳守得少、豪哥守得多）。 */
+    function aiDefenseP(diff, per, potRatio){
+      let base = diff==='hard' ? 0.55 : 0.32;
+      if(potRatio >= 6) base += 0.15;
+      else if(potRatio >= 3.5) base += 0.07;
+      else if(potRatio < 1.5) base -= 0.12;
+      base += ((per.raiseP || 0.2) - 0.2) * 0.35;
+      return Math.max(0.05, Math.min(0.85, base));
+    }
+    /* 对手建模（只读 E.humanStats 公开动作计数，不看真人牌面）：
+       正常档轻量版、困难档完整版。真人激进→跟注更宽/比牌更慎/少诈唬；
+       真人爱弃→多诈唬；真人跟注站（面对加注很少弃）→停诈唬、价值打满。 */
+    function aiOpponentModel(E, diff){
+      const out = { modelAdj:0, bluffBoost:0, callStation:false, foldy:false };
+      const hs = E.humanStats;
+      if(!hs || hs.actions < 12) return out;
+      const w = diff==='hard' ? 1 : 0.5;
+      const agg = (hs.raises + hs.compares) / hs.actions;
+      const foldRate = hs.facedRaise >= 4 ? hs.foldsToRaise / hs.facedRaise : null;
+      if(agg > 0.32){ out.modelAdj = 0.04 * w; out.bluffBoost -= 0.02 * w; }
+      if(foldRate !== null && foldRate > 0.55){ out.foldy = true; out.bluffBoost += 0.05 * w; }
+      else if(foldRate !== null && foldRate < 0.22 && hs.facedRaise >= 6){
+        out.callStation = true; out.bluffBoost -= 0.06 * w;
+      }
+      return out;
+    }
     function aiDecideCore(E, idx, p, per, diff){
       const alive = alivePlayers(E).length;
       const rnd = Math.random();
+      const ante = E.settings.ante;
       if(!p.seen){
-        if(rnd < per.lookP || E.round >= (per.lookRound || 4)) return {type:'look'};
-        if(rnd < per.lookP + per.bluffP && E.stake < E.settings.maxStake){
+        if(diff==='easy'){
+          if(rnd < per.lookP || E.round >= (per.lookRound || 4)) return {type:'look'};
+          if(rnd < per.lookP + per.bluffP && E.stake < E.settings.maxStake){
+            const amt = pickRaiseTarget(E, p, per, diff);
+            if(amt) return {type:'raise', amount:amt};
+          }
+          if(rnd > 1 - (per.blindFoldP || 0.03) && E.round>=3) return {type:'fold'};
+          return {type:'call'};
+        }
+        /* 闷牌节奏（v5.6.4）：看牌时机看价格——注额已跳档/底池已大时闷跟是拿随机牌
+           付高价，早看早决策；注额便宜时多闷一圈施压。闷加只在便宜或对手爱弃时
+           小概率偷（闷加的牌力是随机的，贵注额闷加等于随机送钱），闷神保留性格但封顶。 */
+        const modelB = aiOpponentModel(E, diff);
+        const pricey = E.stake >= ante * 4 || E.pot >= ante * 30;
+        const lookLine = Math.min(per.lookRound || 4, 4);
+        let lookP = per.lookP;
+        if(E.stake >= ante * 8) lookP = Math.min(0.98, lookP + 0.70);
+        else if(pricey) lookP = Math.min(0.97, lookP + 0.45);
+        else if(E.round >= 2) lookP = Math.min(0.95, lookP + 0.18);
+        if(rnd < lookP || E.round >= lookLine) return {type:'look'};
+        const blindRaiseP = (per.bluffP || 0.02) * (E.stake <= ante ? 1 : 0.35)
+          + (modelB.foldy ? 0.04 : 0) - (modelB.callStation ? 0.03 : 0);
+        if(rnd < lookP + Math.max(0, blindRaiseP) && E.stake < E.settings.maxStake && alive <= 5){
           const amt = pickRaiseTarget(E, p, per, diff);
           if(amt) return {type:'raise', amount:amt};
         }
         if(rnd > 1 - (per.blindFoldP || 0.03) && E.round>=3) return {type:'fold'};
         return {type:'call'};
       }
-      if(diff==='hard'){
-        // 困难档看牌后决策：mcEquity 单挑胜率 q → 全场胜率 winProb = q^(存活人数−1)，与底池赔率门槛 thr 比较；
-        // 人格性格以 eqOff 偏移保留（小狐 eqOff=0 并保留 swing 对比牌门槛的扰动）。
-        // 在纯赔率规则之上另有三条经 20000 局混合桌模拟验证的纪律（教训：q 是对随机手牌的胜率，
-        // 而活到现在的对手都是筛选过的范围，纯赔率跟注会随底池变大而越来越松——实测困难档曾把
-        // q<0.7 的牌带到摊牌输掉 283 次 / 投入 173750，同期正常档仅 4 次 / 590，EV 反被正常档压制）：
-        // 1) 弃牌另设绝对胜率下限：q 低于下限（0.70 起）直接弃——下限随当前注额升高而上浮（最高 0.85，
-        //    有人加注说明范围更强）；但桌上有已闷牌投入 ≥3 倍底注的「闷跟者」时不上浮（其范围仍是随机牌，中等对子是其克星）。
-        // 2) 比牌优先挑未看牌的对手（对其随机假设精确成立，门槛 0.62），对已看牌对手门槛 0.72。
-        // 3) 加注只做价值加注（q>0.85，有闷牌对手时 0.78），接近坚果（q>0.9）时用最大可付档位；
-        //    单挑且对手仍闷牌时，q>0.72 即按最大档位价值加注（闷跟者不会弃牌，细水长流不如一次榨干）。
-        /* 对手建模调整（v5.5.0）：真人激进（加注/比牌多）→ 跟注更宽、比牌门槛更高、少诈唬；
-           真人偏弃牌（面对加注常弃）→ 诈唬与价值加注更积极。样本 <12 次不调整 */
-        const hs = E.humanStats;
-        let modelAdj = 0, bluffBoost = 0;
-        if(hs && hs.actions >= 12){
-          const agg = (hs.raises + hs.compares) / hs.actions;
-          const foldy = hs.facedRaise >= 4 ? hs.foldsToRaise / hs.facedRaise : 0;
-          if(agg > 0.32) modelAdj = 0.04;
-          if(foldy > 0.55) bluffBoost = 0.05;
-          else if(agg > 0.32) bluffBoost = -0.02;
+      if(diff==='easy'){
+        // 简单档保持旧粗线 + 扰动：可战胜、好玩，不参与结构性强化
+        let foldLine = per.foldLine + (Math.random()*2-1)*0.08;
+        let cmpBase = (per.compareLine || 0.62) + (Math.random()*2-1)*0.08 + 0.06;
+        const raiseP = per.raiseP * 0.5;
+        const s = handStrength(p.cards);
+        const pressure = E.stake / E.settings.maxStake;
+        const line = foldLine + pressure*0.12 - (E.round-1)*0.03;
+        if(s < line && rnd > per.bluffP) return {type:'fold'};
+        const cmpLine = cmpBase + (per.swing ? (Math.random()*2-1)*per.swing : 0);
+        if(s > cmpLine + (alive===2 ? 0.15 : 0) && alive>=2 && E.round >= (per.compareRound || 1) && rnd < per.compareP * (alive===2 ? 0.5 : 1) && p.chips >= costOf(E,p)){
+          const targets = E.players.map((q,i)=>({q,i})).filter(x=>x.i!==idx && x.q.inHand && !x.q.folded);
+          if(targets.length) return {type:'compare', target: targets[(Math.random()*targets.length)|0].i};
         }
-        const q = mcEquity(E, p);
-        const winProb = Math.pow(q, Math.max(1, alive - 1));
-        const callCost = costOf(E, p);
-        // 底池赔率：只有一个底池，能赢的就是全部 E.pot
-        const winnable = E.pot;
-        const thr = callCost / (winnable + callCost);
-        const eqOff = per.eqOff || 0;
-        const blindOpp = E.players.some((qq,i)=>i!==idx && qq.inHand && !qq.folded && !qq.seen);
-        const callerIn = E.players.some((qq,i)=>i!==idx && qq.inHand && !qq.folded && !qq.seen && qq.totalBet >= E.settings.ante * 3);
-        /* 诈唬平衡（v5.5.0）：弱牌小概率诈唬加注/比闷牌者，频率受人格 bluffP
-           与对手弃牌倾向约束，底池够大才偷，注额取最小档——可被抓、不失控 */
-        if(q < 0.45 && E.pot >= E.settings.ante * 6 && E.stake < E.settings.maxStake
-           && rnd < Math.max(0, (per.bluffP || 0.02) + bluffBoost)){
-          const blindT2 = E.players.map((qq,i)=>({q:qq,i})).filter(x=>x.i!==idx && x.q.inHand && !x.q.folded && !x.q.seen);
-          if(alive > 2 && blindT2.length && E.round >= 2 && p.chips >= callCost && Math.random() < 0.4)
-            return {type:'compare', target: blindT2[(Math.random()*blindT2.length)|0].i};
-          // 诈唬跳两档施压（付不起/无两档时退一档），吓人才有效
-          const tiersB = raiseTargets(E.stake, E.settings.ante).filter(t=>raiseTargetOk(E.stake, t, E.settings.ante, p.seen, p.chips));
-          if(tiersB.length) return {type:'raise', amount: tiersB[Math.min(1, tiersB.length-1)]};
-        }
-        if((q < (E.stake > E.settings.base && !callerIn ? 0.70 + 0.15 * (E.stake / E.settings.maxStake) : 0.70) + eqOff - modelAdj || winProb < thr + eqOff) && rnd > per.bluffP) return {type:'fold'};
-        const cmpThr = 0.72 + eqOff + modelAdj + (per.swing ? (Math.random()*2-1)*per.swing : 0);
-        if(alive>2 && E.round >= (per.compareRound || 1) && rnd < per.compareP && p.chips >= callCost){
-          const targets = E.players.map((qq,i)=>({q:qq,i})).filter(x=>x.i!==idx && x.q.inHand && !x.q.folded);
-          const blindT = targets.filter(x=>!x.q.seen);
-          if(blindT.length && q > 0.62 + eqOff) return {type:'compare', target: blindT[(Math.random()*blindT.length)|0].i};
-          if(targets.length && q > cmpThr) return {type:'compare', target: targets[(Math.random()*targets.length)|0].i};
-        }
-        if(alive===2 && blindOpp && q > 0.72 + eqOff && E.stake < E.settings.maxStake){
-          const tiers2 = raiseTargets(E.stake, E.settings.ante).filter(t=>raiseTargetOk(E.stake, t, E.settings.ante, p.seen, p.chips));
-          if(tiers2.length) return {type:'raise', amount: tiers2[tiers2.length - 1]};
-        }
-        if(winProb > 0.55 + eqOff && q > (blindOpp ? 0.78 : 0.85) + eqOff && rnd < per.raiseP && E.stake < E.settings.maxStake){
-          let amt = pickRaiseTarget(E, p, per, diff);
-          if(q > 0.9){
-            const tiers = raiseTargets(E.stake, E.settings.ante).filter(t=>raiseTargetOk(E.stake, t, E.settings.ante, p.seen, p.chips));
-            if(tiers.length) amt = tiers[tiers.length - 1];
-          }
+        if((s > (per.raisePLine || 0.55) || rnd < per.bluffP*0.6) && rnd < raiseP && E.stake < E.settings.maxStake){
+          const amt = pickRaiseTarget(E, p, per, diff);
           if(amt) return {type:'raise', amount:amt};
         }
         return {type:'call'};
       }
-      // normal 看牌后决策（v3.3 原文逐行保留，foldLine / compareLine / raiseP 未扰动时与原文同一表达式）；
-      // easy 仅在此基础上加扰动：foldLine / compareLine 各加 ±0.08 均匀随机扰动、compareLine 另 +0.06（更少比牌）、raiseP 减半
-      let foldLine = per.foldLine, cmpBase = (per.compareLine || 0.62), raiseP = per.raiseP;
-      if(diff==='easy'){
-        foldLine += (Math.random()*2-1)*0.08;
-        cmpBase += (Math.random()*2-1)*0.08 + 0.06;
-        raiseP = per.raiseP * 0.5;
+      /* 正常/困难看牌后：胜率（mcEquity，只用自己牌）→ 范围胜率 → 与底池赔率比较。
+         人格以 eqOff/频率参数保留性格；困难档估计更准、防守更足、建模完整，
+         正常档估计略粗、留可乘之机但不再按粗牌型线无条件弃/跟。 */
+      const hard = diff==='hard';
+      const model = aiOpponentModel(E, diff);
+      const q = mcEquity(E, p, hard ? 240 : 140);
+      const opps = E.players.map((qq,i)=>({q:qq,i})).filter(x=>x.i!==idx && x.q.inHand && !x.q.folded);
+      const blindT = opps.filter(x=>!x.q.seen);
+      const seenOpp = opps.length - blindT.length;
+      const winProb = aiRangeEquity(q, seenOpp, blindT.length, diff);
+      const cost = costOf(E, p);
+      const odds = aiPotOdds(E, p);
+      const potRatio = E.pot / Math.max(1, cost);
+      const eqOff = (per.eqOff || 0) * (hard ? 1 : 0.6);
+      const swing = per.swing ? (Math.random()*2-1)*per.swing : 0;
+      const hu = alive === 2;
+      const tiers = E.stake < E.settings.maxStake
+        ? raiseTargets(E.stake, ante).filter(t=>raiseTargetOk(E.stake, t, ante, p.seen, p.chips)) : [];
+      /* 诈唬：弱牌、底池值得偷、存活人数不多（人多诈唬必被抓）才偷；
+         对手爱弃多偷、跟注站停偷。跳两档施压。 */
+      const bluffP = Math.max(0, (per.bluffP || 0.02) + model.bluffBoost)
+        * (alive <= 3 ? 1 : alive === 4 ? 0.55 : 0.22);
+      if(q < 0.40 && E.pot >= ante * 6 && tiers.length && rnd < bluffP){
+        if(alive > 2 && blindT.length && E.round >= 2 && p.chips >= cost && Math.random() < 0.35)
+          return {type:'compare', target: blindT[(Math.random()*blindT.length)|0].i};
+        return {type:'raise', amount: tiers[Math.min(1, tiers.length-1)]};
       }
-      const s = handStrength(p.cards);
-      const pressure = E.stake / E.settings.maxStake;
-      const line = foldLine + pressure*0.12 - (E.round-1)*0.03;
-      if(s < line && rnd > per.bluffP) return {type:'fold'};
-      const cmpLine = cmpBase + (per.swing ? (Math.random()*2-1)*per.swing : 0);
-      if(s > cmpLine && alive>2 && E.round >= (per.compareRound || 1) && rnd < per.compareP && p.chips >= costOf(E,p)){
-        const targets = E.players.map((q,i)=>({q,i})).filter(x=>x.i!==idx && x.q.inHand && !x.q.folded);
-        if(targets.length) return {type:'compare', target: targets[(Math.random()*targets.length)|0].i};
+      /* 比牌：对闷牌者其范围近随机，门槛低；对看牌者门槛高。单挑是决胜一击，
+         门槛再抬、频率压低（v5.6.3 模拟教训：同门槛决胜结束冲到 43%）。 */
+      const cmpFreq = per.compareP * (hard ? 1 : 0.8) * (hu ? 0.3 : 1);
+      if(alive>=2 && E.round >= (per.compareRound || 1) && rnd < cmpFreq && p.chips >= cost){
+        const blindThr = (hard ? 0.80 : 0.80) + eqOff + (hu ? 0.06 : 0);
+        const seenThr = (hard ? 0.88 : 0.87) + eqOff + model.modelAdj + swing + (hu ? 0.05 : 0);
+        if(blindT.length && q > blindThr) return {type:'compare', target: blindT[(Math.random()*blindT.length)|0].i};
+        if(opps.length && q > seenThr) return {type:'compare', target: opps[(Math.random()*opps.length)|0].i};
       }
-      if((s > (per.raisePLine || 0.55) || rnd < per.bluffP*0.6) && rnd < raiseP && E.stake < E.settings.maxStake){
-        const amt = pickRaiseTarget(E, p, per, diff);
-        if(amt) return {type:'raise', amount:amt};
+      /* 价值加注：强牌积极榨取（对闷牌者尤其——他不会轻易弃）；
+         中强牌后圈薄价值升一档，不再被动跟注把底池送人。 */
+      if(tiers.length){
+        const valueLine = (blindT.length ? 0.88 : 0.90) + (hard ? 0.02 : 0) + eqOff;
+        const raiseFreq = Math.max(0.15, Math.min(0.9, per.raiseP * (hard ? 1.5 : 1.6)))
+          + (model.callStation ? 0.15 : 0);
+        if(q > valueLine && rnd < raiseFreq){
+          let amt = pickRaiseTarget(E, p, per, diff);
+          if(q > 0.90 || (hu && blindT.length && q > 0.80)) amt = tiers[tiers.length - 1];
+          else if(blindT.length && q > 0.84 && tiers.length > 1) amt = tiers[Math.min(1, tiers.length-1)];
+          if(amt) return {type:'raise', amount:amt};
+        }
+        if(q > 0.84 + eqOff && q <= valueLine && (E.round >= 4 || blindT.length >= 2)
+           && rnd < (hard ? 0.20 : 0.10) + (model.callStation ? 0.10 : 0)){
+          return {type:'raise', amount: tiers[0]};
+        }
       }
-      return {type:'call'};
+      /* 跟/弃：范围胜率 vs 底池赔率（乘后续投入系数——跟这一注还要跟后面几圈），
+         再加绝对牌力下限（下限随注额上浮、随底池变大下浮）。
+         面对跳档加注时中等牌力按防守频率抓诈唬，不让诈唬加注免费赚钱。 */
+      const futureK = alive >= 4 ? 2.4 : alive === 3 ? 2.0 : 1.6;
+      const need = odds * futureK + (hard ? 0.065 : 0.055) + eqOff - model.modelAdj;
+      const stakePressure = E.stake / E.settings.maxStake;
+      let qFloor = (hard ? 0.71 : 0.655) + stakePressure * 0.12 - (potRatio >= 8 ? 0.07 : potRatio >= 4 ? 0.03 : 0);
+      if(blindT.length && seenOpp === 0) qFloor -= 0.04; // 全是闷牌者，范围近随机
+      if(winProb >= need && q >= qFloor) return {type:'call'};
+      const facingRaise = E.stake > E.settings.base;
+      if(facingRaise && q >= 0.70 + eqOff && winProb >= need * 0.72
+         && Math.random() < aiDefenseP(diff, per, potRatio)) return {type:'call'};
+      if(q >= 0.74 && potRatio >= 8 && Math.random() < (hard ? 0.6 : 0.4)) return {type:'call'};
+      if(rnd < (per.bluffP || 0.02) * 0.25) return {type:'call'}; // 少量不可预测的跟注
+      return {type:'fold'};
     }
 </script>
 
