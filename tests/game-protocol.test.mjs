@@ -143,8 +143,8 @@ test('撞牌平分底池：同点数各一半，余数按座位序，分池+平�
 
   // 同点数对子：单池 200，两家各 100
   const e1 = mkEngine([
-    mkPlayer('阿明', [[8, 0], [8, 1], [14, 2]], 100),
-    mkPlayer('小狐', [[8, 2], [8, 3], [14, 0]], 100),
+    mkPlayer('阿明', [[8, 0], [8, 1], [14, 2]], 100, { seen: true }),
+    mkPlayer('小狐', [[8, 2], [8, 3], [14, 0]], 100, { seen: true }),
   ]);
   sd.settleShowdown(e1, '封顶开牌');
   assert.equal(e1.potResults.length, 1);
@@ -188,8 +188,8 @@ test('撞牌平分底池：同点数各一半，余数按座位序，分池+平�
 test('单赢家结算保持旧路径：整池归赢家、文案逐字不变', () => {
   const sd = showdownHarness();
   const e = mkEngine([
-    mkPlayer('阿明', [[2, 1], [8, 1], [13, 1]], 480),
-    mkPlayer('小狐', [[9, 0], [9, 1], [3, 2]], 480),
+    mkPlayer('阿明', [[2, 1], [8, 1], [13, 1]], 480, { seen: true }),
+    mkPlayer('小狐', [[9, 0], [9, 1], [3, 2]], 480, { seen: true }),
   ]);
   sd.settleShowdown(e, '封顶开牌');
   assert.equal(e.potResults.length, 1);
