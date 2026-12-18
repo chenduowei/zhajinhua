@@ -198,7 +198,7 @@
       .mode-grid{ display:grid; gap:12px; }
       .join-row{ display:flex; gap:10px; }
       .join-row input{ text-align:center; font-size:1.5rem; font-weight:900; letter-spacing:.5em; text-transform:uppercase; }
-      .rules{ font-size:var(--fs-13); color:var(--ink-dim); line-height:1.75; }
+      .rules{ font-size:var(--fs-13); color:var(--ink-dim); line-height:1.75; text-align:left; }
       .rules b{ color:var(--ink); }
       .btn-row.start{ justify-content:flex-start; }
       .note-left{ text-align:left; margin:0 0 12px; }
@@ -2790,17 +2790,905 @@
       .topbar{ padding-top:calc(7px + env(safe-area-inset-top, 0px)); }
       .icon-btn{ position:relative; }
       .icon-btn::after{ content:""; position:absolute; inset:-4px; }
+      /* ---------- v5.7.0 精修包（纯表现层，零规则改动） ----------
+         1) 页面转场：切屏淡入 + 轻微缩放上浮（.screen.active 入场，showScreen
+            同屏守卫防 STATE 每秒重播）；结算/总结算弹窗上滑带轻弹簧过冲，
+            遮罩同步淡入；顶栏菜单/记录盘自锚点缩放淡入，互动盘/加注盘
+            自底部锚点升起。全部 ≤350ms、transform/opacity、可打断，
+            不加任何操作延迟、不改布局几何（坞高/座位/桌面零位移）。
+         2) 翻牌光泽：翻牌三处触发点（自己看牌 / 座位确认 / 决胜幽灵牌）
+            同拍给 .flip-inner 加 .sheen，牌面 ::after 一道斜光扫过一次；
+            遮蔽路径（faceBlocked 牌背、cards 为 null、决胜遮蔽侧无 .face）
+            根本没有牌面元素，光泽无从泄漏；重渲染新建节点不带 .sheen，
+            不重播；静止时光泽 opacity 0 且移出牌面，不遮点数花色。
+         3) 筹码落地阴影：飞筹/收池 WAAPI 关键帧同步 boxShadow——升空时
+            阴影下移扩散变淡，落地收紧变深，小弹时再松一档（见 flyOneChip
+            / collectPot），只动阴影不改轨迹与时长。
+         4) 判定条文字入场：文案包 .duel-pill-txt 单体上浮淡入（不逐字，
+            保可读），药丸 pop 与停留/覆盖时序一字不动。
+         减弱动效：四件套整段关闭（飞筹本就走 reducedMotion 守卫）。 */
+      .screen.active{ animation:screen-in .32s var(--ease-out) both; }
+      @keyframes screen-in{ from{ opacity:0; transform:translateY(8px) scale(.988); } to{ opacity:1; transform:none; } }
+      .modal-mask.open:not(.sheet-mask){ animation:mask-in .22s var(--ease-out) both; }
+      @keyframes mask-in{ from{ opacity:0; } to{ opacity:1; } }
+      .modal{ animation:modal-spring .34s var(--ease-out) both; }
+      @keyframes modal-spring{
+        0%{ opacity:0; transform:translateY(28px) scale(.97); }
+        62%{ opacity:1; transform:translateY(-3px) scale(1.004); }
+        82%{ transform:translateY(1px) scale(.999); }
+        100%{ opacity:1; transform:none; }
+      }
+      .modal.sheet{ animation:sheet-spring .34s var(--ease-out) both; }
+      @keyframes sheet-spring{
+        0%{ opacity:0; transform:translateY(24%) scale(.985); }
+        64%{ opacity:1; transform:translateY(-1.2%) scale(1.002); }
+        84%{ transform:translateY(.4%); }
+        100%{ opacity:1; transform:none; }
+      }
+      .game-menu{ transform-origin:top right; animation:pop-in .2s var(--ease-spring) both; }
+      .log-panel.open{ transform-origin:top right; animation:pop-in .22s var(--ease-spring) both; }
+      @keyframes pop-in{ from{ opacity:0; transform:translateY(-6px) scale(.94); } to{ opacity:1; transform:none; } }
+      .interact-tray{ transform-origin:bottom center; animation:tray-in .24s var(--ease-spring) both; }
+      .raise-row.open{ transform-origin:bottom center; animation:tray-in .22s var(--ease-spring) both; }
+      @keyframes tray-in{
+        from{ opacity:0; transform:translateX(-50%) translateY(10px) scale(.97); }
+        to{ opacity:1; transform:translateX(-50%); }
+      }
+      .flip-inner.sheen .face::after{
+        content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+        background:linear-gradient(105deg, transparent 30%, rgba(255,255,255,.38) 48%, rgba(255,244,214,.18) 54%, transparent 70%);
+        opacity:0; transform:translateX(-130%);
+        animation:card-sheen .55s var(--ease-out) .1s both;
+      }
+      .flip-inner.my-flip.sheen .face::after{ animation-duration:.8s; animation-delay:.3s; }
+      @keyframes card-sheen{
+        0%{ opacity:0; transform:translateX(-130%); }
+        18%{ opacity:1; }
+        100%{ opacity:0; transform:translateX(130%); }
+      }
+      .duel-pill-txt{
+        display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+        animation:pill-txt-in .34s var(--ease-out) both;
+      }
+      @keyframes pill-txt-in{
+        0%{ opacity:0; transform:translateY(7px); }
+        60%{ opacity:1; transform:translateY(-1px); }
+        100%{ opacity:1; transform:none; }
+      }
+      @media (prefers-reduced-motion: reduce){
+        .screen.active, .modal, .modal.sheet, .modal-mask.open:not(.sheet-mask),
+        .game-menu, .log-panel.open, .interact-tray, .raise-row.open,
+        .flip-inner.sheen .face::after, .duel-pill-txt{ animation:none !important; }
+      }
+      /* ====================================================================
+         v5.8.0 · 夜宴牌室（首页与全站视觉重设计，纯表现层）
+         概念：一盏暖灯、一张毡桌、烫金衬线字——私人牌室深夜开局的入口。
+         材料语言全站统一：深墨底 / 天鹅绒毡 / 香槟金线 / 象牙纸 / 陶瓷筹码 /
+         烟熏玻璃。金色从「亮黄」收成「香槟金」，只在主行动与荣誉时刻出现；
+         其余界面退到墨色与奶油字，一屏只允许一处响。
+         红线：牌桌几何/座位/坞高/44px 按钮零改动（本层只动颜色、阴影、
+         字体、圆角与按压物理）；规则/AI/协议/本地键零改动；减弱动效整段
+         关闭氛围层与微动效。对比度实测：奶油字/墨底 16.6、金字/三款毡面
+         5.9–8.2、次级字/面板 8.9–9.6、按钮字/金面 10.5（均 ≥4.5）。
+         ==================================================================== */
+      :root{
+        --gold:#e3bc5e; --gold-bright:#ffdf8e; --gold-dim:#9a7a34; --gold-deep:#c39a3e;
+        --champagne:#f6e3ae; --ink:#f7f1e1; --ink-dim:#cfc3a6;
+        --hairline:rgba(246,227,174,.16); --hairline-hi:rgba(246,227,174,.42);
+        --glass:linear-gradient(165deg,rgba(255,252,240,.09),rgba(255,252,240,.03) 46%,rgba(0,0,0,.14));
+        --ease-press:cubic-bezier(.32,.72,0,1);
+      }
+      /* 三款主题加深：毡面更沉、中心光更暖，亮度同档保对比一致 */
+      :root{ --felt:#0c5533; --felt-deep:#062d1b; --felt-edge:#04220f; --felt-center:#157a47;
+        --bg-glow-a:#123f24; --bg-glow-b:#072c18; --bg-top:#051a0f; --bg-bottom:#03130b;
+        --panel:#0e2117; --panel2:#08170f; }
+      html[data-theme="blue"]{ --felt:#123a63; --felt-deep:#081f38; --felt-edge:#051527; --felt-center:#1d5a94;
+        --bg-glow-a:#122f4f; --bg-glow-b:#0a2138; --bg-top:#061626; --bg-bottom:#030d18;
+        --panel:#0c1d30; --panel2:#071423; }
+      html[data-theme="red"]{ --felt:#651c22; --felt-deep:#3d0f13; --felt-edge:#2a090c; --felt-center:#93313a;
+        --bg-glow-a:#4a161c; --bg-glow-b:#2f0e12; --bg-top:#1d080a; --bg-bottom:#120405;
+        --panel:#240f12; --panel2:#170a0c; }
+      /* 四款牌背加深一档，烫金内框在深底上更亮 */
+      html[data-cardback="blue"]{ --back-a:#1a4578; --back-b:#2b65a6; --back-c:#0e2a4e; }
+      html[data-cardback="green"]{ --back-a:#115a37; --back-b:#1c7d4b; --back-c:#083a21; }
+      html[data-cardback="black"]{ --back-a:#2c2f36; --back-b:#43464f; --back-c:#15171c; }
+
+      /* ---------- 全局按压物理与焦点环 ---------- */
+      .btn,.seg button,.id-edit,.more-link,.gm-row,.fold-head,.icon-btn,.emoji-toggle,.raise-cancel{
+        transition:transform 140ms var(--ease-press), filter 160ms var(--ease-io),
+          box-shadow 180ms var(--ease-io), background-color 160ms var(--ease-io), border-color 160ms var(--ease-io);
+      }
+      .btn:active{ transform:translateY(1px) scale(.975); }
+      .seg button:active,.id-edit:active,.icon-btn:active,.emoji-toggle:active,.raise-cancel:active{ transform:scale(.95); }
+      .gm-row:active,.fold-head:active{ transform:scale(.99); }
+      @media (hover:hover){
+        .btn:hover{ filter:brightness(1.07); }
+        .btn.ghost:hover{ border-color:var(--hairline-hi); background:rgba(255,252,240,.09); }
+        .seg button:hover{ color:var(--ink); border-color:var(--hairline-hi); }
+        .gm-row:hover,.fold-head:hover{ background:rgba(255,252,240,.045); }
+        .more-link:hover{ color:var(--champagne); }
+        .icon-btn:hover{ border-color:var(--hairline-hi); color:var(--champagne); }
+      }
+      button:focus-visible,input:focus-visible,summary:focus-visible{
+        outline:2px solid var(--gold-bright); outline-offset:2px;
+      }
+      .btn:disabled{ opacity:.42; filter:grayscale(.5) brightness(.85); box-shadow:none; }
+      input[type="text"],input[type="tel"]{
+        background:rgba(0,0,0,.42); border:1px solid var(--hairline);
+        box-shadow:inset 0 2px 6px rgba(0,0,0,.45), inset 0 -1px 0 rgba(255,252,240,.05);
+      }
+      input:focus{ border-color:var(--gold); box-shadow:inset 0 2px 6px rgba(0,0,0,.4), 0 0 0 3px rgba(227,188,94,.20); }
+
+      /* ---------- 首页：电影感牌室入口 ---------- */
+      #screen-home{ position:relative; isolation:isolate; }
+      #screen-home::before{
+        content:""; position:absolute; inset:0; pointer-events:none; z-index:0;
+        background:
+          radial-gradient(72% 46% at 50% -6%, rgba(255,232,170,.16) 0%, rgba(255,232,170,.05) 42%, rgba(255,232,170,0) 72%),
+          radial-gradient(120% 90% at 50% 118%, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 55%),
+          repeating-linear-gradient(45deg, rgba(255,255,255,.008) 0 1px, rgba(255,255,255,0) 1px 4px),
+          repeating-linear-gradient(-45deg, rgba(0,0,0,.03) 0 1px, rgba(0,0,0,0) 1px 4px);
+      }
+      #screen-home::after{
+        content:""; position:absolute; inset:0; pointer-events:none; z-index:0;
+        background:radial-gradient(90% 70% at 50% 42%, rgba(0,0,0,0) 55%, rgba(0,0,0,.42) 100%);
+      }
+      .home-ambience{ position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0; }
+      .home-ambience i{
+        position:absolute; left:var(--x); top:var(--y); width:3px; height:3px; border-radius:50%;
+        background:radial-gradient(circle, rgba(255,238,190,.9), rgba(255,238,190,0) 70%);
+        opacity:0; animation:dust-drift var(--d,11s) ease-in-out var(--dl,0s) infinite alternate;
+      }
+      @keyframes dust-drift{
+        0%{ opacity:0; transform:translate3d(0,10px,0) scale(.7); }
+        35%{ opacity:.55; }
+        100%{ opacity:.12; transform:translate3d(14px,-46px,0) scale(1.15); }
+      }
+      #screen-home .home-card{ position:relative; z-index:1; }
+      .logo-cards{ height:92px; margin-bottom:6px; }
+      .logo-cards .pcard{ --w:56px; filter:drop-shadow(0 16px 22px rgba(0,0,0,.55)); }
+      .logo-cards .pcard:nth-child(1){ transform:rotate(-14deg) translateY(10px); }
+      .logo-cards .pcard:nth-child(2){ transform:translateY(-6px); }
+      .logo-cards .pcard:nth-child(3){ transform:rotate(14deg) translateY(10px); }
+      h1.title{
+        font-size:clamp(2.7rem,11vw,4.1rem); letter-spacing:.14em; text-indent:.14em; line-height:1.12;
+        background:linear-gradient(100deg,#b98c34 0%,#f6e3ae 32%,#fff6d8 48%,#e3bc5e 64%,#a87f2e 100%);
+        background-size:220% 100%; -webkit-background-clip:text; background-clip:text;
+        -webkit-text-fill-color:transparent; color:var(--gold-bright);
+        text-shadow:none; filter:drop-shadow(0 10px 26px rgba(0,0,0,.55)) drop-shadow(0 0 30px rgba(227,188,94,.18));
+        animation:title-shimmer 1.9s var(--ease-out) .15s 1 both;
+      }
+      @keyframes title-shimmer{ from{ background-position:115% 0; } to{ background-position:-15% 0; } }
+      #screen-home .subtitle{
+        display:flex; align-items:center; justify-content:center; gap:14px;
+        color:var(--ink-dim); letter-spacing:.34em; text-indent:.34em; font-size:13px; margin-bottom:26px;
+      }
+      #screen-home .subtitle::before,#screen-home .subtitle::after{
+        content:""; height:1px; width:min(64px,16vw); flex:none;
+        background:linear-gradient(90deg, rgba(246,227,174,0), var(--hairline-hi));
+      }
+      #screen-home .subtitle::after{ background:linear-gradient(90deg, var(--hairline-hi), rgba(246,227,174,0)); }
+
+      /* 身份名片：黑金玩家卡 */
+      .id-zone{ margin:0 auto 18px; max-width:430px; }
+      .id-card{
+        grid-template-columns:48px 1fr auto; gap:13px; padding:12px 12px 12px 14px; border-radius:20px;
+        background:
+          radial-gradient(120% 160% at 0% 0%, rgba(246,227,174,.13) 0%, rgba(246,227,174,0) 46%),
+          linear-gradient(160deg, rgba(255,252,240,.08), rgba(255,252,240,.02) 52%, rgba(0,0,0,.22));
+        border:1px solid var(--hairline);
+        box-shadow:inset 0 1px 0 rgba(255,252,240,.14), inset 0 -1px 0 rgba(0,0,0,.35), 0 14px 30px rgba(0,0,0,.38);
+      }
+      .id-card .avatar{ width:48px; height:48px; font-size:20px; border:1.5px solid rgba(246,227,174,.55);
+        box-shadow:0 0 0 3px rgba(0,0,0,.28), 0 6px 14px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.35); }
+      .id-card-name{ font-family:var(--font-serif); font-size:19px; letter-spacing:.04em; }
+      .id-card-title{ color:var(--champagne); opacity:.78; letter-spacing:.08em; }
+      .id-edit{ border-color:var(--hairline); color:var(--ink-dim); background:rgba(0,0,0,.22); }
+      .welcome-form{ max-width:430px; margin:0 auto; }
+
+      /* 主行动与次行动 */
+      .btn-start{
+        min-height:62px; border-radius:20px; font-size:21px; letter-spacing:.3em; text-indent:.3em;
+        background:linear-gradient(180deg,#ffeeb4 0%,#f0d078 38%,#dfb657 68%,#c39a3e 100%);
+        border:1px solid rgba(255,246,216,.65); color:#241a02;
+        box-shadow:0 16px 34px rgba(0,0,0,.46), 0 4px 14px rgba(227,188,94,.28),
+          inset 0 1px 0 rgba(255,255,255,.85), inset 0 -2px 0 rgba(122,84,16,.45);
+      }
+      .btn-start:active{ transform:translateY(2px) scale(.985);
+        box-shadow:0 8px 20px rgba(0,0,0,.44), 0 2px 8px rgba(227,188,94,.22),
+          inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(122,84,16,.4); }
+      .start-hint{ letter-spacing:.14em; color:var(--ink-dim); opacity:.85; }
+      .home-alt-row{ gap:12px; margin-top:16px; }
+      .home-alt-row .btn{
+        min-height:50px; border-radius:16px; font-size:15px; letter-spacing:.12em; text-indent:.12em;
+        background:var(--glass); border:1px solid var(--hairline); color:var(--ink);
+        box-shadow:inset 0 1px 0 rgba(255,252,240,.12), 0 10px 22px rgba(0,0,0,.30);
+        -webkit-backdrop-filter:blur(12px) saturate(1.4); backdrop-filter:blur(12px) saturate(1.4);
+      }
+      .home-alt-row .btn:active{ border-color:var(--hairline-hi); color:var(--champagne); }
+      details.guide-mini{ border-top:1px solid var(--hairline); margin-top:22px; }
+      .more-row{ margin-top:24px; }
+      .more-link{ letter-spacing:.42em; text-indent:.42em; font-size:13px; opacity:.82; }
+      .app-version{ letter-spacing:.3em; text-indent:.3em; opacity:.38; margin-top:14px; }
+      .join-area,.restore-panel{ max-width:430px; margin-left:auto; margin-right:auto; }
+      @media (max-width:640px){
+        .logo-cards{ height:66px; }
+        .logo-cards .pcard{ --w:40px; }
+        h1.title{ font-size:2.55rem; }
+        #screen-home .subtitle{ margin-bottom:20px; }
+        .btn-start{ min-height:58px; font-size:20px; }
+      }
+      @media (min-width:900px){
+        #screen-home .home-card{
+          padding:46px 44px 30px; border-radius:34px;
+          background:
+            radial-gradient(120% 74% at 50% -10%, rgba(246,227,174,.14) 0%, rgba(246,227,174,.03) 44%, rgba(0,0,0,0) 74%),
+            linear-gradient(180deg, rgba(255,252,240,.055), rgba(255,252,240,.014));
+          border:1px solid var(--hairline);
+          box-shadow:0 50px 130px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,252,240,.10);
+        }
+      }
+
+      /* ---------- 玻璃与面板：烟熏玻璃统一语言 ---------- */
+      .panel{
+        background:var(--glass); border:1px solid var(--hairline); border-radius:20px;
+        box-shadow:0 18px 38px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,252,240,.14), inset 0 -1px 0 rgba(0,0,0,.28);
+      }
+      .panel h3,.fold-title{ color:var(--champagne); }
+      .seg button{ background:rgba(0,0,0,.34); border-color:var(--hairline); box-shadow:inset 0 1px 3px rgba(0,0,0,.4); }
+      .seg button.on{
+        background:linear-gradient(180deg,#ffeeb4,#e3bc5e 60%,#c39a3e); color:#241a02;
+        border-color:rgba(255,246,216,.6);
+        box-shadow:0 5px 14px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.8), inset 0 -1px 0 rgba(122,84,16,.4);
+      }
+      .career-box{ background:rgba(0,0,0,.34); border-color:var(--hairline); border-radius:16px;
+        box-shadow:inset 0 1px 0 rgba(255,252,240,.06); }
+      .prog{ background:rgba(255,252,240,.10); box-shadow:inset 0 1px 3px rgba(0,0,0,.5); }
+      .prog i{ background:linear-gradient(90deg,var(--gold-dim),var(--gold-bright)); box-shadow:0 0 10px rgba(227,188,94,.45); }
+
+      /* ---------- 等候区：房号票据 ---------- */
+      #screen-lobby{ position:relative; isolation:isolate; }
+      #screen-lobby::before{
+        content:""; position:absolute; inset:0; pointer-events:none; z-index:0;
+        background:radial-gradient(72% 42% at 50% -4%, rgba(255,232,170,.13) 0%, rgba(255,232,170,0) 70%),
+          radial-gradient(90% 70% at 50% 44%, rgba(0,0,0,0) 55%, rgba(0,0,0,.4) 100%);
+      }
+      .lobby-wrap{ position:relative; z-index:1; }
+      .room-code{
+        display:block; width:fit-content; max-width:100%; margin:8px auto 12px; padding:10px 30px 14px;
+        border:1px solid var(--hairline-hi); border-radius:22px;
+        background:radial-gradient(120% 150% at 50% 0%, rgba(246,227,174,.14), rgba(0,0,0,.30) 70%);
+        box-shadow:inset 0 1px 0 rgba(255,252,240,.16), inset 0 -10px 22px rgba(0,0,0,.35), 0 18px 36px rgba(0,0,0,.42);
+        color:var(--champagne);
+      }
+      .seat-row{
+        background:var(--glass); border:1px solid var(--hairline); border-radius:16px;
+        box-shadow:inset 0 1px 0 rgba(255,252,240,.10), 0 8px 18px rgba(0,0,0,.26);
+        padding:11px 13px;
+      }
+      .seat-row.empty{ background:rgba(0,0,0,.20); border:1px dashed rgba(246,227,174,.22); box-shadow:none; }
+      .avatar{ border:1.5px solid rgba(255,252,240,.4);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.35), inset 0 -6px 10px rgba(0,0,0,.28), 0 5px 12px rgba(0,0,0,.36); }
+
+      /* ---------- 弹窗 / sheet / 菜单：同一块烟熏玻璃 ---------- */
+      .modal-mask{ background:rgba(2,6,4,.68); }
+      .modal{
+        background:
+          radial-gradient(130% 60% at 50% -8%, rgba(246,227,174,.12) 0%, rgba(246,227,174,0) 55%),
+          linear-gradient(180deg, var(--panel), var(--panel2));
+        border:1px solid var(--hairline-hi); border-radius:24px;
+        box-shadow:0 34px 80px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,252,240,.16);
+      }
+      .modal h2{ color:var(--champagne); letter-spacing:.1em; }
+      .modal.sheet{ border-radius:26px 26px 0 0; border-bottom:0; }
+      .game-menu,.log-panel,.interact-tray{
+        background:linear-gradient(180deg, rgba(14,26,18,.97), rgba(6,14,9,.97));
+        border:1px solid var(--hairline); border-radius:18px;
+        box-shadow:0 24px 52px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,252,240,.12);
+      }
+      .gm-row{ border-radius:12px; }
+      .sum-row{ background:rgba(255,252,240,.04); border:1px solid var(--hairline); border-radius:15px; }
+      .sum-row:first-child{
+        background:linear-gradient(180deg, rgba(246,227,174,.17), rgba(246,227,174,.05));
+        border-color:var(--hairline-hi); box-shadow:inset 0 1px 0 rgba(255,252,240,.16), 0 10px 22px rgba(0,0,0,.3);
+      }
+      .hist-row:active{ transform:scale(.985); }
+      #modal-title{
+        background:linear-gradient(100deg,#c39a3e,#f6e3ae 45%,#fff6d8 55%,#e3bc5e);
+        -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; color:var(--gold-bright);
+        filter:drop-shadow(0 6px 18px rgba(0,0,0,.5));
+      }
+      .toast{ background:rgba(8,16,11,.95); border-color:var(--hairline-hi); border-radius:16px;
+        box-shadow:0 18px 40px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,252,240,.12); }
+
+      /* ---------- 牌与筹码：象牙纸 / 烫金边 / 陶瓷釉 ---------- */
+      .pcard .face{
+        background:
+          repeating-linear-gradient(0deg, rgba(120,96,52,.028) 0 1px, rgba(120,96,52,0) 1px 3px),
+          radial-gradient(140% 108% at 24% 2%, #fffef9 0%, #fdf9ee 42%, #f5eedd 76%, #eadfc6 100%);
+        box-shadow:0 4px 10px rgba(0,0,0,.44), inset 0 0 0 1px rgba(146,110,44,.34),
+          inset 0 0 0 2px rgba(255,255,255,.5), inset 0 -8px 14px rgba(146,110,44,.10);
+      }
+      .pcard .back{
+        box-shadow:0 4px 10px rgba(0,0,0,.46), inset 0 0 0 1px rgba(0,0,0,.34),
+          inset 0 0 0 2px rgba(246,227,174,.20), inset 0 0 16px rgba(0,0,0,.3);
+      }
+      .pcard .back::before{ border-color:rgba(246,227,174,.72); }
+      .chip:not(.raise-chip){
+        border:3px dashed rgba(255,252,240,.82);
+        box-shadow:0 4px 8px rgba(0,0,0,.42), inset 0 2px 3px rgba(255,255,255,.35),
+          inset 0 -4px 7px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.16);
+      }
+      .chip:not(.raise-chip)::after{
+        content:""; position:absolute; inset:14% 14% 52% 14%; border-radius:50%; pointer-events:none;
+        background:linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,0));
+      }
+      .raise-chip{
+        box-shadow:0 8px 18px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.4), inset 0 -3px 6px rgba(0,0,0,.3);
+      }
+      .raise-chip:active{ transform:scale(.94) translateY(1px); }
+
+      /* ---------- 牌桌表面（几何零改动，只换材料） ---------- */
+      .table{
+        box-shadow:
+          0 0 0 1px rgba(0,0,0,.6), 0 0 0 7px #3a2412, 0 0 0 8px rgba(227,188,94,.55),
+          0 0 0 13px #1d1107, 0 28px 56px rgba(0,0,0,.55),
+          inset 0 2px 0 rgba(255,252,240,.05), inset 0 0 96px rgba(0,0,0,.46);
+      }
+      .pot-amount{ color:var(--champagne); }
+      .act-btn{ border-radius:14px; }
+      .act-btn:active{ transform:scale(.955) translateY(1px); filter:brightness(.94); }
+      .result-strip{ border-top:1px solid var(--hairline); }
+      .seat.win-bounce .plate{ box-shadow:0 0 0 2px rgba(255,223,142,.85), 0 0 34px rgba(227,188,94,.55), 0 8px 20px rgba(0,0,0,.42); }
+      .seat.me .cards.tappable:active .pcard{ filter:brightness(1.09); }
+
+
+      /* ====================================================================
+         v5.8.1 · 签名层（高级感/创新感，纯表现层）
+         概念「光是活的」：聚光随行动者走、底池越堆越亮、首页有景深、
+         荣誉时刻烫金扫过。全部 transform/opacity/CSS 变量，减弱动效整段关。
+         ==================================================================== */
+      /* 1 光随人走：聚光收成香槟金椭圆光斑（原有 turn-glow 几何/位移不变），
+         底池托盘辉光随底池档位呼吸——--pot-glow 由 renderGame 按档位写入 */
+      .turn-glow{
+        background:radial-gradient(ellipse 62% 54% at 50% 50%, rgba(246,227,174,.34) 0%, rgba(227,188,94,.15) 42%, rgba(227,188,94,0) 70%);
+      }
+      .table-center{ --pot-glow:0; }
+      .table-center::after{
+        content:""; position:absolute; inset:-26% -18%; border-radius:50%; pointer-events:none; z-index:-1;
+        background:radial-gradient(ellipse at 50% 50%, rgba(246,227,174,.30) 0%, rgba(227,188,94,.12) 46%, rgba(227,188,94,0) 72%);
+        opacity:var(--pot-glow); transform:scale(calc(.82 + var(--pot-glow)*.30));
+        transition:opacity .9s var(--ease-io), transform .9s var(--ease-io);
+      }
+      /* 2 首页视差景深：--px/--py 由指针写入（-1..1），三层不同深度；
+         标题层最慢、logo 牌中层、浮尘最快，克制在个位数像素 */
+      #screen-home{ --px:0; --py:0; }
+      #screen-home .home-ambience{ transform:translate3d(calc(var(--px)*-14px), calc(var(--py)*-10px), 0); }
+      #screen-home .logo-cards{ transform:translate3d(calc(var(--px)*7px), calc(var(--py)*5px), 0); }
+      #screen-home h1.title{ transform:translate3d(calc(var(--px)*3px), calc(var(--py)*2px), 0); }
+      #screen-home .home-ambience,#screen-home .logo-cards,#screen-home h1.title{
+        transition:transform .55s var(--ease-out); will-change:transform;
+      }
+      /* 3 倒计时光环：香槟金环（配色由 ringColor 同步），最后 10 秒呼吸脉冲，
+         数字胶囊/徽章口径不变——环只是加冕，不是替代 */
+      .timer-ring{ filter:drop-shadow(0 0 5px rgba(246,227,174,.45)); }
+      .timer-ring.urgent{ animation:ring-urgent 1s var(--ease-io) infinite; }
+      @keyframes ring-urgent{
+        0%,100%{ transform:translate(-50%,-50%) rotate(-90deg) scale(1); filter:drop-shadow(0 0 4px rgba(255,90,77,.35)); }
+        50%{ transform:translate(-50%,-50%) rotate(-90deg) scale(1.07); filter:drop-shadow(0 0 9px rgba(255,90,77,.65)); }
+      }
+      /* 4 筹码堆实物感：底池按面额成列堆叠（列高封顶，托盘高度恒定不撑桌心） */
+      .pot-chips{ align-items:flex-end; height:30px; min-height:30px; gap:5px; }
+      .pot-chips .chip-stack{ position:relative; width:20px; height:30px; flex:none; }
+      .pot-chips .chip-stack .chip{ position:absolute; left:0; margin:0; width:20px; height:20px; font-size:9px; }
+      .table-center.settled .pot-chips{ display:none; }
+      /* 5 荣誉时刻：豹子/顺金桌心牌型烫金箔扫过 + 衬线大字；决胜对决暗角聚焦 */
+      .table-center .hand-label.rare{
+        font-family:var(--font-serif); font-size:21px; letter-spacing:.22em; text-indent:.22em;
+        padding:.34rem 1.15rem; color:#2a1c02; border-color:rgba(255,246,216,.75);
+        background:linear-gradient(100deg,#a87f2e 0%,#f6e3ae 34%,#fff8de 50%,#e3bc5e 66%,#a87f2e 100%);
+        background-size:220% 100%; animation:rare-foil 1.6s var(--ease-out) 1 both;
+        box-shadow:0 10px 28px rgba(0,0,0,.5), 0 0 34px rgba(227,188,94,.5), inset 0 1px 0 rgba(255,255,255,.85);
+      }
+      @keyframes rare-foil{ from{ background-position:115% 0; } to{ background-position:-15% 0; } }
+      .table.dueling::after{
+        content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:4;
+        background:radial-gradient(ellipse 78% 68% at 50% 46%, rgba(0,0,0,0) 52%, rgba(0,0,0,.38) 100%);
+        animation:duel-vignette .6s var(--ease-io) both;
+      }
+      @keyframes duel-vignette{ from{ opacity:0; } to{ opacity:1; } }
+      /* 6 排版：底池大数字衬线 + 辉光随档位，微标签字距统一 */
+      .pot-amount{ letter-spacing:.02em; text-shadow:0 3px 12px rgba(0,0,0,.6), 0 0 calc(var(--pot-glow,0)*22px) rgba(246,227,174,.55); }
+      .pot-label{ letter-spacing:.52em; text-indent:.52em; }
+      .stake-line{ letter-spacing:.08em; font-variant-numeric:tabular-nums; }
+      @media (max-width:640px){
+        .pot-chips{ height:28px; min-height:28px; }
+        .pot-chips .chip-stack{ width:18px; height:28px; }
+        .pot-chips .chip-stack .chip{ width:18px; height:18px; font-size:8px; }
+        .table-center .hand-label.rare{ font-size:18px; }
+      }
+      @media (prefers-reduced-motion: reduce){
+        #screen-home .home-ambience,#screen-home .logo-cards,#screen-home h1.title{ transform:none !important; transition:none !important; }
+        .timer-ring.urgent,.table-center .hand-label.rare,.table.dueling::after{ animation:none !important; }
+        .table-center::after{ transition:none !important; }
+      }
+
+      /* ====================================================================
+         v5.9.0 · 东方夜宴（大胆创新层，纯表现层）
+         概念：水墨与烫金遇上电影牌室——光随时间变温，牌有实物重量，荣誉有金尘（宣言层已于 v5.9.1 移除）。
+         光随时间变温，牌有实物重量，荣誉有金尘。规则/AI/协议零改动。
+         ==================================================================== */
+      /* 顶级牌型竖排揭示（结算荣誉签，v5.9.1 保留并收敛） */
+      .result-hand .rare-vertical{
+        writing-mode:vertical-rl; font-size:15px; letter-spacing:.5em; padding:.7em .34em; border-radius:8px;
+        color:#2a1c02; background:linear-gradient(180deg,#f6e3ae,#c39a3e);
+        box-shadow:0 8px 22px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.8);
+        animation:rare-vertical-in .7s var(--ease-out) both;
+      }
+      @keyframes rare-vertical-in{ from{ opacity:0; transform:translateY(-10px); } to{ opacity:1; transform:none; } }
+      /* 2 发牌编舞：桌心牌堆短暂现身，牌弧线带旋转落位（时长与既有 stagger 一致） */
+      .deck-visual{
+        position:absolute; left:50%; top:44%; width:34px; height:48px; z-index:3; pointer-events:none;
+        transform:translate(-50%,-50%) rotate(-8deg); opacity:0; border-radius:5px;
+        background:linear-gradient(150deg,rgba(255,252,240,.92),rgba(230,218,190,.92));
+        box-shadow:3px 3px 0 rgba(240,230,205,.75),6px 6px 0 rgba(220,205,170,.5),0 14px 28px rgba(0,0,0,.5),
+          inset 0 0 0 2px rgba(146,110,44,.5), inset 0 0 0 5px rgba(146,110,44,.18);
+        transition:opacity .28s var(--ease-out), transform .28s var(--ease-out);
+      }
+      .deck-visual.dealing{ opacity:1; transform:translate(-50%,-50%) rotate(-8deg) scale(1.04); }
+      /* 3 自己手牌 3D 倾斜：朝指针微倾、光泽跟随；长按蓄势放大。
+         只动 transform/变量，牌背恒为牌背，遮蔽路径无牌面可泄 */
+      .seat.me .cards{
+        --tiltx:0deg; --tilty:0deg; --sheen-x:50%;
+        transform:translateX(-50%) perspective(640px) rotateX(var(--tiltx)) rotateY(var(--tilty));
+        transition:transform .35s var(--ease-out);
+      }
+      .seat.me .cards.tappable:active{ --tiltx:4deg; }
+      .seat.me .cards .pcard .face::before{
+        content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:2;
+        background:radial-gradient(90% 60% at var(--sheen-x) 0%, rgba(255,246,216,.28), rgba(255,246,216,0) 62%);
+        opacity:.38;
+      }
+      /* 4 时段氛围：光温随本地时间（清晨清冽/午后明亮/夜晚暖金/深夜幽深） */
+      html[data-daypart="dawn"] #screen-home::before, html[data-daypart="dawn"] #screen-lobby::before{
+        background:radial-gradient(80% 46% at 50% -6%, rgba(190,220,235,.16), rgba(190,220,235,0) 70%),
+          radial-gradient(90% 72% at 50% 44%, rgba(0,0,0,0) 52%, rgba(0,0,0,.42) 100%);
+      }
+      html[data-daypart="day"] .home-ambience i{ opacity:.35; }
+      html[data-daypart="dusk"] #screen-home::before, html[data-daypart="dusk"] #screen-lobby::before{
+        background:radial-gradient(80% 46% at 50% -6%, rgba(255,196,130,.17), rgba(255,196,130,0) 70%),
+          radial-gradient(90% 72% at 50% 44%, rgba(0,0,0,0) 52%, rgba(0,0,0,.44) 100%);
+      }
+      html[data-daypart="night"] .home-ambience i{ animation-duration:calc(var(--d,11s)*1.5); }
+      html[data-daypart="night"] #screen-home::before, html[data-daypart="night"] #screen-lobby::before{
+        background:radial-gradient(66% 38% at 50% -6%, rgba(255,222,150,.11), rgba(255,222,150,0) 68%),
+          radial-gradient(92% 74% at 50% 44%, rgba(0,0,0,0) 46%, rgba(0,0,0,.55) 100%);
+      }
+      /* 5 胜利金尘：大底池金尘自底池涌向赢家 + 衬线净额浮字（小赢安静） */
+      .gold-dust{ position:fixed; width:5px; height:5px; border-radius:50%; z-index:141; pointer-events:none;
+        background:radial-gradient(circle,#fff3c4,#e3bc5e 62%,rgba(227,188,94,0)); }
+      .gold-float{
+        position:fixed; z-index:142; pointer-events:none; transform:translate(-50%,-50%);
+        font-family:var(--font-serif); font-weight:900; font-size:26px; letter-spacing:.06em; color:var(--champagne);
+        text-shadow:0 3px 16px rgba(0,0,0,.65),0 0 26px rgba(227,188,94,.55); font-variant-numeric:tabular-nums;
+      }
+      /* 6 段位边框：生涯称号化作头像框（铜/银/金/黑金），纯外观 */
+      .avatar.frame-bronze{ border-color:#c98a4b; box-shadow:0 0 0 2px rgba(201,138,75,.35),0 5px 12px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.35); }
+      .avatar.frame-silver{ border-color:#d8dee6; box-shadow:0 0 0 2px rgba(216,222,230,.4),0 5px 12px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.5); }
+      .avatar.frame-gold{ border-color:#f0d078; box-shadow:0 0 0 2px rgba(240,208,120,.5),0 0 16px rgba(227,188,94,.45),0 5px 12px rgba(0,0,0,.36); }
+      .avatar.frame-blackgold{ border-color:#f6e3ae; box-shadow:0 0 0 2px #171207,0 0 0 3.5px rgba(246,227,174,.85),0 0 22px rgba(227,188,94,.6),0 5px 12px rgba(0,0,0,.4); }
+      .id-card[data-frame="gold"]{ border-color:rgba(240,208,120,.55); }
+      .id-card[data-frame="blackgold"]{ border-color:rgba(246,227,174,.8);
+        box-shadow:inset 0 1px 0 rgba(255,252,240,.16),0 0 0 1px rgba(0,0,0,.6),0 0 34px rgba(227,188,94,.28),0 14px 30px rgba(0,0,0,.38); }
+      .sound-row{ flex-wrap:wrap; row-gap:8px; }
+      @media (prefers-reduced-motion: reduce){
+        .result-hand .rare-vertical,.deck-visual{ animation:none !important; transition:none !important; }
+        .deck-visual{ display:none !important; }
+        .seat.me .cards{ transform:translateX(-50%) !important; transition:none !important; }
+        .gold-dust,.gold-float{ display:none !important; }
+        .home-ambience i{ animation:none !important; }
+      }
+      /* 减弱动效：氛围尘光与标题流光整段关闭，其余微动效一并收起 */
+      @media (prefers-reduced-motion: reduce){
+        .home-ambience{ display:none !important; }
+        h1.title{ animation:none !important; background-position:50% 0; }
+        .btn,.seg button,.id-edit,.more-link,.gm-row,.fold-head,.icon-btn,.emoji-toggle,.raise-cancel,.act-btn,.raise-chip{
+          transition:none !important;
+        }
+      }
+
+      /* ====================================================================
+         v5.9.1 · 居中协调 + iOS 式丝滑（纯表现层）
+         去宣言：首页恢复中轴构图、竖排对句与桌边微铭移除；东西融合只留
+         在材料与字形里（衬线标题 / 香槟金 / 深墨 / 象牙纸），不再喊口号。
+         iOS 语言：弹簧曲线、毛玻璃、分段轨道、发丝分隔、连续圆角、
+         sheet 橡皮筋拖拽（JS initSheetDrag）。规则/AI/协议零改动。
+         ==================================================================== */
+      :root{
+        --ease-ios:cubic-bezier(.32,.72,0,1);
+        --ease-ios-spring:cubic-bezier(.34,1.28,.64,1);
+        --ease-ios-out:cubic-bezier(.16,1,.3,1);
+        --r-xs:10px; --r-sm:14px; --r-md:18px; --r-lg:24px; --r-xl:30px;
+        --hairline-soft:rgba(246,227,174,.10);
+        --frost:linear-gradient(165deg,rgba(255,252,240,.10),rgba(255,252,240,.035) 48%,rgba(0,0,0,.16));
+      }
+      /* ---- 首页中轴：该居中的都居中 ---- */
+      #screen-home .home-card{ text-align:center; }
+      #screen-home .logo-cards{ justify-content:center; margin-left:0; }
+      h1.title{ font-size:clamp(2.9rem,11vw,4.4rem); letter-spacing:.16em; text-indent:.16em; margin:.08em 0 .04em; }
+      #screen-home .subtitle{ justify-content:center; text-indent:.34em; margin-bottom:24px; }
+      #screen-home .subtitle::before{ display:block; }
+      #screen-home .subtitle::after{ width:min(64px,16vw); }
+      .home-gold-rule{ width:56px; margin:0 auto 22px;
+        background:linear-gradient(90deg,rgba(246,227,174,0),var(--hairline-hi),rgba(246,227,174,0)); }
+      #screen-home .id-zone,#screen-home .welcome-form,#screen-home .join-area,#screen-home .restore-panel{
+        margin-left:auto; margin-right:auto; }
+      #screen-home .home-start{ max-width:430px; margin-left:auto; margin-right:auto; }
+      #screen-home .more-row,#screen-home .app-version{ text-align:center; }
+      /* v5.9.5：新手三步是说明文字，左对齐才好读（中轴只管标题/行动/版本号） */
+      #screen-home details.guide-mini{ text-align:left; }
+      #screen-home .app-version{ text-indent:.3em; }
+      @media (min-width:900px){
+        #screen-home .home-card{ padding:48px 52px 32px; }
+        h1.title{ font-size:4.4rem; }
+      }
+      @media (max-width:640px){ h1.title{ font-size:2.95rem; } }
+      /* 氛围收敛：浮尘更淡、辉光更克制，留白说话 */
+      .home-ambience{ opacity:.5; }
+      #screen-home::before{ opacity:.82; }
+
+      /* ---- iOS 毛玻璃与连续圆角 ---- */
+      .panel,.modal,.game-menu,.log-panel,.interact-tray,.seat-row,.toast{
+        -webkit-backdrop-filter:blur(20px) saturate(1.6); backdrop-filter:blur(20px) saturate(1.6);
+      }
+      .panel{ border-radius:var(--r-lg); border-color:var(--hairline-soft); }
+      .modal{ border-radius:var(--r-xl); }
+      .modal.sheet{ border-radius:var(--r-xl) var(--r-xl) 0 0; touch-action:pan-y; will-change:transform; }
+      .modal.sheet.dragging{ transition:none !important; animation:none !important; }
+      .modal.sheet.settling{ transition:transform .48s var(--ease-ios-spring); }
+      .game-menu,.log-panel,.interact-tray{ border-radius:var(--r-lg); }
+      .seat-row,.sum-row,.hist-row,.rank-row{ border-radius:var(--r-md); }
+      .id-card{ border-radius:var(--r-lg); }
+      .btn-start{ border-radius:var(--r-lg); }
+      .home-alt-row .btn{ border-radius:var(--r-md); }
+      /* 发丝分隔线 */
+      .fold-head,.gm-row,.seat-row{ border-bottom:1px solid var(--hairline-soft); }
+      .gm-row:last-child,.seat-row:last-child{ border-bottom:0; }
+
+      /* ---- 分段控件：iOS 轨道 + 滑块质感 ---- */
+      .seg{
+        display:inline-flex; gap:2px; flex-wrap:wrap; padding:3px; border-radius:999px;
+        background:rgba(0,0,0,.34); border:1px solid var(--hairline-soft);
+        box-shadow:inset 0 1px 4px rgba(0,0,0,.45), inset 0 -1px 0 rgba(255,252,240,.05);
+      }
+      .seg button{
+        border:1px solid transparent; border-radius:999px; background:transparent; box-shadow:none;
+        transition:transform .32s var(--ease-ios-spring), background-color .28s var(--ease-ios),
+          color .28s var(--ease-ios), box-shadow .28s var(--ease-ios), filter .2s var(--ease-ios);
+      }
+      .seg button.on{
+        background:linear-gradient(180deg,#fff3cf,#f0d078 58%,#dfb657); color:#241a02;
+        border-color:rgba(255,246,216,.55);
+        box-shadow:0 3px 10px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.85),
+          inset 0 -1px 0 rgba(122,84,16,.35);
+      }
+      .seg button:active{ transform:scale(.96); filter:brightness(1.04); }
+
+      /* ---- 按压与行高亮：iOS 即时反馈 ---- */
+      .btn,.id-edit,.more-link,.icon-btn,.emoji-toggle,.raise-cancel,.act-btn,.raise-chip{
+        transition:transform .38s var(--ease-ios-spring), filter .22s var(--ease-ios),
+          box-shadow .3s var(--ease-ios), background-color .25s var(--ease-ios), border-color .25s var(--ease-ios);
+      }
+      .btn:active{ transform:scale(.972); filter:brightness(.96); }
+      .btn-start:active{ transform:scale(.98); filter:brightness(.97); }
+      .act-btn:active{ transform:scale(.96); filter:brightness(.95); }
+      .gm-row,.fold-head,.seat-row,.hist-row,.sum-row{
+        transition:background-color .25s var(--ease-ios), transform .38s var(--ease-ios-spring);
+      }
+      .gm-row:active,.fold-head:active,.hist-row:active{ background:rgba(246,227,174,.10); transform:scale(.992); }
+      @media (hover:hover){
+        .gm-row:hover,.fold-head:hover,.seat-row:hover{ background:rgba(255,252,240,.05); }
+      }
+
+      /* ---- 转场连续性：iOS 弹簧曲线统一 ---- */
+      .screen.active{ animation:screen-in-ios .42s var(--ease-ios-out) both; }
+      @keyframes screen-in-ios{ from{ opacity:0; transform:translateY(10px) scale(.992); } to{ opacity:1; transform:none; } }
+      .modal{ animation:modal-spring-ios .46s var(--ease-ios-spring) both; }
+      @keyframes modal-spring-ios{
+        0%{ opacity:0; transform:translateY(30px) scale(.965); }
+        58%{ opacity:1; transform:translateY(-3px) scale(1.004); }
+        80%{ transform:translateY(1px) scale(.999); }
+        100%{ opacity:1; transform:none; }
+      }
+      .modal.sheet{ animation:sheet-spring-ios .5s var(--ease-ios-spring) both; }
+      @keyframes sheet-spring-ios{
+        0%{ opacity:.4; transform:translateY(26%) scale(.99); }
+        62%{ opacity:1; transform:translateY(-1%) scale(1.001); }
+        84%{ transform:translateY(.35%); }
+        100%{ opacity:1; transform:none; }
+      }
+      .game-menu,.log-panel.open,.interact-tray,.raise-row.open{
+        animation-timing-function:var(--ease-ios-spring);
+      }
+      /* 首页入场层级：牌 → 标题 → 名片 → 行动，错落上浮（共享元素感） */
+      #screen-home.active .logo-cards{ animation:home-rise .55s var(--ease-ios-out) backwards; }
+      #screen-home.active h1.title{ animation:title-shimmer 1.9s var(--ease-out) .15s 1 both, home-rise .55s var(--ease-ios-out) .05s backwards; }
+      #screen-home.active .id-zone{ animation:home-rise .55s var(--ease-ios-out) .12s backwards; }
+      #screen-home.active .home-start{ animation:home-rise .55s var(--ease-ios-out) .19s backwards; }
+      @keyframes home-rise{ from{ opacity:0; transform:translateY(14px); } to{ opacity:1; transform:none; } }
+
+      /* ---- 滚动惯性与字阶 ---- */
+      .modal,.modal.sheet,.log-panel,.fold-body,.game-menu{
+        -webkit-overflow-scrolling:touch; overscroll-behavior:contain; scroll-behavior:smooth;
+      }
+      body{ letter-spacing:.01em; }
+      .modal h2,.fold-title{ letter-spacing:.05em; }
+      .set-label,.field-label{ letter-spacing:.06em; }
+      .rare-vertical{ border-radius:var(--r-xs); }
+      @media (prefers-reduced-motion: reduce){
+        .screen.active,.modal,.modal.sheet,
+        #screen-home.active .logo-cards,#screen-home.active h1.title,
+        #screen-home.active .id-zone,#screen-home.active .home-start{ animation:none !important; }
+        .modal.sheet.settling{ transition:none !important; }
+        .seg button,.btn,.act-btn,.gm-row,.fold-head{ transition:none !important; }
+        .modal,.modal.sheet,.log-panel{ scroll-behavior:auto; }
+      }
+
+      /* ====================================================================
+         v5.9.3 · 稳定视口与流畅度（用户反馈：页面右侧滚动条 / 入桌左右抖动）
+         根因：① body 只锁 overflow-x、.screen 用 min-height:100dvh，首页内容
+         略超视口时整页可滚，经典滚动条占宽；进牌桌（定高）滚动条消失，
+         可用宽突变 ~15px，居中内容整体左右跳。② 切屏动画带 scale(.992)，
+         全屏缩放造成亚像素重排观感。③ 视差氛围层探出首页边缘且桌面端
+         首页无 overflow 裁剪。④ 近不透明的弹窗/菜单也挂 blur(20px) 毛玻璃，
+         背景每帧重模糊，是掉帧主因之一。
+         修法：app-shell 锁定（html/body 定高 hidden，滚动只发生在屏内/弹窗内），
+         屏内滚动条隐藏或细条+稳定槽位，切屏只做 opacity+translateY，
+         毛玻璃只留给真正半透明的面且半径封顶。几何/规则/协议零改动。
+         ==================================================================== */
+      html,body{ height:100vh; height:100dvh; overflow:hidden; }
+      body{ min-height:0; }
+      .screen{ height:100%; min-height:0; }
+      /* 首页/等候区：屏内纵滚（矮窗内容超高时仍可达），滚动条不占位不露面，
+         滚轮/触摸/键盘照常；卡片 auto 边距安全居中，超高时顶对齐完整可滚 */
+      #screen-home,#screen-lobby{
+        overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain;
+        -webkit-overflow-scrolling:touch; scrollbar-width:none;
+        justify-content:flex-start;
+      }
+      #screen-home::-webkit-scrollbar,#screen-lobby::-webkit-scrollbar{ display:none; width:0; height:0; }
+      #screen-home .home-card{ margin-top:auto; margin-bottom:auto; }
+      #screen-lobby .lobby-wrap{ margin-top:auto; margin-bottom:auto; }
+      /* 牌桌：定高裁剪，桌体宽度永不超包裹区（vw 含滚动条宽的旧口径失效） */
+      #screen-game{ height:100%; overflow:hidden; }
+      .table{ max-width:100%; }
+      /* 弹窗/sheet/总结算/历史/记录：内部细滚动条 + 稳定槽位，
+         滚动条出现/消失不再挤动内容（Windows 经典滚动条防跳） */
+      .modal,.log-panel{ scrollbar-width:thin; scrollbar-color:rgba(246,227,174,.35) transparent; scrollbar-gutter:stable; }
+      .modal::-webkit-scrollbar,.log-panel::-webkit-scrollbar{ width:6px; height:6px; }
+      .modal::-webkit-scrollbar-thumb,.log-panel::-webkit-scrollbar-thumb{
+        background:rgba(246,227,174,.30); border-radius:99px;
+      }
+      .modal::-webkit-scrollbar-track,.log-panel::-webkit-scrollbar-track{ background:transparent; }
+      /* 切屏转场去缩放：只淡入+上浮 8px，全屏 scale 的亚像素抖动与文字重栅格化消除 */
+      @keyframes screen-in-ios{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
+      /* ---- 流畅度：毛玻璃预算 ----
+         弹窗/sheet/菜单/互动盘/记录/Toast 底色近不透明（.95~1），
+         backdrop blur 几乎看不见却要每帧重采样背景——整段撤掉，观感不变；
+         真正半透明的面板/操作坞/次按钮保留但半径封顶 12/10/10 */
+      .modal,.game-menu,.log-panel,.interact-tray,.toast{
+        -webkit-backdrop-filter:none; backdrop-filter:none;
+      }
+      .panel,.seat-row{ -webkit-backdrop-filter:blur(12px) saturate(1.4); backdrop-filter:blur(12px) saturate(1.4); }
+      .actionbar{ -webkit-backdrop-filter:blur(10px) saturate(1.25); backdrop-filter:blur(10px) saturate(1.25); }
+      .home-alt-row .btn{ -webkit-backdrop-filter:blur(10px) saturate(1.35); backdrop-filter:blur(10px) saturate(1.35); }
+      /* 视差层不常驻 will-change（全屏氛围层常驻合成层吃显存），transform 本身走合成 */
+      #screen-home .home-ambience,#screen-home .logo-cards,#screen-home h1.title{ will-change:auto; }
+      /* 倒计时环紧急脉冲只动 transform，drop-shadow 静态保留（动画 filter 每帧重绘） */
+      @keyframes ring-urgent{
+        0%,100%{ transform:translate(-50%,-50%) rotate(-90deg) scale(1); }
+        50%{ transform:translate(-50%,-50%) rotate(-90deg) scale(1.07); }
+      }
+      /* 页签隐藏时暂停氛围/脉冲动画，回前台自动恢复（JS 切 .page-hidden） */
+      html.page-hidden .home-ambience i,
+      html.page-hidden .turn-glow,
+      html.page-hidden .timer-ring.urgent,
+      html.page-hidden .seat.turn .avatar{ animation-play-state:paused !important; }
+
+      /* ====================================================================
+         v5.9.4 · 首页纵向节奏与底部安全距（空间审计反馈）
+         根因：首页卡片按内容自然高 + auto 边距居中本无误，但矮窗（手机
+         640 / 桌面 720）下新用户身份表单（昵称+头像+保存三段纵排）把
+         「更多设置 / 版本号」顶出首屏；底部只留 12px，宿主底栏一压就
+         贴边。修法：① 底部安全距常驻（safe-area 之上再留呼吸距，宿主
+         底栏盖不到）；② 卡片 flex:none 自然高，永不被压缩变形；
+         ③ 高度感知节奏——≤940px 高收一档、≤780px 高再收一档（牌徽/
+         标题/间距/按钮同步收，身份表单改昵称+保存同行、头像整行，
+         标签转视觉隐藏保留无障碍），360×640 / 390×844 / 1280×720 /
+         1440×900 均一屏可见更多设置与版本号；只有展开加入区/新手
+         三步或更矮窗口才屏内滚动。等候区同口径：底部安全距 + 矮窗
+         紧凑座位行，满员 8 人才内部滚动。中轴与设计语言不变。
+         ==================================================================== */
+      #screen-home{ padding-bottom:calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+      #screen-lobby{ padding-bottom:calc(34px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+      #screen-home .home-card,#screen-lobby .lobby-wrap{ flex:0 0 auto; height:auto; }
+      @media (max-width:640px){
+        #screen-home{ padding-top:12px; padding-bottom:calc(34px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+        #screen-lobby{ padding-top:18px; padding-bottom:calc(40px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+      }
+      /* 矮一档（桌面 900 高 / 大屏手机横置等）：节奏收紧，气场不减 */
+      @media (max-height:940px){
+        #screen-home{ padding-top:20px; }
+        #screen-home .logo-cards{ margin-bottom:4px; }
+        #screen-home .subtitle{ margin-bottom:16px; }
+        #screen-home .home-gold-rule{ margin-bottom:16px; }
+        #screen-home .id-zone{ margin-bottom:14px; }
+        #screen-home .btn-start{ min-height:58px; }
+        #screen-home .home-alt-row{ margin-top:14px; }
+        #screen-home .home-alt-row .btn{ min-height:48px; }
+        #screen-home details.guide-mini{ margin-top:16px; }
+        #screen-home .more-row{ margin-top:18px; }
+        #screen-home .app-version{ margin-top:10px; }
+        /* 身份表单紧凑排：昵称与保存同行、头像整行，标签视觉隐藏（读屏仍可达） */
+        #screen-home .welcome-form{
+          grid-template-columns:minmax(0,1fr) auto; column-gap:10px; row-gap:10px; padding:12px;
+        }
+        #screen-home .welcome-form > div:first-child{ grid-column:1; grid-row:1; min-width:0; }
+        #screen-home .welcome-form > div:nth-child(2){ grid-column:1 / -1; grid-row:2; }
+        #screen-home .welcome-form .field-label{
+          position:absolute; width:1px; height:1px; overflow:hidden;
+          clip-path:inset(50%); white-space:nowrap;
+        }
+        #screen-home .welcome-form input[type="text"]{ min-height:44px; padding-top:.45rem; padding-bottom:.45rem; }
+        #screen-home .welcome-enter{
+          grid-column:2; grid-row:1; align-self:end; min-width:76px; min-height:44px;
+          margin:0; padding:.45rem .9rem;
+        }
+        #screen-home .av-pick button{ width:44px; height:44px; min-height:44px; }
+        /* 等候区同档收紧 */
+        #screen-lobby{ padding-top:20px; }
+        #screen-lobby .room-code{ font-size:3rem; padding:8px 26px 10px; margin:6px auto 10px; }
+        #screen-lobby .seat-row{ padding:8px 12px; }
+        #screen-lobby .seat-row .avatar{ width:34px; height:34px; }
+        #screen-lobby .lobby-actions{ margin-top:10px; }
+        #screen-lobby #lobby-status{ margin-top:10px; }
+      }
+      @media (min-width:641px) and (max-height:940px){
+        #screen-home{ padding:24px 24px calc(24px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+        #screen-home .home-card{ padding:30px 44px 20px; }
+        #screen-home .logo-cards{ height:76px; }
+        #screen-home .logo-cards .pcard{ --w:48px; }
+        #screen-home h1.title{ font-size:3.8rem; }
+      }
+      /* 矮二档（手机 640 / 桌面 720）：一屏装下全部入口与版本号 */
+      @media (max-height:780px){
+        #screen-home{ padding-top:10px; }
+        #screen-home .logo-cards{ height:56px; margin-bottom:2px; }
+        #screen-home .logo-cards .pcard{ --w:36px; }
+        #screen-home h1.title{ font-size:2.55rem; }
+        #screen-home .subtitle{ margin-bottom:12px; }
+        #screen-home .home-gold-rule{ margin-bottom:12px; }
+        #screen-home .id-zone{ margin-bottom:12px; }
+        #screen-home .home-start{ margin-top:8px; }
+        #screen-home .btn-start{ min-height:54px; font-size:19px; }
+        #screen-home .start-hint{ margin-top:8px; }
+        #screen-home .home-alt-row{ margin-top:12px; }
+        #screen-home .home-alt-row .btn{ min-height:46px; }
+        #screen-home details.guide-mini{ margin-top:12px; }
+        #screen-home details.guide-mini > summary{ min-height:36px; }
+        #screen-home .more-row{ margin-top:12px; }
+        #screen-home .app-version{ margin-top:8px; }
+        #screen-lobby{ padding-top:14px; }
+        #screen-lobby .room-code{ font-size:2.5rem; padding:6px 22px 8px; margin:4px auto 8px; }
+        #screen-lobby .seat-list{ gap:6px; margin:8px 0; }
+        #screen-lobby .seat-row{ padding:6px 11px; }
+        #screen-lobby .seat-row .avatar{ width:30px; height:30px; font-size:14px; }
+        #screen-lobby .lobby-mid{ margin-top:6px; }
+        #screen-lobby .lobby-actions{ margin-top:8px; }
+        #screen-lobby #lobby-status{ margin-top:8px; }
+      }
+      @media (min-width:641px) and (max-height:780px){
+        #screen-home{ padding:14px 24px calc(24px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+        #screen-home .home-card{ padding:20px 44px 16px; }
+        #screen-home .logo-cards{ height:62px; }
+        #screen-home .logo-cards .pcard{ --w:40px; }
+        #screen-home h1.title{ font-size:3.3rem; }
+        #screen-home .btn-start{ min-height:56px; }
+      }
+
+      /* ====================================================================
+         v5.10.0 · 细节打磨包（无障碍 / 空异常态 / 图标统一 / 满桌几何）
+         纯表现层：规则/AI/协议/本地键零改动（四色牌面为 zjh-prefs 新增字段）。
+         ==================================================================== */
+      /* ---- 四色牌面（色盲友好，默认关保经典红黑）：黑桃黑/红桃红/梅花绿/方块蓝，
+         象牙纸面上对比度实测 5.5–15.9，全部 ≥4.5；只换墨色不换几何 ---- */
+      html[data-fourcolor="1"] .pcard.s0,html[data-fourcolor="1"] .pcard .face.s0{ color:#1a1d24; }
+      html[data-fourcolor="1"] .pcard.s1,html[data-fourcolor="1"] .pcard .face.s1{ color:#c0272d; }
+      html[data-fourcolor="1"] .pcard.s2,html[data-fourcolor="1"] .pcard .face.s2{ color:#14663c; }
+      html[data-fourcolor="1"] .pcard.s3,html[data-fourcolor="1"] .pcard .face.s3{ color:#1a56a8; }
+      .suit-legend{ display:inline-flex; gap:8px; font-weight:900; }
+      .suit-legend .s0{ color:#e8e4d8; } .suit-legend .s1{ color:#ff8a7a; }
+      .suit-legend .s2{ color:#5fd68d; } .suit-legend .s3{ color:#7ab5ff; }
+      /* ---- 空 / 异常态：同一设计语言（虚线发丝框 + 图标 + 左对齐说明），
+         不留死胡同——每条都说清「现在是什么状态、下一步能做什么」 ---- */
+      .empty-state{
+        display:flex; align-items:flex-start; gap:10px; text-align:left;
+        padding:14px; margin:6px 0; border-radius:var(--r-md);
+        border:1px dashed rgba(246,227,174,.28); background:rgba(0,0,0,.22);
+        color:var(--ink-dim); font-size:var(--fs-13); line-height:1.6;
+      }
+      .empty-state .ic{ color:var(--gold-bright); opacity:.8; margin-top:1px; }
+      .empty-state b{ color:var(--ink); }
+      .chat-empty{ border:0; background:none; padding:10px 2px; margin:0; }
+      /* 连接状态点三态：绿=通 / 琥珀呼吸=等待恢复 / 红=断开（不只靠颜色，
+         旁侧文字恒同步说明状态，色盲可读） */
+      .conn-dot.wait{ background:#e8a33d; box-shadow:0 0 8px rgba(232,163,61,.8); animation:conn-wait 1.6s ease-in-out infinite; }
+      @keyframes conn-wait{ 0%,100%{ opacity:1; } 50%{ opacity:.35; } }
+      /* ---- 焦点环全覆盖：键盘/读屏导航到任何可点元素都有金色描边 ---- */
+      button:focus-visible,input:focus-visible,summary:focus-visible,
+      [tabindex]:focus-visible,.seat[role="button"]:focus-visible,.seat.me .cards[role="button"]:focus-visible{
+        outline:2px solid var(--gold-bright); outline-offset:2px;
+      }
+      .seat[role="button"]:focus-visible{ outline-offset:-2px; border-radius:18px; }
+      .seat.me .cards[role="button"]:focus-visible{ outline-offset:3px; border-radius:12px; }
+      /* ---- 触控热区 ≥44px 审计收口 ----
+         布局容得下的直接长高（按钮/折叠行/分段/编辑/更多设置）；
+         坞内/盘内寸土寸金的（互动/表情/短语/跟随/静音/记录页签/小按钮）
+         视觉尺寸不变、透明热区外扩到 44，牌桌与坞高零位移 ---- */
+      .btn{ min-height:44px; }
+      #join-full-note .btn{ min-height:36px; position:relative; }
+      #join-full-note .btn::after{ content:""; position:absolute; inset:-4px 0; }
+      .seg button{ min-height:44px; }
+      .fold-head{ min-height:44px; }
+      .more-link{ min-height:44px; }
+      .id-edit{ min-height:44px; }
+      #screen-home details.guide-mini > summary{ min-height:44px; }
+      .icon-btn::after{ inset:-5px; }
+      .emoji-btn,.phrase-btn,.fb-btn,.vchip,.lp-tab,.emoji-toggle,.seat-mini{ position:relative; }
+      .emoji-btn::after{ content:""; position:absolute; inset:-7px; }
+      .phrase-btn::after{ content:""; position:absolute; inset:-9px 0; }
+      .fb-btn::after,.vchip::after,.lp-tab::after,.emoji-toggle::after,.seat-mini::after{
+        content:""; position:absolute; inset:-7px 0;
+      }
+      /* ---- 图标光学统一：小尺寸下描边不糊（分段/筹码/操作钮内图标微收一档，
+         视觉重量与 20px 标准档一致）；机器人天线点改实心，与眼睛点同语言 ---- */
+      .seg button .ic{ width:15px; height:15px; }
+      .seat .plate .chips .ic{ width:12px; height:12px; }
+      /* ---- 8 人满桌手机几何（360px 实测账）：旧坐标相邻座位视觉重叠约 26px
+         （下座手牌压上座名牌）。7–8 人座位舱收紧（牌 32→30、舱高 106→96、
+         状态签 20→19），坐标纵向拉开（见 SLOT_POS_M 7/8），360×640 下
+         相邻座位视觉间隙 ≥0、390/430 宽间隙 15px+；自己牌仍大一档（34）。
+         平板竖屏走同一坐标、舱体不收（空间充裕）；桌面坐标边缘内收一格，
+         顶座/边座不再贴桌沿。牌桌本身不移、坞高不变 ---- */
+      @media (max-width:640px) and (orientation:portrait){
+        .table[data-seats="7"] .seat,.table[data-seats="8"] .seat{ height:96px; margin-top:-48px; }
+        .table[data-seats="7"] .seat.me,.table[data-seats="8"] .seat.me{ height:110px; margin-top:-55px; }
+        .table[data-seats="7"] .seat .pcard,.table[data-seats="8"] .seat .pcard{ --w:30px; }
+        .table[data-seats="7"] .seat.me .pcard,.table[data-seats="8"] .seat.me .pcard{ --w:34px; }
+        .table[data-seats="7"] .seat-mid,.table[data-seats="8"] .seat-mid{ bottom:36px; }
+        .table[data-seats="7"] .seat.me .seat-mid,.table[data-seats="8"] .seat.me .seat-mid{ bottom:40px; }
+        .table[data-seats="7"] .blind-tag,.table[data-seats="8"] .blind-tag,
+        .table[data-seats="7"] .seen-tag,.table[data-seats="8"] .seen-tag,
+        .table[data-seats="7"] .fold-tag,.table[data-seats="8"] .fold-tag,
+        .table[data-seats="7"] .off-tag,.table[data-seats="8"] .off-tag,
+        .table[data-seats="7"] .seat .bet-chip,.table[data-seats="8"] .seat .bet-chip{
+          height:19px; padding:0 8px; font-size:11.5px;
+        }
+        .table[data-seats="7"] .bet-amt,.table[data-seats="8"] .bet-amt{ font-size:11.5px; }
+      }
+      @media (prefers-reduced-motion: reduce){
+        .conn-dot.wait{ animation:none !important; }
+      }
     </style>
   </head>
   <body>
     <!-- SVG 线性图标库：viewBox 24 · 描边 1.9 · currentColor，全站界面图标统一从这里取 -->
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
       <defs>
-        <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.9 5.7 3.9 9s-1.4 6.4-3.9 9c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3z"/></symbol>
-        <symbol id="i-robot" viewBox="0 0 24 24"><path d="M12 8V4.5"/><circle cx="12" cy="3" r="1.1"/><rect x="4" y="8" width="16" height="11" rx="2.5"/><path d="M2.5 13v3M21.5 13v3"/><path d="M9 13.2h.01M15 13.2h.01"/><path d="M9.5 16.4h5"/></symbol>
+        <symbol id="i-robot" viewBox="0 0 24 24"><path d="M12 8V4.5"/><circle cx="12" cy="3" r="1.15" fill="currentColor" stroke="none"/><rect x="4" y="8" width="16" height="11" rx="2.5"/><path d="M2.5 13v3M21.5 13v3"/><path d="M9 13.2h.01M15 13.2h.01"/><path d="M9.5 16.4h5"/></symbol>
         <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z"/><path d="M16.2 9a4.4 4.4 0 0 1 0 6"/><path d="M18.6 6.4a8 8 0 0 1 0 11.2"/></symbol>
         <symbol id="i-volume-off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></symbol>
-        <symbol id="i-cards" viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="13" height="15" rx="2"/><path d="M8.5 6.5v-1A2.5 2.5 0 0 1 11 3h8.5A2.5 2.5 0 0 1 22 5.5v9a2.5 2.5 0 0 1-2.5 2.5h-1"/><path d="M9 10.2c.9 1.8 2.6 2.7 4.4 2.8-1.5.7-2.3 1.8-2.6 3.4-.3-1.6-1.1-2.7-2.6-3.4 1.8-.1 3.5-1 4.4-2.8" stroke-width="1.4"/></symbol>
+        <symbol id="i-cards" viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="13" height="15" rx="2"/><path d="M8.5 6.5v-1A2.5 2.5 0 0 1 11 3h8.5A2.5 2.5 0 0 1 22 5.5v9a2.5 2.5 0 0 1-2.5 2.5h-1"/><path d="M9 10.2c.9 1.8 2.6 2.7 4.4 2.8-1.5.7-2.3 1.8-2.6 3.4-.3-1.6-1.1-2.7-2.6-3.4 1.8-.1 3.5-1 4.4-2.8" stroke-width="1.7"/></symbol>
         <symbol id="i-list" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></symbol>
         <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
         <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S5.8 5.6 12 5.6 21.5 12 21.5 12 18.2 18.4 12 18.4 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
@@ -2822,14 +3710,17 @@
     </svg>
     <!-- ================= HOME（欢迎页已合一：进应用即此页） ================= -->
     <section id="screen-home" class="screen active">
+      <!-- v5.8.0 夜宴牌室氛围层：暖灯下浮尘（纯装饰，减弱动效整段关闭，不挡任何操作） -->
+      <div class="home-ambience" aria-hidden="true"><i style="--x:8%;--y:72%;--d:12s;--dl:0s"></i><i style="--x:16%;--y:38%;--d:15s;--dl:2.4s"></i><i style="--x:24%;--y:84%;--d:11s;--dl:1.2s"></i><i style="--x:33%;--y:22%;--d:14s;--dl:3.6s"></i><i style="--x:42%;--y:66%;--d:12s;--dl:0.8s"></i><i style="--x:50%;--y:30%;--d:16s;--dl:2.0s"></i><i style="--x:58%;--y:78%;--d:11s;--dl:4.2s"></i><i style="--x:66%;--y:18%;--d:13s;--dl:1.6s"></i><i style="--x:74%;--y:58%;--d:15s;--dl:3.0s"></i><i style="--x:82%;--y:34%;--d:12s;--dl:0.4s"></i><i style="--x:89%;--y:80%;--d:14s;--dl:2.8s"></i><i style="--x:94%;--y:48%;--d:11s;--dl:1.0s"></i><i style="--x:12%;--y:12%;--d:13s;--dl:4.8s"></i><i style="--x:70%;--y:88%;--d:12s;--dl:5.4s"></i></div>
       <div class="home-card">
         <div class="logo-cards" aria-hidden="true">
-          <div class="pcard red"><div class="face"><span class="corner tl"><span class="rk">A</span><span class="st">♥</span></span><span class="pip">♥</span><span class="corner br"><span class="rk">A</span><span class="st">♥</span></span></div></div>
-          <div class="pcard blk"><div class="face"><span class="corner tl"><span class="rk">A</span><span class="st">♠</span></span><span class="pip">♠</span><span class="corner br"><span class="rk">A</span><span class="st">♠</span></span></div></div>
-          <div class="pcard red"><div class="face"><span class="corner tl"><span class="rk">A</span><span class="st">♦</span></span><span class="pip">♦</span><span class="corner br"><span class="rk">A</span><span class="st">♦</span></span></div></div>
+          <div class="pcard red s1"><div class="face"><span class="corner tl"><span class="rk">A</span><span class="st">♥</span></span><span class="pip">♥</span><span class="corner br"><span class="rk">A</span><span class="st">♥</span></span></div></div>
+          <div class="pcard blk s0"><div class="face"><span class="corner tl"><span class="rk">A</span><span class="st">♠</span></span><span class="pip">♠</span><span class="corner br"><span class="rk">A</span><span class="st">♠</span></span></div></div>
+          <div class="pcard red s3"><div class="face"><span class="corner tl"><span class="rk">A</span><span class="st">♦</span></span><span class="pip">♦</span><span class="corner br"><span class="rk">A</span><span class="st">♦</span></span></div></div>
         </div>
         <h1 class="title">炸金花</h1>
         <p class="subtitle">无需注册，打开就能玩</p>
+        <div class="home-gold-rule" aria-hidden="true"></div>
 
         <!-- 身份区（v5.1.0）：老用户只有一条个人名片——左头像色标、中昵称 + 当前称号、
              右一枚轻量「编辑」；新用户 / 修改时名片收起、表单展开（昵称 + 6 色头像 + 保存）。
@@ -2846,7 +3737,7 @@
           <div class="panel welcome-form" id="welcome-form">
             <div>
               <span class="field-label">昵称 <span class="set-hint">最多 6 个字</span></span>
-              <input id="inp-wname" type="text" maxlength="6" placeholder="给自己起个昵称" autocomplete="off" />
+              <input id="inp-wname" type="text" maxlength="6" placeholder="给自己起个昵称" autocomplete="off" aria-label="昵称，最多 6 个字" />
             </div>
             <div>
               <span class="field-label">选个头像</span>
@@ -2879,7 +3770,7 @@
 
         <div class="panel join-area" id="join-area" hidden>
           <div class="join-row">
-            <input id="inp-code" type="tel" inputmode="numeric" maxlength="4" placeholder="4位房号" autocomplete="off" />
+            <input id="inp-code" type="tel" inputmode="numeric" maxlength="4" placeholder="4位房号" autocomplete="off" aria-label="4 位房号" />
             <button class="btn ghost join-flex" id="btn-join">加入房间</button>
           </div>
           <div class="join-sub-row">
@@ -2889,7 +3780,7 @@
           <p class="hint-note note-left" id="join-full-note" style="display:none">这个房间已满员，8 人都在座，暂时进不了座位。可以先观战本桌，等有人离开后再加入。<button class="btn ghost small" id="btn-spectate2" type="button">观战本桌</button></p>
           <div class="spacer-12"></div>
           <span class="field-label">房间密码 <span class="set-hint">房主设了密码才需要填</span></span>
-          <input id="inp-join-pwd" class="pwd-input" type="tel" inputmode="numeric" maxlength="4" placeholder="4 位数字，没设密码可留空" autocomplete="off" />
+          <input id="inp-join-pwd" class="pwd-input" type="tel" inputmode="numeric" maxlength="4" placeholder="4 位数字，没设密码可留空" autocomplete="off" aria-label="房间密码，4 位数字，没设密码可留空" />
         </div>
 
         <!-- 房间设置 / 单机设置两个折叠区的暂存位：构建时由 JS 原样搬进「更多」sheet（ID 与行为不变） -->
@@ -2903,10 +3794,10 @@
               <div class="fold-body" hidden><div class="fold-inner">
                 <div class="set-group">
                   <div class="set-row"><span class="set-label">底注</span><span class="seg" id="seg-ante-host"></span></div>
-                  <div class="set-row" id="row-ante-custom-host" style="display:none"><span class="set-label">自定义底注</span><input id="inp-ante-custom-host" type="tel" inputmode="numeric" maxlength="3" placeholder="1 – 50 的整数" autocomplete="off" style="flex:1;min-width:120px" /><span class="set-hint">越界将回落到 10</span></div>
+                  <div class="set-row" id="row-ante-custom-host" style="display:none"><span class="set-label">自定义底注</span><input id="inp-ante-custom-host" type="tel" inputmode="numeric" maxlength="3" placeholder="1 – 50 的整数" autocomplete="off" aria-label="自定义底注，1 到 50 的整数" style="flex:1;min-width:120px" /><span class="set-hint">越界将回落到 10</span></div>
                   <div class="set-row"><span class="set-label">封顶圈数</span><span class="seg" id="seg-rounds-host"></span></div>
                   <div class="set-row"><span class="set-label">筹码带入</span><span class="seg" id="seg-buyin-host"></span></div>
-                  <div class="set-row"><span class="set-label">房间密码</span><input id="inp-room-pwd" class="pwd-input" type="tel" inputmode="numeric" maxlength="4" placeholder="4 位数字，留空无密码" autocomplete="off" style="flex:1;min-width:140px" /></div>
+                  <div class="set-row"><span class="set-label">房间密码</span><input id="inp-room-pwd" class="pwd-input" type="tel" inputmode="numeric" maxlength="4" placeholder="4 位数字，留空无密码" autocomplete="off" aria-label="房间密码，4 位数字，留空无密码" style="flex:1;min-width:140px" /></div>
                 </div>
               </div></div>
             </div>
@@ -2919,7 +3810,7 @@
               <div class="fold-body" hidden><div class="fold-inner">
                 <div class="set-group">
                   <div class="set-row"><span class="set-label">底注</span><span class="seg" id="seg-ante-single"></span></div>
-                  <div class="set-row" id="row-ante-custom-single" style="display:none"><span class="set-label">自定义底注</span><input id="inp-ante-custom-single" type="tel" inputmode="numeric" maxlength="3" placeholder="1 – 50 的整数" autocomplete="off" style="flex:1;min-width:120px" /><span class="set-hint">越界将回落到 10</span></div>
+                  <div class="set-row" id="row-ante-custom-single" style="display:none"><span class="set-label">自定义底注</span><input id="inp-ante-custom-single" type="tel" inputmode="numeric" maxlength="3" placeholder="1 – 50 的整数" autocomplete="off" aria-label="自定义底注，1 到 50 的整数" style="flex:1;min-width:120px" /><span class="set-hint">越界将回落到 10</span></div>
                   <div class="set-row"><span class="set-label">封顶圈数</span><span class="seg" id="seg-rounds-single"></span></div>
                   <div class="set-row"><span class="set-label">筹码带入</span><span class="seg" id="seg-buyin-single"></span></div>
                   <div class="set-row"><span class="set-label">AI 难度</span><span class="seg" id="seg-diff-single"></span></div>
@@ -2963,9 +3854,11 @@
               <button class="btn ghost small" id="btn-sound"></button>
               <input type="range" id="vol-slider" min="0" max="100" step="1" value="80" aria-label="音量" />
               <button class="btn ghost small" id="btn-haptics">震动：开</button>
+              <button class="btn ghost small" id="btn-ambience">音景：关</button>
             </div>
             <div class="set-row"><span class="set-label">牌桌主题</span><span class="seg" id="seg-theme"></span></div>
             <div class="set-row"><span class="set-label">牌背风格</span><span class="seg" id="seg-cardback"></span></div>
+            <div class="set-row"><span class="set-label">四色牌面</span><span class="seg" id="seg-fourcolor"></span><span class="set-hint">色盲友好：<span class="suit-legend" aria-hidden="true"><span class="s0">♠</span><span class="s1">♥</span><span class="s2">♣</span><span class="s3">♦</span></span> 黑桃黑、红桃红、梅花绿、方块蓝</span></div>
           </div></div></div>
         </div>
 
@@ -2984,7 +3877,7 @@
           </div></div></div>
         </div>
         <div class="more-row"><button class="more-link" id="btn-more" type="button">更多设置</button></div>
-        <p class="app-version">v5.6.4</p>
+        <p class="app-version">v5.10.0</p>
       </div>
     </section>
 
@@ -2992,16 +3885,16 @@
     <section id="screen-lobby" class="screen">
       <div class="lobby-wrap">
         <p class="subtitle" id="lobby-subtitle">把房号发给朋友</p>
-        <div class="room-code" id="lobby-code">----</div>
+        <div class="room-code" id="lobby-code" role="status" aria-label="房号">----</div>
         <p class="hint-note" id="lobby-hint">朋友在任意设备浏览器打开本页面，输入上面的房号点「加入房间」即可入座。</p>
         <p class="hint-note" id="lobby-settings"></p>
         <div class="lobby-mid">
           <button class="btn ghost small" id="btn-copy-code">复制房号</button>
-          <span class="conn-wrap"><span class="conn-dot" id="conn-dot"></span> <span id="conn-text">正在连接联机服务…</span></span>
+          <span class="conn-wrap"><span class="conn-dot" id="conn-dot" aria-hidden="true"></span> <span id="conn-text" role="status" aria-live="polite">正在连接联机服务…</span></span>
         </div>
         <div class="seat-list" id="lobby-seats"></div>
         <div class="lobby-actions" id="lobby-actions"></div>
-        <p class="hint-note" id="lobby-status"></p>
+        <p class="hint-note" id="lobby-status" role="status" aria-live="polite"></p>
       </div>
     </section>
 
@@ -3014,7 +3907,7 @@
              左右弹性间隔之间，物理上不可能与左侧房号签、右侧聊天/菜单钮重叠；
              判定出现的那一拍由 duelVerdictShow 填文案显示，对决落定即收起，
              牌桌上不再有任何比牌结果遮挡物 -->
-        <div class="duel-pill" id="duel-pill" hidden></div>
+        <div class="duel-pill" id="duel-pill" hidden role="status" aria-live="polite"></div>
         <span class="spacer"></span>
         <button class="icon-btn" id="btn-chat-top" type="button" title="聊天与记录" aria-label="聊天与记录" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span class="chat-dot" id="chat-top-dot" hidden></span></button>
         <button class="icon-btn" id="btn-menu" type="button" title="菜单" aria-label="菜单" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
@@ -3043,16 +3936,17 @@
             <div class="duel-hint" id="duel-hint" hidden>轻点桌面跳过</div>
           </div>
           <div class="turn-glow" id="turn-glow" aria-hidden="true"></div>
+          <div class="deck-visual" id="deck-visual" aria-hidden="true"></div>
           <!-- 牌堆已删除：底池上方不再有常驻牌堆，发牌弧线改从桌心托盘中心出发；
                结算条也已移出牌桌、改放操作坞（见 actionbar 内 #result-strip），桌心保持干净 -->
           <div class="table-center">
             <div class="pot-label">底 池</div>
             <div class="pot-amount" id="pot-amount">0</div>
-            <div class="pot-chips" id="pot-chips"></div>
+            <div class="pot-chips" id="pot-chips" aria-hidden="true"></div>
             <div class="stake-line" id="stake-line"></div>
-            <div class="round-dots" id="round-dots"></div>
+            <div class="round-dots" id="round-dots" aria-hidden="true"></div>
             <div id="center-hand"></div>
-            <div class="center-msg" id="center-msg"></div>
+            <div class="center-msg" id="center-msg" aria-hidden="true"></div>
           </div>
         </div>
       </div>
@@ -3066,14 +3960,14 @@
         </div>
         <div class="dock-top">
           <button class="emoji-toggle" id="btn-interact" type="button" aria-expanded="false">互动</button>
-          <div class="turn-hint" id="turn-hint"></div>
+          <div class="turn-hint" id="turn-hint" role="status" aria-live="polite"></div>
           <span class="turn-count" id="turn-count" hidden></span>
         </div>
         <!-- 互动盘：表情 / 快捷短语 / 扔道具 / 发言同盘——单一入口点开，覆盖按钮槽位不改变坞高 -->
         <div class="interact-tray" id="interact-tray" hidden>
           <div class="emoji-bar" id="emoji-bar"></div>
           <div class="chat-bar" id="chat-bar">
-            <input id="chat-input" type="text" maxlength="30" placeholder="说点什么…（最多 30 字）" autocomplete="off" enterkeyhint="send" />
+            <input id="chat-input" type="text" maxlength="30" placeholder="说点什么…（最多 30 字）" autocomplete="off" enterkeyhint="send" aria-label="聊天输入，最多 30 字" />
             <button class="btn small" id="chat-send" type="button">发送</button>
           </div>
         </div>
@@ -3100,13 +3994,13 @@
           <button class="raise-chip chip c20" data-jump="0" aria-label="加注，单注升至 20"><span class="rc-amt">升至 20</span></button>
           <button class="raise-chip chip c50" data-jump="1" aria-label="加注，单注升至 40"><span class="rc-amt">升至 40</span></button>
           <button class="raise-chip chip c100" data-jump="2" aria-label="加注，单注升至 160"><span class="rc-amt">升至 160</span></button>
-          <button class="raise-cancel" id="raise-cancel">取消</button>
+          <button class="raise-cancel" id="raise-cancel" type="button" aria-label="取消加注">取消</button>
         </div>
       </div>
       <div class="log-panel" id="log-panel">
         <div class="lp-tabs">
-          <button class="lp-tab on" id="lp-tab-log" type="button">对局记录</button>
-          <button class="lp-tab" id="lp-tab-chat" type="button">聊天<span class="chat-badge" id="chat-badge" hidden></span></button>
+          <button class="lp-tab on" id="lp-tab-log" type="button" role="tab" aria-selected="true">对局记录</button>
+          <button class="lp-tab" id="lp-tab-chat" type="button" role="tab" aria-selected="false">聊天<span class="chat-badge" id="chat-badge" hidden></span></button>
         </div>
         <div class="lp-body" id="log-list"></div>
         <div class="lp-body" id="chat-list" hidden></div>
@@ -3115,7 +4009,7 @@
 
     <!-- 「更多」底部 sheet：首页收纳层——身份、房间设置、单机设置、我的战绩、设置、玩法速览
          全部收在这里；五个折叠区在构建时由 JS 从首页原位搬入（节点搬家，ID 与行为不变） -->
-    <div class="modal-mask sheet-mask" id="more-mask">
+    <div class="modal-mask sheet-mask" id="more-mask" role="dialog" aria-modal="true" aria-label="更多设置">
       <div class="modal sheet">
         <h2>更多设置</h2>
         <button class="modal-close" id="more-close" type="button" aria-label="关闭"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
@@ -3132,7 +4026,7 @@
     </div>
 
     <!-- rank modal -->
-    <div class="modal-mask" id="rank-mask">
+    <div class="modal-mask" id="rank-mask" role="dialog" aria-modal="true" aria-label="牌型图鉴">
       <div class="modal left">
         <h2 class="tc"><svg class="ic" aria-hidden="true"><use href="#i-cards"/></svg> 牌型图鉴</h2>
         <p class="tc">从大到小 · 同牌型比点数，A 最大</p>
@@ -3150,7 +4044,7 @@
       </div>
     </div>
     <!-- result modal -->
-    <div class="modal-mask" id="modal-mask">
+    <div class="modal-mask" id="modal-mask" role="dialog" aria-modal="true" aria-label="本局结算">
       <div class="modal">
         <!-- v3.12：结算手动关闭（×，44px 热区）——点后只关弹窗回到牌桌（本局已结束状态），不自动开始下一局；「下一局」仍是开始下一局的唯一入口 -->
         <button class="modal-close" id="modal-close" type="button" aria-label="关闭结算，回到牌桌"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
@@ -3172,7 +4066,7 @@
     <!-- 全场总结算（v5.1.0）：房主点「结束本场」/ 单机收场时出现，只要本场打完过至少 1 局。
          每人一行：总买入（初始带入 + 补码次数）、最终剩余筹码、净盈亏（chips − totalBuyIn）；
          按净盈亏从高到低排，负数红、正数绿；可一键复制战绩摘要或返回首页。 -->
-    <div class="modal-mask" id="summary-mask">
+    <div class="modal-mask" id="summary-mask" role="dialog" aria-modal="true" aria-label="全场总结算">
       <div class="modal summary-modal">
         <button class="modal-close" id="summary-close" type="button" aria-label="关闭总结算"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
         <h2 class="tc"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg> 全场总结算</h2>
@@ -3196,7 +4090,7 @@
     </div>
 
     <!-- 房主转让（v5.6.0）：选人/等待 与 接受确认共用一个弹窗，内容由 JS 填 -->
-    <div class="modal-mask" id="transfer-mask">
+    <div class="modal-mask" id="transfer-mask" role="dialog" aria-modal="true" aria-label="转让房主">
       <div class="modal">
         <h2 class="tc" id="transfer-title">转让房主</h2>
         <p class="tc" id="transfer-text"></p>
@@ -3206,7 +4100,7 @@
     </div>
 
     <!-- 好友对局历史（v5.5.0）：本地保存历次总结算，点开回看/复制 -->
-    <div class="modal-mask" id="history-mask">
+    <div class="modal-mask" id="history-mask" role="dialog" aria-modal="true" aria-label="对局历史">
       <div class="modal summary-modal">
         <button class="modal-close" id="history-close" type="button" aria-label="关闭对局历史"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
         <h2 class="tc">对局历史</h2>
@@ -3220,7 +4114,7 @@
     <!-- 语音远端音频元素容器（不可见） -->
     <div id="voice-audios" hidden></div>
 
-    <div class="toast" id="toast"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script>
     'use strict';
@@ -3288,7 +4182,7 @@
     /* 应用版本（v5.2.0 起协议握手用）：HELLO / WELCOME 互带 ver，不一致就明确提示刷新，
        不让新旧版本混桌——PWA 缓存有一访滞后，老客人进新房主房间时补码动作会被老协议
        丢弃、客人只能卡着等超时。与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言。 */
-    const APP_VERSION = 'v5.6.4';
+    const APP_VERSION = 'v5.10.0';
     function protoVersionOk(ver){ return ver === APP_VERSION; }
     const MSG = Object.freeze({
       HELLO:'hello', WELCOME:'welcome', STATE:'state', ACTION:'action',
@@ -3350,6 +4244,8 @@
     const $$ = s => Array.from(document.querySelectorAll(s));
     const SUITS = ['♠','♥','♣','♦'];
     const RED_SUITS = new Set([1,3]);
+    const SUIT_NAMES = ['黑桃','红桃','梅花','方块'];
+    function cardName(c){ return SUIT_NAMES[c.s] + rankTxt(c.r); }
     const RANK_TXT = {11:'J',12:'Q',13:'K',14:'A'};
     /* 房间设置（v2.0）：底注 / 封顶圈数开局前可选，引擎一律读 E.settings，不再写死。
        默认值（底注 10 · 封顶 10 圈 · 带入 1000），不选时行为与旧版完全一致。
@@ -3392,8 +4288,13 @@
       clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'), ms||2600);
     }
     function showScreen(id){
-      $$('.screen').forEach(s=>s.classList.remove('active'));
-      $('#'+id).classList.add('active');
+      // 同屏守卫（v5.7.0 转场）：客人 STATE 每秒都会 showScreen('screen-game')，
+      // 已在该屏时不摘挂 .active，入场动画只在真切屏时播一次
+      const cur = $('.screen.active');
+      if(!cur || cur.id !== id){
+        $$('.screen').forEach(s=>s.classList.remove('active'));
+        $('#'+id).classList.add('active');
+      }
       // 切屏即收起牌桌的临时浮层（顶栏菜单 / 互动盘），不把开着的盘带进下一屏
       const gm = $('#game-menu'); if(gm) gm.hidden = true;
       const tray = $('#interact-tray'); if(tray) tray.hidden = true;
@@ -3424,7 +4325,7 @@
 
     /* ---------------- 偏好（音效 / 音量 / 震动，单键持久化） ---------------- */
     const Prefs = {
-      data:{ sound:true, vol:0.8, haptics:true, name:'', avatarColor: AVATAR_COLORS[0], difficulty:'normal', lookHintSeen:false, tableTheme:'green', cardBack:'red' },
+      data:{ sound:true, vol:0.8, haptics:true, ambience:false, name:'', avatarColor: AVATAR_COLORS[0], difficulty:'normal', lookHintSeen:false, tableTheme:'green', cardBack:'red', fourColor:false },
       load(){
         try{
           const raw = localStorage.getItem('zjh-prefs');
@@ -3434,6 +4335,7 @@
               if(typeof p.sound==='boolean') this.data.sound = p.sound;
               if(typeof p.vol==='number' && isFinite(p.vol)) this.data.vol = Math.min(1, Math.max(0, p.vol));
               if(typeof p.haptics==='boolean') this.data.haptics = p.haptics;
+              if(typeof p.ambience==='boolean') this.data.ambience = p.ambience;
               if(typeof p.name==='string' && p.name.trim()) this.data.name = p.name.trim();
               if(AVATAR_COLORS.includes(p.avatarColor)) this.data.avatarColor = p.avatarColor;
               if(['easy','normal','hard'].includes(p.difficulty)) this.data.difficulty = p.difficulty;
@@ -3443,6 +4345,8 @@
                  v5.3.0 前老存档的 theme / season 键继续忽略，不会更新后突然变色 */
               if(['green','blue','red'].includes(p.tableTheme)) this.data.tableTheme = p.tableTheme;
               if(['red','blue','green','black'].includes(p.cardBack)) this.data.cardBack = p.cardBack;
+              /* v5.10.0 四色牌面（色盲友好）追加字段，默认关保经典红黑，老存档无此键即关 */
+              if(typeof p.fourColor==='boolean') this.data.fourColor = p.fourColor;
               /* 手牌可点提示已阅标记：看过一次牌后「轻点手牌看牌」提示永久消失；老存档无此字段默认未阅 */
               if(p.lookHintSeen===true) this.data.lookHintSeen = true;
             }
@@ -3585,16 +4489,56 @@
       },
       lose(){ [392,330,262].forEach((f,i)=>this.tone(f,i*0.13,0.22,'triangle',0.1,null,'result')); },
       turn(){ this.tone(740,0,0.07,'sine',0.06,null,'alert'); this.tone(988,0.08,0.09,'sine',0.06,null,'alert'); },
+      /* v5.9.0 音景（默认关）：合成牌室底噪——低通粉噪呼吸 + 偶发远处洗牌，
+         全部 Web Audio 合成零外链；关音效即停，电平极低不抢动作音 */
+      ambienceOn:false, _ambNodes:null, _ambTimer:0,
+      setAmbience(on){
+        this.ambienceOn = !!on;
+        if(!on || !this.enabled){ this._stopAmbience(); return; }
+        const ctx = this.ensure(); if(!ctx || this._ambNodes) return;
+        try{
+          const len = ctx.sampleRate * 2;
+          const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+          const d = buf.getChannelData(0); let last = 0;
+          for(let i=0;i<len;i++){ const w = Math.random()*2-1; last = (last + .02*w)/1.02; d[i] = last*3.2; }
+          const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+          const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420;
+          const g = ctx.createGain(); g.gain.value = 0.012;
+          const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07;
+          const lfoG = ctx.createGain(); lfoG.gain.value = 0.005;
+          lfo.connect(lfoG); lfoG.connect(g.gain);
+          src.connect(f); f.connect(g); g.connect(this.master);
+          src.start(); lfo.start();
+          this._ambNodes = { src, lfo, g };
+          const shuffleFar = ()=>{
+            if(!this.ambienceOn || !this.enabled) return;
+            this.noise(0, 0.16, 0.012, 1300, 'card', (Math.random()*1.2-0.6));
+            this._ambTimer = setTimeout(shuffleFar, 6000 + Math.random()*7000);
+          };
+          this._ambTimer = setTimeout(shuffleFar, 3500);
+        }catch(e){}
+      },
+      _stopAmbience(){
+        clearTimeout(this._ambTimer); this._ambTimer = 0;
+        if(this._ambNodes){
+          try{ this._ambNodes.src.stop(); this._ambNodes.lfo.stop(); this._ambNodes.g.disconnect(); }catch(e){}
+          this._ambNodes = null;
+        }
+      },
+      /* 决胜混响尾巴加长一拍：低音垫 + 高音泛音长衰减（仪式总线自带混响发送） */
+      decisiveTail(){ this.tone(98,0,1.6,'sine',0.10,65,'ceremony'); this.tone(784,0.05,1.2,'sine',0.035,null,'ceremony'); },
     };
     function setSound(on){
       AudioFX.enabled = on;
       Prefs.data.sound = on; Prefs.save();
-      $('#btn-sound').innerHTML = icon(on ? 'volume' : 'volume-off', 'sm') + (on ? '音效：开' : '音效：关');
+      const sb0 = $('#btn-sound'); sb0.innerHTML = icon(on ? 'volume' : 'volume-off', 'sm') + (on ? '音效：开' : '音效：关'); sb0.setAttribute('aria-pressed', String(on));
+      const smb = $('#btn-sound-menu'); if(smb) smb.setAttribute('aria-pressed', String(on));
       /* 极简第二步：音效是局中高频操作，顶栏菜单恢复一键静音行（与设置里的完整
          音效行同走 setSound，两处状态恒同步）；音量滑杆仍只在设置里 */
       const ss = $('#sound-state'); if(ss) ss.textContent = on ? '开' : '关';
       const su = $('#sound-menu-use'); if(su) su.setAttribute('href', on ? '#i-volume' : '#i-volume-off');
       const vs = $('#vol-slider'); if(vs) vs.disabled = !on;
+      if(AudioFX.setAmbience) AudioFX.setAmbience(on && !!(Prefs.data && Prefs.data.ambience));
     }
 
     /* ---------------- 触感反馈（集中管理 · 命名模式） ---------------- */
@@ -3603,7 +4547,7 @@
       supported: ('vibrate' in navigator),
       /* 震动分档（借鉴清单口径）：轻点 tap/chip = 发牌与下注；中击 win/compareWin = 普通赢牌；
          重击 heavy = 只给豹子 / 顺金与全压，稀有才有分量 */
-      patterns:{ tap:10, chip:12, tick5:[30,40,30], compareWin:[25,40,25], win:[40,40,80], turn:[18,40,18], duelCommit:14, duelVerdict:[35,30,22], heavy:[70,40,110] },
+      patterns:{ tap:10, chip:12, call:12, raise:[16,30,16], fold:8, compare:[22,36,22], tick5:[30,40,30], compareWin:[25,40,25], win:[40,40,80], turn:[18,40,18], duelCommit:14, duelVerdict:[35,30,22], heavy:[70,40,110] },
       play(name){
         if(!this.enabled || !this.supported || document.hidden) return;
         const p = this.patterns[name]; if(p==null) return;
@@ -3613,7 +4557,7 @@
     function setHaptics(on){
       Haptics.enabled = on;
       Prefs.data.haptics = on; Prefs.save();
-      const b = $('#btn-haptics'); if(b) b.textContent = on ? '震动：开' : '震动：关';
+      const b = $('#btn-haptics'); if(b){ b.textContent = on ? '震动：开' : '震动：关'; b.setAttribute('aria-pressed', String(on)); }
     }
 
     /* ================= MODULE: engine（纯逻辑 · 无 DOM / 无网络，可独立在 Node 中跑模拟） ================= */
@@ -4416,10 +5360,10 @@
     function animScale(){
       return reducedMotion() ? 0 : 1;
     }
-    /* 回合计时金环配色（清单第 9 条）：绿 → 黄 → 橙 → 红随剩余秒数渐变，环即计时，
+    /* 回合计时金环配色（v5.8.1 香槟金）：金 → 橙 → 红随剩余秒数渐变，环即计时，
        颜色由 JS 按秒写入 .fg 的 stroke（渲染与轻量 tick 共用同一口径） */
     function ringColor(left){
-      return left > 20 ? '#5fd68d' : (left > 13 ? '#ffd94d' : (left > 6 ? '#ff9d4d' : '#ff5a4d'));
+      return left > 13 ? '#f6e3ae' : (left > 6 ? '#ffb84d' : '#ff5a4d'); // v5.8.1 香槟金环：常态金、临近转橙、最后 6 秒红
     }
     /* 全屏金门槛（清单第 1 条）：只有豹子 / 顺金两种稀有牌型够格；判定只读本端 view
        里可见的赢家牌型标签——闷牌独赢未亮牌时他人端标签为空，天然不触发、不泄密 */
@@ -4448,8 +5392,8 @@
       4:[[50,86],[11,58],[50,14],[89,58]],
       5:[[50,86],[10,62],[18,20],[82,20],[90,62]],
       6:[[50,87],[10,64],[17,22],[50,13],[83,22],[90,64]],
-      7:[[50,87],[9,66],[13,38],[32,16],[68,16],[87,38],[91,66]],
-      8:[[50,87],[10,70],[8,42],[22,18],[50,12],[78,18],[92,42],[90,70]],
+      7:[[50,86],[10,65],[13.5,38],[32,16.5],[68,16.5],[86.5,38],[90,65]],
+      8:[[50,86],[10.5,69],[9,42],[22.5,18.5],[50,13],[77.5,18.5],[91,42],[89.5,69]],
     };
     /* 竖屏座位坐标（历轮呼吸感再分配）：左右列内收至 18.5/81.5、上排内座
        22.5/77.5（5 人 24.5/75.5）、顶部 y 17~17.5、上排 y 23~24.5、左右列
@@ -4462,8 +5406,8 @@
       4:[[50,81],[18.5,58],[50,17],[81.5,58]],
       5:[[50,81],[18.5,62],[24.5,23],[75.5,23],[81.5,62]],
       6:[[50,81],[18.5,64.5],[22.5,24.5],[50,17.5],[77.5,24.5],[81.5,64.5]],
-      7:[[50,81],[18.5,66],[16.5,44],[30,21],[70,21],[83.5,44],[81.5,66]],
-      8:[[50,81],[18.5,68],[16.5,48],[24,25],[50,16.5],[76,25],[83.5,48],[81.5,68]],
+      7:[[50,83],[18,67.5],[16,43.5],[29.5,20],[70.5,20],[84,43.5],[82,67.5]],
+      8:[[50,83],[18,70],[16,46],[23.5,23],[50,15],[76.5,23],[84,46],[82,70]],
     };
     function slotPos(n){
       const t = Math.max(2, Math.min(MAX_SEATS, n));
@@ -4472,7 +5416,7 @@
     }
     function cardHTML(c, extra){
       const red = RED_SUITS.has(c.s);
-      return `<div class="pcard ${red?'red':'blk'} ${extra||''}"><div class="face">
+      return `<div class="pcard ${red?'red':'blk'} s${c.s} ${extra||''}"><div class="face">
         <span class="corner tl"><span class="rk">${rankTxt(c.r)}</span><span class="st">${SUITS[c.s]}</span></span>
         <span class="pip">${SUITS[c.s]}</span>
         <span class="corner br"><span class="rk">${rankTxt(c.r)}</span><span class="st">${SUITS[c.s]}</span></span>
@@ -4484,7 +5428,7 @@
         const red = RED_SUITS.has(c.s);
         return `<div class="pcard flip-wrap"><div class="flip-inner my-flip${seen&&Game.prevMySeen?' flipped':''}" data-flip>
           <div class="back"></div>
-          <div class="face ${red?'red':'blk'}">
+          <div class="face ${red?'red':'blk'} s${c.s}">
             <span class="corner tl"><span class="rk">${rankTxt(c.r)}</span><span class="st">${SUITS[c.s]}</span></span>
             <span class="pip">${SUITS[c.s]}</span>
             <span class="corner br"><span class="rk">${rankTxt(c.r)}</span><span class="st">${SUITS[c.s]}</span></span>
@@ -4498,7 +5442,7 @@
       const red = RED_SUITS.has(c.s);
       return `<div class="pcard flip-wrap"><div class="flip-inner seat-flip${flipped?' flipped':''}">
         <div class="back"></div>
-        <div class="face ${red?'red':'blk'}">
+        <div class="face ${red?'red':'blk'} s${c.s}">
           <span class="corner tl"><span class="rk">${rankTxt(c.r)}</span><span class="st">${SUITS[c.s]}</span></span>
           <span class="pip">${SUITS[c.s]}</span>
           <span class="corner br"><span class="rk">${rankTxt(c.r)}</span><span class="st">${SUITS[c.s]}</span></span>
@@ -4526,6 +5470,15 @@
     function compareFoldHold(view, seatIdx){
       const sr = Game.seatReveal;
       return !!(sr && sr.handId===view.handId && !sr.done && !sr.late && (seatIdx===sr.a || seatIdx===sr.b));
+    }
+    /* 决胜结局扣留门（v5.9.2）：决胜比牌仪式未落定（sr.done 前、非迟到）时，
+       一切结局呈现扣留——底池「已结束」文案/settled 收托盘/圈点全亮、赢家
+       金辉与轻跳、赢家筹码暴涨、记录日志胜负行、总结算偷看，全部等
+       duelFinish 落定同拍公布；判定拍只放判定药丸与幽灵牌揭示。
+       以 seatReveal 登记为准（座位构建前已登记），第一帧不漏（v5.5.3 教训） */
+    function outcomeHold(view){
+      const sr = Game.seatReveal;
+      return !!(view && view.phase==='ended' && sr && sr.final && sr.handId===view.handId && !sr.done && !sr.late);
     }
     function seatFaceBlocked(view, seatIdx){
       const sr = Game.seatReveal;
@@ -4567,11 +5520,20 @@
       return vals.sort((a,b)=>b-a)
         .map(v=>({ cls: v<10 ? 'c10' : chipFor(v)[0], txt:String(v) }));
     }
+    /* v5.8.1 筹码堆：按面额成列堆叠（每列至多 4 枚、顶枚印面额），
+       纯视觉不记账——金额恒以底池数字为准；列数 ≤5、高度封顶不撑桌心 */
     function potChipsHTML(pot){
       if(pot<=0) return '';
-      let rest=pot, out=[];
-      [500,100,50,20,10].forEach(v=>{ while(rest>=v && out.length<7){ const [cls]=chipFor(v); out.push(`<span class="chip sm ${cls}">${v}</span>`); rest-=v; } });
-      return out.join('');
+      let rest=pot; const cols=[];
+      [500,100,50,20,10].forEach(v=>{
+        let n=0; while(rest>=v){ rest-=v; n++; }
+        if(n>0) cols.push({ v, n:Math.min(4,n), cls:chipFor(v)[0] });
+      });
+      return cols.map(c=>{
+        let chips='';
+        for(let i=0;i<c.n;i++) chips += `<span class="chip sm ${c.cls}" style="bottom:${i*3}px;z-index:${i}">${i===c.n-1?c.v:''}</span>`;
+        return `<span class="chip-stack" aria-hidden="true">${chips}</span>`;
+      }).join('');
     }
     /* 底池滚动计数：数字从旧值滚到新值（360ms 三次方缓出，沿用动效 token 量级）；
        新一局首帧直接跳变，prefers-reduced-motion 下恒直接跳变 */
@@ -4652,7 +5614,7 @@
         const foldHold = compareFoldHold(view, seatIdx);
         seat.className = 'seat' + posCls + (isMeSeat?' me':'') + (isFollowed?' followed':'') + (p.folded&&p.inHand&&!foldHold?' folded':'') +
           (view.turn===seatIdx && view.phase==='playing' ? ' turn':'') +
-          (view.phase==='ended' && winnerSeatsOf(view).includes(seatIdx) ? ' winner':'') +
+          (view.phase==='ended' && !outcomeHold(view) && winnerSeatsOf(view).includes(seatIdx) ? ' winner':'') +
           (view.phase==='ended' && view.winnerShown && seatIdx===view.winner ? ' hand-shown':'') + armCls +
           (Game.speakingSeats && Game.speakingSeats.has(seatIdx) ? ' speaking':'') +
           (Game.propArm ? ' prop-pick' : '');
@@ -4683,7 +5645,7 @@
               // 判定同拍的座位确认翻开：原位快速翻转（约 0.4s），无额外光效、不遮牌型标签/名牌/底池
               cards = p.cards.map(c=>seatFlipHTML(c, Game.seatReveal.flipAnimated)).join('');
             } else {
-              const glow = (view.phase==='ended' && winnerSeatsOf(view).includes(seatIdx)) ? 'win-glow' : (p.revealed ? 'reveal-glow' : '');
+              const glow = (view.phase==='ended' && !outcomeHold(view) && winnerSeatsOf(view).includes(seatIdx)) ? 'win-glow' : (p.revealed ? 'reveal-glow' : '');
               cards = p.cards.map(c=>cardHTML(c, glow)).join('');
             }
           } else {
@@ -4704,7 +5666,7 @@
           : (p.inHand ? ((p.folded && !foldHold) ? '<span class="fold-tag">弃牌</span>' : (p.seen ? '<span class="seen-tag">看牌</span>' : '<span class="blind-tag">闷牌</span>')) : (p.spectator ? '<span class="blind-tag">观战</span>' : ''));
         if(isRevealedCmp) stateTag += '<span class="seen-tag">比牌亮牌</span>';
         if(isOffline) stateTag += '<span class="off-tag">已掉线</span>';
-        const midRow = (stateTag || betChip) ? `<div class="seat-mid">${stateTag}${betChip}</div>` : '';
+        const midRow = (stateTag || betChip) ? `<div class="seat-mid" aria-hidden="true">${stateTag}${betChip}</div>` : '';
         /* 牌型标签（全桌统一）：凡本端有权看到该玩家牌型（自己看牌后 / 对我
            比牌亮牌后 / 结算摊牌）一律用同一枚 .seat-hand-label 挂在手牌上方；
            handLabel 只在 view 裁剪为「本端可见」时才非空，观战与第三方天然
@@ -4716,7 +5678,7 @@
         const mySeatConfirmWin = !!(isMeSeat && srSeat && Game.seatReveal.shown && !Game.seatReveal.done && p.seen);
         const labelHtml = (p.inHand && p.handLabel && !faceBlocked && (view.phase==='ended'
           || (isMeSeat ? (view.phase==='playing' && !p.folded && ((p.seen && !Game.coverMine) || mySeatConfirmWin)) : p.revealed)))
-          ? `<div class="seat-hand-label"><span class="hand-label sm">${esc(p.handLabel)}</span></div>` : '';
+          ? `<div class="seat-hand-label" aria-hidden="true"><span class="hand-label sm">${esc(p.handLabel)}</span></div>` : '';
         if(labelHtml) seat.classList.add('has-hlabel');
         /* 看牌气泡遮挡修复：定位结论——行动气泡 .bubble 与（旧）自己的牌型
            标签同挂在手牌上方同一带，气泡 z 9 压标签 z 7，看牌后 lastAction
@@ -4724,7 +5686,7 @@
            修法：自己座位在标签显示期间不再弹行动气泡（自己的动作由操作坞
            提示行与状态行确认，信息不缺）；他人座位由 CSS .has-hlabel 规则
            把气泡上移错开。两种情形下牌型标签都完整可见、与气泡永不重叠 */
-        const bubble = (p.lastAction && view.phase==='playing' && !(isMeSeat && labelHtml) && !(foldHold && p.lastAction==='比牌落败')) ? `<div class="bubble">${esc(p.lastAction)}</div>` : '';
+        const bubble = (p.lastAction && view.phase==='playing' && !(isMeSeat && labelHtml) && !(foldHold && p.lastAction==='比牌落败')) ? `<div class="bubble" aria-hidden="true">${esc(p.lastAction)}</div>` : '';
         const isTurn = view.phase==='playing' && view.turn===seatIdx;
         const pctLeft = view.turnLeft!=null ? Math.max(0,Math.min(1, view.turnLeft/TURN_SECONDS)) : 1;
         const circ = 2*Math.PI*21;
@@ -4734,7 +5696,8 @@
         const dealerBadge = (view.dealer===seatIdx) ? '<span class="dealer-badge">庄</span>' : '';
         // 筹码字号按位数阶梯（v3.12）：≤4 位全尺寸 / 5–6 位 .d5 / ≥7 位 .d7，金额一位不截断；
         // 网名按长度走 nmTierCls 阶梯完整显示、永不截断（超长只收字号，不截内容）
-        const chipsDigits = String(Math.max(0, p.chips|0)).length;
+        const dispChips = outcomeHold(view) ? Math.max(0, (p.chips|0) - (p.potWon|0)) : (p.chips|0);
+        const chipsDigits = String(Math.max(0, dispChips)).length;
         const chipsCls = 'chips' + (chipsDigits>=7 ? ' d7' : (chipsDigits>=5 ? ' d5' : ''));
         const nmCls = 'nm' + nmTierCls(p.name);
         // 倒计时只保留头像光环（ring），不再在座位下方叠加进度条+秒数，避免座位高度膨胀
@@ -4750,18 +5713,46 @@
           cards += '<span class="look-tag" aria-hidden="true">点击看牌</span>';
           seat.classList.add('has-looktag');
         }
-        seat.innerHTML = `${bubble}${isFollowed && !labelHtml ? '<span class="follow-tag">正在关注</span>' : ''}<div class="cards">${cards}</div>
-          <div class="plate"><span class="avatar-wrap">${ring}${secBadge}<span class="avatar ${avCls(p.color)}">${esc((p.name||'?').slice(0,1))}</span>${dealerBadge}</span>
-          <span class="${nmCls}">${esc(p.name)}${isMeSeat?'（你）':''}</span><span class="${chipsCls}">${icon('coin','sm')}${p.chips}</span></div>
+        /* 读屏座位标签（v5.10.0）：一句话说清谁/筹码/状态/轮到谁；牌面只在
+           本端真能看到时才报（与座位翻开同一遮蔽口径——闷牌/未公开/比牌
+           遮蔽侧一律「手牌未公开」，标签不构成新信息通道）。座位内视觉元素
+           全部 aria-hidden，避免读屏把名牌/气泡/标签重复念两遍 */
+        const ariaParts = [p.name + (isMeSeat ? '（你）' : '')];
+        if(view.dealer===seatIdx) ariaParts.push('庄家');
+        ariaParts.push('筹码 ' + dispChips);
+        if(p.inHand){
+          ariaParts.push((p.folded && !foldHold) ? '已弃牌' : (p.seen ? '已看牌' : '闷牌'));
+          if(p.totalBet>0) ariaParts.push('本局已下 ' + p.totalBet);
+        } else if(p.spectator) ariaParts.push('观战');
+        if(isOffline) ariaParts.push('已掉线');
+        if(isTurn) ariaParts.push('轮到行动' + (view.turnLeft!=null ? '，剩 ' + view.turnLeft + ' 秒' : ''));
+        const hideOwnA = view.phase==='ended' && view.wonByFolds && !view.winnerShown && view.winner===view.you && !p.seen;
+        const faceShown = !!(p.cards && !faceBlocked && (isMeSeat
+          ? (p.seen || (view.phase==='ended' && !hideOwnA && !outcomeHold(view) && !Game.coverMine))
+          : true));
+        if(faceShown) ariaParts.push('手牌 ' + p.cards.map(cardName).join('、'));
+        else if(p.inHand && p.cardCount>0) ariaParts.push('手牌未公开');
+        if(labelHtml && p.handLabel) ariaParts.push('牌型 ' + p.handLabel);
+        if(bubble && p.lastAction) ariaParts.push('刚刚' + p.lastAction);
+        seat.setAttribute('aria-label', ariaParts.join('，'));
+        seat.innerHTML = `${bubble}${isFollowed && !labelHtml ? '<span class="follow-tag" aria-hidden="true">正在关注</span>' : ''}<div class="cards" aria-hidden="true">${cards}</div>
+          <div class="plate" aria-hidden="true"><span class="avatar-wrap">${ring}${secBadge}<span class="avatar ${avCls(p.color)}${isMeSeat && careerFrameTier() ? ' frame-'+careerFrameTier() : '' }">${esc((p.name||'?').slice(0,1))}</span>${dealerBadge}</span>
+          <span class="${nmCls}">${esc(p.name)}${isMeSeat?'（你）':''}</span><span class="${chipsCls}">${icon('coin','sm')}${dispChips}</span></div>
           ${midRow}
           ${labelHtml}`;
         if(Game.cmpArm && cmpEligible(view, seatIdx)){
           /* 武装态直选：点可比头像立即比牌，没有确认 / 取消步骤 */
+          seat.setAttribute('role','button'); seat.tabIndex = 0;
+          seat.setAttribute('aria-label', '与' + p.name + '比牌。' + ariaParts.join('，'));
           seat.addEventListener('click', ()=>confirmCompare(seatIdx));
+          seat.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); confirmCompare(seatIdx); } });
         }
         // 扔道具待选目标态：点任意座位即扔出（与武装比牌互斥，比牌只在自己回合出现）
         if(Game.propArm && !Game.cmpArm){
+          seat.setAttribute('role','button'); seat.tabIndex = 0;
+          seat.setAttribute('aria-label', '把道具扔给' + p.name + '。' + ariaParts.join('，'));
           seat.addEventListener('click', ev=>{ ev.stopPropagation(); doThrowProp(seatIdx); });
+          seat.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); doThrowProp(seatIdx); } });
         }
         /* 手牌可点（本轮）：自己的牌就是看牌 / 盖牌的入口，牌面上零开关——
            · 未看牌且轮到自己：轻点手牌即看牌，长按 0.4s 看牌（进度环保留），
@@ -4775,7 +5766,13 @@
           /* 未看牌才可点：点按与长按都走同一慢速翻开（bindLookPress）；看牌后
              手牌不再绑定任何点按——翻开是单向的，不盖回（无 coverMine 切换） */
           myCardsEl.classList.add('tappable');
-          if(view.turn===seatIdx) bindLookPress(myCardsEl);
+          if(view.turn===seatIdx){
+            bindLookPress(myCardsEl);
+            myCardsEl.removeAttribute('aria-hidden');
+            myCardsEl.setAttribute('role','button'); myCardsEl.tabIndex = 0;
+            myCardsEl.setAttribute('aria-label','你的手牌，未看牌。点击或按回车看牌，看牌后下注翻倍');
+            myCardsEl.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); doAction({ type:'look' }); } });
+          }
         }
         table.appendChild(seat);
       });
@@ -4792,7 +5789,7 @@
         }
         Game.prevFoldMap[seatIdx] = nowF;
       });
-      if(view.phase==='ended' && view.winner>=0 && Game.bounceHand !== view.handId){
+      if(view.phase==='ended' && !outcomeHold(view) && view.winner>=0 && Game.bounceHand !== view.handId){
         Game.bounceHand = view.handId;
         // 平局平分：几位赢家依次轻跳一下（错开 90ms），看得清是谁们分的池
         const seats = winnerSeatsOf(view);
@@ -4810,6 +5807,16 @@
            呈现倍率 animScale()——标准档全速，减弱动效时不播动画直接落位 */
         const dScale = animScale();
         const dealSeats = Array.from(table.querySelectorAll('.seat[data-deal="1"]'));
+        /* v5.9.0 发牌编舞：桌心牌堆短暂现身，与逐轮派牌同拍收起（减弱动效不现身） */
+        if(dScale > 0){
+          const deck = $('#deck-visual');
+          if(deck){
+            deck.classList.add('dealing');
+            clearTimeout(Game._deckTimer);
+            Game._deckTimer = setTimeout(()=>deck.classList.remove('dealing'),
+              Math.round((dealSeats.length*3*60 + 420) * dScale));
+          }
+        }
         const seatCount = dealSeats.length;
         if(dScale > 0){
           dealSeats.forEach((seatEl, s)=>{
@@ -4839,10 +5846,10 @@
         && (myP0 && (myP0.seen || srMine.final)));
       // 闷牌赢家未亮牌：本人牌面也不翻开（v5.0.1 扩到决胜比牌 / 封顶摊牌的闷牌赢家）
       const myHiddenWin = !!(view.phase==='ended' && view.wonByFolds && view.winner===view.you && !view.winnerShown && myP0 && !myP0.seen);
-      const myRevealedNow = !!(myP0 && !Game.coverMine && (myP0.seen || mySeatConfirm || (view.phase==='ended' && !myHiddenWin)));
+      const myRevealedNow = !!(myP0 && !Game.coverMine && (myP0.seen || mySeatConfirm || (view.phase==='ended' && !myHiddenWin && !outcomeHold(view))));
       if(myRevealedNow && !Game.prevMySeen){
         requestAnimationFrame(()=>requestAnimationFrame(()=>{
-          table.querySelectorAll('[data-flip]').forEach(el=>el.classList.add('flipped'));
+          table.querySelectorAll('[data-flip]').forEach(el=>el.classList.add('flipped','sheen'));
         }));
         AudioFX.flip();
       }
@@ -4859,7 +5866,7 @@
           setTimeout(()=>{
             if(Game.seatReveal !== srFlip) return;
             const el = table.querySelector(`.seat[data-seat="${seatIdx}"]`);
-            if(el) el.querySelectorAll('.seat-flip').forEach(n=>n.classList.add('flipped'));
+            if(el) el.querySelectorAll('.seat-flip').forEach(n=>n.classList.add('flipped','sheen'));
           }, k*170);
         });
       }
@@ -4871,23 +5878,31 @@
       const potDisplayVal = Game.duelPotHold != null ? Game.duelPotHold
         : (view.phase==='ended' ? (parseInt(view.winAmount,10) || view.pot) : view.pot);
       setPotDisplay(potEl, potDisplayVal);
+      potEl.setAttribute('aria-label', '底池 ' + potDisplayVal);
       /* v5.4.4 局末桌心（用户反馈）：决胜开牌后持续显示本局底池总额与
          本局圈数，不再收起——金额取派彩前总额 winAmount（view.pot 已归 0），
          只收陶片行防拥挤。只影响呈现，不动底池数值、派彩与结算口径 */
       const centerEl = document.querySelector('.table-center');
-      if(centerEl) centerEl.classList.toggle('settled', view.phase==='ended');
+      if(centerEl) centerEl.classList.toggle('settled', view.phase==='ended' && !outcomeHold(view));
+      /* v5.8.1 底池辉光档位：以底注为尺，池子越堆光越盛（0→1 五档），
+         只写 CSS 变量，托盘 ::after 以 opacity/transform 呼吸，不动布局 */
+      if(centerEl){
+        const ante = view.ante || 10;
+        const tier = potDisplayVal<=0 ? 0 : Math.min(1, Math.log2(potDisplayVal/ante+1)/6);
+        centerEl.style.setProperty('--pot-glow', tier.toFixed(3));
+      }
       if(potDisplayVal !== Game.lastPotChipsPot){ Game.lastPotChipsPot = potDisplayVal; $('#pot-chips').innerHTML = potChipsHTML(potDisplayVal); }
       // 桌心只留变化中的数字（单注 / 圈数）；「看牌后 ×2」与操作行上方的轮次提示重复，已删
       /* v5.0.0：托盘内元信息收为单行（「单注 60 · 1/10 圈」）。旧文案
          「当前单注 60 · 第 1 / 10 圈」在 360px 宽下会换行成「…圈」孤字一行，
          而圈数本身已由下方圆点进度表达——此处只留数字，密度与读法都更稳 */
-      $('#stake-line').textContent = view.phase==='playing'
-        ? `单注 ${view.stake} · ${view.round}/${view.maxRounds} 圈`
+      $('#stake-line').textContent = (view.phase==='playing' || outcomeHold(view))
+        ? `单注 ${view.stake} · ${Math.min(view.round, view.maxRounds)}/${view.maxRounds} 圈`
         : (view.phase==='ended' ? `本局共 ${Math.min(view.round, view.maxRounds)} 圈 · 已结束` : '等待开局');
       // 加注目标钮刷新（注额阶梯）：与操作行同一函数，闷/看同目标、付额不同
       refreshRaiseChips(view);
-      const rdKey = (view.phase==='playing' || view.phase==='ended') ? view.phase + view.round + '/' + view.maxRounds : -1;
-      if(rdKey !== Game.lastRoundKey){ Game.lastRoundKey = rdKey; const rd = $('#round-dots'); if(rd){ rd.innerHTML = (view.phase==='playing' || view.phase==='ended') ? Array.from({length:view.maxRounds},(_,i)=>`<i class="${view.phase==='ended' ? (i<view.round?'done':'') : (i+1<view.round?'done':(i+1===view.round?'on':''))}"></i>`).join('') : ''; } }
+      const rdKey = (view.phase==='playing' || view.phase==='ended') ? view.phase + view.round + '/' + view.maxRounds + (outcomeHold(view)?'h':'') : -1;
+      if(rdKey !== Game.lastRoundKey){ Game.lastRoundKey = rdKey; const rd = $('#round-dots'); if(rd){ rd.innerHTML = (view.phase==='playing' || view.phase==='ended') ? Array.from({length:view.maxRounds},(_,i)=>`<i class="${(view.phase==='ended' && !outcomeHold(view)) ? (i<view.round?'done':'') : (i+1<view.round?'done':(i+1===view.round?'on':''))}"></i>`).join('') : ''; } }
       // 桌心指向微光：光晕朝当前行动座位方位偏移（按座位几何方向 × 0.60；v3.6 光斑直径
       // 已收窄到 46%，偏移系数相应加大，让收窄后的光斑中心仍落在行动座位上），
       // 行动者切换时靠 CSS transition 平滑移动/消退；非对局阶段熄灭
@@ -4908,13 +5923,13 @@
       tickCues(view);
       /* 决胜比牌仪式未到判定拍前，桌心不公布赢家/牌型（v5.4.18）：
          底池总额与圈数照常显示，结果等比牌动画判定落点再公布 */
-      const duelPending = !!(duel && duel.final && !duel.verdictShown && !duel.settled);
+      const duelPending = outcomeHold(view) || !!(duel && duel.final && !duel.verdictShown && !duel.settled);
       $('#center-hand').innerHTML = (view.phase==='ended' && view.winLabel && !duelPending)
-        ? `<span class="hand-label">${esc(view.winLabel)}</span>` : '';
+        ? `<span class="hand-label${isRareLabel(view.winLabel)?' rare':''}">${esc(view.winLabel)}</span>` : '';
       $('#center-msg').textContent = duelPending ? '' : (view.centerMsg || '');
       $('#pill-room').textContent = Game.mode==='single' ? '单机练习' : ('房号 ' + Game.code);
       renderActions(view);
-      renderLog(view.log);
+      if(!outcomeHold(view)) renderLog(view.log); // 决胜仪式未落定：记录胜负行扣留
       restoreBubbles();   // 座位重建后贴回未到期的互动气泡（固定 3 秒）
       // 筹码飞入动画
       if(Game.pendingFly){
@@ -4980,6 +5995,8 @@
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'fb-btn' + (Game.followSeat===seatIdx ? ' on' : '');
         b.textContent = label;
+        b.setAttribute('aria-pressed', Game.followSeat===seatIdx ? 'true' : 'false');
+        b.setAttribute('aria-label', seatIdx<0 ? '全景视角' : '跟随' + label + '的视角');
         b.addEventListener('click', ()=>{
           AudioFX.click();
           Game.followSeat = seatIdx; Game.followSig = '';
@@ -5045,9 +6062,10 @@
       // 只改展示顺序（slice 复制后 reverse），日志数据的记录顺序与存储不动。
       // v3.13：记录写入面板内的 #log-list 子容器（面板顶部记录/聊天 tab）；
       // 顶栏聊天钮是该面板的唯一入口（原独立记录条已删，功能重复）。
-      lp.innerHTML = (log||[]).slice().reverse().map(m=>{
+      lp.innerHTML = (log && log.length) ? log.slice().reverse().map(m=>{
         return esc(m).replace(/^(.*赢得底池.*)$/,'<b>$1</b>');
-      }).join('<br>');
+      }).join('<br>')
+        : `<div class="empty-state">${icon('list','sm')}<span><b>还没有记录。</b>开局后跟注、加注、比牌每一步都会记在这里，最新一条在最上方。</span></div>`;
       lp.scrollTop = 0;
     }
     /* 下注飞筹：从出注座位牌位飞向底池中心（480ms 抛物线，与下注音效同时起步）。
@@ -5088,13 +6106,14 @@
       document.body.appendChild(chip);
       const dx = (p.left + p.width/2) - (s.left + s.width/2) + jx*0.4;
       const dy = (p.top + p.height/2) - (s.top + s.height/2);
+      // v5.7.0 落地阴影：升空扩散变淡、落地收紧变深、小弹松一档（轨迹/时长不动）
       chip.animate([
-        { transform:'translate(0,0) scale(1) rotate(0deg)', opacity:1 },
-        { transform:`translate(${dx*0.45}px, ${dy*0.45 - 52}px) scale(1.06) rotate(14deg)`, opacity:1, offset:0.45 },
-        { transform:`translate(${dx*0.86}px, ${dy - 8}px) scale(.82) rotate(26deg)`, opacity:1, offset:0.78 },
-        { transform:`translate(${dx}px, ${dy}px) scale(.7) rotate(30deg)`, opacity:.95, offset:0.9 },
-        { transform:`translate(${dx}px, ${dy - 5}px) scale(.72) rotate(30deg)`, opacity:.92, offset:0.96 },
-        { transform:`translate(${dx}px, ${dy}px) scale(.7) rotate(30deg)`, opacity:.9 }
+        { transform:'translate(0,0) scale(1) rotate(0deg)', opacity:1, boxShadow:'0 3px 6px rgba(0,0,0,.42), inset 0 0 0 2px rgba(0,0,0,.18)' },
+        { transform:`translate(${dx*0.45}px, ${dy*0.45 - 52}px) scale(1.06) rotate(14deg)`, opacity:1, offset:0.45, boxShadow:'0 16px 20px rgba(0,0,0,.18), inset 0 0 0 2px rgba(0,0,0,.18)' },
+        { transform:`translate(${dx*0.86}px, ${dy - 8}px) scale(.82) rotate(26deg)`, opacity:1, offset:0.78, boxShadow:'0 6px 9px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)' },
+        { transform:`translate(${dx}px, ${dy}px) scale(.7) rotate(30deg)`, opacity:.95, offset:0.9, boxShadow:'0 2px 4px rgba(0,0,0,.48), inset 0 0 0 2px rgba(0,0,0,.18)' },
+        { transform:`translate(${dx}px, ${dy - 5}px) scale(.72) rotate(30deg)`, opacity:.92, offset:0.96, boxShadow:'0 5px 8px rgba(0,0,0,.32), inset 0 0 0 2px rgba(0,0,0,.18)' },
+        { transform:`translate(${dx}px, ${dy}px) scale(.7) rotate(30deg)`, opacity:.9, boxShadow:'0 3px 6px rgba(0,0,0,.42), inset 0 0 0 2px rgba(0,0,0,.18)' }
       ], { duration:480, easing:'cubic-bezier(.25,.6,.35,1)' }).onfinish = ()=>chip.remove();
     }
     /* 结算收池：底池按面额拆分（decomposeChips）从底池中心飞入赢家头像（v5.2.0 落点锚定头像），
@@ -5121,13 +6140,14 @@
           document.body.appendChild(chip);
           const dx = (s.left + s.width/2) - (p.left + p.width/2) + jx*0.4;
           const dy = (s.top + s.height/2) - (p.top + p.height/2);
+          // v5.7.0 落地阴影：同下注飞筹口径（升空扩散、落地收紧、小弹松一档）
           chip.animate([
-            { transform:'translate(0,0) scale(.7) rotate(0deg)', opacity:.9 },
-            { transform:`translate(${dx*0.45}px, ${dy*0.45 - 56}px) scale(1.07) rotate(-14deg)`, opacity:1, offset:0.45 },
-            { transform:`translate(${dx*0.86}px, ${dy - 9}px) scale(.94) rotate(-26deg)`, opacity:1, offset:0.78 },
-            { transform:`translate(${dx}px, ${dy}px) scale(1) rotate(-30deg)`, opacity:1, offset:0.9 },
-            { transform:`translate(${dx}px, ${dy - 6}px) scale(1.01) rotate(-30deg)`, opacity:1, offset:0.96 },
-            { transform:`translate(${dx}px, ${dy}px) scale(1) rotate(-30deg)`, opacity:1 }
+            { transform:'translate(0,0) scale(.7) rotate(0deg)', opacity:.9, boxShadow:'0 5px 8px rgba(0,0,0,.36), inset 0 0 0 2px rgba(0,0,0,.18)' },
+            { transform:`translate(${dx*0.45}px, ${dy*0.45 - 56}px) scale(1.07) rotate(-14deg)`, opacity:1, offset:0.45, boxShadow:'0 16px 20px rgba(0,0,0,.18), inset 0 0 0 2px rgba(0,0,0,.18)' },
+            { transform:`translate(${dx*0.86}px, ${dy - 9}px) scale(.94) rotate(-26deg)`, opacity:1, offset:0.78, boxShadow:'0 6px 9px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)' },
+            { transform:`translate(${dx}px, ${dy}px) scale(1) rotate(-30deg)`, opacity:1, offset:0.9, boxShadow:'0 2px 4px rgba(0,0,0,.48), inset 0 0 0 2px rgba(0,0,0,.18)' },
+            { transform:`translate(${dx}px, ${dy - 6}px) scale(1.01) rotate(-30deg)`, opacity:1, offset:0.96, boxShadow:'0 5px 8px rgba(0,0,0,.32), inset 0 0 0 2px rgba(0,0,0,.18)' },
+            { transform:`translate(${dx}px, ${dy}px) scale(1) rotate(-30deg)`, opacity:1, boxShadow:'0 3px 6px rgba(0,0,0,.42), inset 0 0 0 2px rgba(0,0,0,.18)' }
           ], { duration:Math.round(520*animScale()), easing:'cubic-bezier(.25,.6,.35,1)' }).onfinish = ()=>chip.remove();
         }, i*stagger);
       });
@@ -5177,6 +6197,7 @@
        160ms）；单赢家整池飞给本局赢家。返回飞出的份数，0 表示没飞。 */
     function collectPotsForView(view, potAmt){
       if(!view || !(potAmt > 0)) return 0;
+      if(view.winner >= 0 && typeof goldDustBurst === 'function') goldDustBurst(view.winner, potAmt);
       const r = Array.isArray(view.potResults) ? view.potResults[0] : null;
       if(!r){
         if(view.winner < 0) return 0;
@@ -5303,7 +6324,7 @@
     function duelCardHTML(c){
       if(!c) return `<div class="pcard flip-wrap"><div class="flip-inner duel-flip"><div class="back"></div></div></div>`;
       const red = RED_SUITS.has(c.s);
-      return `<div class="pcard flip-wrap"><div class="flip-inner duel-flip"><div class="back"></div><div class="face ${red?'red':'blk'}">
+      return `<div class="pcard flip-wrap"><div class="flip-inner duel-flip"><div class="back"></div><div class="face ${red?'red':'blk'} s${c.s}">
         <span class="corner tl"><span class="rk">${rankTxt(c.r)}</span><span class="st">${SUITS[c.s]}</span></span>
         <span class="pip">${SUITS[c.s]}</span>
         <span class="corner br"><span class="rk">${rankTxt(c.r)}</span><span class="st">${SUITS[c.s]}</span></span>
@@ -5343,7 +6364,7 @@
       Game.verdictPill = { html, final:!!final, key:key || '', shownAt:Date.now() };
       const pill = $('#duel-pill');
       if(pill){
-        pill.innerHTML = html; pill.hidden = false;
+        pill.innerHTML = '<span class="duel-pill-txt">' + html + '</span>'; pill.hidden = false;
         pill.classList.remove('pop'); void pill.offsetWidth; pill.classList.add('pop');
       }
     }
@@ -5568,7 +6589,7 @@
       if(duel.flipped.has(key)) return;
       duel.flipped.add(key);
       const inner = f.el.querySelectorAll('.duel-flip')[f.i];
-      if(inner) inner.classList.add('flipped');
+      if(inner) inner.classList.add('flipped','sheen');
       AudioFX.flip();
       AudioFX.tone(500 + (k||0)*70, 0, 0.07, 'sine', 0.045, null, 'card');
     }
@@ -5655,7 +6676,7 @@
       const potAmt = parseInt(v.winAmount,10) || d.winAmount || 0;
       // 稀有门槛同样适用于决胜对决的派彩拍：赢家牌型为豹子 / 顺金才升全屏金档
       const rareD = isRareLabel(d.winnerLabel);
-      if(rareD){ goldFlash(); AudioFX.rareChord(); Haptics.play('heavy'); }
+      if(rareD){ goldFlash(); AudioFX.rareChord(); AudioFX.decisiveTail(); Haptics.play('heavy'); }
       else celebrate(duel.winner);
       if(duel.profile.mode==='off' || duel.profile.mode==='reduced'){
         // 仪式关/减弱动效：筹码瞬间到位，不飞不滚（数字由常规渲染直接落定）
@@ -5941,7 +6962,7 @@
           Game.stats.wins++; Game.stats.streak++; Game.stats.bestStreak = Math.max(Game.stats.bestStreak, Game.stats.streak);
           Game.stats.biggestPot = Math.max(Game.stats.biggestPot, potWon);
           const lbl = me.handLabel || view.winLabel || ''; if(lbl) Game.stats.byLabel[lbl]=(Game.stats.byLabel[lbl]||0)+1;
-          Haptics.play('win');
+          if(!outcomeHold(view)) Haptics.play('win'); // 决胜未落定不提前震动报喜
         } else { Game.stats.streak = 0; }
         // 本场净胜筹码（v5.1.0）：最终筹码 − 本场总买入（初始带入 + 每次补码）
         Game.stats.profit = me.chips - (me.totalBuyIn != null ? me.totalBuyIn : (view.buyIn || 1000));
@@ -6115,7 +7136,8 @@
       const hlEl = $('#modal-handlabel');
       if(hlEl){
         const hl = (w.handLabel || '') + (tiePot ? ' · 平分' : '');
-        hlEl.innerHTML = (hl ? esc(hl) : '') + (iWin && s0.streak>=2 ? `<span class="result-streak">${icon('flame','sm')}${s0.streak} 连胜</span>` : '');
+        const rareVert = (isRareLabel(w.handLabel) && w.cards) ? `<span class="rare-vertical" aria-hidden="true">${esc(w.handLabel)}</span>` : '';
+        hlEl.innerHTML = rareVert + (hl ? esc(hl) : '') + (iWin && s0.streak>=2 ? `<span class="result-streak">${icon('flame','sm')}${s0.streak} 连胜</span>` : '');
       }
       /* 闷牌赢家且未亮牌：赢家本人弹窗里也先摆牌背，点「亮牌」后才展示（他人视角 w.cards 本就为 null）
          v5.0.1：不再限「靠弃牌独赢」——赢下决胜比牌 / 封顶摊牌但全程闷牌同样先盖着 */
@@ -6213,6 +7235,53 @@
       return { cur, next };
     }
     function playerLevel(){ return levelForWins(Game.stats.wins).cur.name; }
+    /* v5.9.0 段位边框：生涯胜场 → 头像框档位（纯外观，不影响任何玩法） */
+    function careerFrameTier(){
+      const w = (typeof Career !== 'undefined' && Career.data) ? Career.data.wins : 0;
+      return w>=20 ? 'blackgold' : (w>=12 ? 'gold' : (w>=6 ? 'silver' : (w>=3 ? 'bronze' : '')));
+    }
+    function applyCareerFrame(){
+      const tier = careerFrameTier();
+      const av = $('#id-card-avatar');
+      if(av){ av.classList.remove('frame-bronze','frame-silver','frame-gold','frame-blackgold'); if(tier) av.classList.add('frame-'+tier); }
+      const card = $('#id-card'); if(card) card.dataset.frame = tier || '';
+    }
+    /* v5.9.0 时段氛围：按本地时间给光温（清晨/午后/黄昏/深夜），只写 data 属性 */
+    function applyDaypart(){
+      const h = new Date().getHours();
+      document.documentElement.dataset.daypart = h>=5&&h<9 ? 'dawn' : (h>=9&&h<17 ? 'day' : (h>=17&&h<22 ? 'dusk' : 'night'));
+    }
+    /* v5.9.0 胜利金尘：大底池（≥50 倍底注）金尘自底池涌向赢家 + 衬线净额浮字 */
+    function goldDustBurst(seatIdx, amount){
+      if(reducedMotion() || !(amount>0)) return;
+      const ante = (Game.view && Game.view.ante) || 10;
+      if(amount < ante*50) return;
+      const potEl = potAnchorEl();
+      const seatEl = document.querySelector(`.seat[data-seat="${seatIdx}"]`);
+      if(!potEl || !seatEl) return;
+      const p = potEl.getBoundingClientRect(), s = seatEl.getBoundingClientRect();
+      const px = p.left+p.width/2, py = p.top+p.height/2, sx = s.left+s.width/2, sy = s.top+14;
+      for(let i=0;i<42;i++){
+        const el = document.createElement('div'); el.className = 'gold-dust';
+        el.style.left = px+'px'; el.style.top = py+'px';
+        document.body.appendChild(el);
+        const spread = (Math.random()-.5)*90, lift = 30+Math.random()*70;
+        el.animate([
+          { transform:'translate(0,0) scale(1)', opacity:1 },
+          { transform:`translate(${(sx-px)*.55+spread*.5}px, ${(sy-py)*.55-lift}px) scale(1.25)`, opacity:1, offset:.55 },
+          { transform:`translate(${sx-px+spread}px, ${sy-py+Math.random()*26}px) scale(.5)`, opacity:0 }
+        ], { duration:900+Math.random()*500, easing:'cubic-bezier(.2,.7,.3,1)', delay:Math.random()*180 }).onfinish = ()=>el.remove();
+      }
+      const fl = document.createElement('div'); fl.className = 'gold-float';
+      fl.textContent = '+' + amount;
+      fl.style.left = sx+'px'; fl.style.top = (sy-8)+'px';
+      document.body.appendChild(fl);
+      fl.animate([
+        { transform:'translate(-50%,-50%) scale(.85)', opacity:0 },
+        { transform:'translate(-50%,-90%) scale(1.06)', opacity:1, offset:.3 },
+        { transform:'translate(-50%,-160%) scale(1)', opacity:0 }
+      ], { duration:1500, easing:'cubic-bezier(.2,.7,.3,1)' }).onfinish = ()=>fl.remove();
+    }
     /* ---------------- 单机生涯（仅单机对局累加，持久化 zjh-career） ----------------
        net = 生涯累计净胜筹码：每局按真人玩家筹码的实际净变化累加（赢加输减）。
        向后兼容：老存档没有 net 字段时默认 0，hands / wins / 称号进度原样保留、不报错。 */
@@ -6296,7 +7365,7 @@
       if(s.hands>0){
         el.innerHTML = `本场战绩：净胜筹码 <b>${s.profit>=0?'+':''}${s.profit}</b>，打了 <b>${s.hands}</b> 局，赢了 <b>${s.wins}</b> 局，胜率 ${Math.round(s.wins/s.hands*100)}%`;
         if(grid) grid.innerHTML = `<div class="stat-hero"><b class="${s.profit>0?'pos':(s.profit<0?'neg':'')}">${s.profit>=0?'+':''}${s.profit}</b><span>净胜筹码</span></div><div class="stats-grid"><div class="stat-box"><b>${s.hands}</b><span>总对局</span></div><div class="stat-box"><b>${s.bestStreak}</b><span>最高连胜</span></div><div class="stat-box"><b>${s.biggestPot||0}</b><span>最大底池</span></div><div class="stat-box"><b>${Object.keys(s.byLabel).length}</b><span>赢牌牌型种数</span></div><div class="stat-box minor"><b>${Math.round(s.wins/Math.max(1,s.hands)*100)}%</b><span>胜率（参考）</span></div></div>`;
-      } else { el.textContent=''; if(grid) grid.innerHTML=''; }
+      } else { el.textContent=''; if(grid) grid.innerHTML = `<div class="empty-state">${icon('trophy','sm')}<span><b>暂无战绩。</b>来一局单机，净胜筹码与生涯称号会从这里开始累积。</span></div>`; }
       updateCareerUI();
     }
     /* 表情互动：单机本地展示，联机经房主转发 */
@@ -6419,7 +7488,7 @@
     }
     function renderChatList(){
       const box = $('#chat-list'); if(!box) return;
-      if(!Game.chatLog.length){ box.innerHTML = '<div class="chat-empty">还没有人发言，点下方「互动」聊一句吧</div>'; return; }
+      if(!Game.chatLog.length){ box.innerHTML = `<div class="empty-state chat-empty">${icon('chat','sm')}<span><b>还没有人发言。</b>点下方「互动」发个表情或聊一句，弃牌和观战也能发言。</span></div>`; return; }
       /* 与对局记录同一展示口径：最新在最上方（倒序），只改呈现不改存储顺序。
          v5.0.1：发言行是「名字：内容」——名字后加中文冒号与正文明确分隔，
          与对局记录的自然主谓句（「阿稳 跟注 10」）一眼可分；自己的发言、
@@ -6659,6 +7728,10 @@
       // 加注 / 弃牌留着一行看不见的空副标，可见文字永远偏在上半截，
       // 怎么调定高都不像居中——单行后四钮文字真正上下左右居中。
       b.innerHTML = `<span class="lbl">${label}${sub!=null ? `<span class="amt">${sub}</span>` : ''}</span>`;
+      const plainLbl = String(label).replace(/<[^>]+>/g,'').trim();
+      b.setAttribute('aria-label', cls==='rebuy' && sub!=null ? `补码，补入 ${sub} 筹码`
+        : plainLbl==='加注' ? '加注，选择升到的单注档位'
+        : (sub!=null ? `${plainLbl}，付 ${sub}` : plainLbl));
       // 按压即时反馈（清单第 4 条）：缩放由 .act-btn:active 承担，按下瞬间补一声轻 pop
       b.addEventListener('pointerdown', ()=>AudioFX.pop());
       b.addEventListener('click', ()=>{ fn(); });
@@ -6936,12 +8009,14 @@
       if(Game.mode==='guest'){
         if(Game.rejoining || !(Game.hostConn && Game.hostConn.open)){ toast('正在重连，请稍候'); return; }
         Game.hostConn.send({t:MSG.ACTION, act});
+        if(Haptics.patterns[act.type]!=null) Haptics.play(act.type); // v5.8.1 动作分级震感
         return;
       }
       const E = Game.E; if(!E) return;
       if(act.type==='look'){ applyAction(E, Game.myIdx, act); trackHumanAction(act); afterChange(); return; }
       const err = applyAction(E, Game.myIdx, act);
       if(err){ toast(err); renderGame(Game.view); return; }
+      if(Haptics.patterns[act.type]!=null) Haptics.play(act.type); // v5.8.1 动作分级震感
       trackHumanAction(act);
       afterChange();
     }
@@ -7015,7 +8090,7 @@
           Game.hostSigRetries = 0;
           clearTimeout(Game.hostSigTimer); Game.hostSigTimer = null;
           clearTimeout(Game.hostSigGraceTimer); Game.hostSigGraceTimer = null; Game.hostSigFailShown = false;
-          const dot = $('#conn-dot'); if(dot) dot.classList.remove('bad');
+          const dot = $('#conn-dot'); if(dot) dot.classList.remove('bad','wait');
           const ct = $('#conn-text'); if(ct) ct.textContent = '联机服务已恢复，新朋友可以加入';
           return;
         }
@@ -7066,7 +8141,7 @@
       }
       if(Game.hostSigRetries >= 5) return;
       if(Game.hostSigTimer) return;           // 已在重连流程中
-      const dot = $('#conn-dot'); if(dot) dot.classList.add('bad');
+      const dot = $('#conn-dot'); if(dot){ dot.classList.remove('bad','wait'); dot.classList.add('wait'); }
       const ct = $('#conn-text'); if(ct) ct.textContent = '联机服务断开，正在重连…（桌上对局不受影响）';
       const delays = [1000, 2000, 4000, 4000, 4000];
       const attempt = ()=>{
@@ -7443,7 +8518,7 @@
       AudioFX.click(); renderHostLobby(); broadcastLobby();
     }
     function renderHostLobby(){
-      $('#lobby-code').textContent = Game.code;
+      { const lc = $('#lobby-code'); lc.textContent = Game.code; lc.setAttribute('aria-label', '房号 ' + String(Game.code).split('').join(' ')); }
       $('#lobby-subtitle').textContent = '把房号发给朋友';
       $('#lobby-hint').textContent = '朋友在任意设备浏览器打开本页面，输入上面的房号点「加入房间」即可入座。开局后你就是本桌裁判，请保持页面打开。';
       const ls = $('#lobby-settings'); if(ls) ls.innerHTML = settingsLineHTML(Game.settings, !!Game.roomPassword);
@@ -7668,7 +8743,7 @@
         showScreen('screen-lobby');
         renderHostLobby();
         const ct = $('#conn-text'); if(ct) ct.textContent = '房间已恢复，等朋友回座';
-        const dot = $('#conn-dot'); if(dot) dot.classList.remove('bad');
+        const dot = $('#conn-dot'); if(dot) dot.classList.remove('bad','wait');
         toast(wasPlaying ? '房间已恢复：进行中的一局已作废，按开局前筹码退注' : '房间已恢复，等朋友回座吧', 3600);
         saveRoomSnapshot();
       });
@@ -8029,6 +9104,10 @@
       // 房主可能只是误关页面：先进入「等待恢复」而不是立即判散桌（恢复窗口约 3 分钟，见 guestRejoinFailed）
       Game.hostGoneAt = Date.now();
       toast('房主暂时离开，等待恢复中…房主在约 3 分钟内重开页面，房间即可恢复', 4200);
+      const pill0 = $('#pill-room'); if(pill0) pill0.textContent = '房主离开 · 等待恢复';
+      const dot0 = $('#conn-dot'); if(dot0){ dot0.classList.remove('bad'); dot0.classList.add('wait'); }
+      const ct0 = $('#conn-text'); if(ct0) ct0.textContent = '房主暂时离开，等待恢复中…（约 3 分钟内房主重开页面即可恢复，你的座位与筹码都保留）';
+      const ls0 = $('#lobby-status'); if(ls0) ls0.textContent = '等待房主恢复…请留在此页，不要刷新';
       scheduleGuestRejoin();
     }
     /* 等待恢复重试：每 3 秒重建一次连接尝试房主 peer，直到恢复或窗口超时；
@@ -8128,13 +9207,14 @@
         if(Voice.on) Voice.announce(true);
         Voice.refreshUI();
         showScreen('screen-lobby');
-        $('#lobby-code').textContent = Game.code;
+        { const lc = $('#lobby-code'); lc.textContent = Game.code; lc.setAttribute('aria-label', '房号 ' + String(Game.code).split('').join(' ')); }
         $('#lobby-subtitle').textContent = Game.spectating ? '已加入房间，正在观战' : '已加入房间';
         $('#lobby-hint').textContent = Game.spectating
           ? '你正在观战本桌：只能看到公开信息，任何未公开的底牌都看不到；结算摊牌与在座玩家看到的一致。'
           : '等房主开始对局即可。房主短暂离开时请留在此页等待恢复（约 3 分钟内房主重开页面即可恢复房间）。';
         if(msg.settings){ const ls2 = $('#lobby-settings'); if(ls2) ls2.innerHTML = settingsLineHTML(msg.settings, msg.hasPwd); const ns = normSettings(msg.settings); Game.settings = { ante: ns.ante, maxRounds: ns.maxRounds, buyIn: ns.buyIn }; }
         $('#conn-text').textContent = '已连接房主';
+        const dot1 = $('#conn-dot'); if(dot1) dot1.classList.remove('bad','wait');
         $('#lobby-actions').innerHTML = '';
         const lv = document.createElement('button'); lv.className='btn ghost'; lv.textContent = Game.spectating ? '离开观战' : '离开房间';
         lv.addEventListener('click', leaveToHome);
@@ -8600,6 +9680,7 @@
        不覆盖上场总结算，关掉回牌桌继续打。 */
     function showSummaryPeek(){
       const view = Game.view; if(!view || !Array.isArray(view.players)) return;
+      if(outcomeHold(view)){ toast('决胜比牌中，落定后再看账'); return; }
       const playing = view.phase === 'playing';
       const rows = view.players.map((p, i)=>{
         const totalBuyIn = p.totalBuyIn != null ? p.totalBuyIn : (p.chips||0);
@@ -8658,7 +9739,7 @@
           <span class="sum-id"><b>${esc(h.mode)} · ${h.hands} 局 · 底注 ${h.ante}</b><span class="sum-meta">${when} · ${esc(names)}</span></span>
           ${net}
         </button>`;
-      }).join('') || '<p class="sum-sub">暂无记录</p>';
+      }).join('') || `<div class="empty-state">${icon('list','sm')}<span><b>还没有对局历史。</b>打完一场并结束本场后，总结算会自动存到这里（最近 50 场），随时回看或复制战绩。</span></div>`;
       list.querySelectorAll('[data-hist]').forEach(btn=>{
         btn.addEventListener('click', ()=>{
           const h = hist[Number(btn.dataset.hist)]; if(!h) return;
@@ -8693,7 +9774,7 @@
             <span class="sum-id"><b>${esc(r.name)}${badge ? '<i class="sum-tag">'+badge+'</i>' : ''}</b><span class="sum-meta">${meta}</span></span>
             <span class="sum-net ${r.net>0?'pos':(r.net<0?'neg':'')}">${sign}${fmtChips(Math.abs(r.net))}</span>
           </div>`;
-        }).join('');
+        }).join('') || `<div class="empty-state">${icon('ledger','sm')}<span><b>还没有可结算的账。</b>打完至少一局再结束本场，这里会按净盈亏排出全场账单。</span></div>`;
       }
       if(foot){
         const total = rows.reduce((s2, r)=> s2 + r.net, 0);
@@ -8777,6 +9858,7 @@
       opts.forEach(o=>{
         const b = document.createElement('button');
         b.type = 'button'; b.innerHTML = o.label;
+        b.setAttribute('aria-pressed', o.value === cur ? 'true' : 'false');
         if(o.value === cur) b.classList.add('on');
         if(o.disabled){ b.disabled = true; }
         else b.addEventListener('click', ()=>{ onPick(o.value); });
@@ -8824,6 +9906,7 @@
     const CARDBACK_OPTS = [{ value:'red', label:'经典红' }, { value:'blue', label:'深海蓝' }, { value:'green', label:'翡翠绿' }, { value:'black', label:'曜石黑' }];
     function applyTableTheme(name){ document.documentElement.dataset.theme = name; }
     function applyCardBack(name){ document.documentElement.dataset.cardback = name; }
+    function applyFourColor(on){ document.documentElement.dataset.fourcolor = on ? '1' : '0'; }
     function buildAppearanceSegs(){
       buildSeg($('#seg-theme'), THEME_OPTS, Prefs.data.tableTheme, v=>{
         Prefs.data.tableTheme = v; Prefs.save(); applyTableTheme(v); buildAppearanceSegs(); refreshSettingsSummary();
@@ -8831,12 +9914,17 @@
       buildSeg($('#seg-cardback'), CARDBACK_OPTS, Prefs.data.cardBack, v=>{
         Prefs.data.cardBack = v; Prefs.save(); applyCardBack(v); buildAppearanceSegs(); refreshSettingsSummary();
       });
+      buildSeg($('#seg-fourcolor'), [{ value:'off', label:'经典红黑' }, { value:'on', label:'四色' }],
+        Prefs.data.fourColor ? 'on' : 'off', v=>{
+          Prefs.data.fourColor = v === 'on'; Prefs.save(); applyFourColor(Prefs.data.fourColor);
+          buildAppearanceSegs(); refreshSettingsSummary();
+        });
     }
     function refreshSettingsSummary(){
       const el = $('#settings-sum'); if(!el) return;
       const tn = (THEME_OPTS.find(o=>o.value===Prefs.data.tableTheme) || THEME_OPTS[0]).label;
       const cb = (CARDBACK_OPTS.find(o=>o.value===Prefs.data.cardBack) || CARDBACK_OPTS[0]).label;
-      el.textContent = `${tn}，${cb}牌背，音效${AudioFX.enabled ? '开' : '关'}，震动${Haptics.enabled ? '开' : '关'}`;
+      el.textContent = `${tn}，${cb}牌背，${Prefs.data.fourColor ? '四色牌面，' : ''}音效${AudioFX.enabled ? '开' : '关'}，音景${Prefs.data.ambience ? '开' : '关'}，震动${Haptics.enabled ? '开' : '关'}`;
     }
     $$('.fold-head').forEach(h=>{
       h.addEventListener('click', ()=>{
@@ -8877,7 +9965,8 @@
         const b = document.createElement('button');
         b.type = 'button'; b.className = avCls(c) + (c === identitySelColor ? ' on' : '');
         b.textContent = first; b.disabled = !identityEditing;
-        b.setAttribute('aria-label', '选择头像颜色');
+        b.setAttribute('aria-label', '选择头像颜色' + (c === identitySelColor ? '（当前）' : ''));
+        b.setAttribute('aria-pressed', c === identitySelColor ? 'true' : 'false');
         b.addEventListener('click', ()=>{ identitySelColor = c; renderAvPick(); AudioFX.click(); });
         wrap.appendChild(b);
       });
@@ -8889,6 +9978,7 @@
       if(cav){ cav.className = 'avatar ' + avCls(Prefs.data.avatarColor); cav.textContent = nm.slice(0,1); }
       const cn = $('#id-card-name'); if(cn) cn.textContent = nm;
       const ct = $('#id-card-title'); if(ct) ct.textContent = '当前称号 · ' + playerLevel();
+      applyCareerFrame();
     }
     function showIdentity(mode){
       // mode: 'first' 首次 / 'return' 回访 / 'edit' 主动修改——只切身份区形态，不切屏
@@ -8939,6 +10029,7 @@
     /* 每次点按都补一次音频解锁：iPhone 切后台回来自动重发手势时也能自愈（原来只监听一次，切走再回就哑了） */
     document.addEventListener('pointerdown', ()=>AudioFX.ensure());
     document.addEventListener('visibilitychange', ()=>{
+      document.documentElement.classList.toggle('page-hidden', document.hidden);
       if(document.hidden) return;
       AudioFX.ensure();                                                // 回前台先恢复音效上下文
       if(Game.E && Game.E.phase==='playing') keepAwake();              // 屏幕常亮锁被系统回收时重新申请
@@ -8981,6 +10072,9 @@
     function closeMore(){
       const mm = $('#more-mask');
       if(!mm || !mm.classList.contains('open') || mm.classList.contains('closing')) return;
+      const sh = mm.querySelector ? mm.querySelector('.modal.sheet') : null;
+      if(sh){ sh.style.transform = ''; sh.classList.remove('dragging','settling'); }
+      if(mm.style) mm.style.opacity = '';
       if(reducedMotion()){ mm.classList.remove('open','closing'); return; }
       mm.classList.add('closing');
       setTimeout(()=>{ mm.classList.remove('open','closing'); }, SHEET_OUT_MS);
@@ -9019,6 +10113,49 @@
     if(moreCloseBtn) moreCloseBtn.addEventListener('click', ()=>{ closeMore(); AudioFX.click(); });
     const moreMaskEl = $('#more-mask');
     if(moreMaskEl) moreMaskEl.addEventListener('click', e=>{ if(e.target === moreMaskEl) closeMore(); });
+    /* v5.9.1 iOS sheet 拖拽：顶部区域下拉跟手、上拉橡皮筋、松手按速度/位移吸附。
+       只动 transform 与遮罩透明度；减弱动效时不挂载，关闭口径与 closeMore 一致。 */
+    function initSheetDrag(){
+      const mm = $('#more-mask'); if(!mm) return;
+      const sheet = mm.querySelector('.modal.sheet'); if(!sheet) return;
+      let drag = null;
+      sheet.addEventListener('pointerdown', e=>{
+        if(reducedMotion() || !mm.classList.contains('open')) return;
+        const r = sheet.getBoundingClientRect();
+        if(e.clientY - r.top > 72) return;               // 只从顶部抓握区起拖
+        if(e.target.closest('button,input,select,textarea,a,.seg')) return;
+        drag = { id:e.pointerId, y0:e.clientY, dy:0, t:performance.now(), v:0, lastY:e.clientY };
+        sheet.classList.add('dragging'); sheet.classList.remove('settling');
+        try{ sheet.setPointerCapture(e.pointerId); }catch(err){}
+      });
+      sheet.addEventListener('pointermove', e=>{
+        if(!drag || e.pointerId !== drag.id) return;
+        const now = performance.now(), dt = Math.max(1, now - drag.t);
+        drag.v = (e.clientY - drag.lastY) / dt;          // px/ms
+        drag.lastY = e.clientY; drag.t = now;
+        const raw = e.clientY - drag.y0;
+        drag.dy = raw >= 0 ? raw : -Math.sqrt(-raw) * 6; // 上拉橡皮筋
+        sheet.style.transform = `translateY(${drag.dy}px)`;
+        mm.style.opacity = String(Math.max(.35, 1 - Math.max(0, drag.dy) / 420));
+      });
+      const endDrag = e=>{
+        if(!drag || e.pointerId !== drag.id) return;
+        const shouldClose = drag.dy > 110 || drag.v > .55;
+        drag = null;
+        sheet.classList.remove('dragging');
+        if(shouldClose){
+          sheet.style.transform = ''; mm.style.opacity = '';
+          Haptics.play('tap'); closeMore();
+        } else {
+          sheet.classList.add('settling');
+          sheet.style.transform = ''; mm.style.opacity = '';
+          setTimeout(()=>sheet.classList.remove('settling'), 500);
+        }
+      };
+      sheet.addEventListener('pointerup', endDrag);
+      sheet.addEventListener('pointercancel', endDrag);
+    }
+    initSheetDrag();
     /* 牌桌顶栏菜单：语音 / 离开收进菜单；点菜单外任意处关闭，选完即关 */
     function closeGameMenu(){
       const gm = $('#game-menu'); if(gm) gm.hidden = true;
@@ -9104,11 +10241,21 @@
     if(volSlider) volSlider.addEventListener('input', ()=>{ const v = (parseInt(volSlider.value,10)||0)/100; AudioFX.setVolume(v); Prefs.data.vol = v; Prefs.save(); });
     const hapBtn = $('#btn-haptics');
     if(hapBtn) hapBtn.addEventListener('click', ()=>{ setHaptics(!Haptics.enabled); if(Haptics.enabled) Haptics.play('tap'); refreshSettingsSummary(); });
+    const ambBtn = $('#btn-ambience');
+    if(ambBtn) ambBtn.addEventListener('click', ()=>{
+      Prefs.data.ambience = !Prefs.data.ambience; Prefs.save();
+      ambBtn.textContent = Prefs.data.ambience ? '音景：开' : '音景：关';
+      ambBtn.setAttribute('aria-pressed', String(Prefs.data.ambience));
+      AudioFX.setAmbience(Prefs.data.ambience && AudioFX.enabled);
+      if(Prefs.data.ambience) AudioFX.click();
+      refreshSettingsSummary();
+    });
     /* v3.13 记录面板 tab：对局记录 / 聊天切换；打开面板时若有未读聊天直接落到聊天 tab 并清未读 */
     function selectLogTab(chat){
       const tL = $('#lp-tab-log'), tC = $('#lp-tab-chat'), lL = $('#log-list'), lC = $('#chat-list');
       if(!tL || !tC || !lL || !lC) return;
       tL.classList.toggle('on', !chat); tC.classList.toggle('on', chat);
+      tL.setAttribute('aria-selected', String(!chat)); tC.setAttribute('aria-selected', String(chat));
       lL.hidden = chat; lC.hidden = !chat;
       if(chat){
         Game.chatUnread = 0;
@@ -9238,15 +10385,65 @@
       });
     });
     $('#raise-cancel').addEventListener('click', ()=>{ $('#raise-row').classList.remove('open'); AudioFX.click(); });
+    /* v5.8.0 按压触感：主行动与常用控件按下即一记轻震（与按压缩放同拍），
+       只在震动开启且设备支持时生效；操作按钮已有各自的下注/比牌震感，不重复叠加 */
+    document.addEventListener('pointerdown', e=>{
+      if(e.target && e.target.closest && e.target.closest('.btn,.seg button,.gm-row,.fold-head,.more-link,.id-edit')) Haptics.play('tap');
+    }, { passive:true });
+    /* v5.8.1 首页视差景深：指针位置写 --px/--py（-1..1），CSS 三层不同深度跟随；
+       鼠标移动与触摸拖动同一入口，不申请任何传感器权限；减弱动效整段不挂。
+       rAF 节流 + 离开首页即归零，零布局影响（只动 transform） */
+    (function initHomeParallax(){
+      const home = $('#screen-home'); if(!home || reducedMotion()) return;
+      let raf = 0, tx = 0, ty = 0;
+      const apply = ()=>{ raf = 0; home.style.setProperty('--px', tx.toFixed(3)); home.style.setProperty('--py', ty.toFixed(3)); };
+      home.addEventListener('pointermove', e=>{
+        if(!home.classList.contains('active')) return;
+        const r = home.getBoundingClientRect(); if(!r.width) return;
+        tx = Math.max(-1, Math.min(1, ((e.clientX - r.left)/r.width - .5)*2));
+        ty = Math.max(-1, Math.min(1, ((e.clientY - r.top)/r.height - .5)*2));
+        if(!raf) raf = requestAnimationFrame(apply);
+      }, { passive:true });
+      home.addEventListener('pointerleave', ()=>{ tx = 0; ty = 0; if(!raf) raf = requestAnimationFrame(apply); }, { passive:true });
+    })();
+    /* v5.9.0 自己手牌 3D 倾斜：指针在手牌上移动时朝指针微倾、光泽跟随；
+       委托监听（座位每帧重建不丢），减弱动效整段不挂；只写 CSS 变量 */
+    (function initOwnCardTilt(){
+      if(reducedMotion()) return;
+      let raf = 0, lastEl = null;
+      document.addEventListener('pointermove', e=>{
+        const cards = e.target && e.target.closest ? e.target.closest('.seat.me .cards') : null;
+        if(lastEl && lastEl !== cards){
+          lastEl.style.setProperty('--tiltx','0deg'); lastEl.style.setProperty('--tilty','0deg');
+          lastEl = null;
+        }
+        if(!cards) return;
+        lastEl = cards;
+        if(raf) return;
+        raf = requestAnimationFrame(()=>{
+          raf = 0;
+          const r = cards.getBoundingClientRect(); if(!r.width) return;
+          const nx = Math.max(-1, Math.min(1, ((e.clientX-r.left)/r.width-.5)*2));
+          const ny = Math.max(-1, Math.min(1, ((e.clientY-r.top)/r.height-.5)*2));
+          cards.style.setProperty('--tilty', (nx*7).toFixed(2)+'deg');
+          cards.style.setProperty('--tiltx', (-ny*5).toFixed(2)+'deg');
+          cards.style.setProperty('--sheen-x', Math.round((nx*.5+.5)*100)+'%');
+        });
+      }, { passive:true });
+    })();
     // 启动先读偏好再初始化声音/震动层（默认：音效开 · 音量 0.8 · 震动开）
     Prefs.load();
     Career.load();
+    applyDaypart(); setInterval(applyDaypart, 300000);
     HandHistory.load();
     AudioFX.vol = Prefs.data.vol;
     Haptics.enabled = Prefs.data.haptics;
     setSound(Prefs.data.sound);
     if(volSlider) volSlider.value = String(Math.round(Prefs.data.vol*100));
     if(hapBtn){ hapBtn.textContent = Prefs.data.haptics ? '震动：开' : '震动：关'; if(!Haptics.supported) hapBtn.style.display = 'none'; }
+    const ambBtn0 = $('#btn-ambience');
+    if(ambBtn0){ ambBtn0.textContent = Prefs.data.ambience ? '音景：开' : '音景：关'; ambBtn0.setAttribute('aria-pressed', String(Prefs.data.ambience)); }
+    applyCareerFrame();
     /* 大道至简重构：把首页五个折叠区搬进「更多」sheet——节点搬家，已绑定的
        折叠 / 分段选择器 / 摘要刷新全部按 ID 与节点引用工作，行为不变 */
     [['#fold-host-set','#sheet-host-set'],['#fold-single-set','#sheet-single-set']].forEach(pair=>{
@@ -9259,6 +10456,7 @@
     initSettingSegs();
     applyTableTheme(Prefs.data.tableTheme);
     applyCardBack(Prefs.data.cardBack);
+    applyFourColor(Prefs.data.fourColor);
     buildAppearanceSegs(); refreshSettingsSummary();
     updateHomeStats();
     applyIdentityToHome();
