@@ -4,7 +4,7 @@
 >
 > 界面按顶级牌室的标准打磨：一盏暖灯、一张毡桌、香槟金线，光跟着行动的人走，底池越堆光越盛；转场是 iOS 式的弹簧，翻牌有光泽扫过，筹码落地有影。克制，但每一处都讲究——毕竟闷牌可以虚张声势，界面不能。
 
-![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v5.10.0-brightgreen)
+![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v6.0.0-brightgreen)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-%E5%9C%A8%E7%BA%BF%E6%B8%B8%E7%8E%A9-blue)](https://chenduowei.github.io/zhajinhua/)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
@@ -12,7 +12,7 @@
 
 | 入口 | 说明 |
 | --- | --- |
-| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | 最新版 v5.10.0，推荐 |
+| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | 最新版 v6.0.0，推荐 |
 | 🇨🇳 [腾讯云 CloudBase](https://zhajinhua-d9g06qyzda75a60a4-1551875811.tcloudbaseapp.com/) | 国内入口 |
 | 📥 [离线单文件](https://github.com/chenduowei/zhajinhua/releases/latest) | 下载 Release 附件 `zhajinhua-v*.html`，双击即玩，单机完全离线 |
 
@@ -20,7 +20,7 @@
 
 手机可「添加到主屏幕」装成全屏 App（iPhone：Safari 分享菜单；安卓：Chrome 菜单「安装应用」），打开过一次后断网也能秒开。
 
-## 🆕 v5.10.0 本轮升级（2026-12-18）
+## 🆕 v6.0.0 本轮升级（2026-12-18）
 
 一整天的设计与手感大修，从「能玩」往「想打开玩」走：
 
@@ -74,4 +74,4 @@
 - [ROADMAP.md](ROADMAP.md) —— 升级闭环与后续规划
 - [docs/ui-design-plan.md](docs/ui-design-plan.md) —— v5.0.0 牌桌设计方案
 
-当前版本 **v5.10.0**（定版）。牌桌上见——闷牌的胆量，看牌的底气，235 的奇迹。🃏
+当前版本 **v6.0.0**（定版）。牌桌上见——闷牌的胆量，看牌的底气，235 的奇迹。🃏
