@@ -3597,7 +3597,7 @@
       }
 
       /* ====================================================================
-         v5.10.0 · 细节打磨包（无障碍 / 空异常态 / 图标统一 / 满桌几何）
+         v6.0.0 · 细节打磨包（无障碍 / 空异常态 / 图标统一 / 满桌几何）
          纯表现层：规则/AI/协议/本地键零改动（四色牌面为 zjh-prefs 新增字段）。
          ==================================================================== */
       /* ---- 四色牌面（色盲友好，默认关保经典红黑）：黑桃黑/红桃红/梅花绿/方块蓝，
@@ -3877,7 +3877,7 @@
           </div></div></div>
         </div>
         <div class="more-row"><button class="more-link" id="btn-more" type="button">更多设置</button></div>
-        <p class="app-version">v5.10.0</p>
+        <p class="app-version">v6.0.0</p>
       </div>
     </section>
 
@@ -4182,7 +4182,7 @@
     /* 应用版本（v5.2.0 起协议握手用）：HELLO / WELCOME 互带 ver，不一致就明确提示刷新，
        不让新旧版本混桌——PWA 缓存有一访滞后，老客人进新房主房间时补码动作会被老协议
        丢弃、客人只能卡着等超时。与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言。 */
-    const APP_VERSION = 'v5.10.0';
+    const APP_VERSION = 'v6.0.0';
     function protoVersionOk(ver){ return ver === APP_VERSION; }
     const MSG = Object.freeze({
       HELLO:'hello', WELCOME:'welcome', STATE:'state', ACTION:'action',
@@ -4345,7 +4345,7 @@
                  v5.3.0 前老存档的 theme / season 键继续忽略，不会更新后突然变色 */
               if(['green','blue','red'].includes(p.tableTheme)) this.data.tableTheme = p.tableTheme;
               if(['red','blue','green','black'].includes(p.cardBack)) this.data.cardBack = p.cardBack;
-              /* v5.10.0 四色牌面（色盲友好）追加字段，默认关保经典红黑，老存档无此键即关 */
+              /* v6.0.0 四色牌面（色盲友好）追加字段，默认关保经典红黑，老存档无此键即关 */
               if(typeof p.fourColor==='boolean') this.data.fourColor = p.fourColor;
               /* 手牌可点提示已阅标记：看过一次牌后「轻点手牌看牌」提示永久消失；老存档无此字段默认未阅 */
               if(p.lookHintSeen===true) this.data.lookHintSeen = true;
@@ -5713,7 +5713,7 @@
           cards += '<span class="look-tag" aria-hidden="true">点击看牌</span>';
           seat.classList.add('has-looktag');
         }
-        /* 读屏座位标签（v5.10.0）：一句话说清谁/筹码/状态/轮到谁；牌面只在
+        /* 读屏座位标签（v6.0.0）：一句话说清谁/筹码/状态/轮到谁；牌面只在
            本端真能看到时才报（与座位翻开同一遮蔽口径——闷牌/未公开/比牌
            遮蔽侧一律「手牌未公开」，标签不构成新信息通道）。座位内视觉元素
            全部 aria-hidden，避免读屏把名牌/气泡/标签重复念两遍 */
