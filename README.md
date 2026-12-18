@@ -1,6 +1,8 @@
 # 🃏 炸金花 · Zha Jinhua
 
 > 三张牌的胆量与运气，装进一个 HTML 文件。打开链接就能开局——不注册、不下载、无广告、无充值。
+>
+> 界面按顶级牌室的标准打磨：一盏暖灯、一张毡桌、香槟金线，光跟着行动的人走，底池越堆光越盛；转场是 iOS 式的弹簧，翻牌有光泽扫过，筹码落地有影。克制，但每一处都讲究——毕竟闷牌可以虚张声势，界面不能。
 
 ![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v5.10.0-brightgreen)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-%E5%9C%A8%E7%BA%BF%E6%B8%B8%E7%8E%A9-blue)](https://chenduowei.github.io/zhajinhua/)
