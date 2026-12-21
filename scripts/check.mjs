@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v6.3.4';
+const VERSION = 'v6.4.0';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -767,8 +767,8 @@ if (/if\(!protoVersionOk\(msg\.ver\)\)/.test(html) && html.includes("reason:'ver
   ok('版本不一致双向拦截并明确提示刷新（房主拒老客人、客人拒老房主）');
 else bad('版本不一致没有明确拦截与提示');
 // 22.2 补码引擎守卫：付得起不许局中补码，等待者补码不重置行动者倒计时
-if (html.includes("p.chips >= costOf(E, p)) return '筹码足够，无需补码'"))
-  ok('局中在局补码只在付不起跟注时开放（引擎守卫，与 UI 同口径）');
+if (html.includes("p.chips >= cmpNeed) return '筹码足够，无需补码'"))
+  ok('局中补码只在付不起跟注/决胜双倍时开放（引擎守卫，与 UI 同口径）');
 else bad('补码引擎无守卫（付得起也能局中加深 / 反复补码拖局）');
 if (/E\.turn===actorIdx && !E\._rbResetDone/.test(html))
   ok('补码重置倒计时只限本人回合（等待入局者补码不延长他人时限）');
@@ -1084,7 +1084,7 @@ if (/--pot-glow/.test(html) && /chip-stack/.test(html) && /hand-label\$\{isRareL
   ok('签名层：底池辉光档位 + 筹码成列堆叠 + 豹子顺金烫金牌型');
 else bad('签名层底池/荣誉未落地');
 if (!/initHomeParallax/.test(html))
-  ok('首页已静：三牌与标题不再随鼠标视差（v6.3.4）');
+  ok('首页已静：三牌与标题不再随鼠标视差（v6.4.0）');
 else bad('首页视差仍在');
 if (/#f6e3ae/.test(html) && /ring-urgent/.test(html) && /patterns:\{[^}]*raise:\[/.test(html))
   ok('香槟金倒计时环 + 最后10秒脉冲 + 动作分级震感');
@@ -1165,7 +1165,7 @@ if (/\.rules\{[^}]*text-align:left;/.test(html))
   ok('玩法速览正文左对齐');
 else bad('玩法速览正文未左对齐');
 
-// v6.3.4 细节打磨包：四色牌面 / 读屏 / 热区 / 空异常态 / 图标 / 满桌几何
+// v6.4.0 细节打磨包：四色牌面 / 读屏 / 热区 / 空异常态 / 图标 / 满桌几何
 if (/fourColor:false/.test(html) && /data-fourcolor/.test(html) && /seg-fourcolor/.test(html)
   && /html\[data-fourcolor="1"\] \.pcard\.s2/.test(html) && /html\[data-fourcolor="1"\] \.pcard\.s3/.test(html))
   ok('四色牌面：默认关保经典红黑，设置可开（梅花绿/方块蓝），偏好持久化');
