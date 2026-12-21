@@ -59,7 +59,7 @@ function engineHarness() {
     `const TURN_SECONDS = 30;\n` +
     `let handSeq = 0;\n` +
     `const AVATAR_COLORS = ['#a','#b','#c','#d','#e','#f'];\n` +
-    `const ANTE_MIN = 1, ANTE_MAX = 50, BUYIN_OPTIONS = [500,1000,2000,5000];\n` +
+    `const ANTE_MIN = 1, ANTE_MAX = 100, BUYIN_MIN = 100, BUYIN_MAX = 10000, BUYIN_OPTIONS = [1000,2000];\n` +
     `const DEFAULT_SETTINGS = { ante:10, maxRounds:10, buyIn:1000 };\n` +
     `const PERSONAS = {\n` +
     `  steady: { name:'阿稳', lookP:0.88, lookRound:2, foldLine:0.19, raiseP:0.14, bluffP:0.02, raisePLine:0.50, compareP:0.36, compareLine:0.62, compareRound:3, swing:0, raiseJumps:[1,1,1,2], eqOff:0.05, rebuyP:0.80 },\n` +

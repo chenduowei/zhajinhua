@@ -49,7 +49,7 @@ function harness() {
     `const ENGINE_PHASE = { IDLE:'idle', PLAYING:'playing', ENDED:'ended' };\n` +
     `const TURN_SECONDS = 30; let handSeq = 0;\n` +
     `const AVATAR_COLORS = ['#a','#b','#c','#d','#e','#f'];\n` +
-    `const ANTE_MIN = 1, ANTE_MAX = 50, BUYIN_OPTIONS = [500,1000,2000,5000];\n` +
+    `const ANTE_MIN = 1, ANTE_MAX = 100, BUYIN_MIN = 100, BUYIN_MAX = 10000, BUYIN_OPTIONS = [1000,2000];\n` +
     `const DEFAULT_SETTINGS = { ante:10, maxRounds:10, buyIn:1000 };\n` +
     personasSrc + ';\n' +
     FNS.map(declaration).join('\n') + '\n' +

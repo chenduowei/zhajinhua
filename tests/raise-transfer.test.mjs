@@ -47,7 +47,7 @@ function harness() {
     `const TURN_SECONDS = 30; let handSeq = 0;\n` +
     `const MAX_SEATS = 8;\n` +
     `const AVATAR_COLORS = ['#b3372f','#2471a3','#1e8449','#7d3c98','#ca6f1e','#117a65','#884ea0','#2e4053'];\n` +
-    `const ANTE_MIN = 1, ANTE_MAX = 50, BUYIN_OPTIONS = [500,1000,2000,5000];\n` +
+    `const ANTE_MIN = 1, ANTE_MAX = 100, BUYIN_MIN = 100, BUYIN_MAX = 10000, BUYIN_OPTIONS = [1000,2000];\n` +
     `const DEFAULT_SETTINGS = { ante:10, maxRounds:10, buyIn:1000 };\n` +
     `const PERSONAS = { steady:{name:'阿稳'}, cannon:{name:'大炮'}, blind:{name:'闷神'}, fox:{name:'小狐'}, rich:{name:'豪哥'} };\n` +
     FNS.map((m) => declaration(html, m)).join('\n') + '\n' +
