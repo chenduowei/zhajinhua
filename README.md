@@ -4,7 +4,7 @@
 >
 > 界面按顶级牌室的标准打磨：一盏暖灯、一张毡桌、香槟金线，光跟着行动的人走，底池越堆光越盛；转场是 iOS 式的弹簧，翻牌有光泽扫过，筹码落地有影。克制，但每一处都讲究——毕竟闷牌可以虚张声势，界面不能。
 
-![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v6.3.4-brightgreen)
+![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v6.4.0-brightgreen)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-%E5%9C%A8%E7%BA%BF%E6%B8%B8%E7%8E%A9-blue)](https://chenduowei.github.io/zhajinhua/)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
@@ -12,7 +12,7 @@
 
 | 入口 | 说明 |
 | --- | --- |
-| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | 最新版 v6.3.4，推荐 |
+| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | 最新版 v6.4.0，推荐 |
 | 🇨🇳 [腾讯云 CloudBase](https://zhajinhua-d9g06qyzda75a60a4-1551875811.tcloudbaseapp.com/) | 国内入口 |
 | 📥 [离线单文件](https://github.com/chenduowei/zhajinhua/releases/latest) | 下载 Release 附件 `zhajinhua-v*.html`，双击即玩，单机完全离线 |
 
@@ -45,7 +45,7 @@
 ## 📏 规则要点
 
 - 牌型：豹子 ＞ 顺金 ＞ 金花 ＞ 顺子 ＞ 对子 ＞ 散牌；A23 是最小顺子；不同花的 235 专吃豹子 😎
-- 闷牌半价、看牌翻倍；比牌费闷牌 1× / 看牌 2× 单注，第 2 圈起可比；比牌平局判发起方负
+- 闷牌半价、看牌翻倍；比牌费闷牌 1× / 看牌 2× 单注，第 2 圈起可比；**最后两家都看牌时决胜比牌双倍，闷牌参与不翻倍**（双倍付不起可直接补码再比）；比牌平局判发起方负
 - 单注五档翻倍：底注 10 时 10→20→40→80→160 封顶，加注就是往上跳档（升一档 / 升两档 / 直达封顶）；闷牌半价施压、看牌付双倍，同一组目标不用换算
 - 没有全下：付不起就「补码 +1 份带入」继续或弃牌，每笔补码记入总买入，收场按「剩余 − 总买入」算净盈亏，账恒对平
 - 打满封顶圈数自动摊牌；同牌力撞牌平分底池，零头按座位序各分 1 枚
@@ -74,4 +74,4 @@
 - [ROADMAP.md](ROADMAP.md) —— 升级闭环与后续规划
 - [docs/ui-design-plan.md](docs/ui-design-plan.md) —— v5.0.0 牌桌设计方案
 
-当前版本 **v6.3.4**（定版）。牌桌上见——闷牌的胆量，看牌的底气，235 的奇迹。🃏
+当前版本 **v6.4.0**（定版）。牌桌上见——闷牌的胆量，看牌的底气，235 的奇迹。🃏
