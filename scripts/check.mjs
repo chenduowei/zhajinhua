@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v6.0.0';
+const VERSION = 'v6.3.3';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -501,7 +501,7 @@ if (manifest) {
   if (icons.every(i => !/^https?:/i.test(String(i.src)))) ok('PWA 图标无外链');
   else bad('PWA 图标含外链（违反单文件零外链）');
 }
-[['icon.svg', '../icon.svg'], ['icon-192.png', '../icon-192.png'], ['icon-512.png', '../icon-512.png']].forEach(([name, rel]) => {
+[['icon-180.png', '../icon-180.png'], ['icon-192.png', '../icon-192.png'], ['icon-512.png', '../icon-512.png'], ['icon-maskable-512.png', '../icon-maskable-512.png']].forEach(([name, rel]) => {
   try { if (readFileSync(new URL(rel, import.meta.url)).length > 0) ok(`PWA 图标文件存在：${name}`); }
   catch (e) { bad(`PWA 图标文件缺失：${name}`); }
 });
@@ -1165,7 +1165,7 @@ if (/\.rules\{[^}]*text-align:left;/.test(html))
   ok('玩法速览正文左对齐');
 else bad('玩法速览正文未左对齐');
 
-// v6.0.0 细节打磨包：四色牌面 / 读屏 / 热区 / 空异常态 / 图标 / 满桌几何
+// v6.3.3 细节打磨包：四色牌面 / 读屏 / 热区 / 空异常态 / 图标 / 满桌几何
 if (/fourColor:false/.test(html) && /data-fourcolor/.test(html) && /seg-fourcolor/.test(html)
   && /html\[data-fourcolor="1"\] \.pcard\.s2/.test(html) && /html\[data-fourcolor="1"\] \.pcard\.s3/.test(html))
   ok('四色牌面：默认关保经典红黑，设置可开（梅花绿/方块蓝），偏好持久化');
