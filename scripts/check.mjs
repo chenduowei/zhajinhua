@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v6.3.3';
+const VERSION = 'v6.3.4';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1083,9 +1083,9 @@ else bad('操作手感未落地');
 if (/--pot-glow/.test(html) && /chip-stack/.test(html) && /hand-label\$\{isRareLabel/.test(html))
   ok('签名层：底池辉光档位 + 筹码成列堆叠 + 豹子顺金烫金牌型');
 else bad('签名层底池/荣誉未落地');
-if (/initHomeParallax/.test(html) && /--px/.test(html) && /pointermove/.test(html))
-  ok('首页视差景深：指针三层跟随，无传感器权限');
-else bad('首页视差未落地');
+if (!/initHomeParallax/.test(html))
+  ok('首页已静：三牌与标题不再随鼠标视差（v6.3.4）');
+else bad('首页视差仍在');
 if (/#f6e3ae/.test(html) && /ring-urgent/.test(html) && /patterns:\{[^}]*raise:\[/.test(html))
   ok('香槟金倒计时环 + 最后10秒脉冲 + 动作分级震感');
 else bad('光环/震感未落地');
@@ -1165,7 +1165,7 @@ if (/\.rules\{[^}]*text-align:left;/.test(html))
   ok('玩法速览正文左对齐');
 else bad('玩法速览正文未左对齐');
 
-// v6.3.3 细节打磨包：四色牌面 / 读屏 / 热区 / 空异常态 / 图标 / 满桌几何
+// v6.3.4 细节打磨包：四色牌面 / 读屏 / 热区 / 空异常态 / 图标 / 满桌几何
 if (/fourColor:false/.test(html) && /data-fourcolor/.test(html) && /seg-fourcolor/.test(html)
   && /html\[data-fourcolor="1"\] \.pcard\.s2/.test(html) && /html\[data-fourcolor="1"\] \.pcard\.s3/.test(html))
   ok('四色牌面：默认关保经典红黑，设置可开（梅花绿/方块蓝），偏好持久化');
