@@ -26,7 +26,7 @@ function markedBlock(begin, end) {
 
 const FNS = [
   'function normSettings(s)', 'function engLog(E, msg)', 'function createEngine(defs, settings)',
-  'function alivePlayers(E)', 'function costOf(E, p)', 'function stakeLevels(ante)',
+  'function alivePlayers(E)', 'function costOf(E, p)', 'function compareCostOf(E, p, t)', 'function stakeLevels(ante)',
   'function raiseTargets(stake, ante)', 'function raiseTargetOk(stake, target, ante, seen, chips)',
   'function payInto(E, p, amt)', 'function rebuyChips(E, idx, units)',
   'function settleShowdown(E, prefix)', 'function startHand(E)',
