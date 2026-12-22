@@ -24,7 +24,7 @@ function markedBlock(begin, end) {
 const FNS = [
   'function normSettings(s)', 'function engLog(E, msg)', 'function createEngine(defs, settings)',
   'function alivePlayers(E)', 'function costOf(E, p)', 'function compareCostOf(E, p, t)',
-  'function stakeLevels(ante)', 'function raiseTargets(stake, ante)',
+  'function stakeLevels(ante)', 'function raiseTargets(stake, ante, seen, pot)',
   'function raiseTargetOk(stake, target, ante, seen, chips)', 'function payInto(E, p, amt)',
   'function rebuyChips(E, idx, units)', 'function settleShowdown(E, prefix)',
   'function startHand(E)', 'function endHand(E, winnerIdx, label)', 'function voidInProgressHand(E)',
@@ -44,11 +44,11 @@ function harness() {
   vm.runInContext(
     `${core}\n` +
     `const ENGINE_PHASE = { IDLE:'idle', PLAYING:'playing', ENDED:'ended' };\n` +
-    `const TURN_SECONDS = 30; let handSeq = 0;\n` +
+    `const TURN_SECONDS = 30; const turnSecondsFor = E => (E.players.filter(q=>q.inHand&&!q.folded).length===2 || E.stake>=E.settings.ante*8) ? 30 : 20; let handSeq = 0;\n` +
     `const MAX_SEATS = 8;\n` +
     `const AVATAR_COLORS = ['#b3372f','#2471a3','#1e8449','#7d3c98','#ca6f1e','#117a65','#884ea0','#2e4053'];\n` +
     `const ANTE_MIN = 1, ANTE_MAX = 100, BUYIN_MIN = 100, BUYIN_MAX = 10000, BUYIN_OPTIONS = [1000,2000];\n` +
-    `const DEFAULT_SETTINGS = { ante:10, maxRounds:10, buyIn:1000 };\n` +
+    `const DEFAULT_SETTINGS = { ante:10, maxRounds:10, buyIn:2000 };\n` +
     `const PERSONAS = { steady:{name:'阿稳'}, cannon:{name:'大炮'}, blind:{name:'闷神'}, fox:{name:'小狐'}, rich:{name:'豪哥'} };\n` +
     FNS.map((m) => declaration(html, m)).join('\n') + '\n' +
     `globalThis.api = { normSettings, stakeLevels, raiseTargets, raiseTargetOk, createEngine, startHand, applyAction, pickRaiseTarget, sanitizeTransferState, PERSONAS };`,
@@ -65,45 +65,47 @@ function freshEngine(buyIn = 5000) {
   return E;
 }
 
-test('注额阶梯：五档翻倍，封顶 = 底注 ×16', () => {
+test('注额阶梯：五档翻倍，单注=闷牌价封顶 = 底注 ×16', () => {
   assert.deepEqual([...api.stakeLevels(10)], [10, 20, 40, 80, 160]);
   assert.deepEqual([...api.stakeLevels(7)], [7, 14, 28, 56, 112]);
   assert.equal(api.normSettings({ ante: 10, maxRounds: 10, buyIn: 1000 }).maxStake, 160);
   assert.equal(api.normSettings({ ante: 50, maxRounds: 10, buyIn: 1000 }).maxStake, 800);
 });
 
-test('目标档：升一档 / 升两档 / 直达封顶，去重且封顶为空', () => {
-  assert.deepEqual([...api.raiseTargets(10, 10)], [20, 40, 160]);
-  assert.deepEqual([...api.raiseTargets(20, 10)], [40, 80, 160]);
-  assert.deepEqual([...api.raiseTargets(40, 10)], [80, 160]);
-  assert.deepEqual([...api.raiseTargets(80, 10)], [160]);
-  assert.deepEqual([...api.raiseTargets(160, 10)], []);
+test('目标档：升一/二/三档+底池参考档，去重且封顶为空', () => {
+  assert.deepEqual([...api.raiseTargets(10, 10, true)], [20, 40, 80]);
+  assert.deepEqual([...api.raiseTargets(10, 10, false)], [20, 40, 80]);
+  assert.deepEqual([...api.raiseTargets(20, 10, true)], [40, 80, 160]);
+  assert.deepEqual([...api.raiseTargets(10, 10, true, 640)], [20, 80, 160]); // 底池参考档>=160
+  assert.deepEqual([...api.raiseTargets(40, 10, true)], [80, 160]);
+  assert.deepEqual([...api.raiseTargets(80, 10, true)], [160]);
+  assert.deepEqual([...api.raiseTargets(160, 10, false)], []);
 });
 
-test('跳档加注：闷牌付目标单注、看牌付双倍，同一组目标', () => {
+test('跳档加注：闷牌付单注价、看牌付双倍，同一组目标', () => {
   const E = freshEngine();
   const seat = E.turn, p = E.players[seat];
   const before = p.chips;
   assert.equal(p.seen, false);
-  assert.equal(api.applyAction(E, seat, { type: 'raise', amount: 40 }), null, '闷牌升两档 10→40');
-  assert.equal(E.stake, 40);
-  assert.equal(before - p.chips, 40, '闷牌者付目标单注 ×1');
+  assert.equal(api.applyAction(E, seat, { type: 'raise', amount: 20 }), null, '闷牌升一档 10→20');
+  assert.equal(E.stake, 20);
+  assert.equal(before - p.chips, 20, '闷牌者付单注价');
   const seat2 = E.turn, p2 = E.players[seat2];
   p2.seen = true;
   const before2 = p2.chips;
-  assert.equal(api.applyAction(E, seat2, { type: 'raise', amount: 160 }), null, '看牌直达封顶');
-  assert.equal(E.stake, 160);
-  assert.equal(before2 - p2.chips, 320, '看牌者付目标单注 ×2');
+  assert.equal(api.applyAction(E, seat2, { type: 'raise', amount: 80 }), null, '看牌升至封顶档');
+  assert.equal(E.stake, 80);
+  assert.equal(before2 - p2.chips, 160, '看牌者付双倍');
 });
 
 test('非法目标拒绝且注额不动：非阶梯 / 同档 / 向下 / 超封顶', () => {
   const E = freshEngine();
-  E.stake = 40;
+  E.stake = 20;
   const seat = E.turn, p = E.players[seat];
   const before = p.chips;
-  for (const amt of [30, 50, 40, 20, 10, 320, 0, -20])
+  for (const amt of [30, 50, 20, 10, 320, 0, -20])
     assert.equal(api.applyAction(E, seat, { type: 'raise', amount: amt }), '加注金额无效', `目标 ${amt} 应拒绝`);
-  assert.equal(E.stake, 40);
+  assert.equal(E.stake, 20);
   assert.equal(p.chips, before, '拒绝不扣筹码');
 });
 
@@ -114,19 +116,20 @@ test('封顶后加注拒绝；付不起的目标拒绝且注额不动（闷/看�
   assert.equal(E.stake, 160);
   const E2 = freshEngine(1000);
   const seat = E2.turn, p = E2.players[seat];
-  p.chips = 30;
-  assert.equal(api.applyAction(E2, seat, { type: 'raise', amount: 40 }), '筹码不足，无法加注');
+  p.chips = 15;
+  assert.equal(api.applyAction(E2, seat, { type: 'raise', amount: 20 }), '筹码不足，无法加注');
   assert.equal(E2.stake, 10, '闷牌付不起：注额不涨');
-  p.seen = true; p.chips = 70;
-  assert.equal(api.applyAction(E2, seat, { type: 'raise', amount: 40 }), '筹码不足，无法加注');
-  assert.equal(E2.stake, 10, '看牌付不起（需 80）：注额不涨');
-  assert.equal(api.applyAction(E2, seat, { type: 'raise', amount: 20 }), null, '付得起的低目标可加');
+  p.seen = true; p.chips = 35;
+  assert.equal(api.applyAction(E2, seat, { type: 'raise', amount: 20 }), '筹码不足，无法加注');
+  assert.equal(E2.stake, 10, '看牌付不起（需 40）：注额不涨');
+  p.chips = 45;
+  assert.equal(api.applyAction(E2, seat, { type: 'raise', amount: 20 }), null, '付得起的目标可加');
   assert.equal(E2.stake, 20);
 });
 
 test('AI 选档恒为合法可付目标档（各单注档位 × 闷/看 × 难度）', () => {
   const per = { raiseJumps: [1, 2, 3] };
-  for (const stake of [10, 20, 40, 80, 160]) {
+  for (const stake of [10, 20, 40, 80]) {
     for (const seen of [false, true]) {
       for (const diff of ['easy', 'normal', 'hard']) {
         const E = freshEngine();
@@ -136,7 +139,7 @@ test('AI 选档恒为合法可付目标档（各单注档位 × 闷/看 × 难�
           const t = api.pickRaiseTarget(E, p, per, diff);
           if (!t) continue;
           assert.ok(api.raiseTargetOk(stake, t, 10, seen, p.chips), `stake ${stake} seen ${seen} ${diff} → ${t} 必须合法可付`);
-          assert.ok(api.raiseTargets(stake, 10).includes(t), '只能选升一档/升两档/封顶');
+          assert.ok(api.raiseTargets(stake, 10, seen).includes(t), '只能选升一档/升两档/封顶');
         }
       }
     }
@@ -181,4 +184,14 @@ test('转让状态校验：畸形状态整体拒绝', () => {
   assert.equal(bad((s) => { s.roster[1].chips = 'rich'; }), null, '非数值筹码拒绝');
   assert.equal(bad((s) => { s.roster[1].name = 42; }), null, '非字符串昵称拒绝');
   assert.equal(api.sanitizeTransferState(null), null);
+});
+
+test('v6.8.4 闷牌不限圈数：闷到第6圈仍不被强制看牌', () => {
+  const E = freshEngine(5000);
+  let guard = 0;
+  while (E.round < 6 && guard++ < 60) {
+    assert.equal(api.applyAction(E, E.turn, { type: 'call' }), null);
+  }
+  assert.equal(E.round, 6);
+  assert.ok(E.players.every((p) => !p.seen), '无人被强制看牌');
 });

@@ -37,7 +37,7 @@ function markedBlock(begin, end) {
 const ENGINE_FNS = [
   'function normSettings(s)', 'function engLog(E, msg)', 'function createEngine(defs, settings)',
   'function alivePlayers(E)', 'function costOf(E, p)', 'function compareCostOf(E, p, t)', 'function stakeLevels(ante)',
-  'function raiseTargets(stake, ante)', 'function raiseTargetOk(stake, target, ante, seen, chips)', 'function payInto(E, p, amt)',
+  'function raiseTargets(stake, ante, seen, pot)', 'function raiseTargetOk(stake, target, ante, seen, chips)', 'function payInto(E, p, amt)',
   'function rebuyChips(E, idx, units)', 'function settleShowdown(E, prefix)',
   'function startHand(E)', 'function endHand(E, winnerIdx, label)', 'function voidInProgressHand(E)',
   'function canShowHand(E, seat)', 'function nextTurn(E)', 'function applyAction(E, actorIdx, act)',
@@ -56,11 +56,11 @@ function engineHarness() {
   vm.runInContext(
     `${core}\n` +
     `const ENGINE_PHASE = { IDLE:'idle', PLAYING:'playing', ENDED:'ended' };\n` +
-    `const TURN_SECONDS = 30;\n` +
+    `const TURN_SECONDS = 30; const turnSecondsFor = E => (E.players.filter(q=>q.inHand&&!q.folded).length===2 || E.stake>=E.settings.ante*8) ? 30 : 20;\n` +
     `let handSeq = 0;\n` +
     `const AVATAR_COLORS = ['#a','#b','#c','#d','#e','#f'];\n` +
     `const ANTE_MIN = 1, ANTE_MAX = 100, BUYIN_MIN = 100, BUYIN_MAX = 10000, BUYIN_OPTIONS = [1000,2000];\n` +
-    `const DEFAULT_SETTINGS = { ante:10, maxRounds:10, buyIn:1000 };\n` +
+    `const DEFAULT_SETTINGS = { ante:10, maxRounds:10, buyIn:2000 };\n` +
     `const PERSONAS = {\n` +
     `  steady: { name:'阿稳', lookP:0.88, lookRound:2, foldLine:0.19, raiseP:0.14, bluffP:0.02, raisePLine:0.50, compareP:0.36, compareLine:0.62, compareRound:3, swing:0, raiseJumps:[1,1,1,2], eqOff:0.05, rebuyP:0.80 },\n` +
     `  cannon: { name:'大炮', lookP:0.62, lookRound:3, foldLine:0.16, raiseP:0.46, bluffP:0.09, raisePLine:0.45, compareP:0.42, compareLine:0.44, compareRound:2, swing:0, raiseJumps:[1,2,2,2], eqOff:0, rebuyP:0.92 },\n` +
@@ -123,20 +123,20 @@ test('钱不够：跟注被拒 → 补码 → 同一回合继续跟注', () => {
   assert.equal(api.startHand(E), true);
   const seat = 0;
   E.turn = seat;
-  E.players[seat].chips = 5;
+  E.players[seat].chips = 9;
   E.players[seat].totalBuyIn = 1005; // 之前的账：初始 1000 + 已补 5（人为设置一个不平衡的起点，只看这一段行为）
 
   assert.equal(api.applyAction(E, seat, { type: 'call' }), '筹码不足，请补码或弃牌');
-  assert.equal(E.players[seat].chips, 5, '被拒时一分不扣');
+  assert.equal(E.players[seat].chips, 9, '被拒时一分不扣');
   assert.equal(E.turn, seat, '被拒时回合不动');
 
   assert.equal(api.applyAction(E, seat, { type: 'rebuy' }), null);
-  assert.equal(E.players[seat].chips, 1005, '补一份带入后够跟注');
+  assert.equal(E.players[seat].chips, 1009, '补一份带入后够跟注');
   assert.equal(E.turn, seat, '补码不结束回合');
   assert.equal(E.players[seat].rebuyCount, 1);
 
   assert.equal(api.applyAction(E, seat, { type: 'call' }), null, '补完照常跟注');
-  assert.equal(E.players[seat].totalBet, 20, '跟注按实付记账');
+  assert.equal(E.players[seat].totalBet, 20, '跟注按实付记账（底注10+闷牌10）');
 });
 
 test('局间补码：任何在座玩家都能补；局中不是自己回合则不能补', () => {
@@ -182,7 +182,7 @@ test('单机 AI：钱不够只回补码或弃牌；补了也付不起就直接�
   const E = api.createEngine(aiDefs, { ante: 10, maxRounds: 10, buyIn: 500 });
   assert.equal(api.startHand(E), true);
   // 高注 + 已看牌：单注 500 时看牌跟注要 1000，补一份 500 仍不够 → 只能弃
-  E.stake = 500;
+  E.stake = 1000;
   const idx = E.turn;
   E.players[idx].chips = 3;
   E.players[idx].seen = true;
@@ -374,11 +374,11 @@ test('v5.4.3 补码重置倒计时每回合至多一次', () => {
   const api = engineHarness();
   const E = api.createEngine(
     [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }],
-    { ante: 50, maxRounds: 10, buyIn: 500 }
+    { ante: 10, maxRounds: 10, buyIn: 500 }
   );
   api.startHand(E);
   const t = E.turn, p = E.players[t];
-  p.seen = true; E.stake = 500; p.chips = 10;   // 应付 1000，一份补码 500 仍不够
+  p.seen = true; E.stake = 1000; p.chips = 10;   // 应付 1000，一份补码 500 仍不够
   E.turnDeadline = Date.now() - 5000;   // 模拟已耗掉大半回合
   const d0 = E.turnDeadline;
   assert.equal(api.applyAction(E, t, { type: 'rebuy' }), null);
@@ -388,7 +388,7 @@ test('v5.4.3 补码重置倒计时每回合至多一次', () => {
   assert.equal(E.turnDeadline, d1, '第二次补码不再重置');
 });
 
-test('v5.6.3 AI 单挑比牌：存活 2 人强牌会发起决胜比牌且引擎接受，首圈仍禁比', () => {
+test('v5.6.3 AI 单挑比牌：存活 2 人强牌会发起决胜比牌且引擎接受，首圈禁比', () => {
   const api = engineHarness();
   let compares = 0;
   for (let trial = 0; trial < 300 && compares === 0; trial++) {
@@ -413,5 +413,7 @@ test('v5.6.3 AI 单挑比牌：存活 2 人强牌会发起决胜比牌且引擎�
     { ante: 10, maxRounds: 10, buyIn: 5000 }
   );
   api.startHand(E); E.round = 1;
-  assert.equal(api.applyAction(E, E.turn, { type: 'compare', target: 1 - E.turn }), '首圈不可比牌');
+  assert.equal(api.applyAction(E, E.turn, { type: 'compare', target: 1 - E.turn }), '首圈不能比牌', 'v6.8.2 首圈禁比');
+  E.round = 2;
+  assert.equal(api.applyAction(E, E.turn, { type: 'compare', target: 1 - E.turn }), null, 'v6.8.2 第2圈可比牌');
 });
