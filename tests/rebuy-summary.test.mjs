@@ -69,7 +69,7 @@ function engineHarness() {
     `  rich:   { name:'豪哥', lookP:0.55, lookRound:3, foldLine:0.17, raiseP:0.36, bluffP:0.08, raisePLine:0.48, compareP:0.34, compareLine:0.50, compareRound:2, swing:0, raiseJumps:[1,2,2,2], eqOff:0.01, rebuyP:0.95 },\n` +
     `};\n` +
     ENGINE_FNS.map((m) => declaration(html, m)).join('\n') + '\n' +
-    `globalThis.api = { createEngine, startHand, applyAction, aiDecide, rebuyChips, voidInProgressHand, costOf, pickRaiseTarget, settleShowdown, PERSONAS };`,
+    `globalThis.api = { createEngine, startHand, applyAction, aiDecide, rebuyChips, voidInProgressHand, costOf, compareCostOf, normSettings, pickRaiseTarget, settleShowdown, PERSONAS };`,
     context
   );
   return context.api;
@@ -416,4 +416,48 @@ test('v5.6.3 AI 单挑比牌：存活 2 人强牌会发起决胜比牌且引擎�
   assert.equal(api.applyAction(E, E.turn, { type: 'compare', target: 1 - E.turn }), '首圈不能比牌', 'v6.8.2 首圈禁比');
   E.round = 2;
   assert.equal(api.applyAction(E, E.turn, { type: 'compare', target: 1 - E.turn }), null, 'v6.8.2 第2圈可比牌');
+});
+
+
+test('v6.8.7 决胜双倍开关：关=比牌费=跟注价，开=双看牌决胜双倍、闷牌不双倍，付不起双倍可补码同回合比', () => {
+  const api = engineHarness();
+  assert.equal(api.normSettings({}).duelDouble, false, '旧存档无此键默认关');
+  assert.equal(api.normSettings({ duelDouble:true }).duelDouble, true);
+  const mk = (duelDouble, n=2) => {
+    const E = api.createEngine(Array.from({length:n},(_,i)=>({id:'p'+i,name:'P'+i})),
+      { ante:10, maxRounds:10, buyIn:2000, duelDouble });
+    assert.equal(api.startHand(E), true);
+    E.round = 2; E.stake = 160; E.turn = 0;
+    E.players.forEach(q=>{ q.seen = true; q.chips = 5000; });
+    return E;
+  };
+  let E = mk(false);
+  assert.equal(api.compareCostOf(E, E.players[0], E.players[1]), 320, '关:封顶跟320比牌也320');
+  E = mk(true);
+  assert.equal(api.compareCostOf(E, E.players[0], E.players[1]), 640, '开:双看牌决胜双倍');
+  E.players[1].seen = false;
+  assert.equal(api.compareCostOf(E, E.players[0], E.players[1]), 320, '闷牌决胜不双倍');
+  E = mk(true, 3);
+  assert.equal(api.compareCostOf(E, E.players[0], E.players[1]), 320, '三家在局不双倍');
+  // 付得起跟注(320)付不起双倍(640):补码放行,补完同回合比牌付640
+  E = mk(true); E.players[0].chips = 400;
+  E.players[0].cards = [{r:14,s:0},{r:14,s:1},{r:14,s:2}];
+  E.players[1].cards = [{r:2,s:1},{r:8,s:1},{r:13,s:1}];
+  assert.equal(api.applyAction(E, 0, {type:'compare', target:1}), '筹码不足，无法比牌');
+  assert.equal(api.applyAction(E, 0, {type:'rebuy'}), null, '付不起双倍可补码');
+  assert.equal(E.turn, 0, '补码不结束回合');
+  assert.equal(api.applyAction(E, 0, {type:'compare', target:1}), null, '补完同回合比牌');
+  // 开关关时付得起跟注则补码仍被守卫拒绝
+  E = mk(false); E.players[0].chips = 400;
+  assert.equal(api.applyAction(E, 0, {type:'rebuy'}), '筹码足够，无需补码');
+});
+
+test('v6.8.7 底池再大不强制开牌：只认封顶圈数', () => {
+  const api = engineHarness();
+  const E = api.createEngine([{id:'a',name:'A'},{id:'b',name:'B'},{id:'c',name:'C'}],
+    { ante:10, maxRounds:10, buyIn:2000 });
+  assert.equal(api.startHand(E), true);
+  E.round = 2; E.pot = 99999; // 远超旧底注x200
+  assert.equal(api.applyAction(E, E.turn, {type:'call'}), null);
+  assert.equal(E.phase, 'playing', '底池超限不再强制摊牌');
 });

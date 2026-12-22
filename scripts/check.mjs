@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v6.8.5';
+const VERSION = 'v6.9.5';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1199,7 +1199,7 @@ else bad('满桌几何未收紧');
 for (const [re,label] of [
   [/type:'borrow'|type === 'borrow'|'borrow'/,'22 借筹码'],[/首圈不能比牌/,'23 首圈禁比'],
   [/235 判定顺序/,'25 判定顺序公开'],[/联动推荐带入/,'26 带入联动'],
-  [/joyMoney/,'27 喜钱'],[/底池封顶开牌/,'28 底池上限'],
+  [/joyMoney/,'27 喜钱'],
   [/grudge/,'29 AI记仇'],
   [/人格化失误/,'31 人格化失误'],
   [/牌型分布/,'33 战绩分布'],[/错过期间/,'34 重连摘要'],
@@ -1247,9 +1247,10 @@ for (const [re,label] of [
 ]) { if (re.test(html)) ok('v6.8.2 '+label); else bad('v6.8.2 '+label+' 缺失'); }
 if (/首圈双倍|首圈比牌费双倍/.test(html)) bad('v6.8.2 首圈双倍费残留'); else ok('v6.8.2 首圈双倍费已删');
 
-// v6.8.3 比牌费=跟注价断言
-if (/function compareCostOf\(E, p, t\)\{ return costOf\(E,p\); \}/.test(html) && /let cmpCost = cost;/.test(html)) ok('v6.8.3 比牌费=跟注价（引擎/UI同口径）'); else bad('v6.8.3 比牌费口径未统一');
-if (/ante\*8, Math\.min\(cost|决胜夹逼|决胜双看牌比牌费夹|huDouble|costOf\(E,p\)\*2/.test(html)) bad('v6.8.3 决胜封顶下限残留'); else ok('v6.8.3 决胜封顶下限已删');
+// v6.8.7 决胜双倍开关断言（默认关=比牌费=跟注价；开=双看牌决胜双倍）
+if (/duelDouble/.test(html) && /seg-duel-host/.test(html) && /seg-duel-single/.test(html) && /view\.duelDouble && opp && me\.seen && opp\.seen/.test(html) && /E\.settings\.duelDouble/.test(html)) ok('v6.8.7 决胜双倍开关（设置/引擎/UI同口径）'); else bad('v6.8.7 决胜双倍开关未落地');
+if (/ante\*8, Math\.min\(cost|决胜夹逼|决胜双看牌比牌费夹|huDouble/.test(html)) bad('v6.8.7 决胜封顶下限残留'); else ok('v6.8.7 决胜封顶下限已删');
+if (/底池封顶开牌|底池达底注/.test(html)) bad('v6.8.7 底池×200强制开牌残留'); else ok('v6.8.7 底池×200强制开牌已删（只认圈数封顶）');
 
 
 // v6.8.4 箭头补全与闷牌自由
@@ -1260,11 +1261,69 @@ if (!/autoSeen|lookDiscount|blindWarn|state-dot warn/.test(html) && /闷牌不�
   ok('v6.8.4 闷牌不限圈数:无自动看牌/预警/半价残留');
 else bad('v6.8.4 自动看牌残留未清');
 
+// v6.9.0 决胜双倍付不起不摆五钮:该状态加注必然禁用(cost=2×stake、
+// cmpCost=4×stake、最低加注看牌价同为4×stake),不渲染加注钮回四钮同排
+if (/const duelRebuy = view\.round>=2 && cmpCost > cost && me\.chips < cmpCost/.test(html) && /if\(!duelRebuy\)\{\s*const raiseBtn = mkBtn\('加注'/.test(html))
+  ok('v6.9.0 决胜双倍付不起时不渲染必然禁用的加注钮（四钮同排）');
+else bad('v6.9.0 五钮状态未消除（加注钮未按 duelRebuy 守卫）');
+if (/mkBtn\('补码', 'rebuy', \(\)=>doAction\(\{type:'rebuy'\}\), view\.buyIn\)/.test(html) && /决胜双倍 <b>' \+ cmpCost \+ '<\/b> · 补码剩'/.test(html))
+  ok('v6.9.0 决胜补码钮短标签「补码」+金额，剩余次数在提示行');
+else bad('v6.9.0 决胜补码短标签/提示行剩余次数缺失');
+// 长标签只剩空间够的两处（筹码不够跟注二钮、未入局一钮），决胜分支不得再用
+if ((html.match(/mkBtn\('补码（剩'/g) || []).length === 2)
+  ok('v6.9.0 补码长标签仅剩二钮/一钮状态两处');
+else bad('v6.9.0 补码长标签出现次数异常（决胜四钮分支可能又挤了）');
+
+if (/#action-btns\.row2 \.act-btn\{ flex:1 1 0; width:auto; max-width:132px/.test(html) && (html.match(/classList\.add\('row2'\)/g) || []).length === 3)
+  ok('v6.9.0 一/二钮补码长标签放宽至132px上限（360px不裁）');
+else bad('v6.9.0 row2 放宽缺失（一/二钮长标签可能被裁）');
+
+// v6.9.0 UI打磨:toast挂顶栏下不遮桌,筹码三位面额收字号防溢出
+if (/\.toast\{top:calc\(env\(safe-area-inset-top,0px\) \+ 54px\);bottom:auto/.test(html) && /chip\.d3/.test(html) && /length>=3\?' d3'/.test(html))
+  ok('v6.9.0 toast顶栏下细条不遮桌;底池筹码三位面额防溢出');
+else bad('v6.9.0 toast/筹码打磨未落地');
+
+// v6.9.1 速览精简/亮牌提示贴手牌/箭头直实线/筹码居中
+if (/toast-near-hand/.test(html) && /toast\('已亮牌，全桌可见', 2600, true\)/.test(html) && /\.toast\.toast-near-hand\{top:auto;bottom:/.test(html))
+  ok('v6.9.1 已亮牌提示贴自己手牌附近,其余toast仍挂顶栏下');
+else bad('v6.9.1 亮牌提示位置未落地');
+if (/M \$\{sx\} \$\{sy\} L \$\{ex\} \$\{ey\}/.test(html) && /\.duel-arrow\{z-index:2\}/.test(html) && /\.duel-arrow path\{stroke-dasharray:none;animation:none\}/.test(html) && !/Q \$\{cx\}/.test(html))
+  ok('v6.9.1 比牌箭头直实线,层级在底池托盘之下');
+else bad('v6.9.1 箭头直实线未落地');
+if (/\.chip,\.pot-chips \.chip-stack \.chip,\.fly-chip\{display:inline-grid;place-items:center/.test(html))
+  ok('v6.9.1 底池筹码/飞筹数字上下左右居中');
+else bad('v6.9.1 筹码数字居中未落地');
+if (/235 判定顺序/.test(html) && !/PeerJS 公共信令/.test(html) && !/公平与信任边界/.test(html))
+  ok('v6.9.1 玩法速览精简至核心规则');
+else bad('v6.9.1 玩法速览未精简');
+
+// v6.9.2 气泡防闪烁:同一气泡保留节点/贴回no-anim/行动气泡只首帧动画/过期淡出
+if (/\.bubble\.no-anim\{ animation:none !important; \}/.test(html) && /data-bid=/.test(html) && /entry\.animated/.test(html) && /actBubSeen/.test(html) && /classList\.add\('fading'\)/.test(html))
+  ok('v6.9.2 互动/行动气泡存续期不重播动画,过期平滑淡出');
+else bad('v6.9.2 气泡防闪烁未落地');
+
+// v6.9.3 比牌箭头画过去:dashoffset生长绘制约0.35s,箭头绘制完成时出现,减弱动效直接显示
+if (/\.duel-arrow path\{transition:stroke-dashoffset \.35s/.test(html) && /\.duel-arrow\.on polygon\{opacity:1\}/.test(html) && /pathEl\.style\.strokeDashoffset=String\(drawLen\)/.test(html) && /pathEl\.style\.strokeDashoffset='0'/.test(html))
+  ok('v6.9.3 比牌箭头从发起方画向被比方,箭头绘制完成时出现');
+else bad('v6.9.3 箭头画过去未落地');
+
+// v6.9.5 手机+平板适配:旋转锁解除/矮屏自己座位上移/平板竖屏收比例放大
+if (/\.rotate-lock\{display:none !important\}/.test(html) && /max-height:700px/.test(html) && /min-width:641px\) and \(max-width:900px/.test(html))
+  ok('v6.9.5 横屏旋转锁解除,矮屏座位上移,平板竖屏牌桌收比例');
+else bad('v6.9.5 手机平板适配未落地');
+
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
 
 console.log('\n全部检查通过');
 
-// v6.8.5 箭头端点落手牌边缘
-if (/handRect/.test(html) && /GAP=6/.test(html) && /edge\(ra,ca,ux,uy\)/.test(html) && /edge\(rb,cb,-ux,-uy\)/.test(html))
-  ok('v6.8.5 比牌箭头端点落手牌边缘外侧,不压牌面');
-else bad('v6.8.5 箭头端点未落牌边');
+// v6.8.8 箭头终点按方向选锚点:自上而下/左右→手牌边缘,自下而上→头像胶囊边缘
+if (/handRect/.test(html) && /plateRect/.test(html) && /upToPlate/.test(html) && /GAP=6/.test(html) && /edge\(ra,ca,ux,uy\)/.test(html) && /edge\(rb,cb,-ux,-uy\)/.test(html))
+  ok('v6.8.8 比牌箭头终点按方向落手牌/头像胶囊边缘外侧,不压牌面名牌');
+else bad('v6.8.8 箭头终点锚点未落地');
+
+// v6.9.4 UI顶级打磨:角标双编码/判定药丸长名字/横屏均匀
+if (/state-dot\.seen\{background:#0b4a27;color:#b6f5cd;border-radius:6px\}/.test(html) &&
+    /\.duel-pill\{flex:1 1 auto;max-width:min\(70vw,540px\);white-space:normal/.test(html) &&
+    /SLOT_POS_L = \{ \/\/ v6\.9\.5/.test(html))
+  ok('v6.9.4 角标双编码、判定药丸长名字完整、横屏坐标均匀');
+else bad('v6.9.4 UI顶级打磨未落地');
