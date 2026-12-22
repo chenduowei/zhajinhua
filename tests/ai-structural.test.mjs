@@ -147,3 +147,38 @@ test('强牌不弃、弱牌面对高注额弃：困难/正常 seen 决策方向�
     assert.ok(weakCalls <= 6, `${diff} 弱牌高注额跟注过多 ${weakCalls}/60`);
   }
 });
+
+test('v6.8.6 回归：首圈AI恒不比牌（诈唬路径漏网修复），全难度全人数多随机种子动作恒合法', () => {
+  // 定向复现旧漏网：看牌弱牌+底池够大+多闷牌对手，旧诈唬分支首圈会 compare
+  for (const diff of ['easy', 'normal', 'hard']) {
+    for (let i = 0; i < 300; i++) {
+      const E = table();
+      const idx = E.turn, p = E.players[idx];
+      p.seen = true; E.round = 1; E.stake = 10; E.pot = 200;
+      p.cards = [{ r: 2, s: 0 }, { r: 5, s: 1 }, { r: 9, s: 2 }]; // 弱散牌
+      E.players.forEach((q, j) => { if (j !== idx) { q.seen = false; q.folded = false; q.inHand = true; } });
+      const act = api.aiDecide(E, idx, diff);
+      assert.notEqual(act.type, 'compare', `${diff} 首圈不得比牌 ${JSON.stringify(act)}`);
+    }
+  }
+  // 全人数完整对局多轮：引擎恒不拒绝
+  const keys = Object.keys(api.PERSONAS);
+  for (const diff of ['easy', 'normal', 'hard']) {
+    for (let n = 2; n <= 8; n++) {
+      for (let g = 0; g < 12; g++) {
+        const E = api.createEngine(
+          Array.from({ length: n }, (_, i) => ({ id: 's' + i, name: 'p' + i, isAI: true, persona: keys[i % keys.length] })),
+          { ante: 10, maxRounds: 10, buyIn: 2000 });
+        assert.equal(api.startHand(E), true);
+        let guard = 0;
+        while (E.phase === 'playing' && guard++ < 600) {
+          const idx = E.turn;
+          const act = api.aiDecide(E, idx, diff);
+          if (E.round < 2) assert.notEqual(act.type, 'compare', `${diff}/${n}人 首圈比牌`);
+          assert.equal(api.applyAction(E, idx, act), null, `${diff}/${n}人 非法动作 ${JSON.stringify(act)} round=${E.round}`);
+        }
+        assert.equal(E.phase, 'ended');
+      }
+    }
+  }
+});
