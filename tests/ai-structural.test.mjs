@@ -27,7 +27,7 @@ function markedBlock(begin, end) {
 const FNS = [
   'function normSettings(s)', 'function engLog(E, msg)', 'function createEngine(defs, settings)',
   'function alivePlayers(E)', 'function costOf(E, p)', 'function compareCostOf(E, p, t)', 'function stakeLevels(ante)',
-  'function raiseTargets(stake, ante)', 'function raiseTargetOk(stake, target, ante, seen, chips)',
+  'function raiseTargets(stake, ante, seen, pot)', 'function raiseTargetOk(stake, target, ante, seen, chips)',
   'function payInto(E, p, amt)', 'function rebuyChips(E, idx, units)',
   'function settleShowdown(E, prefix)', 'function startHand(E)',
   'function endHand(E, winnerIdx, label)', 'function nextTurn(E)',
@@ -47,10 +47,10 @@ function harness() {
   vm.runInContext(
     markedBlock('@engine-core-begin', '@engine-core-end') + '\n' +
     `const ENGINE_PHASE = { IDLE:'idle', PLAYING:'playing', ENDED:'ended' };\n` +
-    `const TURN_SECONDS = 30; let handSeq = 0;\n` +
+    `const TURN_SECONDS = 30; const turnSecondsFor = E => (E.players.filter(q=>q.inHand&&!q.folded).length===2 || E.stake>=E.settings.ante*8) ? 30 : 20; let handSeq = 0;\n` +
     `const AVATAR_COLORS = ['#a','#b','#c','#d','#e','#f'];\n` +
     `const ANTE_MIN = 1, ANTE_MAX = 100, BUYIN_MIN = 100, BUYIN_MAX = 10000, BUYIN_OPTIONS = [1000,2000];\n` +
-    `const DEFAULT_SETTINGS = { ante:10, maxRounds:10, buyIn:1000 };\n` +
+    `const DEFAULT_SETTINGS = { ante:10, maxRounds:10, buyIn:2000 };\n` +
     personasSrc + ';\n' +
     FNS.map(declaration).join('\n') + '\n' +
     `globalThis.api = { createEngine, startHand, applyAction, aiDecide, aiPotOdds,
@@ -70,15 +70,15 @@ function table(diff) {
   return E;
 }
 
-test('底池赔率：跟注价/(底池+跟注价)，看牌双倍价', () => {
+test('底池赔率：跟注价/(底池+跟注价)，闷牌半价', () => {
   const E = table();
   const p = E.players[0];
   E.pot = 180; E.stake = 10; p.seen = false;
   assert.ok(Math.abs(api.aiPotOdds(E, p) - 10 / 190) < 1e-9);
   p.seen = true;
   assert.ok(Math.abs(api.aiPotOdds(E, p) - 20 / 200) < 1e-9);
-  E.stake = 160;
-  assert.ok(api.aiPotOdds(E, p) > 0.6, '高注额小底池赔率应很差');
+  E.stake = 80;
+  assert.ok(api.aiPotOdds(E, p) > 0.45, '高注额小底池赔率应很差');
 });
 
 test('范围胜率：对手越多越低，看牌对手折扣大于闷牌，困难折扣更准', () => {
