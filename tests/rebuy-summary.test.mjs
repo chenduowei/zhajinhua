@@ -298,22 +298,28 @@ test('补码引擎守卫（v5.2.0）：付得起跟注时局中补码被拒，�
   assert.equal(api.applyAction(E, seat, { type: 'rebuy' }), '筹码足够，无需补码');
 });
 
-test('版本握手（v5.2.0）：protoVersionOk 只认当前 APP_VERSION', () => {
+test('版本握手（v6.9.6）：protoVersionOk 只认 PROTO_VERSION，与展示版本 APP_VERSION 解耦', () => {
   const m = html.match(/const APP_VERSION = '(v[\d.]+)'/);
+  const p = html.match(/const PROTO_VERSION = '(v[\d.]+)'/);
   assert.ok(m, 'index.html 应有 APP_VERSION 常量');
+  assert.ok(p, 'index.html 应有 PROTO_VERSION 常量');
   const context = vm.createContext({});
   vm.runInContext(
-    `const APP_VERSION = '${m[1]}';\n` +
+    `const PROTO_VERSION = '${p[1]}';\n` +
     `${declaration(html, 'function protoVersionOk(ver)')}\n` +
-    `globalThis.api = { protoVersionOk, APP_VERSION };`,
+    `globalThis.api = { protoVersionOk, PROTO_VERSION };`,
     context
   );
-  const { protoVersionOk, APP_VERSION } = context.api;
-  assert.equal(protoVersionOk(APP_VERSION), true);
+  const { protoVersionOk, PROTO_VERSION } = context.api;
+  assert.equal(PROTO_VERSION, 'v6.9.5', '线协议沿用线上 v6.9.5 握手值，新旧版本仍可同桌');
+  assert.equal(protoVersionOk(PROTO_VERSION), true);
   assert.equal(protoVersionOk('v5.1.0'), false, '老版本不放行');
   assert.equal(protoVersionOk(undefined), false, '老房主/老客人不带 ver 不放行');
   assert.equal(protoVersionOk(null), false);
-  assert.ok(html.includes(`<p class="app-version">${APP_VERSION}</p>`), '首页标签与 APP_VERSION 同版');
+  // 展示版本升版（v6.9.6）不再影响握手：即使之后二者数值重合也仍只认 PROTO_VERSION
+  assert.equal(protoVersionOk(m[1]), m[1] === PROTO_VERSION);
+  assert.ok(/function protoVersionOk\(ver\)\{ return ver === PROTO_VERSION; \}/.test(html), 'protoVersionOk 必须比较 PROTO_VERSION 而不是 APP_VERSION');
+  assert.ok(html.includes(`<p class="app-version">${m[1]}</p>`), '首页标签与 APP_VERSION 同版');
 });
 
 test('注额阶梯（v5.6.2）：引擎只接受阶梯目标档，非阶梯/向下拒绝', () => {
