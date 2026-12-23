@@ -1,5 +1,15 @@
 ## 更新日志 CHANGELOG
 
+## v6.9.6（2026-12-23）· 稳健性加固（六项）
+
+- 协议版本解耦：新增 `PROTO_VERSION` 常量（沿用线上 v6.9.5 握手值），展示版本 `APP_VERSION` 升版不再把朋友踢出房间；HELLO / WELCOME 握手改用 `PROTO_VERSION`，v6.9.6 与 v6.9.5 仍可同桌
+- PWA 更新提示：Service Worker 安装完成不再自动 `skipWaiting`，新版就绪时顶部亮出「刷新更新」细条，玩家点击后才发 `SKIP_WAITING` 并于 `controllerchange` 刷新，不在对局中途强刷
+- 客人身份持久化：稳定 token 按房号存 `localStorage`（24 小时过期，启动清过期旧键），不可用/写满时降级 `sessionStorage` → 内存；手机划掉标签或从微信重开新页仍能回原座位，显式离开牌桌才轮换；房主转让换房号时身份 token 随行
+- 复制兜底统一：总结算复制与「复制邀请文案」共用 `copyText`（Clipboard API → 隐藏 textarea + `execCommand('copy')`），微信内置浏览器等场景也能复制完整邀请，两条都失败才退回提示房号
+- 异常诊断日志：`window.__zjhErrLog` 环形缓冲（最近 30 条 `{ ts, tag, msg }`）+ 全局 `error` / `unhandledrejection` 监听；存储读写、快照存取、协议解析、SW 注册、剪贴板、信令等关键 catch 接入 `reportErr`（仅 `console.warn`，不弹窗、不抛错）
+- 跨网联机：国内 STUN 顺序不变、不内置任何凭证；支持运行时注入自有 TURN（`window.ZJH_TURN` 或 `localStorage['zjh-turn']`，仅接受 `turn:`/`turns:`）；连接超时与跨网受助提示补充换 4G/5G 或换房主开房
+- 单文件可维护性：核心脚本顶部增加模块分区目录注释，仍保持单文件交付（不拆分 ES 模块、不引入构建）
+
 ## v6.9.5（2026-12-22）· 手机+平板适配专项
 
 - 横屏旋转锁解除：横屏牌桌布局已支持，手机横屏不再弹「请旋转设备」

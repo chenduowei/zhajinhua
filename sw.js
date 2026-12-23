@@ -1,4 +1,4 @@
-/* 炸金花 · 轻量 Service Worker（v5.6.4）
+/* 炸金花 · 轻量 Service Worker（v6.9.6）
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
  * 双击本地单文件（file://）时根本不会走到这里——单文件离线玩法零影响。
@@ -7,13 +7,16 @@
  *   1. 打开页面先用缓存秒开（断网也能开），同时后台向网络取同一份资源；
  *   2. 取到新版就写回缓存，下次打开即新版；
  *   3. VERSION 变化时 activate 清掉所有 zjh- 旧缓存。
+ * 更新确认（v6.9.6）：安装完成不自动 skipWaiting——新版先停在 waiting，
+ * 由页面顶部「刷新更新」细条在玩家点击后 postMessage({ type:'SKIP_WAITING' })
+ * 才接管并刷新，避免对局中途被强刷。首次安装（无旧 SW）照常直接生效。
  * 缓存只有四个同源文件（app shell）：./ 与 ./index.html 是同一份游戏、
  * manifest 与 icon 只供安装到主屏幕使用。跨域请求（PeerJS 信令走 WebSocket，
  * 不经过 fetch）一律不拦、不缓存。
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v6.9.5';
+const VERSION = 'v6.9.6';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
@@ -21,7 +24,6 @@ self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE)
       .then((c) => c.addAll(SHELL))
-      .then(() => self.skipWaiting())
   );
 });
 
@@ -31,6 +33,11 @@ self.addEventListener('activate', (e) => {
       .then((keys) => Promise.all(keys.filter((k) => k.startsWith('zjh-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
+});
+
+/* 页面「刷新更新」按钮发来的切换指令：只认 SKIP_WAITING，其它消息忽略 */
+self.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('fetch', (e) => {

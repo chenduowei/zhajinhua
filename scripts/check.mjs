@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v6.9.5';
+const VERSION = 'v6.9.6';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -763,9 +763,12 @@ const swJs = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 if (html.includes(`const APP_VERSION = '${VERSION}'`) && swJs.includes(`const VERSION = '${VERSION}'`))
   ok('APP_VERSION / 首页标签 / sw.js VERSION 三处同版（' + VERSION + '）');
 else bad('版本号三处不一致（APP_VERSION / 首页 / sw.js）');
-if (/t:MSG\.HELLO, ver:APP_VERSION/.test(html) && (html.match(/t:MSG\.WELCOME, ver:APP_VERSION/g) || []).length === 2)
+if (/t:MSG\.HELLO, ver:PROTO_VERSION/.test(html) && (html.match(/t:MSG\.WELCOME, ver:PROTO_VERSION/g) || []).length === 2)
   ok('HELLO / WELCOME（座位 + 观战）互带 ver 版本握手');
 else bad('版本握手缺失（新旧版本会混桌）');
+if (html.includes("const PROTO_VERSION = 'v6.9.5'") && /function protoVersionOk\(ver\)\{ return ver === PROTO_VERSION; \}/.test(html))
+  ok('协议版本 PROTO_VERSION 与展示版本 APP_VERSION 解耦（沿用 v6.9.5 握手值）');
+else bad('协议版本未解耦（改小版本号会把朋友踢出房间）');
 if (/if\(!protoVersionOk\(msg\.ver\)\)/.test(html) && html.includes("reason:'version'") && html.includes('与房主版本不一致，请刷新页面后重新加入'))
   ok('版本不一致双向拦截并明确提示刷新（房主拒老客人、客人拒老房主）');
 else bad('版本不一致没有明确拦截与提示');
@@ -1311,6 +1314,44 @@ else bad('v6.9.3 箭头画过去未落地');
 if (/\.rotate-lock\{display:none !important\}/.test(html) && /max-height:700px/.test(html) && /min-width:641px\) and \(max-width:900px/.test(html))
   ok('v6.9.5 横屏旋转锁解除,矮屏座位上移,平板竖屏牌桌收比例');
 else bad('v6.9.5 手机平板适配未落地');
+
+// v6.9.6 稳健性加固六项断言
+// 1) 协议版本解耦 + PWA 更新提示（不强刷：waiting → 点击 SKIP_WAITING → controllerchange）
+if (/id="sw-update"/.test(html) && /\.sw-update\[hidden\]\{display:none !important\}/.test(html) && /updatefound/.test(html) && /SKIP_WAITING/.test(html) && /controllerchange/.test(html))
+  ok('v6.9.6 PWA 更新提示条：顶部细条 + 点击 SKIP_WAITING + controllerchange 刷新');
+else bad('v6.9.6 PWA 更新提示未落地');
+if (/self\.addEventListener\('message'/.test(swSource) && /SKIP_WAITING/.test(swSource) && !/addAll\(SHELL\)[\s\S]{0,80}skipWaiting/.test(swSource))
+  ok('v6.9.6 sw.js 安装不自动 skipWaiting（由页面确认后才接管）');
+else bad('v6.9.6 sw.js 仍安装即 skipWaiting（对局中途会被强刷）');
+// 2) 客人身份按房号持久化（localStorage 24h → sessionStorage → 内存）
+if (/GUEST_ID_KEY = 'zjh-guest-id-'/.test(html) && /GUEST_ID_TTL = 24\*60\*60\*1000/.test(html) && /function pruneGuestTokens\(\)/.test(html) && /sessionStorage\.setItem\(k, rec\)/.test(html) && /const guestMemTok = \{\}/.test(html))
+  ok('v6.9.6 客人身份按房号存 localStorage（24h 过期 + 过期清理 + sessionStorage/内存降级）');
+else bad('v6.9.6 客人身份持久化未落地');
+if (/function adoptGuestToken\(fromCode, toCode\)/.test(html) && /if\(prevMode === 'guest' && prevCode && prevCode !== code\) adoptGuestToken\(prevCode, code\)/.test(html))
+  ok('v6.9.6 房主转让换房号时身份 token 随行');
+else bad('v6.9.6 房主转让未保留客人身份 token');
+// 3) 复制兜底统一
+if (/function copyText\(text\)/.test(html) && /document\.execCommand\('copy'\)/.test(html) && (html.match(/copyText\(/g) || []).length >= 3)
+  ok('v6.9.6 复制统一走 copyText（Clipboard API → textarea+execCommand 兜底）');
+else bad('v6.9.6 复制兜底未统一');
+if (!/navigator\.clipboard\.writeText\(invite\)\.then\(\(\)=>toast/.test(html) && /const ok = await copyText\(invite\)/.test(html))
+  ok('v6.9.6 复制邀请文案接入共享兜底（失败才退回提示房号）');
+else bad('v6.9.6 复制邀请文案仍无降级兜底');
+// 4) 异常诊断日志
+if (/window\.__zjhErrLog = window\.__zjhErrLog \|\| \[\]/.test(html) && /function reportErr\(tag, err\)/.test(html) && /log\.length > 30/.test(html) && /addEventListener\('unhandledrejection'/.test(html) && /reportErr\('host-data', e\)/.test(html) && /reportErr\('guest-id', e\)/.test(html) && /reportErr\('sw', e\)/.test(html) && /reportErr\('clipboard', e\)/.test(html))
+  ok('v6.9.6 诊断日志：__zjhErrLog 30 条环形 + 全局监听 + 关键 catch 接入 reportErr');
+else bad('v6.9.6 诊断日志未落地');
+// 5) 跨网兜底：可注入自有 TURN（默认无凭证）+ 超时可操作提示
+if (/function extraTurnServers\(\)/.test(html) && /window\.ZJH_TURN/.test(html) && /getItem\('zjh-turn'\)/.test(html) && /\^turns\?:/.test(html) && /extra\.concat\(PEER_CONFIG\.config\.iceServers\)/.test(html))
+  ok('v6.9.6 支持运行时/本地注入自有 TURN（仅 turn/turns，默认不启用）');
+else bad('v6.9.6 TURN 注入未落地');
+if (/跨网可换 4G\/5G 再试，或换对方当房主/.test(html))
+  ok('v6.9.6 连接超时给出可操作提示（换 4G/5G 或换房主）');
+else bad('v6.9.6 连接超时提示未更新');
+// 6) 单文件可维护性：模块分区目录注释（仍保持单文件）
+if (/模块分区目录/.test(html) && /03 游戏引擎/.test(html) && !/<script[^>]+type="module"/.test(html))
+  ok('v6.9.6 核心脚本顶部模块分区目录（仍单文件交付）');
+else bad('v6.9.6 模块分区目录缺失或破单文件');
 
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
 
