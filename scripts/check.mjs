@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v6.9.6';
+const VERSION = 'v6.9.7';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1352,6 +1352,24 @@ else bad('v6.9.6 连接超时提示未更新');
 if (/模块分区目录/.test(html) && /03 游戏引擎/.test(html) && !/<script[^>]+type="module"/.test(html))
   ok('v6.9.6 核心脚本顶部模块分区目录（仍单文件交付）');
 else bad('v6.9.6 模块分区目录缺失或破单文件');
+
+// v6.9.7 比牌翻牌音画同步
+// 1) 音效落点对齐 90°：DUEL_FLIP_MID_MS 常量 + duelAt(mid) 延迟 + 判定拍后不补响
+if (/const DUEL_FLIP_MID_MS = 108;/.test(html) && /const heavy = \(k === duel\.lastFlipK\);/.test(html) && /duelAt\(mid, \(\)=>\{[\s\S]{0,160}duel\.verdictShown\) return;/.test(html) && /if\(heavy\) AudioFX\.flipHeavy\(\); else AudioFX\.flipLight\(k\);/.test(html))
+  ok('v6.9.7 翻牌音改到 90° 中点（108ms）落点，判定后不补响、重音只认实际末张');
+else bad('v6.9.7 翻牌音画同步（90° 落点）未落地');
+// 2) 比牌中自己手牌与座位同速 .56s；平时看牌仍 .95s；减弱动效 none
+if (/\.table\.dueling \.flip-inner\.my-flip\{transition:transform \.56s var\(--ease-flip\)\}/.test(html) && /\.flip-inner\.my-flip\{ transition:transform \.95s/.test(html) && html.includes('.table.dueling .flip-inner.my-flip{transition:none}'))
+  ok('v6.9.7 比牌期间 .my-flip 与 .seat-flip 同速 .56s（平时 .95s，减弱动效 none）');
+else bad('v6.9.7 比牌手牌翻牌速度未统一');
+// 3) 逐张翻状态由 duel.flipped 驱动（初始不翻）+ 起翻前 reflow
+if (/srSeatCardFlipped\(seatIdx, i\)/.test(html) && !/seatFlipHTML\(c, Game\.seatReveal\.flipAnimated/.test(html) && /void table\.offsetWidth;/.test(html) && /duel\.lastFlipK = -1;/.test(html))
+  ok('v6.9.7 座位手牌按 duel.flipped 逐张落位，起翻前强制 reflow 第 1 张不跳帧');
+else bad('v6.9.7 逐张翻牌/首张 reflow 未落地');
+// 4) 协议版本不变
+if (html.includes("const PROTO_VERSION = 'v6.9.5'"))
+  ok('v6.9.7 纯客户端表现修复：PROTO_VERSION 保持 v6.9.5');
+else bad('v6.9.7 改动 PROTO_VERSION（不应踢掉老页面玩家）');
 
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
 
