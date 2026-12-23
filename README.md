@@ -4,7 +4,7 @@
 >
 > 界面按顶级牌室打磨：一盏暖灯、一张毡桌、香槟金线，光跟着行动的人走，底池越堆光越盛。克制，但每一处都讲究——毕竟闷牌可以虚张声势，界面不能。
 
-![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v6.9.6-brightgreen)
+![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v6.9.7-brightgreen)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-%E5%9C%A8%E7%BA%BF%E6%B8%B8%E7%8E%A9-blue)](https://chenduowei.github.io/zhajinhua/)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
@@ -12,7 +12,7 @@
 
 | 入口 | 说明 |
 | --- | --- |
-| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | 最新版 v6.9.6，推荐 |
+| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | 最新版 v6.9.7，推荐 |
 | 🇨🇳 [腾讯云 CloudBase](https://zhajinhua-d9g06qyzda75a60a4-1551875811.tcloudbaseapp.com/) | 国内入口 |
 | 📥 [离线单文件](https://github.com/chenduowei/zhajinhua/releases/latest) | 下载 Release 附件 `zhajinhua-v*.html`，双击即玩，单机完全离线 |
 
@@ -22,7 +22,7 @@
 
 - **P2P 真人联机**：最多 8 人同桌，房主浏览器当裁判，空位 AI 补位，观战上限 10 人；掉线 10 秒内重连回座，局间可转让房主，账本原样保留
 - **单机 AI**：5 个性格对手——阿稳、大炮、闷神、小狐、豪哥；简单 / 正常 / 困难三档，按胜率与底池赔率决策，会抓诈唬、榨价值、读你的打法
-- **比牌手牌直比**：箭头画向对手、双方手牌原地高光逐张慢翻，全桌压暗聚光，结果在判定拍才公布，全程不遮底池、不剧透
+- **比牌手牌直比**：箭头画向对手、双方手牌原地高光逐张翻开（.56s 同速，翻牌音对齐牌面转过 90° 的那一拍），全桌压暗聚光，结果在判定拍才公布，全程不遮底池、不剧透
 - **夜宴牌室**：暖灯浮尘、烫金衬线、陶瓷筹码、毛玻璃，iOS 式弹簧转场；三款牌桌主题 + 四款牌背；手机 / 平板 / 电脑 / 横屏全适配，无遮挡、无溢出
 - **互动与生涯**：聊天、快捷短语、表情、投掷道具、可选语音，弃牌和观战也能发言；战绩以净胜筹码为头条，最近 50 场对局历史可回看
 - **无障碍**：四色牌面（色盲友好）、读屏播报不泄底牌、键盘可操作、按钮热区 ≥44px；音效全由 Web Audio 合成，零音频文件
@@ -46,7 +46,7 @@
 - **单文件**：整个游戏一个 `index.html`（约 800KB，含内联 PeerJS），无构建、零外部依赖；`manifest.webmanifest` / `sw.js` / 图标仅供装主屏幕，离线文件不依赖它们
 - **本地运行**：克隆仓库后双击 `index.html` 即可单机；联机需把文件部署到任意静态托管（或直接用上面的双渠道链接）
 - **跨网兜底**：内置国内可达 STUN 优先、PeerJS 公共 TURN 仅作最后兜底，不内置任何私有凭证；要自带国内中继时，部署方可运行时注入 `window.ZJH_TURN`（或本地配置 `localStorage['zjh-turn']`，数组元素 `{ urls, username?, credential? }`，仅接受 `turn:`/`turns:` 地址），默认不启用
-- **质量门**：发布前过 `node scripts/check.mjs` 与 `node --test tests/*.test.mjs`（66 条单测），CI 同步把关
+- **质量门**：发布前过 `node scripts/check.mjs` 与 `node --test tests/*.test.mjs`（73 条单测），CI 同步把关
 - **开源**：[MIT License](LICENSE)，欢迎 fork 一桌自己的
 
 ## 🗂️ 文档
@@ -54,4 +54,4 @@
 - [CHANGELOG.md](CHANGELOG.md) —— 每个版本的改动清单
 - [ROADMAP.md](ROADMAP.md) —— 升级闭环与后续规划
 
-当前版本 **v6.9.6**。牌桌上见——闷牌的胆量，看牌的底气，235 的奇迹。🃏
+当前版本 **v6.9.7**。牌桌上见——闷牌的胆量，看牌的底气，235 的奇迹。🃏

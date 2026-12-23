@@ -296,7 +296,9 @@ test('TURN 配置（v6.9.6）：默认不注入任何凭证，国内 STUN 优先
 });
 
 test('PWA 更新确认（v6.9.6）：sw.js 安装不自动 skipWaiting，只认页面发来的 SKIP_WAITING', () => {
-  assert.match(sw, /const VERSION = 'v6\.9\.6'/, 'sw.js 版本号与发版同步');
+  const appVer = (html.match(/const APP_VERSION = '(v[\d.]+)'/) || [])[1];
+  assert.ok(appVer, 'index.html 含 APP_VERSION');
+  assert.ok(sw.includes("const VERSION = '" + appVer + "'"), 'sw.js 版本号与发版同步（APP_VERSION=' + appVer + '）');
   assert.match(sw, /self\.addEventListener\('message'/, 'sw.js 监听页面消息');
   assert.match(sw, /e\.data\.type === 'SKIP_WAITING'\) self\.skipWaiting\(\)/, '只认 SKIP_WAITING 才接管');
   const installBlock = sw.slice(sw.indexOf("self.addEventListener('install'"), sw.indexOf("self.addEventListener('activate'"));

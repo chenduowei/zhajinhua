@@ -3749,9 +3749,15 @@
       .table-center.pot-verdict-flash{animation:pot-verdict-flash .85s var(--ease-io) both}
       @keyframes pot-verdict-flash{0%{filter:brightness(.7) saturate(.78)}28%{filter:brightness(1.45) saturate(1.25) drop-shadow(0 0 22px rgba(255,217,122,.75))}100%{filter:brightness(1) saturate(1)}}
       .flip-inner.seat-flip{transition-duration:.56s}
+      /* v6.9.7 比牌音画同步：比牌期间自己手牌的翻牌与座位 .seat-flip 同速同曲线（.56s），
+         不再用平时「点击看牌」的 .95s 慢翻——平时看牌仍走 .my-flip 原速（见 1799 行）。
+         光泽延迟同步收成与座位翻牌一致（.55s / .1s）；减弱动效仍为 none（见下） */
+      .table.dueling .flip-inner.my-flip{transition:transform .56s var(--ease-flip)}
+      .table.dueling .flip-inner.my-flip.sheen .face::after{animation-duration:.55s;animation-delay:.1s}
       @media (prefers-reduced-motion: reduce){
         .table.dueling.duel-final::after,.table-center.pot-verdict-flash{animation:none !important}
         .table-center{transition:none !important}
+        .table.dueling .flip-inner.my-flip{transition:none}
       }
       /* v6.8.2 比牌弧线箭头(v6.8.5 箭头放大):发起方→被比方轻弧线+金色箭头,不飞牌不遮底池,判定拍淡出 */
       .duel-arrow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6;opacity:0;transition:opacity .45s var(--ease-io)}
@@ -4094,7 +4100,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v6.9.6</p>
+        <p class="app-version">v6.9.7</p>
       </div>
     </section>
 
@@ -4421,7 +4427,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v6.9.6';
+    const APP_VERSION = 'v6.9.7';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -5798,10 +5804,11 @@
       </div></div>`;
     }
     function backHTML(extra){ return `<div class="pcard ${extra||''}"><div class="back"></div></div>`; }
-    function myFlipHTML(cards, seen, keyRanks){
-      const faces = cards.map(c=>{
+    function myFlipHTML(cards, seen, keyRanks, duelFlipped){
+      const faces = cards.map((c, i)=>{
         const red = RED_SUITS.has(c.s);
-        return `<div class="pcard flip-wrap${keyRanks&&keyRanks.has(c.r)?' key':''}"><div class="flip-inner my-flip${seen&&Game.prevMySeen?' flipped':''}" data-flip>
+        const flipped = (seen&&Game.prevMySeen) || !!(duelFlipped && duelFlipped.has(i));
+        return `<div class="pcard flip-wrap${keyRanks&&keyRanks.has(c.r)?' key':''}"><div class="flip-inner my-flip${flipped?' flipped':''}" data-flip>
           <div class="back"></div>
           <div class="face ${red?'red':'blk'} s${c.s}">
             <span class="corner tl"><span class="rk">${rankTxt(c.r)}</span><span class="st">${SUITS[c.s]}</span></span>
@@ -5822,6 +5829,35 @@
           <span class="pip">${SUITS[c.s]}</span>
           <span class="corner br"><span class="rk">${rankTxt(c.r)}</span><span class="st">${SUITS[c.s]}</span></span>
         </div></div></div>`;
+    }
+    /* v6.9.7 比牌逐张翻牌状态：进行中（未落定）的对决把已翻过的牌记在 duel.flipped
+       （'座位:牌序'）。座位渲染据此决定该张是否已翻——队列驱动的牌初始不翻，
+       由 duelFlip 逐张加 .flipped，过渡才真正从牌背转到牌面（v6.8.5–v6.9.6 渲染时
+       直接给 flipAnimated 加 flipped，座位牌一出现就是正面，逐张起翻根本没播）。
+       不在队列里的牌（迟到比牌 / 无对决）沿用旧口径：flipAnimated 直接亮出，
+       迟到比牌保持未翻、交给 renderGame 末尾统一补翻 */
+    function duelCardFlipped(seatIdx, i){
+      const d = Game.duel;
+      return !!(d && !d.settled && d.flipped && d.flipped.has(seatIdx + ':' + i));
+    }
+    function duelSeatFlippedIdx(seatIdx){
+      const d = Game.duel;
+      if(!d || d.settled || !d.flipped || !d.flipped.size) return null;
+      let set = null;
+      d.flipped.forEach(k=>{
+        const q = k.split(':');
+        if(+q[0] === seatIdx) (set = set || new Set()).add(+q[1]);
+      });
+      return set;
+    }
+    function srSeatCardFlipped(seatIdx, i){
+      const sr = Game.seatReveal;
+      if(!sr || !sr.flipAnimated) return false;
+      const d = Game.duel;
+      if(!d || d.settled || !d.flipQueue || !d.flipQueue.length) return true;
+      const inQueue = d.flipQueue.some(f=>f.seat===seatIdx && f.i===i);
+      if(!inQueue) return true;
+      return duelCardFlipped(seatIdx, i);
     }
     /* 座位牌面遮蔽门（比牌两段揭示）：当前比牌的双方座位——判定落定前
        保持牌背（翻开拍前，哪怕本端 view 已因 revealedTo 拿到牌面也
@@ -6015,13 +6051,17 @@
             // 已看牌者放行（本人已看牌时座位本就亮着）；闷牌者（含决胜比牌）
             // 本人座位全程牌背、「点击看牌」签保留，v5.0.1 起决胜也不再例外
             const seatConfirm = !!(srSeat && Game.seatReveal.shown && !Game.seatReveal.done && (p.seen || Game.seatReveal.loser===seatIdx));
-            cards = myFlipHTML(p.cards, !hideOwn && !Game.coverMine && (p.seen || view.phase==='ended' || seatConfirm), srGlow);
+            /* v6.9.7 比牌队列逐张翻：自己参战时已翻过的牌按 duel.flipped 逐张落位（初始不翻，
+               由 duelFlip 翻）；判定拍已不再属于确认窗口（!seatConfirm 且非已看牌）时按旧口径回落 */
+            const myDuelFlip = (Game.seatReveal && Game.seatReveal.verdict && !seatConfirm) ? null : duelSeatFlippedIdx(seatIdx);
+            cards = myFlipHTML(p.cards, !hideOwn && !Game.coverMine && (p.seen || view.phase==='ended' || seatConfirm), srGlow, myDuelFlip);
           } else if(p.cards){
             if(faceBlocked){
               cards = [0,1,2].map(()=>backHTML()).join('');
             } else if(srSeat && Game.seatReveal.shown && !Game.seatReveal.done){
-              // 判定同拍的座位确认翻开：原位快速翻转（约 0.4s），无额外光效、不遮牌型标签/名牌/底池
-              cards = p.cards.map(c=>seatFlipHTML(c, Game.seatReveal.flipAnimated, srGlow&&srGlow.has(c.r)?'key':'')).join('');
+              // 判定同拍的座位确认翻开：原位快速翻转（约 .56s），无额外光效、不遮牌型标签/名牌/底池
+              // v6.9.7：逐张状态改由 duel.flipped 决定（队列里的牌初未翻，duelFlip 翻一张亮一张）
+              cards = p.cards.map((c,i)=>seatFlipHTML(c, srSeatCardFlipped(seatIdx, i), srGlow&&srGlow.has(c.r)?'key':'')).join('');
             } else {
               const glow = (view.phase==='ended' && !outcomeHold(view) && winnerSeatsOf(view).includes(seatIdx)) ? 'win-glow' : (p.revealed ? 'reveal-glow' : '');
               cards = p.cards.map(c=>cardHTML(c, glow + (srGlow&&srGlow.has(c.r)?' key':''))).join('');
@@ -6230,13 +6270,19 @@
       // 闷牌赢家未亮牌：本人牌面也不翻开（v5.0.1 扩到决胜比牌 / 封顶摊牌的闷牌赢家）
       const myHiddenWin = !!(view.phase==='ended' && view.wonByFolds && view.winner===view.you && !view.winnerShown && myP0 && !myP0.seen);
       const myRevealedNow = !!(myP0 && !Game.coverMine && (myP0.seen || mySeatConfirm || (view.phase==='ended' && !myHiddenWin && !outcomeHold(view))));
-      if(myRevealedNow && !Game.prevMySeen){
+      /* v6.9.7 比牌队列驱动本座手牌时：逐张翻与翻牌音全由 duelFlip 管（对齐 90°），
+         这里不再整手补翻、不播点击看牌的 flip 音，prevMySeen 也等判定拍再结算 */
+      const duelDrivesMine = !!(Game.duel && !Game.duel.settled && srMine && srMine.handId===view.handId
+        && srMine.shown && !srMine.done && srMine.flipAnimated
+        && (view.you===srMine.a || view.you===srMine.b)
+        && Game.duel.flipQueue && Game.duel.flipQueue.some(f=>f.seat===view.you));
+      if(myRevealedNow && !Game.prevMySeen && !duelDrivesMine){
         requestAnimationFrame(()=>requestAnimationFrame(()=>{
           table.querySelectorAll('[data-flip]').forEach(el=>el.classList.add('flipped','sheen'));
         }));
         AudioFX.flip();
       }
-      Game.prevMySeen = myRevealedNow;
+      if(!duelDrivesMine || (srMine && srMine.verdict)) Game.prevMySeen = myRevealedNow;
       /* 座位确认翻开的动画推进：判定同拍那次渲染先排出未翻的翻牌结构，
          此处补上 flipped——被比者（b）先翻、发起者（a）晚约 170ms，每手
          约 0.4s 翻完，整体折进判定停留（正常档停留 600ms 恰好容下、
@@ -6667,6 +6713,11 @@
       }
       return { handTxt:named(hw), factor, glow:new Set([decRank]), tie:false };
     }
+    /* v6.9.7 翻牌音画同步：翻牌过渡 .56s（.seat-flip 与比牌期间 .my-flip 同一条）
+       配 --ease-flip = cubic-bezier(.3,.7,.3,1.2)；牌面转过 90°（正面刚好露出）
+       落在进度的 19.2% 处 ≈ 108ms，翻牌音在这 108ms 落点，不再在起翻 0ms 抢先响。
+       各时序档末张（最多 6 张）中点都严格早于 verdict（见 tests/flip-sync-v697.test.mjs） */
+    const DUEL_FLIP_MID_MS = 108;
     /* 时序档见 duelProfile 内注（v6.8.0） */
     function duelProfile(party, fin){
       // v6.8.1 手牌直比时序（翻牌放慢约40%）：压暗聚光 → 逐张翻开 → 判定 → 派彩 → 落定；
@@ -6838,7 +6889,19 @@
           sr.shown = true; sr.flipAnimated = true; // 逐张翻由 flipQueue 推进，抑制整手翻
           if(Game.view) renderGame(Game.view);
         }
-        if(duel && duel.flipQueue) duel.flipQueue.forEach((f, k)=>duelAt(k*prof.stagger, ()=>duelFlip(f, k)));
+        if(!duel || duel.settled || !duel.flipQueue) return;
+        /* v6.9.7 起翻前的初始帧：renderGame 刚插入未翻的牌面，先强制一次 reflow
+           把「未翻」提交为过渡起点，再逐张加 .flipped——否则 k=0 与初渲染合并同帧
+           会被浏览器跳过过渡。随后逐张排程 duelFlip（k*stagger），k=0 也完整翻完 */
+        void table.offsetWidth;
+        duel.flipPlan = duel.flipQueue.map(f=>{
+          const seatEl = table.querySelector(`.seat[data-seat="${f.seat}"]`);
+          const inner = seatEl ? seatEl.querySelectorAll('.seat-flip, .my-flip')[f.i] : null;
+          return !!(inner && !inner.classList.contains('flipped'));
+        });
+        duel.lastFlipK = -1;
+        duel.flipPlan.forEach((wf, k)=>{ if(wf) duel.lastFlipK = k; });
+        duel.flipQueue.forEach((f, k)=>duelAt(Math.round(k*prof.stagger), ()=>duelFlip(f, k)));
       });
       // 跳过提示：仅本端前三次比牌、判定前显示
       Game.duelHintCount = Game.duelHintCount || 0;
@@ -6859,11 +6922,20 @@
       duel.flipped.add(key);
       const seatEl = document.querySelector(`.seat[data-seat="${f.seat}"]`);
       const inner = seatEl ? seatEl.querySelectorAll('.seat-flip, .my-flip')[f.i] : null;
-      if(inner) inner.classList.add('flipped','sheen');
-      // v6.8.1 音效分级:末张重音、其余轻音;判定拍补翻不叠音(判定音接管)
-      if(!duel.verdictShown){
-        const total = duel.flipQueue ? duel.flipQueue.length : 0;
-        if(total && k === total-1) AudioFX.flipHeavy(); else AudioFX.flipLight(k);
+      if(!inner) return;
+      /* v6.9.7 已经亮着的牌（自己看过的牌 / 判定拍已补翻）不再翻、不补光泽也不响音 */
+      if(inner.classList.contains('flipped')) return;
+      inner.classList.add('flipped','sheen');
+      /* v6.9.7 音画同步：翻牌音不在起翻 0ms 响，而是在牌面转过 90° 露出正面时（≈108ms，
+         见 DUEL_FLIP_MID_MS）落点；减弱动效没过渡即刻响。判定拍之后（verdictShown /
+         settled）不再补响，避免与 cmpVerdict 撞车。重音只认实际会翻的末张 */
+      if(!duel.verdictShown && !duel.settled){
+        const heavy = (k === duel.lastFlipK);
+        const mid = (duel.profile && duel.profile.mode==='reduced') ? 0 : DUEL_FLIP_MID_MS;
+        duelAt(mid, ()=>{
+          if(!duel || duel.settled || duel.verdictShown) return;
+          if(heavy) AudioFX.flipHeavy(); else AudioFX.flipLight(k);
+        });
       }
     }
     function duelVerdictShow(){
