@@ -34,18 +34,17 @@ test('已下注大额与剩余筹码同一缩写口径', () => {
   assert.equal(plateBetText(99999), '已下 99999');
 });
 
-test('已下注并入名牌筹码行，手牌下药丸退役，aria 保留', () => {
-  // 名牌筹码 span 内拼 plateBet，不再生成 bet-chip/seat-mid
-  assert.match(html, /rollNumHTML\('chips' \+ seatIdx, fmtPlateChips\(dispChips\)\)\}\$\{plateBet\}/);
-  assert.match(html, /class="plate-bet"><span class="plate-bet-lab">已下<\/span>/);
+test('已下注药丸在手牌与胶囊间距（v7.0.7 用户定版，推翻 v7.0.4 并入名牌），aria 保留', () => {
+  assert.match(html, /<div class="bet-pill" aria-hidden="true">\$\{chipIc\}\$\{rollNumHTML\('bet' \+ seatIdx/);
+  assert.doesNotMatch(html, /class="plate-bet"/);
   assert.doesNotMatch(html, /class=\\"bet-chip\\"/);
   assert.doesNotMatch(html, /const midRow/);
   assert.match(html, /ariaParts\.push\('本局已下 ' \+ p\.totalBet\)/);
 });
 
-test('状态角标叠加头像右下角（v7.0.6）：桌面 19px、手机 18px，形状编码保留', () => {
-  assert.match(html, /\.seat \.plate \.state-dot\{ position:absolute; right:-6px; bottom:-5px;/);
-  assert.match(html, /width:19px; height:19px; font-size:10\.5px;/);
+test('状态徽章胶囊右侧居中（v7.0.7 用户定版，推翻 v7.0.6 叠加头像），形状编码保留', () => {
+  assert.match(html, /grid-template-areas:"av nm st" "av ch st";/);
+  assert.match(html, /\.seat \.plate \.state-dot\{ position:static; grid-area:st; align-self:center;/);
   assert.match(html, /\.state-dot\.seen\{background:#0b4a27;color:#b6f5cd;border-radius:6px\}/);
 });
 

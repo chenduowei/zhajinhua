@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const block = html.slice(html.indexOf('v7.0.6 toast 顶部居中'));
+const block = html.slice(html.indexOf('v7.0.6 toast 顶部居中'), html.indexOf('v7.0.7 用户亲自定版'));
 assert.ok(block.length > 1000, '缺 v7.0.6 CSS 块');
 
 test('toast 全场景统一顶部居中，右下角落点退役', () => {
@@ -31,17 +31,12 @@ test('等候座位网格禁横滚：overflow-x 明示、列宽防撑、细滚动
   assert.match(block, /\.seat-chip\{ min-width:0; overflow:hidden; \}/);
 });
 
-test('名牌胶囊：状态/庄家徽章叠加头像，不占横向空间', () => {
-  // 标记：stateDot 与 dealerBadge 都在 avatar-wrap 内，胶囊只剩昵称/筹码两列
-  assert.match(html, /\$\{dealerBadge\}\$\{stateDot\}<\/span>\s*<span class="\$\{nmCls\}">/);
-  assert.match(block, /\.seat \.plate \.state-dot\{ position:absolute; right:-6px; bottom:-5px;/);
+test('名牌胶囊 v7.0.6 块保留（toast/禁横滚仍生效；胶囊排版已被 v7.0.7 用户定版取代）', () => {
   assert.match(block, /\.seat \.plate \.dealer-badge\{ top:-6px; left:-6px;/);
-  assert.match(block, /grid-template-areas:"av nm" "av ch";/);
-  // 自己去「（你）」后缀（aria 仍报），筹码行去金币图标、已下右对齐
   assert.doesNotMatch(html, /isMeSeat\?'（你）':''/);
   assert.match(html, /ariaParts = \[p\.name \+ \(isMeSeat \? '（你）' : ''\)\]/);
-  assert.match(html, /<span class="\$\{chipsCls\}">\$\{rollNumHTML\('chips'/);
-  assert.match(block, /\.seat \.plate \.plate-bet\{ margin-left:auto; padding-left:6px; \}/);
+  // 现行三区布局见 tests/plate-design-v707.test.mjs
+  assert.match(html, /grid-template-areas:"av nm st" "av ch st";/);
 });
 
 test('名牌胶囊全桌等宽：解析各档宽度真算最坏预算', () => {
