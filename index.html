@@ -4397,6 +4397,124 @@
         animation:plane-fly .65s var(--ease-io) forwards; }
       @keyframes plane-fly{ 0%{ opacity:1; transform:translate(0,0) rotate(0deg); }
         100%{ opacity:0; transform:translate(52px,-44px) rotate(14deg); } }
+
+      /* ---------- v7.0.6 toast 顶部居中 / 等候网格禁横滚 / 名牌胶囊重设计 ----------
+         1) toast 全场景统一顶部居中（sonner 右下角默认不适合本应用：大厅/
+            创建/加入页右下角与内容无关、牌桌右下角压空毡也不合阅读习惯）。
+            桌面落顶栏中央空区（top 10，条高约 35，底边 45 < 顶部座位手牌
+            最小 y 59，六档实测零重叠）；手机落顶栏下方空区（top 50，原落点）。
+            桌面展开改横向铺开（顶栏空区够宽，不向下压顶部座位），超宽横滚
+            隐藏滚动条；手机展开向下限高滚动。比牌判定药丸同占顶栏中央时
+            toast 自动下移一档避让（:has 判定药丸可见）。 */
+      .toast-stack{ left:50%; right:auto; bottom:auto; transform:translateX(-50%);
+        top:calc(env(safe-area-inset-top,0px) + 10px); align-items:center; }
+      .toast-item{ animation-name:toast-in-top; padding:.3rem .45rem .3rem .85rem; }
+      .toast-item .toast-x{ width:22px; height:22px; min-height:0; }
+      body:has(#duel-pill:not([hidden])) .toast-stack{
+        top:calc(env(safe-area-inset-top,0px) + 54px); }
+      @media (min-width:641px){
+        .toast-stack.expanded{ flex-direction:row; align-items:center; gap:8px;
+          max-width:calc(100vw - 300px); overflow-x:auto; overflow-y:hidden;
+          scrollbar-width:none; padding:2px; }
+        .toast-stack.expanded::-webkit-scrollbar{ display:none; }
+        .toast-stack.expanded .toast-item{ flex:none; margin-top:0 !important; }
+      }
+      @media (max-width:640px){
+        .toast-stack{ top:calc(env(safe-area-inset-top,0px) + 50px); }
+        body:has(#duel-pill:not([hidden])) .toast-stack{
+          top:calc(env(safe-area-inset-top,0px) + 94px); }
+        .toast-stack.expanded{ max-height:min(34dvh,168px); overflow-y:auto;
+          overflow-x:hidden; scrollbar-width:none; }
+        .toast-stack.expanded::-webkit-scrollbar{ display:none; }
+      }
+      /* 2) 等候座位网格横向滚动条根因：AI 座位移除钮的热区外扩
+            （.seat-remove::after inset:-9px）伸出座位条右缘约 4px，右列
+            座位条贴网格右缘时撑出 1px 横向溢出，overflow-y:auto 使
+            overflow-x 计算为 auto，添加 AI 后即出现左右滚动条。修法：
+            网格 overflow-x:hidden 明示禁横滚（热区外扩照常可点、只裁
+            溢出绘制），列宽 minmax(0,1fr) 防内容撑列，纵向滚动条细化
+            4px + scrollbar-gutter:stable 预留槽位，座位增减不跳版。 */
+      .lobby-wrap .seat-grid{ overflow-x:hidden; overflow-y:auto;
+        grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+        scrollbar-gutter:stable; scrollbar-width:thin;
+        scrollbar-color:rgba(246,227,174,.28) transparent; }
+      .lobby-wrap .seat-grid::-webkit-scrollbar{ width:4px; }
+      .lobby-wrap .seat-grid::-webkit-scrollbar-thumb{
+        background:rgba(246,227,174,.28); border-radius:2px; }
+      .lobby-wrap .seat-grid::-webkit-scrollbar-track{ background:transparent; }
+      .seat-chip{ min-width:0; overflow:hidden; }
+      /* 3) 名牌胶囊重设计（从零排，不沿用旧偏好）：
+            · 状态角标（闷/看/弃/离/观）从胶囊右端整列移到头像右下角叠加
+              小徽章（消息 App 在线点式），庄家徽在头像左上角——两个徽章
+              都不占横向空间，胶囊宽度只由昵称/数字决定，筹码永不被挤截断；
+            · 全桌等宽固定（每档一宽，自己同宽）：自己不再挂「（你）」后缀
+              （底部中央座位 + 金线边框即身份，读屏 aria 仍报「（你）」），
+              6 字昵称上限使每档宽度可按最坏情况一次算清（见各档预算）；
+            · 筹码行去金币图标（金色 tabular 数字本身即筹码），剩余筹码
+              左对齐亮金、已下注右对齐降档米白，两端对齐分栏，一眼分清
+              「还剩 / 已投」；已下为 0 整段不渲染，定宽不跳版；
+            · 头像放大为视觉锚点（桌面 34–40 / 手机 32），昵称主、数字次、
+              徽章点缀；金色只给当前行动者光环与自己细金线。 */
+      .seat .plate,.seat.me .plate{
+        grid-template-columns:auto minmax(0,1fr);
+        grid-template-areas:"av nm" "av ch";
+        width:144px; max-width:none; column-gap:7px; row-gap:1px;
+        padding:4px 9px 4px 4px; border-radius:16px;
+      }
+      .seat .plate .avatar-wrap{ width:30px; height:30px; }
+      .seat .plate .avatar{ font-size:13px; }
+      .seat .plate .timer-ring{ width:38px; height:38px; }
+      .seat .plate .state-dot{ position:absolute; right:-6px; bottom:-5px;
+        width:18px; height:18px; font-size:10px; margin:0; z-index:4; }
+      .seat .plate .dealer-badge{ top:-6px; left:-6px; width:16px; height:16px; font-size:10px; }
+      .seat .plate .nm{ letter-spacing:.01em; }
+      .seat .plate .chips{ display:flex; align-items:baseline; width:100%; }
+      .seat .plate .plate-bet{ margin-left:auto; padding-left:6px; }
+      .seat .plate .plate-bet::before{ content:none; }
+      /* 宽度预算（最坏：6 字昵称 / 筹码 12.3万 / 已下 9.9万）：
+         手机 144：内边距 13 + 头像 30 + 间隙 7 → 文字列 94；
+           昵称 6×13=78，筹码行 37 + 已下 50 = 87 ≤ 94
+         桌面 168（641–1023）：文字列 111；昵称 6×14=84，筹码行 ≈97
+         桌面 178（≥1024）：文字列 119；昵称 6×15=90，筹码行 ≈104
+         桌面 188（≥1280）：文字列 126；昵称 6×16=96，筹码行 ≈111
+         桌面 198（≥1600）：文字列 134；昵称 6×17=102，筹码行 ≈118 */
+      @media (min-width:641px){
+        .seat .plate,.seat.me .plate{ width:168px; column-gap:8px; padding:5px 10px 5px 5px; }
+        .seat .plate .avatar-wrap{ width:34px; height:34px; }
+        .seat .plate .timer-ring{ width:42px; height:42px; }
+        .seat .plate .state-dot{ width:19px; height:19px; font-size:10.5px; }
+        .seat.pos-edge-l .plate{ transform:translateX(-44%); }
+        .seat.pos-edge-r .plate{ transform:translateX(-56%); }
+      }
+      @media (min-width:1024px){
+        .seat .plate,.seat.me .plate{ width:178px; }
+        .seat .plate .avatar-wrap{ width:36px; height:36px; }
+        .seat .plate .avatar{ font-size:14px; }
+        .seat .plate .timer-ring{ width:44px; height:44px; }
+      }
+      @media (min-width:1280px){
+        .seat .plate,.seat.me .plate{ width:188px; }
+        .seat .plate .avatar-wrap{ width:38px; height:38px; }
+        .seat .plate .timer-ring{ width:46px; height:46px; }
+      }
+      @media (min-width:1600px){
+        .seat .plate,.seat.me .plate{ width:198px; }
+        .seat .plate .avatar-wrap{ width:40px; height:40px; }
+        .seat .plate .avatar{ font-size:15px; }
+        .seat .plate .timer-ring{ width:48px; height:48px; }
+      }
+      @media (max-width:640px) and (orientation:portrait) and (max-height:700px){
+        .seat .plate,.seat.me .plate{ width:140px; padding:3px 8px 3px 3px; }
+        .seat .plate .avatar-wrap{ width:28px; height:28px; }
+        .seat .plate .timer-ring{ width:36px; height:36px; }
+      }
+      @media (orientation:landscape) and (max-height:520px){
+        .seat .plate,.seat.me .plate{ width:146px; padding:3px 8px 3px 3px; }
+        .seat .plate .avatar-wrap{ width:30px; height:30px; }
+        .seat .plate .timer-ring{ width:38px; height:38px; }
+        .seat .plate .nm{ font-size:12.5px; }
+        .seat .plate .chips{ font-size:11.5px; }
+      }
       @media (prefers-reduced-motion: reduce){
         .copy-ic .cp-back,.copy-ic .cp-front,.copy-ic .cp-check,.menu-ic .ml,
         .snd-ic .snd-arc,.snd-ic .snd-slash{ transition:none !important; }
@@ -4594,7 +4712,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.0.5</p>
+        <p class="app-version">v7.0.6</p>
       </div>
     </section>
 
@@ -4966,7 +5084,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.0.5';
+    const APP_VERSION = 'v7.0.6';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -5306,7 +5424,11 @@
       ToastStack.items.forEach((it, i)=>{
         const L = layout[i];
         it.el.style.display = L.visible ? '' : 'none';
-        it.el.style.marginTop = L.marginTop + 'px';
+        // v7.0.6 折叠露边按本条实际高度算（底边只比上一条多露 5px）：两行长提示在
+        // 后层也不把堆叠撑高，顶部居中时底边不压顶部座位手牌
+        it.el.style.marginTop = (!ToastStack.expanded && i > 0)
+          ? (5 - it.el.offsetHeight) + 'px'
+          : L.marginTop + 'px';
         it.el.style.opacity = L.opacity;
         it.el.style.zIndex = String(100 - i);
         if(!it.dragging) it.el.style.transform = `translateY(${L.shiftY}px) scale(${L.scale})`;
@@ -6909,7 +7031,7 @@
         const isOffline = p.connected===false;
         const hasEventTag = isRevealedCmp || isOffline;
         // 状态标签：看牌 / 闷牌 / 观战，复用同一 seat-mid 槽位，不新增行
-        // v6.7.2 状态瘦身:闷/看/弃/掉线/观战/闷牌预警合并为头像角标圆点,不再并排药丸
+        // v7.0.6 状态角标（闷/看/弃/离/观）叠加在头像右下角，不占胶囊横向空间；庄家徽在头像左上角
         const stateDot = isOffline ? '<span class="state-dot off">离</span>'
           : (p.inHand ? ((p.folded && !foldHold) ? '<span class="state-dot fold">弃</span>' : (p.seen ? '<span class="state-dot seen">看</span>' : '<span class="state-dot blind">闷</span>')) : (p.spectator ? '<span class="state-dot spec">观</span>' : ''));
         /* 牌型标签（全桌统一）：凡本端有权看到该玩家牌型（自己看牌后 / 对我
@@ -6997,8 +7119,8 @@
         if(bubble && p.lastAction) ariaParts.push('刚刚' + p.lastAction);
         seat.setAttribute('aria-label', ariaParts.join('，'));
         seat.innerHTML = `${bubble}${isFollowed && !labelHtml ? '<span class="follow-tag" aria-hidden="true">正在关注</span>' : ''}<div class="cards" aria-hidden="true">${cards}</div>
-          <div class="plate" aria-hidden="true"><span class="avatar-wrap">${ring}${secBadge}<span class="avatar ${avCls(p.color)}${isMeSeat && careerFrameTier() ? ' frame-'+careerFrameTier() : '' }">${esc((p.name||'?').slice(0,1))}</span>${dealerBadge}</span>
-          <span class="${nmCls}">${esc(p.name)}${isMeSeat?'（你）':''}</span><span class="${chipsCls}">${icon('coin','sm')}${rollNumHTML('chips' + seatIdx, fmtPlateChips(dispChips))}${plateBet}</span>${stateDot}</div>
+          <div class="plate" aria-hidden="true"><span class="avatar-wrap">${ring}${secBadge}<span class="avatar ${avCls(p.color)}${isMeSeat && careerFrameTier() ? ' frame-'+careerFrameTier() : '' }">${esc((p.name||'?').slice(0,1))}</span>${dealerBadge}${stateDot}</span>
+          <span class="${nmCls}">${esc(p.name)}</span><span class="${chipsCls}">${rollNumHTML('chips' + seatIdx, fmtPlateChips(dispChips))}${plateBet}</span></div>
           ${labelHtml}`;
         if(Game.cmpArm && cmpEligible(view, seatIdx)){
           /* 武装态直选：点可比头像立即比牌，没有确认 / 取消步骤 */

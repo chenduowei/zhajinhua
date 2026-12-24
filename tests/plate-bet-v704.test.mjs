@@ -43,9 +43,9 @@ test('已下注并入名牌筹码行，手牌下药丸退役，aria 保留', () 
   assert.match(html, /ariaParts\.push\('本局已下 ' \+ p\.totalBet\)/);
 });
 
-test('状态角标放大：桌面 23px、手机 22px，形状编码保留', () => {
-  assert.match(html, /\.seat \.plate \.state-dot\{ width:23px; height:23px; font-size:12px;/);
-  assert.match(html, /@media \(max-width:640px\)\{\s*\.seat \.plate \.state-dot\{ width:22px; height:22px; font-size:11\.5px; \}/);
+test('状态角标叠加头像右下角（v7.0.6）：桌面 19px、手机 18px，形状编码保留', () => {
+  assert.match(html, /\.seat \.plate \.state-dot\{ position:absolute; right:-6px; bottom:-5px;/);
+  assert.match(html, /width:19px; height:19px; font-size:10\.5px;/);
   assert.match(html, /\.state-dot\.seen\{background:#0b4a27;color:#b6f5cd;border-radius:6px\}/);
 });
 

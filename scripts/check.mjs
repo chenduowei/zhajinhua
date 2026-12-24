@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.0.5';
+const VERSION = 'v7.0.6';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1430,9 +1430,9 @@ else bad('v6.10.1 互动托盘仍遮操作坞');
 if (/function actBubbleState\(prev, key, now\)/.test(html) && /until:now \+ 3000/.test(html) && /data-act-bub/.test(html))
   ok('v6.10.1 行动气泡只显示约 3 秒不常驻');
 else bad('v6.10.1 行动气泡仍常驻');
-if (/\.seat \.plate \.state-dot\{ position:static/.test(html) && !/const secBadge = isTurn/.test(html) && !/createElement\('span'\); sec\.className = 'turn-sec'/.test(html))
-  ok('v6.10.1 状态角标进名牌右端，头像秒徽已删');
-else bad('v6.10.1 状态角标/秒徽未去重');
+if (/\$\{dealerBadge\}\$\{stateDot\}<\/span>/.test(html) && !/const secBadge = isTurn/.test(html) && !/createElement\('span'\); sec\.className = 'turn-sec'/.test(html))
+  ok('状态角标叠加头像右下角（v7.0.6 自名牌右端移入），头像秒徽已删');
+else bad('状态角标/秒徽未去重');
 if (/sd-net/.test(html) && /const pNet = \(p\.potWon\|\|0\) - \(p\.totalBet\|\|0\)/.test(html) && /结算去重：桌心只留底池数/.test(html))
   ok('v6.10.1 结算明细每行补净盈亏，桌心只留底池');
 else bad('v6.10.1 结算去重/明细净额未落地');
@@ -1465,8 +1465,8 @@ if (/\.seat \.plate \.nm,\.seat\.me \.plate \.nm\{ max-width:none; overflow:visi
   ok('v6.10.2 名牌昵称无省略钳制，6 字+（你）完整显示');
 else bad('v6.10.2 昵称仍有省略钳制');
 if (!/function nmTierCls/.test(html) && !/\.(nm|sd-name|cmp-name)\.n[567]\{/.test(html) &&
-    html.includes("const nmCls = 'nm';") && /\.seat\.me \.plate\{ max-width:min\(248px,96vw\); \}/.test(html))
-  ok('v6.10.2 昵称统一字号：无长度阶梯，6 字+（你）按最坏预算完整显示');
+    html.includes("const nmCls = 'nm';") && /\.seat \.plate,\.seat\.me \.plate\{\s*grid-template-columns:auto minmax\(0,1fr\);/.test(html))
+  ok('昵称统一字号：无长度阶梯，全桌等宽胶囊按 6 字最坏预算完整显示（v7.0.6）');
 else bad('v6.10.2 昵称字号阶梯未删净');
 if (/function positionNearHandToast\(t\)/.test(html) && /a\.top - h - 10/.test(html) &&
     !/toast-near-hand\{top:(30|34)%/.test(html))
@@ -1547,10 +1547,10 @@ if (/function plateBetText\(totalBet\)/.test(html) &&
     /ariaParts\.push\('本局已下 ' \+ p\.totalBet\)/.test(html))
   ok('v7.0.4 已下注并入名牌筹码行，手牌下药丸退役，aria 本局已下保留');
 else bad('v7.0.4 已下注融入名牌未落地');
-if (/\.seat \.plate \.state-dot\{ width:23px; height:23px; font-size:12px;/.test(html) &&
-    /\.seat \.plate \.state-dot\{ width:22px; height:22px; font-size:11\.5px; \}/.test(html))
-  ok('v7.0.4 状态角标放大到桌面 23px / 手机 22px');
-else bad('v7.0.4 状态角标未放大');
+if (/\.seat \.plate \.state-dot\{ position:absolute; right:-6px; bottom:-5px;/.test(html) &&
+    /width:19px; height:19px; font-size:10\.5px;/.test(html))
+  ok('v7.0.6 状态角标移头像右下角叠加徽章（桌面 19px / 手机 18px），不占胶囊宽度');
+else bad('v7.0.6 状态角标未移头像');
 if (/\.lobby-wrap\{ display:flex; flex-direction:column; overflow:hidden; \}/.test(html) &&
     /\.lobby-wrap \.seat-grid\{\s*flex:1 1 auto; min-height:0; overflow-y:auto;/.test(html) &&
     /function scrollLobbySeatsEnd\(list\)/.test(html) &&
@@ -1573,12 +1573,13 @@ if (/id="toast-stack"/.test(html) && /function pushToastStack\(msg, ms\)/.test(h
     /if\(nearHand !== true && nearHand !== 'dock'\)\{ pushToastStack\(msg, ms\); return; \}/.test(html))
   ok('v7.0.5 toast 堆叠（sonner 手法）：普通提示进堆叠，near-hand/dock 特殊条原落点');
 else bad('v7.0.5 toast 堆叠未落地');
-if (/\.toast-stack\{ position:fixed; right:16px; bottom:118px;/.test(html) &&
-    /@media \(max-width:640px\)\{ \.toast-stack\{ left:50%;/.test(html) &&
-    /\.toast-stack\.expanded\{ max-height:112px;/.test(html) &&
-    /box\.classList\.toggle\('expanded', on\)/.test(html))
-  ok('v7.0.5 toast 落点：桌面右下角空毡区（展开向上、窄桌面限高滚动），手机牌桌上方居中不变');
-else bad('v7.0.5 toast 桌面落点未修正');
+if (/\.toast-stack\{ left:50%; right:auto; bottom:auto; transform:translateX\(-50%\);/.test(html) &&
+    /top:calc\(env\(safe-area-inset-top,0px\) \+ 10px\); align-items:center;/.test(html) &&
+    /\.toast-stack\.expanded\{ flex-direction:row;/.test(html) &&
+    /box\.classList\.toggle\('expanded', on\)/.test(html) &&
+    !/\.toast-stack\{ position:fixed; right:16px; bottom:118px;/.test(html.split('v7.0.6 toast')[1] || ''))
+  ok('v7.0.6 toast 全场景统一顶部居中（桌面顶栏空区展开横铺，手机顶栏下方展开限高）');
+else bad('v7.0.6 toast 顶部居中未落地');
 if (/\.invite-copy\.copied \.copy-ic \.cp-check\{ stroke-dashoffset:0; \}/.test(html) &&
     /#btn-menu\[aria-expanded="true"\] \.menu-ic \.ml1/.test(html) &&
     /\[aria-pressed="false"\] \.snd-ic \.snd-slash\{ stroke-dashoffset:0; \}/.test(html) &&
@@ -1596,6 +1597,21 @@ if (/@keyframes otp-shake/.test(html) && /function otpVisualState\(cells, focusI
     html.includes("const PROTO_VERSION = 'v6.9.5'"))
   ok('v7.0.5 四格打磨（input-otp 手法）：错误抖动/填满呼吸，纯函数单测在仓，PROTO 不变');
 else bad('v7.0.5 四格打磨未落地');
+
+
+// v7.0.6 等候网格禁横滚 / 名牌胶囊重设计
+if (/\.lobby-wrap \.seat-grid\{ overflow-x:hidden; overflow-y:auto;/.test(html) &&
+    /grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\);\s*scrollbar-gutter:stable;/.test(html) &&
+    /\.seat-chip\{ min-width:0; overflow:hidden; \}/.test(html))
+  ok('v7.0.6 等候座位网格禁横滚：移除钮热区外扩不再撑出横向滚动条，纵滚细条预留槽位');
+else bad('v7.0.6 等候网格横滚未修');
+if (/width:144px; max-width:none;/.test(html) && /width:198px;/.test(html) &&
+    /\$\{esc\(p\.name\)\}<\/span><span class="\$\{chipsCls\}">\$\{rollNumHTML/.test(html) &&
+    !/isMeSeat\?'（你）':''/.test(html) &&
+    readFileSync(new URL('../tests/plate-toast-v706.test.mjs', import.meta.url), 'utf8').includes('等宽') &&
+    html.includes("const PROTO_VERSION = 'v6.9.5'"))
+  ok('v7.0.6 名牌胶囊全桌等宽固定，自己去「（你）」后缀，筹码行两端对齐，单测在仓');
+else bad('v7.0.6 名牌胶囊重设计未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
