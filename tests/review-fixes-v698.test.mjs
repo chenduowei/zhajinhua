@@ -59,7 +59,7 @@ test('未看牌时自己手牌牌面不入 DOM（无点数/花色文本与花色
   assert.ok(!partial.includes('♦'), '比牌未翻的牌仍不入 DOM');
 });
 
-test('结算判定同时标底池与净额，不把底池总额说成赢得', () => {
+test('结算判定只标净额不报底池（v7.1.1 精简，底池桌心已显示）', () => {
   const src = declaration(html, 'function verdictPillHTML(data)');
   const context = vm.createContext({});
   vm.runInContext(
@@ -71,13 +71,13 @@ test('结算判定同时标底池与净额，不把底池总额说成赢得', ()
     a: 0, b: 1, loser: 1, final: true, winAmount: 3790, winNet: 1820,
     aName: '豪哥', bName: '阿稳', reveal: false,
   });
-  assert.ok(out.includes('底池 3790 · 净 +1820'), `应标底池+净额，实际：${out}`);
+  assert.ok(out.includes('净 +1820') && !out.includes('底池'), `应只标净额，实际：${out}`);
   assert.ok(!out.includes('赢 3790'), '不得单报赢底池总额');
   const noNet = context.verdictPillHTML({
     a: 0, b: 1, loser: 1, final: true, winAmount: 3790, winNet: null,
     aName: '豪哥', bName: '阿稳', reveal: false,
   });
-  assert.ok(noNet.includes('底池 3790') && !noNet.includes('净'), '净额缺失时只报底池');
+  assert.ok(!noNet.includes('底池') && !noNet.includes('净'), '净额缺失时不报金额');
 });
 
 test('新手语义：跟注只写实付金额/已封顶标注在位，比牌提示去金光', () => {

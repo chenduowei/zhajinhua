@@ -56,15 +56,15 @@ test('气泡锚手牌上方：顶部座位上方溢视口才 flip，贴边 shift
 test('昵称字号阶梯：短名放大长名收小，单调递减，类名映射', () => {
   const { nameFontScale, nameLenCls } = polishFns();
   const scales = [1, 2, 3, 4, 5, 6].map(nameFontScale);
-  assert.deepEqual(scales, [1.30, 1.22, 1.12, 1.02, 0.95, 0.78]);
+  assert.deepEqual(scales, [1.22, 1.16, 1.09, 1.02, 0.95, 0.78]); // v7.1.1 同字号阶梯收窄
   for (let i = 1; i < scales.length; i++) assert.ok(scales[i] < scales[i - 1]);
-  assert.equal(nameFontScale(0), 1.30);
+  assert.equal(nameFontScale(0), 1.22);
   assert.equal(nameFontScale(9), 0.78);
   assert.equal(nameLenCls('阿稳'), 'nm nm-len2');
   assert.equal(nameLenCls('五字昵称啊'), 'nm nm-len5');
   assert.equal(nameLenCls('六个字昵称啊'), 'nm nm-len6');
   // CSS 阶梯与纯函数一致
-  for (const [n, sc] of [[1, '1.30'], [2, '1.22'], [3, '1.12'], [4, '1.02'], [5, '0.95'], [6, '0.78']])
+  for (const [n, sc] of [[5, '0.95'], [6, '0.78']]) // v7.1.1 新阶梯见 ui-refine-v711
     assert.match(block, new RegExp(`\\.nm-len${n}\\{ --nm-scale:${sc.replace('.', '\\.')}; \\}`));
 });
 

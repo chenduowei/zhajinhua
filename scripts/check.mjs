@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.1.0';
+const VERSION = 'v7.1.1';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1389,10 +1389,10 @@ if (/const showFace = !!seen \|\| !!\(duelFlipped && duelFlipped\.has\(i\)\);/.t
     /showFace \? `<div class="face/.test(html) && /: '<div class="face" aria-hidden="true"><\/div>'/.test(html))
   ok('v6.9.8 未看牌时自己手牌牌面不入 DOM（空牌面、无点数花色文本）');
 else bad('v6.9.8 未看牌牌面仍可能进入 DOM');
-// 2) 结算口径：判定药丸与非决胜判定条同时标底池与净额，不再单报「赢 N」
-if (/底池 \$\{data\.winAmount\} · 净/.test(html) && /净胜 <b>/.test(html) && /底池 \$\{potAmt\}/.test(html) && !/· 赢 \$\{data\.winAmount\}/.test(html))
-  ok('v6.9.8 结算判定同时标明底池与净额（不再把底池总额说成赢得）');
-else bad('v6.9.8 结算底池/净额口径未落地');
+// 2) 结算口径（v7.1.1 精简）：判定药丸与结算条只报净额/净胜，底池桌心已显示不再重复
+if (!/底池 \$\{data\.winAmount\}/.test(html) && /净胜 <b>/.test(html) && !/底池 \$\{potAmt\}/.test(html) && !/· 赢 \$\{data\.winAmount\}/.test(html))
+  ok('v7.1.1 判定药丸/结算条去底池只报净额（底池桌心已显示）');
+else bad('v7.1.1 结算去底池口径未落地');
 // 3) 新手语义：跟注按钮只写实付金额（v7.0.4 去 ×2 后缀，读屏保留翻倍语义）、加注封顶原因、比牌提示去金光且按钮纯文字无图标
 if (!html.includes("'跟注×2'") && /看牌后跟注，金额翻倍/.test(html) && /已封顶/.test(html) && html.includes('rgba(159,196,222,.9)') && html.includes("mkBtn('比牌','warn'") && !html.includes('i-swords'))
   ok('v7.0.4 跟注去×2后缀/比牌纯文字无图标，加注已封顶标注在位，比牌首次提示不再金光抢主操作');
@@ -1654,6 +1654,22 @@ else bad('v7.1.0 胶囊收窄未落地');
 if (/顶栏面板互斥/.test(html) && /行动即收起聊天面板/.test(html))
   ok('v7.1.0 顶栏面板互斥、行动即收起浮层不遮桌');
 else bad('v7.1.0 面板互斥未落地');
+
+// v7.1.1 用户澄清六条
+if (/width:max-content;/.test(html.slice(html.indexOf('v7.1.1 用户澄清六条'))) &&
+    /\.seat \.plate \.nm,\.seat \.plate \.chips/.test(html) &&
+    /function plateFitWidth\(name, chipsText, tier\)/.test(html))
+  ok('v7.1.1 胶囊昵称/筹码同字号、宽度按内容贴合不留空隙');
+else bad('v7.1.1 胶囊同字号贴合未落地');
+if (/function duelPillFontSize\(text, availPx\)/.test(html) &&
+    /topbar:has\(\.duel-pill:not\(\[hidden\]\)\) #pill-room/.test(html) &&
+    /\.seat-hand-label \.hand-label\.sm\{ font-size:12\.5px;/.test(html.slice(html.indexOf('v7.1.1 用户澄清六条'))))
+  ok('v7.1.1 判定药丸精简自适应字号、房号签让位、手机牌型胶囊调小');
+else bad('v7.1.1 判定药丸/牌型胶囊未落地');
+if (/function myCardsStayUp\(o\)/.test(html) && /Game\.myRevealedHand = view\.handId;/.test(html) &&
+    readFileSync(new URL('../tests/ui-refine-v711.test.mjs', import.meta.url), 'utf8').includes('不翻回'))
+  ok('v7.1.1 自己牌亮开不翻回（登记局号保持亮开），单测在仓');
+else bad('v7.1.1 自己牌不翻回未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
