@@ -1188,9 +1188,9 @@ if (/\.empty-state\{/.test(html) && /还没有记录/.test(html) && /还没有�
   ok('空/异常态统一质感：空状态有下一步，房主离开等待恢复有持续状态');
 else bad('空/异常态未落地');
 if (!/i-globe/.test(html) && /stroke-width="1\.7"/.test(html)
-  && (html.match(/<symbol id="i-/g) || []).length === 22
-  && (html.match(/viewBox="0 0 24 24"/g) || []).length >= 22)
-  ok('图标系统统一：22 个图标同 24 viewBox/1.9 描边，未用图标已删');
+  && (html.match(/<symbol id="i-/g) || []).length === 21
+  && (html.match(/viewBox="0 0 24 24"/g) || []).length >= 21)
+  ok('图标系统统一：21 个图标同 24 viewBox/1.9 描边，未用图标已删（v7.0.4 比牌图标随按钮纯文字化删除）');
 else bad('图标系统未统一');
 if (/8:\[\[50,83\],\[18,70\],\[16,46\]/.test(html)
   && /\.table\[data-seats="8"\] \.seat\{ height:96px/.test(html)
@@ -1393,9 +1393,9 @@ else bad('v6.9.8 未看牌牌面仍可能进入 DOM');
 if (/底池 \$\{data\.winAmount\} · 净/.test(html) && /净胜 <b>/.test(html) && /底池 \$\{potAmt\}/.test(html) && !/· 赢 \$\{data\.winAmount\}/.test(html))
   ok('v6.9.8 结算判定同时标明底池与净额（不再把底池总额说成赢得）');
 else bad('v6.9.8 结算底池/净额口径未落地');
-// 3) 新手语义：看牌跟注×2 标注、加注封顶原因、比牌提示去金光
-if (/看牌跟注×2/.test(html) && /已封顶/.test(html) && html.includes('rgba(159,196,222,.9)'))
-  ok('v6.9.8 看牌跟注×2/加注已封顶标注在位，比牌首次提示不再金光抢主操作');
+// 3) 新手语义：跟注按钮只写实付金额（v7.0.4 去 ×2 后缀，读屏保留翻倍语义）、加注封顶原因、比牌提示去金光且按钮纯文字无图标
+if (!html.includes("'跟注×2'") && /看牌后跟注，金额翻倍/.test(html) && /已封顶/.test(html) && html.includes('rgba(159,196,222,.9)') && html.includes("mkBtn('比牌','warn'") && !html.includes('i-swords'))
+  ok('v7.0.4 跟注去×2后缀/比牌纯文字无图标，加注已封顶标注在位，比牌首次提示不再金光抢主操作');
 else bad('v6.9.8 新手语义标注未落地');
 // 4) 结算明细亮牌口径 + 单机跳到结算
 if (/比牌出局/.test(html) && /未亮牌/.test(html) && /跳到结算/.test(html) && /function fastForwardSingle\(\)/.test(html))

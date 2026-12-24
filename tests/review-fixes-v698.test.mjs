@@ -80,14 +80,15 @@ test('结算判定同时标底池与净额，不把底池总额说成赢得', ()
   assert.ok(noNet.includes('底池 3790') && !noNet.includes('净'), '净额缺失时只报底池');
 });
 
-test('新手语义：跟注×2/已封顶标注在位，比牌提示去金光', () => {
-  assert.ok(html.includes("'跟注×2'"), '看牌跟注按钮标 ×2');
-  assert.ok(html.includes('看牌跟注×2，单注'), '读屏说明看牌跟注翻倍');
+test('新手语义：跟注只写实付金额/已封顶标注在位，比牌提示去金光', () => {
+  assert.ok(!html.includes("'跟注×2'"), 'v7.0.4 跟注按钮去 ×2 后缀，只写实付金额');
+  assert.ok(html.includes('看牌后跟注，金额翻倍，单注'), '读屏保留看牌跟注翻倍语义');
   assert.ok(html.includes("'已封顶'"), '加注封顶按钮写明已封顶');
   assert.ok(html.includes('筹码不够升到下一档'), '加注付不起给原因');
   const cue = html.slice(html.indexOf('@keyframes cmp-cue'), html.indexOf('@keyframes cmp-cue') + 700);
   assert.ok(!cue.includes('255,217,122'), '比牌首次提示不得金光抢主操作');
-  assert.ok(html.includes("mkBtn(icon('swords','sm') + '比牌','warn'"), '比牌保持次级 warn 样式');
+  assert.ok(html.includes("mkBtn('比牌','warn'"), '比牌纯文字保持次级 warn 样式');
+  assert.ok(!html.includes('i-swords'), 'v7.0.4 比牌图标已删，操作区全纯文字');
 });
 
 test('结算明细区分比牌出局/已弃牌/未亮牌，引擎字段随 view 下发', () => {

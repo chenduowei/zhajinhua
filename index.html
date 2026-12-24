@@ -4300,7 +4300,6 @@
         <symbol id="i-list" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></symbol>
         <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
         <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S5.8 5.6 12 5.6 21.5 12 21.5 12 18.2 18.4 12 18.4 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
-        <symbol id="i-swords" viewBox="0 0 24 24"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/><path d="M9.5 17.5 21 6V3h-3L6.5 14.5"/><path d="M11 19l-6-6"/><path d="M8 16l-4 4"/><path d="M5 21l-2-2"/></symbol>
         <symbol id="i-rotate" viewBox="0 0 24 24"><rect x="2.5" y="7.5" width="13.5" height="9" rx="2"/><path d="M19.6 3.4a9 9 0 0 1 1.9 7"/><path d="M22.1 3v4.1h-4.1"/></symbol>
         <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4.2"/></symbol>
         <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8.2 7.3 12 12 5.2 16.7 12 21 8.2 19.4 17H4.6L3 8.2z"/><path d="M4.8 20.4h14.4"/></symbol>
@@ -8534,13 +8533,14 @@
       const opp = otherIdxs.length===1 ? view.players[otherIdxs[0]] : null;
       const cmpCost = cost * (view.duelDouble && opp && me.seen && opp.seen ? 2 : 1); // v6.8.7 决胜双倍开关:开且双看牌才双倍
       const duelRebuy = view.round>=2 && cmpCost > cost && me.chips < cmpCost && ((me.rebuyCount||0) < 3 || !me.borrowed);
-      /* v6.9.8 看牌跟注翻倍写在按钮上（跟注×2 + 金额），新手不用猜为什么
-         单注 40 却要付 80；闷牌就是单注价，不加标记。读屏同口径 */
-      const callBtn = mkBtn(me.seen ? '跟注×2' : '跟注','primary', ()=>doAction({type:'call'}), cost);
+      /* v7.0.4 跟注按钮只写「跟注 + 实付金额」：金额本身已是翻倍后实付，
+         再标 ×2 是重复信息（闷牌提示行已有「看牌后 ×2」口径说明）；
+         读屏与 title 保留翻倍语义，视觉文案干净 */
+      const callBtn = mkBtn('跟注','primary', ()=>doAction({type:'call'}), cost);
       callBtn.setAttribute('aria-label', me.seen
-        ? `跟注，付 ${cost}（看牌跟注×2，单注 ${view.stake}）`
+        ? `跟注，付 ${cost}（看牌后跟注，金额翻倍，单注 ${view.stake}）`
         : `跟注，付 ${cost}（闷牌价，等于单注）`);
-      callBtn.title = me.seen ? '看牌跟注×2' : '闷牌价';
+      callBtn.title = me.seen ? '看牌后跟注，金额翻倍' : '闷牌价';
       bar.appendChild(callBtn);
       if(!duelRebuy){
         const raiseTgts = raiseTargets(view.stake, view.ante, me.seen, view.pot);
@@ -8562,7 +8562,7 @@
         // 时点「比牌」才武装（可比头像发光抬起、不可比座位暗淡、费用条浮现），
         // 点任意可比头像立即比牌；武装中再点「比牌」或点空桌解除武装，
         // 5 秒无操作自动解除——没有确认 / 取消按钮这一步
-        const cmpBtn = mkBtn(icon('swords','sm') + '比牌','warn', Game.cmpArm ? ()=>cancelArm() : ()=>armCompare(), cmpCost);
+        const cmpBtn = mkBtn('比牌','warn', Game.cmpArm ? ()=>cancelArm() : ()=>armCompare(), cmpCost); // v7.0.4 操作区全纯文字，比牌不再带图标
         if(me.chips < cmpCost) cmpBtn.disabled = true; // 付不起比牌费就不给点（引擎也会拒，UI 先行明示）
         /* 首次可用提示（本轮）：比牌在本局第一次合法出现时播一次 1.1s 金光提示
            动效（.cmp-cue），按局号去重——本局内后续回合再出现不再播；若动效
