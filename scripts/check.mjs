@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.0.7';
+const VERSION = 'v7.0.8';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1500,10 +1500,10 @@ if (/id="join-mask" role="dialog"/.test(html) && /id="join-close"/.test(html) &&
     /id="lobby-title">创建房间</.test(html))
   ok('v7.0.1 创建/加入房间页为可关闭设置页风格（标题栏+关闭钮）');
 else bad('v7.0.1 房间页未改设置页风格');
-if (/@media \(min-width:641px\)\{\s*\.cmp-cost\{\s*position:relative;/.test(html) &&
+if (/v7\.0\.8 比牌提示条零位移/.test(html) &&
     /\.cmp-cost\{ bottom:calc\(100% \+ 17px\); \}/.test(html))
-  ok('v7.0.1 桌面比牌提示条进操作坞文档流不遮名牌，手机浮动落点不变');
-else bad('v7.0.1 桌面比牌提示条仍浮压桌面信息');
+  ok('v7.0.8 桌面比牌提示条悬浮覆盖提示区零位移（推翻 v7.0.1 文档流），手机浮动落点不变');
+else bad('v7.0.8 桌面比牌提示条未悬浮');
 
 // v7.0.2 创建/加入房间页重设计：邀请卡 / 座位网格 / 四格房号
 if (/class="invite-card"/.test(html) && (html.match(/class="code-tile"/g) || []).length === 4 &&
@@ -1621,6 +1621,17 @@ if (/\.seat-hand-label \.hand-label\.sm\{ font-size:14px;/.test(html) &&
     html.includes("const PROTO_VERSION = 'v6.9.5'"))
   ok('v7.0.7 牌型胶囊放大、气泡让位同步、横屏手牌收档不压胶囊，单测在仓');
 else bad('v7.0.7 牌型胶囊放大未落地');
+
+// v7.0.8 比牌条零位移 / 同类动态条审计
+if (/点对手头像比牌 ·/.test(html) &&
+    /\.cmp-cost\{ width:max-content; max-width:calc\(100vw - 24px\); \}/.test(html) &&
+    readFileSync(new URL('../tests/compare-strip-v708.test.mjs', import.meta.url), 'utf8').includes('零位移'))
+  ok('v7.0.8 比牌条文案合并点头像指令、max-content 单行，单测在仓');
+else bad('v7.0.8 比牌条零位移未落地');
+if (/\.follow-bar\{\s*position:absolute;/.test(html.slice(html.indexOf('v7.0.8 比牌提示条零位移'))) &&
+    /#result-strip\.has-rebuy:not\(\[hidden\]\)\) #action-btns/.test(html))
+  ok('v7.0.8 观战条/手机结算补码条悬浮零位移（同类审计）');
+else bad('v7.0.8 同类动态条未修');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }

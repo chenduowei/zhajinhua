@@ -4661,6 +4661,78 @@
       @media (orientation:landscape) and (max-height:520px){
         .seat-hand-label .hand-label.sm{ font-size:12.5px; padding:.14rem .66rem; }
       }
+      /* ---------- v7.0.8 比牌提示条零位移 / 同类动态条审计 ----------
+         根因：v7.0.1 桌面比牌费用条进操作坞文档流，武装出现时撑高坞
+         36.44px（条 30.44 + 间隙/边距），table-wrap 被压缩、牌桌高同步
+         缩小 36.44px，下沿上移——用户实测「牌桌被挤得上移」。手机条本就
+         悬浮零位移。修法：桌面/横屏条改悬浮覆盖操作坞首行中央的回合
+         提示区（同一信息区替换呈现，文案合并「点对手头像」指令），不进
+         文档流、坞高恒定；条宽按文案 max-content，左右与「互动」钮、
+         秒数药丸实测零重叠，不盖名牌/手牌/操作按钮。手机条保持坞上方
+         悬浮，改 max-content 单行（旧 shrink-to-fit 被 left:50% 钳到半屏
+         宽被迫两行），窄于 360px 才允许换行。
+         同类审计：互动托盘/加注行/toast/判定药丸本就悬浮或顶栏内，
+         实测位移 0；观战视角条与手机结算补码条同为文档流挤桌，一并修：
+         观战条改悬浮占观战时空置的操作行槽位（56px 单行横滚，结算条
+         呈现时让位隐藏）；手机结算补码条改悬浮向上覆盖提示行（容器
+         透明穿透、文案自带药丸底、按钮行自带底座，互动/秒数仍可见
+         可点），操作行槽位以 visibility 保留占位，坞高恒定。 */
+      .cmp-cost{ width:max-content; max-width:calc(100vw - 24px); }
+      @media (min-width:641px){
+        .cmp-cost{
+          position:absolute; left:50%; top:6px; bottom:auto;
+          transform:translateX(-50%); margin:0; white-space:nowrap;
+        }
+      }
+      @media (orientation:landscape) and (max-height:520px){
+        .cmp-cost{ top:5px; }
+      }
+      @media (max-width:640px){
+        .cmp-cost{ white-space:nowrap; }
+      }
+      @media (max-width:359px){
+        .cmp-cost{ white-space:normal; }
+      }
+      /* 观战视角条：悬浮占操作行槽位，单行横滚不换行撑高 */
+      .follow-bar{
+        position:absolute; left:50%; transform:translateX(-50%); z-index:6;
+        bottom:calc(7px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        width:min(620px, calc(100% - 20px)); height:56px; margin:0;
+        flex-wrap:nowrap; justify-content:flex-start; padding:0 10px;
+        background:linear-gradient(0deg, #06140f, #04100b);
+        border:1px solid rgba(255,255,255,.16); border-radius:14px;
+        box-shadow:0 -8px 24px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.1);
+      }
+      .follow-bar .fb-btns{
+        flex:1; min-width:0; flex-wrap:nowrap; overflow-x:auto;
+        scrollbar-width:none; padding:4px 2px;
+      }
+      .follow-bar .fb-btns::-webkit-scrollbar{ display:none; }
+      .follow-bar .fb-btn{ flex:none; min-height:44px; padding:.2rem .8rem; }
+      .actionbar:has(#result-strip:not([hidden])) .follow-bar{ display:none !important; }
+      /* 手机结算补码条：悬浮覆盖，操作行槽位保留占位 */
+      @media (max-width:640px){
+        .actionbar:has(#result-strip.has-rebuy:not([hidden])) #action-btns{
+          display:flex !important; visibility:hidden;
+        }
+        .result-strip.has-rebuy{
+          position:absolute; left:50%; transform:translateX(-50%); z-index:6;
+          bottom:calc(7px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+          width:min(620px, calc(100% - 20px));
+          background:none; border-color:transparent; box-shadow:none;
+          pointer-events:none;
+        }
+        .result-strip.has-rebuy .rs-text{
+          flex:0 1 auto; margin:0 auto; padding:.22rem .8rem; border-radius:var(--r-pill);
+          background:rgba(2,10,6,.9); border:1px solid var(--gold-border);
+          box-shadow:0 6px 18px rgba(0,0,0,.4); pointer-events:auto;
+        }
+        .result-strip.has-rebuy .rs-btns{
+          padding:8px 10px; border-radius:14px; pointer-events:auto;
+          background:rgba(2,10,6,.9); border:1px solid var(--gold-border);
+          box-shadow:0 6px 18px rgba(0,0,0,.4);
+        }
+      }
       @media (prefers-reduced-motion: reduce){
         .copy-ic .cp-back,.copy-ic .cp-front,.copy-ic .cp-check,.menu-ic .ml,
         .snd-ic .snd-arc,.snd-ic .snd-slash{ transition:none !important; }
@@ -4858,7 +4930,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.0.7</p>
+        <p class="app-version">v7.0.8</p>
       </div>
     </section>
 
@@ -5230,7 +5302,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.0.7';
+    const APP_VERSION = 'v7.0.8';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -9158,11 +9230,12 @@
          「补码」与「弃牌」两个选择；补码不结束回合，补完仍在本回合继续跟注或比牌。 */
       const short = me.chips < cost;
       if(short) hint.innerHTML = '轮到你 · <b>筹码不够</b>，补码继续或弃牌';
-      /* 武装态（本轮直选）：费用条浮在坞上沿（口径不变），提示改点头像；
+      /* 武装态（本轮直选）：费用条悬浮（桌面覆盖坞首行提示区、手机浮坞
+         上方，均不进文档流零位移，v7.0.8），文案合并点头像指令；
          操作行照常渲染四钮，「比牌」钮此时点按 = 解除武装，不设可见取消钮 */
       if(Game.cmpArm && !short){
         const cc = $('#cmp-cost');
-        if(cc){ cc.innerHTML = `比牌 · ${me.seen ? '看牌价' : '闷牌价'} <b>${cost}</b> · 平牌（闷牌发起方胜）`; cc.hidden = false; }
+        if(cc){ cc.innerHTML = `点对手头像比牌 · ${me.seen ? '看牌价' : '闷牌价'} <b>${cost}</b> · 平牌（闷牌发起方胜）`; cc.hidden = false; }
         hint.innerHTML = '<b>点对手头像</b>直接比牌';
       }
       /* 操作行（本轮顺序）：跟注 → 加注 → 比牌（合法时）→ 弃牌，自左向右同排
