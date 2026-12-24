@@ -298,6 +298,7 @@
       .fold-panel .fold-head{ padding:12px 16px; }
       .fold-panel .fold-title{ font-size:var(--fs-16); }
       .fold-panel .fold-pad{ padding:0 16px 16px; }
+
       @media (prefers-reduced-motion: reduce){
         .fold-body,.fold-arrow{ transition:none !important; }
       }
@@ -4774,6 +4775,119 @@
         .seat .plate,.seat.me .plate{ width:128px; }
         .seat .plate .nm.nm6{ font-size:11px; }
       }
+      /* ---------- v7.1.0 定版：呼吸感 / 零遮挡 / 零挤压 ----------
+         用户睡前定版要求：手机牌桌略拥挤、名牌胶囊再放小一点、昵称
+         字体按字数自动收放；下方三座气泡必须在手牌上方弹出（JS 锚定
+         见 bubblePlace）；全面 UI 细节打磨。
+         胶囊各档再收一档（手机 128→116、桌面 150/162/172/182→
+         142/154/164/172、矮屏 122→114、横屏 128→118），头像/内边距/
+         徽章同步收；昵称字号 = --nm-base × nameFontScale(字数)
+         （1字1.30/2字1.22/3字1.12/4字1.02/5字0.95/旧6字0.78），
+         短名放大长名收小、视觉重量均衡；昵称行定高（--nm-base×1.34）
+         使不同字号胶囊等高不跳版。
+         宽度预算（文字列 = 胶囊宽 − 内边距 − 头像 − 间隙和 − 徽章，
+         5 字宽 = 5×base×0.95，旧 6 字宽 = 6×base×0.78）：
+           手机 116：文字列 116−8−24−8−17=59 ≥ 58.9 / 58.0（base 12.4）
+           桌面 142（641–1023）：文字列 142−12−30−10−19=71 ≥ 70.3（14.8）
+           桌面 154（≥1024）：文字列 154−12−32−12−20=78 ≥ 77.0（16.2）
+           桌面 164（≥1280）：文字列 164−12−34−12−21=85 ≥ 83.6（17.6）
+           桌面 172（≥1600）：文字列 172−13−36−14−22=87 ≥ 86.5（18.2）
+           矮屏 114：文字列 114−8−23−8−16=59 ≥ 58.9（base 12.4）
+           横屏 118：文字列 118−8−23−8−17=62 ≥ 61.8（base 13） */
+      .seat .plate,.seat.me .plate{
+        --nm-base:12.4px; width:116px; column-gap:4px; row-gap:0;
+        padding:2px 6px 2px 2px; border-radius:14px;
+      }
+      .seat .plate .avatar-wrap{ width:24px; height:24px; }
+      .seat .plate .avatar{ font-size:11.5px; }
+      .seat .plate .timer-ring{ width:32px; height:32px; }
+      .seat .plate .dealer-badge{ width:14px; height:14px; font-size:9px; top:-5px; left:-5px; }
+      .seat .plate .nm{
+        font-size:calc(var(--nm-base) * var(--nm-scale,1));
+        height:calc(var(--nm-base) * 1.34); line-height:1.1;
+        display:flex; align-items:center; white-space:nowrap;
+      }
+      .seat .plate .nm-len1{ --nm-scale:1.30; }
+      .seat .plate .nm-len2{ --nm-scale:1.22; }
+      .seat .plate .nm-len3{ --nm-scale:1.12; }
+      .seat .plate .nm-len4{ --nm-scale:1.02; }
+      .seat .plate .nm-len5{ --nm-scale:0.95; }
+      .seat .plate .nm-len6{ --nm-scale:0.78; }
+      .seat .plate .chips{ font-size:11px; line-height:1.15; }
+      .seat .plate .state-dot{ width:17px; height:17px; font-size:10px; }
+      .seat{ --bet-bottom:39px; }
+      .seat.me{ --bet-bottom:38px; }
+      @media (max-width:640px){
+        .table[data-seats="7"] .seat,.table[data-seats="8"] .seat{ --bet-bottom:37px; }
+        .table[data-seats="7"] .seat.me,.table[data-seats="8"] .seat.me{ --bet-bottom:37px; }
+      }
+      @media (min-width:641px){
+        .seat .plate,.seat.me .plate{ --nm-base:14.8px; width:142px; column-gap:5px; padding:4px 8px 4px 4px; }
+        .seat .plate .avatar-wrap{ width:30px; height:30px; }
+        .seat .plate .avatar{ font-size:13px; }
+        .seat .plate .timer-ring{ width:38px; height:38px; }
+        .seat .plate .chips{ font-size:12.5px; }
+        .seat .plate .state-dot{ width:19px; height:19px; font-size:10.5px; }
+        .seat{ --bet-bottom:44px; }
+        .seat.me{ --bet-bottom:43px; }
+      }
+      @media (min-width:1024px){
+        .seat .plate,.seat.me .plate{ --nm-base:16.2px; width:154px; column-gap:6px; }
+        .seat .plate .avatar-wrap{ width:32px; height:32px; }
+        .seat .plate .timer-ring{ width:40px; height:40px; }
+        .seat .plate .chips{ font-size:13.5px; }
+        .seat .plate .state-dot{ width:20px; height:20px; font-size:11px; }
+        .seat{ --bet-bottom:45px; }
+        .seat.me{ --bet-bottom:44px; }
+      }
+      @media (min-width:1280px){
+        .seat .plate,.seat.me .plate{ --nm-base:17.6px; width:164px; }
+        .seat .plate .avatar-wrap{ width:34px; height:34px; }
+        .seat .plate .avatar{ font-size:14px; }
+        .seat .plate .timer-ring{ width:42px; height:42px; }
+        .seat .plate .chips{ font-size:14.5px; }
+        .seat .plate .state-dot{ width:21px; height:21px; font-size:11.5px; }
+        .seat{ --bet-bottom:48px; }
+        .seat.me{ --bet-bottom:49px; }
+      }
+      @media (min-width:1600px){
+        .seat .plate,.seat.me .plate{ --nm-base:18.2px; width:172px; column-gap:7px; padding:4px 9px 4px 4px; }
+        .seat .plate .avatar-wrap{ width:36px; height:36px; }
+        .seat .plate .avatar{ font-size:14.5px; }
+        .seat .plate .timer-ring{ width:44px; height:44px; }
+        .seat .plate .chips{ font-size:15px; }
+        .seat .plate .state-dot{ width:22px; height:22px; font-size:12px; }
+        .seat{ --bet-bottom:50px; }
+        .seat.me{ --bet-bottom:51px; }
+      }
+      @media (max-width:640px) and (orientation:portrait) and (max-height:700px){
+        .seat .plate,.seat.me .plate{ width:114px; }
+        .seat .plate .avatar-wrap{ width:23px; height:23px; }
+        .seat .plate .timer-ring{ width:31px; height:31px; }
+        .seat .plate .chips{ font-size:10.5px; }
+        .seat .plate .state-dot{ width:16px; height:16px; font-size:9.5px; }
+        .seat{ --bet-bottom:37px; }
+        .seat.me{ --bet-bottom:36px; }
+        .table[data-seats="7"] .seat,.table[data-seats="8"] .seat{ --bet-bottom:35px; }
+        .table[data-seats="7"] .seat.me,.table[data-seats="8"] .seat.me{ --bet-bottom:35px; }
+      }
+      @media (orientation:landscape) and (max-height:520px){
+        .seat .plate,.seat.me .plate{ --nm-base:13px; width:118px; padding:2px 6px 2px 2px; }
+        .seat .plate .avatar-wrap{ width:23px; height:23px; }
+        .seat .plate .avatar{ font-size:11px; }
+        .seat .plate .timer-ring{ width:31px; height:31px; }
+        .seat .plate .chips{ font-size:11px; }
+        .seat .plate .state-dot{ width:17px; height:17px; font-size:10px; }
+        .seat .pcard{ --w:26px; }
+        .seat.me .pcard{ --w:32px; }
+        .seat{ --bet-bottom:34px; height:88px; margin-top:-44px; }
+        .seat.me{ --bet-bottom:35px; height:104px; margin-top:-52px; }
+      }
+      /* 热区外扩补齐（v7.1.0 全面打磨）：顶栏图标/表情/短语钮此前已
+         伪元素外扩至 44px（实测确认），只剩 toast 关闭钮 22px 未扩——
+         视觉不变，热区扩到 38px（再大抢 toast 本体点按展开） */
+      .toast-item .toast-x{ position:relative; }
+      .toast-item .toast-x::after{ content:""; position:absolute; inset:-8px; }
       @media (prefers-reduced-motion: reduce){
         .copy-ic .cp-back,.copy-ic .cp-front,.copy-ic .cp-check,.menu-ic .ml,
         .snd-ic .snd-arc,.snd-ic .snd-slash{ transition:none !important; }
@@ -4971,7 +5085,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.0.9</p>
+        <p class="app-version">v7.1.0</p>
       </div>
     </section>
 
@@ -5343,7 +5457,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.0.9';
+    const APP_VERSION = 'v7.1.0';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -5596,9 +5710,12 @@
       }
       return out;
     }
-    /* 气泡避让（floating-ui flip/shift）：锚点四侧候选（上优先），按
-       视口溢出面积 + 障碍（邻座名牌/底池）重叠面积打分选最优，
-       再 shift 钳进视口；箭头偏移回指锚点中心并钳在气泡边内 */
+    /* 气泡锚定（v7.1.0 修下方三座气泡不在手牌上方）：默认永远锚手牌
+       上方居中——上方空间够（不溢视口）就选 top，邻座名牌/底池等障碍
+       只作同侧微调参考、不再把气泡翻到侧面/下方（旧打分障碍权重 ×2
+       把下方座位气泡翻走，用户实测「不在手牌上方弹出」）。只有上方
+       真溢出视口（顶部座位）才 flip 到下/左/右，按溢出+障碍打分；
+       横向 shift 钳进视口，箭头回指锚点中心并钳在气泡边内 */
     function bubblePlace(anchor, size, viewport, obstacles, opts){
       const pad = (opts && opts.pad != null) ? opts.pad : 8;
       const gap = (opts && opts.gap != null) ? opts.gap : 8;
@@ -5614,19 +5731,39 @@
         const oy = Math.max(0, Math.min(y + size.height, r.bottom) - Math.max(y, r.top));
         return ox * oy;
       };
-      let best = null;
-      cand.forEach((c, i)=>{
-        const x = Math.min(Math.max(c.x, pad), Math.max(pad, viewport.width - pad - size.width));
-        const y = Math.min(Math.max(c.y, pad), Math.max(pad, viewport.height - pad - size.height));
-        const overflow = Math.max(0, pad - c.x) * size.height + Math.max(0, c.x + size.width - (viewport.width - pad)) * size.height
-          + Math.max(0, pad - c.y) * size.width + Math.max(0, c.y + size.height - (viewport.height - pad)) * size.width;
-        let score = overflow + i * 1; // 同分保序：上 > 下 > 左 > 右
-        (obstacles || []).forEach(r=>{ score += overlap(x, y, r) * 2; });
-        if(!best || score < best.score) best = { side:c.side, x, y, score };
+      const place = c => ({
+        side:c.side,
+        x:Math.min(Math.max(c.x, pad), Math.max(pad, viewport.width - pad - size.width)),
+        y:Math.min(Math.max(c.y, pad), Math.max(pad, viewport.height - pad - size.height)),
+        overflow:Math.max(0, pad - c.x) * size.height + Math.max(0, c.x + size.width - (viewport.width - pad)) * size.height
+          + Math.max(0, pad - c.y) * size.width + Math.max(0, c.y + size.height - (viewport.height - pad)) * size.width
       });
+      const top = place(cand[0]);
+      let best = top;
+      // 上方纵向放得下就锚上方（横向溢出靠 shift 钳位，不翻侧）
+      if(cand[0].y < pad){
+        best = null;
+        cand.slice(1).forEach((c, i)=>{
+          const pl = place(c);
+          let score = pl.overflow + i;
+          (obstacles || []).forEach(r=>{ score += overlap(pl.x, pl.y, r) * 2; });
+          if(!best || score < best.score) best = { ...pl, score };
+        });
+      }
       const arrowX = Math.min(Math.max(cx - best.x, 14), Math.max(14, size.width - 14));
       const arrowY = Math.min(Math.max(cy - best.y, 12), Math.max(12, size.height - 12));
       return { x:best.x, y:best.y, side:best.side, arrowX, arrowY };
+    }
+    /* 昵称字号按字数自动收放（v7.1.0）：短名放大、长名收小，全桌
+       视觉重量均衡；倍率相对各档 --nm-base，5 字恰装进文字列、
+       旧 6 字最小档完整显示。纯函数供单测真跑阶梯与预算 */
+    function nameFontScale(len){
+      const n = Math.max(1, Math.min(6, len|0));
+      return [0, 1.30, 1.22, 1.12, 1.02, 0.95, 0.78][n];
+    }
+    function nameLenCls(name){
+      const n = Math.max(1, Math.min(6, [...String(name||'')].length));
+      return 'nm nm-len' + n;
     }
     /* 四格视觉状态：已填/焦点/错误/填满（按钮呼吸）一处判定 */
     function otpVisualState(cells, focusIdx, error){
@@ -6972,9 +7109,9 @@
       3:[[50,86],[14,40],[86,40]],
       4:[[50,86],[11,58],[50,14],[89,58]],
       5:[[50,86],[10,62],[18,20],[82,20],[90,62]],
-      6:[[50,87],[10,64],[17,22],[50,13],[83,22],[90,64]],
+      6:[[50,86],[10,64],[17,22],[50,13],[83,22],[90,64]],
       7:[[50,86],[10,65],[13.5,38],[32,16.5],[68,16.5],[86.5,38],[90,65]],
-      8:[[50,86],[10.5,69],[9,42],[22.5,18.5],[50,13],[77.5,18.5],[91,42],[89.5,69]],
+      8:[[50,85.5],[10.5,69],[9,42],[22.5,18.5],[50,13],[77.5,18.5],[91,42],[89.5,69]],
     };
     /* 竖屏座位坐标（历轮呼吸感再分配）：左右列内收至 18.5/81.5、上排内座
        22.5/77.5（5 人 24.5/75.5）、顶部 y 17~17.5、上排 y 23~24.5、左右列
@@ -6986,14 +7123,14 @@
       3:[[50,81],[18.5,42],[81.5,42]],
       4:[[50,81],[18.5,58],[50,17],[81.5,58]],
       5:[[50,81],[18.5,62],[24.5,23],[75.5,23],[81.5,62]],
-      6:[[50,81],[18.5,64.5],[22.5,24.5],[50,17.5],[77.5,24.5],[81.5,64.5]],
-      7:[[50,83],[18,67.5],[16,43.5],[29.5,20],[70.5,20],[84,43.5],[82,67.5]],
-      8:[[50,83],[18,70],[16,46],[23.5,23],[50,15],[76.5,23],[84,46],[82,70]],
+      6:[[50,81],[16.5,63.5],[21,24],[50,15.5],[79,24],[83.5,63.5]],
+      7:[[50,83],[17.5,68],[16,43],[29,19.5],[71,19.5],[84,43],[82.5,68]],
+      8:[[50,83],[17.5,70.5],[16,45.5],[21.5,23],[50,14],[78.5,23],[84,45.5],[82.5,70.5]],
     };
     const SLOT_POS_L = { // v6.9.5 横屏座位坐标均匀化(左右镜像对称,纵向内收防裁切)
       2:[[50,78],[50,22]],3:[[50,78],[13,45],[87,45]],4:[[50,78],[11,54],[50,22],[89,54]],
       5:[[50,78],[10,60],[21,25],[79,25],[90,60]],6:[[50,79],[10,62],[20,26],[50,21],[80,26],[90,62]],
-      7:[[50,78],[10,63],[13,42],[32,23],[68,23],[87,42],[90,63]],8:[[50,78],[10,64],[10,43],[24,25],[50,21],[76,25],[90,43],[90,64]] };
+      7:[[50,79],[10,64],[12.5,42],[31,22],[69,22],[87.5,42],[90,64]],8:[[50,78],[10,66],[10.5,45],[22.5,22],[50,18],[77.5,22],[89.5,45],[90,66]] };
     function slotPos(n){
       const t = Math.max(2, Math.min(MAX_SEATS, n));
       const portrait = window.innerHeight >= window.innerWidth;
@@ -7340,12 +7477,13 @@
         const secBadge = '';
         const dealerBadge = (view.dealer===seatIdx) ? '<span class="dealer-badge">庄</span>' : '';
         // 筹码字号按位数阶梯（v3.12）：≤4 位全尺寸 / 5–6 位 .d5 / ≥7 位 .d7，金额一位不截断；
-        // 网名统一字号完整显示、永不截断（v6.10.2 删长度阶梯；v7.0.9 上限 5 字，旧 6 字微缩适配）
+        // 网名字号按字数收放、完整显示永不截断（v7.1.0；上限 5 字，旧 6 字最小档适配）
         const dispChips = outcomeHold(view) ? Math.max(0, (p.chips|0) - (p.potWon|0)) : (p.chips|0);
         const chipsDigits = String(Math.max(0, dispChips)).length;
         const chipsCls = 'chips' + (chipsDigits>=7 ? ' d7' : (chipsDigits>=5 ? ' d5' : ''));
-        // v7.0.9 昵称上限 5 字；旧 6 字昵称（旧存档/旧版客人）挂 .nm6 字号微缩完整显示、不截断
-        const nmCls = [...String(p.name||'')].length > 5 ? 'nm nm6' : 'nm';
+        // v7.1.0 昵称字号按字数自动收放（.nm-len1..6，阶梯见 nameFontScale）；
+        // 旧 6 字昵称（旧存档/旧版客人）最小档完整显示、不截断
+        const nmCls = nameLenCls(p.name);
         // 倒计时只保留头像光环（ring），不再在座位下方叠加进度条+秒数，避免座位高度膨胀
         /* 看牌交互（本轮）：手牌上不再有任何开关——手牌本身可点（绑定见座位生成后）：
            未看牌且轮到自己时轻点手牌即看牌、长按 0.4s 看牌与进度环保留；看牌后
@@ -8927,10 +9065,10 @@
     /* 互动气泡固定停留 3 秒（v5.4.0）：登记在 Game.bubbles，座位每帧重建后
        由 restoreBubbles 贴回——此前任何一次行动重绘都会把气泡冲掉，看着像
        一闪而过。表情与文字同一口径 3000ms。 */
-    /* 气泡避让落位（v7.0.5 floating-ui 手法）：以手牌（挂牌型标签时
-       以标签顶）为锚，bubblePlace 四侧 flip + shift 钳视口，障碍为
-       其他座位名牌与底池；坐标换算回座位内绝对定位，箭头回指锚点。
-       旧 CSS pos-* 平移规则保留为无 JS 时的兜底，.placed 后以实测为准 */
+    /* 气泡锚定落位（v7.1.0）：以手牌（挂牌型标签时以标签顶）为锚，
+       bubblePlace 默认锚手牌上方居中，上方溢视口才 flip、横向 shift
+       钳位；坐标换算回座位内绝对定位，箭头回指锚点。旧 CSS pos-*
+       平移规则保留为无 JS 时的兜底，.placed 后以实测为准 */
     function placeBubble(bub, seatEl){
       if(!bub || !seatEl || !bub.isConnected) return;
       const cards = seatEl.querySelector('.cards');
@@ -9677,6 +9815,13 @@
       }
       AudioFX.ensure();
       cancelArmSilent();
+      // v7.1.0 全面打磨：行动即收起聊天面板/互动托盘/顶栏菜单，浮层不遮桌
+      { const lp = $('#log-panel'); if(lp) lp.classList.remove('open');
+        const ctb = $('#btn-chat-top'); if(ctb) ctb.setAttribute('aria-expanded','false');
+        const tray = $('#interact-tray'); if(tray) tray.hidden = true;
+        const ib = $('#btn-interact'); if(ib) ib.setAttribute('aria-expanded','false');
+        const gm = $('#game-menu'); if(gm) gm.hidden = true;
+        const mb = $('#btn-menu'); if(mb) mb.setAttribute('aria-expanded','false'); }
       if(Game.mode==='guest'){
         if(Game.rejoining || !(Game.hostConn && Game.hostConn.open)){ toast('正在重连，请稍候'); return; }
         Game.hostConn.send({t:MSG.ACTION, act});
@@ -12263,7 +12408,10 @@
     if(menuBtn) menuBtn.addEventListener('click', e=>{
       e.stopPropagation();
       const gm = $('#game-menu'); if(!gm) return;
-      if(gm.hidden) refreshGameMenuRows();
+      if(gm.hidden){ refreshGameMenuRows();
+        const lp = $('#log-panel'); if(lp) lp.classList.remove('open'); // v7.1.0 顶栏面板互斥
+        const ctb = $('#btn-chat-top'); if(ctb) ctb.setAttribute('aria-expanded','false');
+      }
       gm.hidden = !gm.hidden;
       menuBtn.setAttribute('aria-expanded', gm.hidden ? 'false' : 'true');
       AudioFX.click();
@@ -12285,6 +12433,7 @@
     if(chatTopBtn) chatTopBtn.addEventListener('click', ()=>{
       const lp = $('#log-panel'); if(!lp) return;
       const open = lp.classList.toggle('open');
+      if(open) closeGameMenu(); // v7.1.0 顶栏面板互斥，不叠开
       chatTopBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
       if(open) selectLogTab(true);
       AudioFX.click();

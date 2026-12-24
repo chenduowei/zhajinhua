@@ -93,14 +93,15 @@ test('气泡避让：贴顶翻转、贴边 shift 钳进视口', () => {
   assert.ok(right.x + 160 <= 390 - 8);
 });
 
-test('气泡避让：障碍（底池/邻座名牌）计入打分躲开', () => {
+test('气泡锚定（v7.1.0）：障碍不再翻走气泡，上方放得下就锚手牌上方', () => {
   const { bubblePlace } = polishFns();
-  // 锚点正上方被底池占满 -> 不选 top
+  // 锚点正上方有底池/邻座名牌障碍 -> 仍选 top（旧打分会翻侧，用户实测下方三座不在手牌上方）
   const pos = bubblePlace(
     { left: 180, right: 220, top: 300, bottom: 340, width: 40, height: 40 },
     { width: 100, height: 30 }, { width: 390, height: 844 },
     [{ left: 120, right: 280, top: 250, bottom: 295 }]);
-  assert.notEqual(pos.side, 'top');
+  assert.equal(pos.side, 'top');
+  assert.equal(pos.y, 262);
 });
 
 test('四格视觉状态：已填/焦点/填满/错误抖动', () => {

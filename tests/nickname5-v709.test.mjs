@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const block = html.slice(html.indexOf('v7.0.9 昵称上限 5 字'));
+const block = html.slice(html.indexOf('v7.0.9 昵称上限 5 字'), html.indexOf('v7.1.0 定版'));
 assert.ok(block.length > 500, '缺 v7.0.9 CSS 块');
 
 test('昵称输入上限 5 字：maxlength/提示/aria 同步，保存校验真跑', () => {
@@ -25,7 +25,7 @@ test('昵称输入上限 5 字：maxlength/提示/aria 同步，保存校验真�
 
 test('旧 6 字兼容：编辑提示、胶囊 .nm6 微缩、接收端不收紧', () => {
   assert.match(html, /最多 5 个字（旧昵称可保留，改名后按 5 字）/);
-  assert.match(html, /const nmCls = \[\.\.\.String\(p\.name\|\|''\)\]\.length > 5 \? 'nm nm6' : 'nm';/);
+  assert.match(html, /const nmCls = nameLenCls\(p\.name\);/); // v7.1.0 字号阶梯，旧 6 字走 nm-len6
   // 房主入站仍只留 16 字协议安全上限，旧版客人 6 字不被拒
   assert.match(html, /const name = \(typeof msg\.name==='string' && msg\.name\.trim\(\) \? msg\.name : '玩家'\)\.slice\(0,16\);/);
 });

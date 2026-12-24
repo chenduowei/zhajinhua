@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.0.9';
+const VERSION = 'v7.1.0';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -809,7 +809,7 @@ if (/function potAnchorEl\(\)\{ return document\.querySelector\('\.table-center'
   && (html.match(/const potEl = potAnchorEl\(\);/g) || []).length >= 2)
   ok('飞筹锚点恒为桌心（下注落点 + 收池起点都是底池中心，局末隐藏底池数字也不跑偏）');
 else bad('飞筹仍锚 #pot-amount（局末被隐藏时从左上角飞出）');
-if (/const MAX_SEATS = 8;/.test(html) && /7:\[\[50,86\]/.test(html) && /8:\[\[50,86\]/.test(html) && /8:\[\[50,83\]/.test(html)
+if (/const MAX_SEATS = 8;/.test(html) && /7:\[\[50,86\]/.test(html) && /8:\[\[50,85\.5\]/.test(html) && /8:\[\[50,83\]/.test(html)
   && /Math\.min\(MAX_SEATS, n\)/.test(html) && !/players\.length >= 6|roster\.length>=6|count >= 6/.test(html))
   ok('联机座位上限 8（7/8 人桌面 + 竖屏坐标齐全，满员/补位/大厅空位同一口径）');
 else bad('座位上限未升到 8 或坐标缺失');
@@ -1192,7 +1192,7 @@ if (!/i-globe/.test(html) && /stroke-width="1\.7"/.test(html)
   && (html.match(/viewBox="0 0 24 24"/g) || []).length >= 17)
   ok('图标系统统一：17 个符号图标同 24 viewBox/1.9 描边，动态图标（复制/菜单/音效/发送）改内联部件动画，未用符号已删');
 else bad('图标系统未统一');
-if (/8:\[\[50,83\],\[18,70\],\[16,46\]/.test(html)
+if (/8:\[\[50,83\],\[17\.5,70\.5\],\[16,45\.5\]/.test(html)
   && /\.table\[data-seats="8"\] \.seat\{ height:96px/.test(html)
   && /\.table\[data-seats="8"\] \.seat \.pcard\{ --w:30px; \}/.test(html))
   ok('8 人满桌手机几何：座位舱收紧 + 坐标拉开，360px 相邻座位不再重叠');
@@ -1465,9 +1465,10 @@ if (/\.seat \.plate \.nm,\.seat\.me \.plate \.nm\{ max-width:none; overflow:visi
   ok('v6.10.2 名牌昵称无省略钳制，6 字+（你）完整显示');
 else bad('v6.10.2 昵称仍有省略钳制');
 if (!/function nmTierCls/.test(html) && !/\.(nm|sd-name|cmp-name)\.n[57]\{/.test(html) &&
-    /length > 5 \? 'nm nm6' : 'nm'/.test(html) && /grid-template-areas:"av nm st" "av ch st";/.test(html))
-  ok('昵称统一字号：无长度阶梯（仅旧 6 字 .nm6 微缩兼容），全桌等宽胶囊完整显示（v7.0.9）');
-else bad('v6.10.2 昵称字号阶梯未删净');
+    /function nameFontScale\(len\)/.test(html) && /const nmCls = nameLenCls\(p\.name\);/.test(html) &&
+    /grid-template-areas:"av nm st" "av ch st";/.test(html))
+  ok('昵称字号按字数自动收放（v7.1.0 nameFontScale 阶梯），全桌等宽胶囊完整显示');
+else bad('v7.1.0 昵称字号阶梯未落地');
 if (/function positionNearHandToast\(t\)/.test(html) && /a\.top - h - 10/.test(html) &&
     !/toast-near-hand\{top:(30|34)%/.test(html))
   ok('v6.10.2 已亮牌提示 JS 锚定手牌正上方，不盖牌面/名牌/底池/操作坞');
@@ -1638,6 +1639,21 @@ if (/id="inp-wname" type="text" maxlength="5"/.test(html) &&
     /slice\(0,16\)/.test(html))
   ok('v7.0.9 昵称上限 5 字/胶囊收窄/旧 6 字兼容，接收端不收紧');
 else bad('v7.0.9 昵称 5 字未落地');
+
+// v7.1.0 定版：呼吸感/零遮挡/零挤压
+if (/function bubblePlace\(anchor, size, viewport, obstacles, opts\)/.test(html) &&
+    /上方纵向放得下就锚上方/.test(html) &&
+    readFileSync(new URL('../tests/ui-polish-v710.test.mjs', import.meta.url), 'utf8').includes('手牌上方'))
+  ok('v7.1.0 气泡默认锚手牌上方居中，上方溢视口才 flip，下方三座不再翻侧');
+else bad('v7.1.0 气泡锚定未落地');
+if (/--nm-base:12\.4px; width:116px;/.test(html.slice(html.indexOf('v7.1.0 定版'))) &&
+    /\.seat \.plate \.nm-len5\{ --nm-scale:0\.95; \}/.test(html) &&
+    /\.toast-item \.toast-x::after\{ content:""; position:absolute; inset:-8px; \}/.test(html))
+  ok('v7.1.0 名牌胶囊再收一档（手机 116）+ 昵称字号阶梯 + toast 关闭钮热区外扩');
+else bad('v7.1.0 胶囊收窄未落地');
+if (/顶栏面板互斥/.test(html) && /行动即收起聊天面板/.test(html))
+  ok('v7.1.0 顶栏面板互斥、行动即收起浮层不遮桌');
+else bad('v7.1.0 面板互斥未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
