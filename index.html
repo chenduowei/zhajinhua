@@ -3998,6 +3998,52 @@
         .sd-tag{ grid-area:tag; }
         .sd-net{ grid-area:net; font-size:12px; }
       }
+
+      /* v7.0.0 牌桌可读性升档（户外/长辈）：昵称/筹码/单注行/下注药丸整体
+         升一档并提对比度。昵称仍全员统一字号（同屏一致、不按长度缩字），
+         名牌钳宽按 6 字+「（你）」9 字形最坏情况同步放宽，完整显示不截断。
+         颜色：昵称米白 #fff8e7、筹码/下注额亮金 #ffe08a（去透明度）、
+         单注行 rgba(255,244,214,.88)+700 字重（原 .60 透明度偏淡）。 */
+      .seat .plate .nm{ font-size:13px; color:#fff8e7; }
+      .seat.me .plate .nm{ color:#fff8e7; }
+      .seat .plate .chips{ font-size:12px; color:#ffe08a; opacity:1; }
+      .seat .plate .chips .ic{ width:12px; height:12px; }
+      .stake-line{ font-size:12.5px; font-weight:700; color:rgba(255,244,214,.88); }
+      .bet-amt{ font-size:12.5px; color:#ffe08a; }
+      .seat .plate{ max-width:min(210px,96vw); }
+      .seat.me .plate{ max-width:min(248px,96vw); }
+      @media (max-width:640px){
+        .seat .plate{ max-width:min(162px,46vw); row-gap:0; padding-top:2px; padding-bottom:2px; }
+        .seat.me .plate{ max-width:min(192px,64vw); }
+        .seat .plate .nm,.seat .plate .chips{ line-height:1.08; }
+        .stake-line{ font-size:12px; }
+      }
+      @media (max-width:640px) and (orientation:portrait) and (max-height:700px){
+        .seat .plate .nm{ font-size:12.5px; }
+        .seat .plate .chips{ font-size:11.5px; }
+      }
+      @media (min-width:641px) and (max-width:1023px){
+        .seat .plate .nm{ font-size:14px; }
+        .seat .plate .chips{ font-size:13px; }
+        .stake-line{ font-size:13px; }
+      }
+      @media (min-width:1024px){
+        .seat .plate .nm{ font-size:15px; }
+        .seat .plate .chips{ font-size:14px; }
+        .stake-line{ font-size:13.5px; }
+        .bet-amt{ font-size:13px; }
+      }
+      @media (min-width:1280px){
+        .seat .plate .nm{ font-size:16px; }
+        .seat .plate .chips{ font-size:15px; }
+        .stake-line{ font-size:14px; }
+        .bet-amt{ font-size:13.5px; }
+      }
+      @media (min-width:1600px){
+        .seat .plate .nm{ font-size:17px; }
+        .seat .plate .chips{ font-size:16px; }
+        .stake-line{ font-size:14.5px; }
+      }
     </style>
   </head>
   <body>
@@ -4204,7 +4250,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v6.10.2</p>
+        <p class="app-version">v7.0.0</p>
       </div>
     </section>
 
@@ -4532,7 +4578,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v6.10.2';
+    const APP_VERSION = 'v7.0.0';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */

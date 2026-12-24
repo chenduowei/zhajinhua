@@ -35,7 +35,7 @@ test('名牌宽度预算：统一字号下 6 字昵称+（你）+状态角标在
   assert.ok(desktopOther <= 196, `桌面他人名牌预算 ${desktopOther} ≤ 196`);
   assert.ok(mobileMe <= 176, `手机自己名牌预算 ${mobileMe} ≤ 176`);
   assert.ok(mobileOther <= 150, `手机他人名牌预算 ${mobileOther} ≤ 150`);
-  assert.match(html, /\.seat\.me \.plate\{ max-width:min\(232px,96vw\); \}/);
+  assert.match(html, /\.seat\.me \.plate\{ max-width:min\(248px,96vw\); \}/);
   assert.match(html, /\.seat\.me \.plate\{ max-width:min\(176px,62vw\); \}/);
 });
 
