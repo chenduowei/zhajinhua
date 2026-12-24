@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.0.0';
+const VERSION = 'v7.0.1';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1334,9 +1334,9 @@ else bad('v6.9.6 房主转让未保留客人身份 token');
 if (/function copyText\(text\)/.test(html) && /document\.execCommand\('copy'\)/.test(html) && (html.match(/copyText\(/g) || []).length >= 3)
   ok('v6.9.6 复制统一走 copyText（Clipboard API → textarea+execCommand 兜底）');
 else bad('v6.9.6 复制兜底未统一');
-if (!/navigator\.clipboard\.writeText\(invite\)\.then\(\(\)=>toast/.test(html) && /const ok = await copyText\(invite\)/.test(html))
-  ok('v6.9.6 复制邀请文案接入共享兜底（失败才退回提示房号）');
-else bad('v6.9.6 复制邀请文案仍无降级兜底');
+if (!/navigator\.clipboard\.writeText\(invite\)\.then\(\(\)=>toast/.test(html) && /const ok = await copyText\(link\)/.test(html))
+  ok('v6.9.6 复制邀请链接接入共享兜底（v7.0.1 复制房号已删，只留邀请链接）');
+else bad('v6.9.6 复制邀请链接仍无降级兜底');
 // 4) 异常诊断日志
 if (/window\.__zjhErrLog = window\.__zjhErrLog \|\| \[\]/.test(html) && /function reportErr\(tag, err\)/.test(html) && /log\.length > 30/.test(html) && /addEventListener\('unhandledrejection'/.test(html) && /reportErr\('host-data', e\)/.test(html) && /reportErr\('guest-id', e\)/.test(html) && /reportErr\('sw', e\)/.test(html) && /reportErr\('clipboard', e\)/.test(html))
   ok('v6.9.6 诊断日志：__zjhErrLog 30 条环形 + 全局监听 + 关键 catch 接入 reportErr');
@@ -1489,6 +1489,21 @@ if (readFileSync(new URL('../tests/malicious-guest.test.mjs', import.meta.url), 
     html.includes("const PROTO_VERSION = 'v6.9.5'"))
   ok('v7.0.0 恶意客人场景测试在仓，PROTO_VERSION 保持 v6.9.5');
 else bad('v7.0.0 恶意客人测试缺失或 PROTO_VERSION 被改');
+
+// v7.0.1 房间页精简与设置页风格 / 桌面比牌条不遮挡
+if (!/toast\('房间已创建，把房号发给朋友吧'\)/.test(html) && !/id="btn-copy-code"/.test(html) &&
+    /id="btn-copy-invite"[^>]*>复制邀请链接</.test(html))
+  ok('v7.0.1 创建房间页无入口提示条、无复制房号，只留复制邀请链接');
+else bad('v7.0.1 创建房间页未精简');
+if (/id="join-mask" role="dialog"/.test(html) && /id="join-close"/.test(html) &&
+    /function openJoinSheet\(\)/.test(html) && /id="lobby-close"/.test(html) &&
+    /id="lobby-title">创建房间</.test(html))
+  ok('v7.0.1 创建/加入房间页为可关闭设置页风格（标题栏+关闭钮）');
+else bad('v7.0.1 房间页未改设置页风格');
+if (/@media \(min-width:641px\)\{\s*\.cmp-cost\{\s*position:relative;/.test(html) &&
+    /\.cmp-cost\{ bottom:calc\(100% \+ 17px\); \}/.test(html))
+  ok('v7.0.1 桌面比牌提示条进操作坞文档流不遮名牌，手机浮动落点不变');
+else bad('v7.0.1 桌面比牌提示条仍浮压桌面信息');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
