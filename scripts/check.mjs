@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.0.3';
+const VERSION = 'v7.0.4';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1188,9 +1188,9 @@ if (/\.empty-state\{/.test(html) && /还没有记录/.test(html) && /还没有�
   ok('空/异常态统一质感：空状态有下一步，房主离开等待恢复有持续状态');
 else bad('空/异常态未落地');
 if (!/i-globe/.test(html) && /stroke-width="1\.7"/.test(html)
-  && (html.match(/<symbol id="i-/g) || []).length === 22
-  && (html.match(/viewBox="0 0 24 24"/g) || []).length >= 22)
-  ok('图标系统统一：22 个图标同 24 viewBox/1.9 描边，未用图标已删');
+  && (html.match(/<symbol id="i-/g) || []).length === 21
+  && (html.match(/viewBox="0 0 24 24"/g) || []).length >= 21)
+  ok('图标系统统一：21 个图标同 24 viewBox/1.9 描边，未用图标已删（v7.0.4 比牌图标随按钮纯文字化删除）');
 else bad('图标系统未统一');
 if (/8:\[\[50,83\],\[18,70\],\[16,46\]/.test(html)
   && /\.table\[data-seats="8"\] \.seat\{ height:96px/.test(html)
@@ -1393,9 +1393,9 @@ else bad('v6.9.8 未看牌牌面仍可能进入 DOM');
 if (/底池 \$\{data\.winAmount\} · 净/.test(html) && /净胜 <b>/.test(html) && /底池 \$\{potAmt\}/.test(html) && !/· 赢 \$\{data\.winAmount\}/.test(html))
   ok('v6.9.8 结算判定同时标明底池与净额（不再把底池总额说成赢得）');
 else bad('v6.9.8 结算底池/净额口径未落地');
-// 3) 新手语义：看牌跟注×2 标注、加注封顶原因、比牌提示去金光
-if (/看牌跟注×2/.test(html) && /已封顶/.test(html) && html.includes('rgba(159,196,222,.9)'))
-  ok('v6.9.8 看牌跟注×2/加注已封顶标注在位，比牌首次提示不再金光抢主操作');
+// 3) 新手语义：跟注按钮只写实付金额（v7.0.4 去 ×2 后缀，读屏保留翻倍语义）、加注封顶原因、比牌提示去金光且按钮纯文字无图标
+if (!html.includes("'跟注×2'") && /看牌后跟注，金额翻倍/.test(html) && /已封顶/.test(html) && html.includes('rgba(159,196,222,.9)') && html.includes("mkBtn('比牌','warn'") && !html.includes('i-swords'))
+  ok('v7.0.4 跟注去×2后缀/比牌纯文字无图标，加注已封顶标注在位，比牌首次提示不再金光抢主操作');
 else bad('v6.9.8 新手语义标注未落地');
 // 4) 结算明细亮牌口径 + 单机跳到结算
 if (/比牌出局/.test(html) && /未亮牌/.test(html) && /跳到结算/.test(html) && /function fastForwardSingle\(\)/.test(html))
@@ -1515,7 +1515,7 @@ if (/class="invite-card"/.test(html) && (html.match(/class="code-tile"/g) || [])
 else bad('v7.0.2 邀请卡未落地');
 if (/class="seat-grid" id="lobby-seats"/.test(html) && /function emptySeatsEl\(seated, onAdd\)/.test(html) &&
     !/虚位以待/.test(html) && /class="lobby-foot"/.test(html) &&
-    /\.lobby-foot\{\s*position:sticky; bottom:0;/.test(html) &&
+    /\.lobby-foot\{ position:static; \}/.test(html) &&
     /startBtn\.className='btn room-main-btn'/.test(html) &&
     /trBtn\.className='lobby-link'/.test(html) && /disBtn\.className='lobby-link danger'/.test(html))
   ok('v7.0.2 座位两列网格+空位收成一行加 AI，开始全宽吸底、转让/解散降文字链');
@@ -1539,6 +1539,26 @@ if (!/navigator\.share/.test(html) && /function inviteCopyText\(room, url, pick\
     readFileSync(new URL('../tests/invite-copy-v703.test.mjs', import.meta.url), 'utf8').includes('inviteCopyText'))
   ok('v7.0.3 复制邀请文案直达剪贴板，无系统分享页，密码不进文案');
 else bad('v7.0.3 邀请文案复制未落地');
+
+// v7.0.4 已下注融入名牌 / 状态角标放大 / 手机补位行随座位下移
+if (/function plateBetText\(totalBet\)/.test(html) &&
+    /\$\{fmtPlateChips\(dispChips\)\}\$\{plateBet\}/.test(html) &&
+    !/class=\\"bet-chip\\"/.test(html) &&
+    /ariaParts\.push\('本局已下 ' \+ p\.totalBet\)/.test(html))
+  ok('v7.0.4 已下注并入名牌筹码行，手牌下药丸退役，aria 本局已下保留');
+else bad('v7.0.4 已下注融入名牌未落地');
+if (/\.seat \.plate \.state-dot\{ width:23px; height:23px; font-size:12px;/.test(html) &&
+    /\.seat \.plate \.state-dot\{ width:22px; height:22px; font-size:11\.5px; \}/.test(html))
+  ok('v7.0.4 状态角标放大到桌面 23px / 手机 22px');
+else bad('v7.0.4 状态角标未放大');
+if (/\.lobby-wrap\{ display:flex; flex-direction:column; overflow:hidden; \}/.test(html) &&
+    /\.lobby-wrap \.seat-grid\{\s*flex:1 1 auto; min-height:0; overflow-y:auto;/.test(html) &&
+    /function scrollLobbySeatsEnd\(list\)/.test(html) &&
+    (html.match(/scrollLobbySeatsEnd\(list\);/g) || []).length === 2 &&
+    readFileSync(new URL('../tests/plate-bet-v704.test.mjs', import.meta.url), 'utf8').includes('plateBetText') &&
+    html.includes("const PROTO_VERSION = 'v6.9.5'"))
+  ok('v7.0.4 等候卡 flex+座位网格滚动区，补位行随座位下移整行可见，单测在仓');
+else bad('v7.0.4 手机补位行修复未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }

@@ -113,7 +113,8 @@ test('创建页邀请卡结构：四格瓷砖+参数一行+状态行，无副题
   assert.match(html, /@keyframes conn-breathe/);
   // 座位网格 + 吸底主按钮 + 文字链
   assert.match(html, /class="seat-grid" id="lobby-seats"/);
-  assert.match(html, /\.lobby-foot\{\s*position:sticky; bottom:0;/);
+  // v7.0.4 起开始区回归文档流（flex 卡底固定），不再 sticky 浮层盖补位行
+  assert.match(html, /\.lobby-foot\{ position:static; \}/);
   assert.match(html, /startBtn\.className='btn room-main-btn'/);
   assert.match(html, /trBtn\.className='lobby-link'/);
   assert.match(html, /disBtn\.className='lobby-link danger'/);
