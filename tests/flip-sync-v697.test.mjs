@@ -144,9 +144,9 @@ test('v6.9.7 起翻前强制 reflow（第 1 张 k=0 不跳帧）', () => {
   assert.ok(r > 0 && r < a, 'reflow 要排在 flipStart 渲染之后');
 });
 
-test('v6.9.7 版本与协议：APP_VERSION v6.9.8，PROTO_VERSION 仍为 v6.9.5（不踢老页面玩家）', () => {
-  assert.ok(html.includes("const APP_VERSION = 'v6.9.8';"));
+test('v6.9.7 版本与协议：APP_VERSION v6.10.0，PROTO_VERSION 仍为 v6.9.5（不踢老页面玩家）', () => {
+  assert.ok(html.includes("const APP_VERSION = 'v6.10.0';"));
   assert.ok(html.includes("const PROTO_VERSION = 'v6.9.5';"));
-  assert.ok(html.includes('class="app-version">v6.9.8<'));
-  assert.ok(sw.includes("const VERSION = 'v6.9.8'"));
+  assert.ok(html.includes('class="app-version">v6.10.0<'));
+  assert.ok(sw.includes("const VERSION = 'v6.10.0'"));
 });

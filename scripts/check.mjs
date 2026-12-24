@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v6.9.8';
+const VERSION = 'v6.10.0';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1405,6 +1405,23 @@ else bad('v6.9.8 结算亮牌口径或跳到结算未落地');
 if (html.includes("const PROTO_VERSION = 'v6.9.5'"))
   ok('v6.9.8 PROTO_VERSION 保持 v6.9.5（不踢老页面玩家）');
 else bad('v6.9.8 改动 PROTO_VERSION（不应踢掉老页面玩家）');
+
+// v6.10.0 邀请链接 / 桌面宽屏 / 工程小债
+// 1) 邀请链接：按钮、参数解析、入座清参数，密码不进链接
+if (html.includes('id="btn-copy-invite"') && /function parseRoomParam\(search\)/.test(html) &&
+    /function inviteLinkFor\(code, loc\)/.test(html) && /applyInviteParam\(\);/.test(html) &&
+    (html.match(/clearInviteParam\(\);/g) || []).length >= 2)
+  ok('v6.10.0 邀请链接在位（复制按钮/自动填房号/入座清参数）');
+else bad('v6.10.0 邀请链接未落地');
+// 2) 桌面宽屏两档放大
+if (html.includes('.table{ width:min(84vw,1320px,calc((100dvh - 190px) * 1.62)); aspect-ratio:1.62/1; }') &&
+    html.includes('.table{ width:min(86vw,1480px,calc((100dvh - 180px) * 1.68)); aspect-ratio:1.68/1; }'))
+  ok('v6.10.0 桌面宽屏 ≥1280/≥1600 两档牌桌放大');
+else bad('v6.10.0 桌面宽屏档未落地');
+// 3) 协议版本不变（邀请链接纯客户端）
+if (html.includes("const PROTO_VERSION = 'v6.9.5'"))
+  ok('v6.10.0 PROTO_VERSION 保持 v6.9.5（不踢老页面玩家）');
+else bad('v6.10.0 改动 PROTO_VERSION（不应踢掉老页面玩家）');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
