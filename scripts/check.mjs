@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v6.10.2';
+const VERSION = 'v7.0.0';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1465,7 +1465,7 @@ if (/\.seat \.plate \.nm,\.seat\.me \.plate \.nm\{ max-width:none; overflow:visi
   ok('v6.10.2 名牌昵称无省略钳制，6 字+（你）完整显示');
 else bad('v6.10.2 昵称仍有省略钳制');
 if (!/function nmTierCls/.test(html) && !/\.(nm|sd-name|cmp-name)\.n[567]\{/.test(html) &&
-    html.includes("const nmCls = 'nm';") && /\.seat\.me \.plate\{ max-width:min\(232px,96vw\); \}/.test(html))
+    html.includes("const nmCls = 'nm';") && /\.seat\.me \.plate\{ max-width:min\(248px,96vw\); \}/.test(html))
   ok('v6.10.2 昵称统一字号：无长度阶梯，6 字+（你）按最坏预算完整显示');
 else bad('v6.10.2 昵称字号阶梯未删净');
 if (/function positionNearHandToast\(t\)/.test(html) && /a\.top - h - 10/.test(html) &&
@@ -1477,6 +1477,18 @@ if (/function needCallAmount\(stake, seen\)\{ return seen \? stake \* 2 : stake;
     /你需跟 <b>\$\{need\}<\/b>/.test(html) && /const cost = needCallAmount\(view\.stake, me\.seen\);/.test(html))
   ok('v6.10.2 别人回合提示行常驻需跟金额，与跟注按钮同一口径');
 else bad('v6.10.2 需跟金额提示未落地');
+
+// v7.0.0 字号升档提对比度 / 恶意客人测试定版
+if (/v7\.0\.0 牌桌可读性升档/.test(html) &&
+    /\.seat \.plate \.nm\{ font-size:13px; color:#fff8e7; \}/.test(html) &&
+    /\.stake-line\{ font-size:12\.5px; font-weight:700; color:rgba\(255,244,214,\.88\); \}/.test(html) &&
+    /@media \(min-width:1600px\)\{\s*\.seat \.plate \.nm\{ font-size:17px; \}/.test(html))
+  ok('v7.0.0 昵称/筹码/单注行字号升档提对比度，全员统一字号不变');
+else bad('v7.0.0 字号升档未落地');
+if (readFileSync(new URL('../tests/malicious-guest.test.mjs', import.meta.url), 'utf8').includes('冒充座位') &&
+    html.includes("const PROTO_VERSION = 'v6.9.5'"))
+  ok('v7.0.0 恶意客人场景测试在仓，PROTO_VERSION 保持 v6.9.5');
+else bad('v7.0.0 恶意客人测试缺失或 PROTO_VERSION 被改');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
