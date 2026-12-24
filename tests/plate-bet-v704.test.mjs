@@ -36,7 +36,7 @@ test('已下注大额与剩余筹码同一缩写口径', () => {
 
 test('已下注并入名牌筹码行，手牌下药丸退役，aria 保留', () => {
   // 名牌筹码 span 内拼 plateBet，不再生成 bet-chip/seat-mid
-  assert.match(html, /\$\{fmtPlateChips\(dispChips\)\}\$\{plateBet\}/);
+  assert.match(html, /rollNumHTML\('chips' \+ seatIdx, fmtPlateChips\(dispChips\)\)\}\$\{plateBet\}/);
   assert.match(html, /class="plate-bet"><span class="plate-bet-lab">已下<\/span>/);
   assert.doesNotMatch(html, /class=\\"bet-chip\\"/);
   assert.doesNotMatch(html, /const midRow/);

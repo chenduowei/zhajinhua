@@ -54,7 +54,7 @@ test('file:// 无链接降级房号文案，同风格无占位符', () => {
 
 test('邀请复制路径无系统分享页，按钮文案与图标已换', () => {
   assert.doesNotMatch(html, /navigator\.share/);
-  assert.match(html, /id="copy-invite-use" href="#i-copy"\/><\/svg><span id="copy-invite-label">复制邀请文案<\/span>/);
+  assert.match(html, /class="ic sm copy-ic"[^>]*>[\s\S]*?cp-check[\s\S]*?<span id="copy-invite-label">复制邀请文案<\/span>/);
   assert.match(html, /copyText\(inviteCopyText\(room, link, Math\.random\(\)\)\)/);
   assert.match(html, /复制失败，请手动告诉朋友房号/);
 });
