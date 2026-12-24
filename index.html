@@ -4225,6 +4225,67 @@
         .invite-state .conn-dot{ animation:none !important; }
         button.empty-seats{ transition:none !important; }
       }
+
+      /* ---------- v7.0.4 已下注融入名牌 / 状态角标放大 / 手机补位行 ----------
+         1) 本局已下注不再单独挂手牌下方药丸，并入名牌筹码行：
+            「◎1990 · 已下 20」——剩余筹码亮金、已下段降一档米白，
+            一眼分清「还剩多少 / 已投多少」；已下为 0 整段不渲染不占位，
+            状态行随药丸一并退役，手牌与名牌之间不再有浮层、座位定高不变。
+         2) 名牌右侧状态角标 18→23px（手机 17→22px），胶囊高度装得下，
+            字号同步 10→12px，形状编码（圆/方/缺角）保留。
+         3) 手机创建页补位行不下移根因：等候卡 max-height 内滚动 +
+            底部开始区 sticky 吸底浮层，座位一多「添加 AI 补位」行被
+            推到吸底区下/折叠线外（390×700 实测整行被盖），桌面视口
+            高、内容装得下所以正常。修法：等候卡改纵向 flex，座位网格
+            独占中间滚动区、开始区回归文档流固定在卡底（不再浮层遮挡），
+            渲染后网格滚到底——补位行随座位增加完整下移、始终整行可见。 */
+      .seat .plate .plate-bet{
+        display:inline-flex; align-items:center; gap:3px; margin-left:2px;
+        color:rgba(255,244,214,.78); font-weight:700; font-variant-numeric:tabular-nums;
+      }
+      .seat .plate .plate-bet::before{ content:"·"; color:rgba(246,227,174,.45); font-weight:400; }
+      .seat .plate .plate-bet-lab{ font-size:.86em; letter-spacing:.04em; color:rgba(255,244,214,.62); }
+      .seat .plate .state-dot{ width:23px; height:23px; font-size:12px; margin-left:3px; }
+      @media (max-width:640px){
+        .seat .plate .state-dot{ width:22px; height:22px; font-size:11.5px; }
+        /* 名牌预算复核（手机）：他人 6 字昵称 78 + 头像/间隙/角标 22 +
+           内边距 ≈148 ≤162 钳宽；筹码行 ◎12.3万 + 已下段 ≈104 ≤ 昵称列宽
+           余量内，装不下时名牌在钳宽内自然变宽、昵称仍完整不截断 */
+        .seat .plate{ max-width:min(168px,47vw); }
+        .seat.me .plate{ max-width:min(198px,66vw); }
+        .seat .plate .plate-bet{ gap:2px; margin-left:0; }
+        .seat .plate .plate-bet-lab{ font-size:.8em; letter-spacing:0; }
+        /* 已下段并入后名牌变宽：贴边座位名牌向桌心内移，6 字昵称也不出屏 */
+        .seat.pos-edge-l .plate{ transform:translateX(-36%); }
+        .seat.pos-edge-r .plate{ transform:translateX(-64%); }
+      }
+      .lobby-wrap{ display:flex; flex-direction:column; overflow:hidden; }
+      .lobby-wrap > *{ flex:none; }
+      .lobby-wrap .seat-grid{
+        flex:1 1 auto; min-height:0; overflow-y:auto; align-content:start;
+        overscroll-behavior:contain; scrollbar-width:thin; padding-right:2px;
+      }
+      .lobby-foot{ position:static; }
+      /* 手机等候卡收紧邀请卡，给座位滚动区让出高度（矮屏多露一排座位） */
+      @media (max-width:640px){
+        .invite-card{ margin-top:10px; padding:14px 14px 12px; }
+        .code-tile{ width:52px; height:62px; font-size:2rem; }
+        .invite-params{ margin-top:9px; }
+        .invite-copy{ margin-top:10px; }
+        .invite-state{ margin-top:9px; }
+        .lobby-note{ margin-top:8px; font-size:12.5px; }
+        .seat-grid{ margin-top:10px; }
+        .seat-chip{ min-height:50px; }
+      }
+      /* 矮屏横屏：邀请卡+开始区本身就超高，退回整卡滚动（开始区在文档流
+         里跟随内容，补位行照样完整下移、不被任何浮层盖住） */
+      @media (max-height:560px){
+        .lobby-wrap{ overflow-y:auto; }
+        .lobby-wrap .seat-grid{ flex:none; overflow:visible; }
+      }
+      @media (prefers-reduced-motion: reduce){
+        .seat .plate .plate-bet{ animation:none !important; }
+      }
     </style>
   </head>
   <body>
@@ -4418,7 +4479,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.0.3</p>
+        <p class="app-version">v7.0.4</p>
       </div>
     </section>
 
@@ -4789,7 +4850,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.0.3';
+    const APP_VERSION = 'v7.0.4';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -5034,6 +5095,12 @@
     /* 需跟金额（v6.10.2）：与跟注按钮同一口径——闷牌单注×1、看牌后×2；
        别人回合提示行与轮到我时按钮共用此函数，永不算出两个数。 */
     function needCallAmount(stake, seen){ return seen ? stake * 2 : stake; }
+    /* 已下注融入名牌（v7.0.4）：筹码行第二段文案，已下为 0 返回空串
+       整段不渲染；大额与剩余筹码同一缩写口径（fmtPlateChips） */
+    function plateBetText(totalBet){
+      const v = Math.max(0, Math.round(Number(totalBet)||0));
+      return v > 0 ? '已下 ' + fmtPlateChips(v) : '';
+    }
     function actBubbleState(prev, key, now){
       if(prev && prev.key === key) return { key, until:prev.until, fresh:false, show:now < prev.until };
       return { key, until:now + 3000, fresh:true, show:true };
@@ -6434,7 +6501,8 @@
       view.players.forEach((p, seatIdx)=>{
         const disp = (seatIdx - anchor + n) % n;
         const [x,y] = pos[disp] || [50,50];
-        const posCls = y<=26 ? ' pos-top' + (x<40 ? ' pos-tl' : (x>60 ? ' pos-tr' : ' pos-tc')) : (y>=76 ? ' pos-bottom' : (x<50 ? ' pos-left' : ' pos-right'));
+        const posCls = (y<=26 ? ' pos-top' + (x<40 ? ' pos-tl' : (x>60 ? ' pos-tr' : ' pos-tc')) : (y>=76 ? ' pos-bottom' : (x<50 ? ' pos-left' : ' pos-right')))
+          + (x<25 ? ' pos-edge-l' : (x>75 ? ' pos-edge-r' : '')); // v7.0.4 贴边座位名牌内移防出屏
         const seat = document.createElement('div');
         const isMeSeat = view.you>=0 && seatIdx===view.you;
         const isFollowed = Game.spectating && seatIdx===Game.followSeat;
@@ -6498,7 +6566,10 @@
             seat.dataset.deal = '1'; seat.dataset.dx = dx; seat.dataset.dy = dy;
           }
         }
-        const betChip = p.totalBet>0 ? `<span class="bet-chip"><span class="bet-amt">${p.totalBet}</span></span>` : '';
+        /* v7.0.4 已下注融入名牌筹码行（「◎1990 · 已下 20」），手牌下方
+           独立药丸与 seat-mid 状态行退役；已下为 0 整段不渲染不占位 */
+        const plateBet = plateBetText(p.totalBet)
+          ? `<span class="plate-bet"><span class="plate-bet-lab">已下</span>${fmtPlateChips(p.totalBet)}</span>` : '';
         const isRevealedCmp = disp!==0 && p.revealed && view.phase==='playing' && !faceBlocked;
         const isOffline = p.connected===false;
         const hasEventTag = isRevealedCmp || isOffline;
@@ -6506,7 +6577,6 @@
         // v6.7.2 状态瘦身:闷/看/弃/掉线/观战/闷牌预警合并为头像角标圆点,不再并排药丸
         const stateDot = isOffline ? '<span class="state-dot off">离</span>'
           : (p.inHand ? ((p.folded && !foldHold) ? '<span class="state-dot fold">弃</span>' : (p.seen ? '<span class="state-dot seen">看</span>' : '<span class="state-dot blind">闷</span>')) : (p.spectator ? '<span class="state-dot spec">观</span>' : ''));
-        const midRow = betChip ? `<div class="seat-mid" aria-hidden="true">${betChip}</div>` : '';
         /* 牌型标签（全桌统一）：凡本端有权看到该玩家牌型（自己看牌后 / 对我
            比牌亮牌后 / 结算摊牌）一律用同一枚 .seat-hand-label 挂在手牌上方；
            handLabel 只在 view 裁剪为「本端可见」时才非空，观战与第三方天然
@@ -6593,8 +6663,7 @@
         seat.setAttribute('aria-label', ariaParts.join('，'));
         seat.innerHTML = `${bubble}${isFollowed && !labelHtml ? '<span class="follow-tag" aria-hidden="true">正在关注</span>' : ''}<div class="cards" aria-hidden="true">${cards}</div>
           <div class="plate" aria-hidden="true"><span class="avatar-wrap">${ring}${secBadge}<span class="avatar ${avCls(p.color)}${isMeSeat && careerFrameTier() ? ' frame-'+careerFrameTier() : '' }">${esc((p.name||'?').slice(0,1))}</span>${dealerBadge}</span>
-          <span class="${nmCls}">${esc(p.name)}${isMeSeat?'（你）':''}</span><span class="${chipsCls}">${icon('coin','sm')}${fmtPlateChips(dispChips)}</span>${stateDot}</div>
-          ${midRow}
+          <span class="${nmCls}">${esc(p.name)}${isMeSeat?'（你）':''}</span><span class="${chipsCls}">${icon('coin','sm')}${fmtPlateChips(dispChips)}${plateBet}</span>${stateDot}</div>
           ${labelHtml}`;
         if(Game.cmpArm && cmpEligible(view, seatIdx)){
           /* 武装态直选：点可比头像立即比牌，没有确认 / 取消步骤 */
@@ -9400,6 +9469,12 @@
       }
       return el;
     }
+    /* v7.0.4 座位网格是等候卡中间的独立滚动区：座位增减后滚到底，
+       「添加 AI 补位」行随座位完整下移且始终整行可见可点（矮屏不再被
+       吸底开始区盖住）；内容装得下时 scrollTop 自然为 0、无副作用 */
+    function scrollLobbySeatsEnd(list){
+      if(list && list.scrollHeight > list.clientHeight) list.scrollTop = list.scrollHeight;
+    }
     function renderHostLobby(){
       renderLobbyCode(Game.code);
       { const lt = $('#lobby-title'); if(lt) lt.textContent = '创建房间'; }
@@ -9430,6 +9505,7 @@
       });
       const emptyEl = emptySeatsEl(roster.length, ()=>{ addAIToRoster(); });
       if(emptyEl) list.appendChild(emptyEl);
+      scrollLobbySeatsEnd(list);
       const act = $('#lobby-actions'); act.innerHTML = '';
       const startBtn = document.createElement('button'); startBtn.className='btn room-main-btn'; startBtn.textContent='开始对局';
       startBtn.disabled = roster.length<2;
@@ -10229,6 +10305,7 @@
         }
         const emptyEl2 = emptySeatsEl(msg.roster.length, null);
         if(emptyEl2) list.appendChild(emptyEl2);
+        scrollLobbySeatsEnd(list);
       }
       if(msg.t===MSG.EMOJI){
         if(Number.isInteger(msg.seat)){

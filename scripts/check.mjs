@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.0.3';
+const VERSION = 'v7.0.4';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1515,7 +1515,7 @@ if (/class="invite-card"/.test(html) && (html.match(/class="code-tile"/g) || [])
 else bad('v7.0.2 邀请卡未落地');
 if (/class="seat-grid" id="lobby-seats"/.test(html) && /function emptySeatsEl\(seated, onAdd\)/.test(html) &&
     !/虚位以待/.test(html) && /class="lobby-foot"/.test(html) &&
-    /\.lobby-foot\{\s*position:sticky; bottom:0;/.test(html) &&
+    /\.lobby-foot\{ position:static; \}/.test(html) &&
     /startBtn\.className='btn room-main-btn'/.test(html) &&
     /trBtn\.className='lobby-link'/.test(html) && /disBtn\.className='lobby-link danger'/.test(html))
   ok('v7.0.2 座位两列网格+空位收成一行加 AI，开始全宽吸底、转让/解散降文字链');
@@ -1539,6 +1539,26 @@ if (!/navigator\.share/.test(html) && /function inviteCopyText\(room, url, pick\
     readFileSync(new URL('../tests/invite-copy-v703.test.mjs', import.meta.url), 'utf8').includes('inviteCopyText'))
   ok('v7.0.3 复制邀请文案直达剪贴板，无系统分享页，密码不进文案');
 else bad('v7.0.3 邀请文案复制未落地');
+
+// v7.0.4 已下注融入名牌 / 状态角标放大 / 手机补位行随座位下移
+if (/function plateBetText\(totalBet\)/.test(html) &&
+    /\$\{fmtPlateChips\(dispChips\)\}\$\{plateBet\}/.test(html) &&
+    !/class=\\"bet-chip\\"/.test(html) &&
+    /ariaParts\.push\('本局已下 ' \+ p\.totalBet\)/.test(html))
+  ok('v7.0.4 已下注并入名牌筹码行，手牌下药丸退役，aria 本局已下保留');
+else bad('v7.0.4 已下注融入名牌未落地');
+if (/\.seat \.plate \.state-dot\{ width:23px; height:23px; font-size:12px;/.test(html) &&
+    /\.seat \.plate \.state-dot\{ width:22px; height:22px; font-size:11\.5px; \}/.test(html))
+  ok('v7.0.4 状态角标放大到桌面 23px / 手机 22px');
+else bad('v7.0.4 状态角标未放大');
+if (/\.lobby-wrap\{ display:flex; flex-direction:column; overflow:hidden; \}/.test(html) &&
+    /\.lobby-wrap \.seat-grid\{\s*flex:1 1 auto; min-height:0; overflow-y:auto;/.test(html) &&
+    /function scrollLobbySeatsEnd\(list\)/.test(html) &&
+    (html.match(/scrollLobbySeatsEnd\(list\);/g) || []).length === 2 &&
+    readFileSync(new URL('../tests/plate-bet-v704.test.mjs', import.meta.url), 'utf8').includes('plateBetText') &&
+    html.includes("const PROTO_VERSION = 'v6.9.5'"))
+  ok('v7.0.4 等候卡 flex+座位网格滚动区，补位行随座位下移整行可见，单测在仓');
+else bad('v7.0.4 手机补位行修复未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
