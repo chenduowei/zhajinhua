@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v6.9.7';
+const VERSION = 'v6.9.8';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1266,7 +1266,7 @@ else bad('v6.8.4 自动看牌残留未清');
 
 // v6.9.0 决胜双倍付不起不摆五钮:该状态加注必然禁用(cost=2×stake、
 // cmpCost=4×stake、最低加注看牌价同为4×stake),不渲染加注钮回四钮同排
-if (/const duelRebuy = view\.round>=2 && cmpCost > cost && me\.chips < cmpCost/.test(html) && /if\(!duelRebuy\)\{\s*const raiseBtn = mkBtn\('加注'/.test(html))
+if (/const duelRebuy = view\.round>=2 && cmpCost > cost && me\.chips < cmpCost/.test(html) && /if\(!duelRebuy\)\{\s*const raiseTgts = raiseTargets\(view\.stake/.test(html))
   ok('v6.9.0 决胜双倍付不起时不渲染必然禁用的加注钮（四钮同排）');
 else bad('v6.9.0 五钮状态未消除（加注钮未按 duelRebuy 守卫）');
 if (/mkBtn\('补码', 'rebuy', \(\)=>doAction\(\{type:'rebuy'\}\), view\.buyIn\)/.test(html) && /决胜双倍 <b>' \+ cmpCost \+ '<\/b> · 补码剩'/.test(html))
@@ -1277,7 +1277,7 @@ if ((html.match(/mkBtn\('补码（剩'/g) || []).length === 2)
   ok('v6.9.0 补码长标签仅剩二钮/一钮状态两处');
 else bad('v6.9.0 补码长标签出现次数异常（决胜四钮分支可能又挤了）');
 
-if (/#action-btns\.row2 \.act-btn\{ flex:1 1 0; width:auto; max-width:132px/.test(html) && (html.match(/classList\.add\('row2'\)/g) || []).length === 3)
+if (/#action-btns\.row2 \.act-btn\{ flex:1 1 0; width:auto; max-width:132px/.test(html) && (html.match(/classList\.add\('row2'\)/g) || []).length === 4)
   ok('v6.9.0 一/二钮补码长标签放宽至132px上限（360px不裁）');
 else bad('v6.9.0 row2 放宽缺失（一/二钮长标签可能被裁）');
 
@@ -1371,10 +1371,6 @@ if (html.includes("const PROTO_VERSION = 'v6.9.5'"))
   ok('v6.9.7 纯客户端表现修复：PROTO_VERSION 保持 v6.9.5');
 else bad('v6.9.7 改动 PROTO_VERSION（不应踢掉老页面玩家）');
 
-if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
-
-console.log('\n全部检查通过');
-
 // v6.8.8 箭头终点按方向选锚点:自上而下/左右→手牌边缘,自下而上→头像胶囊边缘
 if (/handRect/.test(html) && /plateRect/.test(html) && /upToPlate/.test(html) && /GAP=6/.test(html) && /edge\(ra,ca,ux,uy\)/.test(html) && /edge\(rb,cb,-ux,-uy\)/.test(html))
   ok('v6.8.8 比牌箭头终点按方向落手牌/头像胶囊边缘外侧,不压牌面名牌');
@@ -1386,3 +1382,31 @@ if (/state-dot\.seen\{background:#0b4a27;color:#b6f5cd;border-radius:6px\}/.test
     /SLOT_POS_L = \{ \/\/ v6\.9\.5/.test(html))
   ok('v6.9.4 角标双编码、判定药丸长名字完整、横屏坐标均匀');
 else bad('v6.9.4 UI顶级打磨未落地');
+
+// v6.9.8 评审修复
+// 1) 未看牌自己手牌不入 DOM：myFlipHTML 未揭示时牌面为空、无花色 class
+if (/const showFace = !!seen \|\| !!\(duelFlipped && duelFlipped\.has\(i\)\);/.test(html) &&
+    /showFace \? `<div class="face/.test(html) && /: '<div class="face" aria-hidden="true"><\/div>'/.test(html))
+  ok('v6.9.8 未看牌时自己手牌牌面不入 DOM（空牌面、无点数花色文本）');
+else bad('v6.9.8 未看牌牌面仍可能进入 DOM');
+// 2) 结算口径：判定药丸与非决胜判定条同时标底池与净额，不再单报「赢 N」
+if (/底池 \$\{data\.winAmount\} · 净/.test(html) && /底池 \$\{potAmt\} · 净/.test(html) && !/· 赢 \$\{data\.winAmount\}/.test(html))
+  ok('v6.9.8 结算判定同时标明底池与净额（不再把底池总额说成赢得）');
+else bad('v6.9.8 结算底池/净额口径未落地');
+// 3) 新手语义：看牌跟注×2 标注、加注封顶原因、比牌提示去金光
+if (/看牌跟注×2/.test(html) && /已封顶/.test(html) && html.includes('rgba(159,196,222,.9)'))
+  ok('v6.9.8 看牌跟注×2/加注已封顶标注在位，比牌首次提示不再金光抢主操作');
+else bad('v6.9.8 新手语义标注未落地');
+// 4) 结算明细亮牌口径 + 单机跳到结算
+if (/比牌出局/.test(html) && /未亮牌/.test(html) && /跳到结算/.test(html) && /function fastForwardSingle\(\)/.test(html))
+  ok('v6.9.8 结算明细区分比牌出局/未亮牌，单机弃牌后可跳到结算');
+else bad('v6.9.8 结算亮牌口径或跳到结算未落地');
+// 5) 协议版本不变（outByCompare 为追加字段，老客户端忽略）
+if (html.includes("const PROTO_VERSION = 'v6.9.5'"))
+  ok('v6.9.8 PROTO_VERSION 保持 v6.9.5（不踢老页面玩家）');
+else bad('v6.9.8 改动 PROTO_VERSION（不应踢掉老页面玩家）');
+
+// v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
+if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
+
+console.log('\n全部检查通过');
