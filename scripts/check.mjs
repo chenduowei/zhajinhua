@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v6.10.0';
+const VERSION = 'v6.10.1';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -610,8 +610,8 @@ if (html.includes('.seat.pos-top .bubble.chat{ max-width:calc(14.2em + 1.2rem)')
 else bad('上方座位气泡仍可能顶进顶栏被裁');
 // 18.6 按钮：保留终身配色表的色相，去掉彩色外发光
 const primaryBlock = (html.match(/\.act-btn\.primary\{[^}]*\}/g) || []).pop() || '';
-if (primaryBlock.includes('#2f9e86') && primaryBlock.includes('#1f6f8c')) ok('跟注按钮仍是蓝绿（终身配色表色相未变）');
-else bad('跟注按钮配色偏离蓝绿');
+if (primaryBlock.includes('var(--gold-bright)') && primaryBlock.includes('#e08e1b')) ok('跟注按钮金色主操作（v6.10.1 主次修正）');
+else bad('跟注按钮未改金色主操作');
 if (!/0 0 10px rgba\(232,193,90/.test(grab(/\.act-btn\{[^}]*\}/)) && !/color:#fff/.test(grab(/@keyframes potPulse\{[\s\S]{0,320}?\}/)))
   ok('按钮与底池跳动不再用彩色外发光 / 白字闪');
 else bad('仍有彩色外发光或底池白字闪');
@@ -630,7 +630,7 @@ else bad('closeMore 缺重复调用守卫');
 if (/#more-mask \.fold-head\{[\s\S]{0,320}?grid-template-areas:"title arrow" "sum arrow"/.test(html)) ok('抽屉折叠行为「标题 / 摘要」两行（不再断在半句）');
 else bad('抽屉折叠行仍是单行摘要（会被截成「无…」）');
 // 18.9 轮次提示短句 + 大屏缩放
-if (html.includes("hint.innerHTML = '轮到你 · '") && !/hint\.innerHTML = '轮到你了！/.test(html)) ok('轮次提示改短句（360px 下不截断）');
+if (html.includes("hint.innerHTML = me.seen ? '轮到你' : '轮到你 · 看牌后 ×2'") && !/hint\.innerHTML = '轮到你了！/.test(html)) ok('轮次提示改短句（360px 下不截断）');
 else bad('轮次提示仍偏长（360px 下会被省略号截断）');
 if (/@media \(min-width:900px\)\{[\s\S]{0,260}?\.pcard\{ --w:46px; \}/.test(html)) ok('≥900px 牌面放大一档（对手 46 / 自己 64）');
 else bad('大屏牌面未放大（1280 宽下仍像缩略图）');
@@ -900,10 +900,10 @@ if (/calc\(\(100dvh - 205px\) \* 1\.55\)/.test(html) && /max-width:1023px\) and 
 else bad('几何修正缺失');
 
 // 27) v5.4.4 三项反馈
-if (/本局共 \$\{Math\.min\(view\.round, view\.maxRounds\)\} 圈/.test(html) && /view\.phase==='ended' \? \(parseInt\(view\.winAmount,10\)/.test(html)
+if (/view\.phase==='ended' \? '' : '等待开局'/.test(html) && /view\.phase==='ended' \? \(parseInt\(view\.winAmount,10\)/.test(html)
     && !/\.table-center\.settled \.pot-amount,[\s\S]{0,80}display:none/.test(html))
-  ok('局末桌心持续显示底池总额与本局圈数');
-else bad('局末底池/圈数未持续显示');
+  ok('局末桌心只留底池总额（v6.10.1 结算去重）');
+else bad('局末桌心未只留底池');
 if (!/id="modal-home"/.test(html) && !/modal-home/.test(html))
   ok('结算页已删除「返回主页」（防误触丢总结算）');
 else bad('结算页仍有返回主页');
@@ -954,10 +954,10 @@ if (/FINAL_PILL_MIN_MS = 4500/.test(html) && /hideCompareBannerForNewHand/.test(
   ok('决胜判定条状态化：打断补显示、跨局保留 4.5s、迟到直显、重入安全');
 else bad('决胜判定条状态化未更新');
 
-// 35) v5.4.16 非比牌结束也出决胜判定条
-if (/非比牌结束（弃牌独赢\/封顶摊牌）也出决胜判定条/.test(html) && /showVerdictPill\(html, true, view\.handId/.test(html))
-  ok('弃牌独赢/封顶摊牌结束也出决胜判定条覆盖上一条');
-else bad('非比牌结束判定条缺失');
+// 35) v6.10.1 非比牌结束删顶部横幅，清旧判定
+if (/结算去重：删顶部结算横幅/.test(html) && !/showVerdictPill\(html, true, view\.handId/.test(html))
+  ok('弃牌独赢/封顶摊牌不再出顶部结算横幅');
+else bad('非比牌结束顶部横幅未删');
 
 // 36) v5.4.17 决胜双方亮牌
 if (/decisiveReveal = !!\(E\.lastCompare && E\.lastCompare\.final/.test(html)
@@ -1084,7 +1084,7 @@ else bad('操作手感未落地');
 
 
 // v5.8.1 签名层：光随人走 / 首页视差 / 香槟金环 / 筹码堆 / 荣誉时刻 / 分级震感
-if (/--pot-glow/.test(html) && /chip-stack/.test(html) && /hand-label\$\{isRareLabel/.test(html))
+if (/--pot-glow/.test(html) && /chip-stack/.test(html) && /handLabelTier/.test(html))
   ok('签名层：底池辉光档位 + 筹码成列堆叠 + 豹子顺金烫金牌型');
 else bad('签名层底池/荣誉未落地');
 if (!/initHomeParallax/.test(html))
@@ -1301,7 +1301,7 @@ if (/235 判定顺序/.test(html) && !/PeerJS 公共信令/.test(html) && !/公�
 else bad('v6.9.1 玩法速览未精简');
 
 // v6.9.2 气泡防闪烁:同一气泡保留节点/贴回no-anim/行动气泡只首帧动画/过期淡出
-if (/\.bubble\.no-anim\{ animation:none !important; \}/.test(html) && /data-bid=/.test(html) && /entry\.animated/.test(html) && /actBubSeen/.test(html) && /classList\.add\('fading'\)/.test(html))
+if (/\.bubble\.no-anim\{ animation:none !important; \}/.test(html) && /data-bid=/.test(html) && /entry\.animated/.test(html) && /actBubbleState/.test(html) && /classList\.add\('fading'\)/.test(html))
   ok('v6.9.2 互动/行动气泡存续期不重播动画,过期平滑淡出');
 else bad('v6.9.2 气泡防闪烁未落地');
 
@@ -1390,7 +1390,7 @@ if (/const showFace = !!seen \|\| !!\(duelFlipped && duelFlipped\.has\(i\)\);/.t
   ok('v6.9.8 未看牌时自己手牌牌面不入 DOM（空牌面、无点数花色文本）');
 else bad('v6.9.8 未看牌牌面仍可能进入 DOM');
 // 2) 结算口径：判定药丸与非决胜判定条同时标底池与净额，不再单报「赢 N」
-if (/底池 \$\{data\.winAmount\} · 净/.test(html) && /底池 \$\{potAmt\} · 净/.test(html) && !/· 赢 \$\{data\.winAmount\}/.test(html))
+if (/底池 \$\{data\.winAmount\} · 净/.test(html) && /净胜 <b>/.test(html) && /底池 \$\{potAmt\}/.test(html) && !/· 赢 \$\{data\.winAmount\}/.test(html))
   ok('v6.9.8 结算判定同时标明底池与净额（不再把底池总额说成赢得）');
 else bad('v6.9.8 结算底池/净额口径未落地');
 // 3) 新手语义：看牌跟注×2 标注、加注封顶原因、比牌提示去金光
@@ -1422,6 +1422,42 @@ else bad('v6.10.0 桌面宽屏档未落地');
 if (html.includes("const PROTO_VERSION = 'v6.9.5'"))
   ok('v6.10.0 PROTO_VERSION 保持 v6.9.5（不踢老页面玩家）');
 else bad('v6.10.0 改动 PROTO_VERSION（不应踢掉老页面玩家）');
+
+
+// v6.10.1 牌桌设计十项
+if (/\.interact-tray\{ bottom:calc\(100% \+ 8px\)/.test(html)) ok('v6.10.1 互动托盘移到操作坞上方，不遮按钮行');
+else bad('v6.10.1 互动托盘仍遮操作坞');
+if (/function actBubbleState\(prev, key, now\)/.test(html) && /until:now \+ 3000/.test(html) && /data-act-bub/.test(html))
+  ok('v6.10.1 行动气泡只显示约 3 秒不常驻');
+else bad('v6.10.1 行动气泡仍常驻');
+if (/\.seat \.plate \.state-dot\{ position:static/.test(html) && !/const secBadge = isTurn/.test(html) && !/createElement\('span'\); sec\.className = 'turn-sec'/.test(html))
+  ok('v6.10.1 状态角标进名牌右端，头像秒徽已删');
+else bad('v6.10.1 状态角标/秒徽未去重');
+if (/sd-net/.test(html) && /const pNet = \(p\.potWon\|\|0\) - \(p\.totalBet\|\|0\)/.test(html) && /结算去重：桌心只留底池数/.test(html))
+  ok('v6.10.1 结算明细每行补净盈亏，桌心只留底池');
+else bad('v6.10.1 结算去重/明细净额未落地');
+if (/\.act-btn\.primary\{ background:linear-gradient\(180deg,var\(--gold-bright\),#e08e1b\)/.test(html) &&
+    /\.act-btn\.raise\{ background:linear-gradient\(180deg,#33566b,#1f3d4f\)/.test(html))
+  ok('v6.10.1 跟注金色主按钮、加注蓝灰次级');
+else bad('v6.10.1 操作坞主次未修正');
+if (/duelPendingHint/.test(html) && /hint\.innerHTML = '比牌中…'/.test(html) && /\.cmp-cost\{ bottom:calc\(100% \+ 17px\)/.test(html))
+  ok('v6.10.1 比牌对决文案不抢跑，选人药丸上移');
+else bad('v6.10.1 比牌文案/药丸未修正');
+if (/prop-eligible/.test(html) && /prop-ineligible/.test(html) && /toast-dock/.test(html))
+  ok('v6.10.1 投掷只亮在局座位，提示贴操作坞上方');
+else bad('v6.10.1 投掷选人未修正');
+if (/hand-label\.hl-low/.test(html) && /hand-label\.hl-mid/.test(html) && /hand-label\.hl-high/.test(html) && /function handLabelTier\(label\)/.test(html))
+  ok('v6.10.1 牌型标签按牌力三档配色');
+else bad('v6.10.1 牌型标签分档未落地');
+if (/\.seat\.me \.cards \.pcard \+ \.pcard\{ margin-left:-8px; \}/.test(html))
+  ok('v6.10.1 自己手牌重叠收窄到 -8px');
+else bad('v6.10.1 手牌重叠未收窄');
+if (/function fmtPlateChips\(n\)/.test(html) && /max-width:72px; overflow:hidden; text-overflow:ellipsis/.test(html))
+  ok('v6.10.1 名牌昵称钳宽 72px，筹码大额缩写');
+else bad('v6.10.1 名牌钳制未落地');
+if (html.includes("const PROTO_VERSION = 'v6.9.5'"))
+  ok('v6.10.1 PROTO_VERSION 保持 v6.9.5');
+else bad('v6.10.1 改动 PROTO_VERSION');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
