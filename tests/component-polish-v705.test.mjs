@@ -141,10 +141,9 @@ test('接线：气泡实测落位，四格错误抖动与填满呼吸', () => {
   assert.match(html, /\.plane-fly\{ display:none; \}/);
 });
 
-test('toast 落点：桌面右下角、手机上方居中、窄桌面展开限高', () => {
-  assert.match(html, /\.toast-stack\{ position:fixed; right:16px; bottom:118px;/);
-  assert.match(html, /@media \(max-width:640px\)\{ \.toast-stack\{ left:50%;/);
-  assert.match(html, /\.toast-stack\.expanded\{ max-height:112px; overflow-y:auto;/);
+test('toast 落点：全场景统一顶部居中（v7.0.6 改，右下角退役）', () => {
+  assert.match(html, /\.toast-stack\{ left:50%; right:auto; bottom:auto; transform:translateX\(-50%\);/);
+  assert.match(html, /\.toast-stack\.expanded\{ flex-direction:row;/);
   assert.match(html, /box\.classList\.toggle\('expanded', on\)/);
 });
 

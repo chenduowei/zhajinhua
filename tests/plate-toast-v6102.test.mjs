@@ -24,19 +24,28 @@ test('昵称统一字号：无长度阶梯类/函数，名牌与结算名单全�
   assert.match(html, /\.seat \.plate \.nm\{ font-size:16px; \}/);
 });
 
-test('名牌宽度预算：统一字号下 6 字昵称+（你）+状态角标在钳宽内完整放得下', () => {
-  // 最坏：≥1600 档字号 16，自己 9 字形；头像 30 + 状态 18+1 + 间隙 8×2 + 内边距 5+12
-  const desktopMe = 9 * 16 + 30 + 19 + 16 + 17;
-  const desktopOther = 6 * 16 + 30 + 19 + 16 + 17;
-  // 手机字号 12：头像 23 + 状态 17+1 + 间隙 4×2 + 内边距 4+7
-  const mobileMe = 9 * 12 + 23 + 18 + 8 + 11;
-  const mobileOther = 6 * 12 + 23 + 18 + 8 + 11;
-  assert.ok(desktopMe <= 232, `桌面自己名牌预算 ${desktopMe} ≤ 232`);
-  assert.ok(desktopOther <= 196, `桌面他人名牌预算 ${desktopOther} ≤ 196`);
-  assert.ok(mobileMe <= 176, `手机自己名牌预算 ${mobileMe} ≤ 176`);
-  assert.ok(mobileOther <= 150, `手机他人名牌预算 ${mobileOther} ≤ 150`);
-  assert.match(html, /\.seat\.me \.plate\{ max-width:min\(248px,96vw\); \}/);
-  assert.match(html, /\.seat\.me \.plate\{ max-width:min\(176px,62vw\); \}/);
+test('名牌宽度预算：全桌等宽胶囊，6 字昵称+大筹码+已下在文字列内完整放得下（v7.0.6）', () => {
+  // 每档：[胶囊宽, 内边距左右和, 头像, 间隙, 昵称字号, 筹码字号]
+  const tiers = [
+    [144, 13, 30, 7, 13, 12],   // 手机
+    [168, 15, 34, 8, 14, 13],   // 桌面 641–1023
+    [178, 15, 36, 8, 15, 14],   // ≥1024
+    [188, 15, 38, 8, 16, 15],   // ≥1280
+    [198, 15, 40, 8, 17, 16],   // ≥1600
+  ];
+  for (const [w, pad, av, gap, nmFs, chFs] of tiers) {
+    const textCol = w - pad - av - gap;
+    const nmW = 6 * nmFs; // 6 字昵称（自己不再加「（你）」）
+    // 筹码行最坏两案取大：①12.3万+已下98765（6 位筹码走 d5 档 11px：
+    // 3 数字 .6em+点 .3em+万 1em + 已下标签 2 字 .86em + 5 数字 .6em + 左内边距 8）
+    // ②9999 全字号 + 已下段（d5 11px 同上后段）
+    assert.ok(nmW <= textCol, `胶囊 ${w} 昵称 ${nmW} ≤ 文字列 ${textCol}`);
+    const betSeg = 2 * .86 * 11 + 5 * .6 * 11 + 6;
+    const chipsW = Math.max((3 * .6 + .3 + 1) * 11 + betSeg, 4 * .6 * chFs + betSeg);
+    assert.ok(chipsW <= textCol, `胶囊 ${w} 筹码行 ${chipsW.toFixed(1)} ≤ 文字列 ${textCol}`);
+  }
+  assert.match(html, /width:144px; max-width:none;/);
+  assert.match(html, /width:198px;/);
 });
 
 test('已亮牌提示贴手牌正上方（JS 锚定），不盖牌面', () => {
