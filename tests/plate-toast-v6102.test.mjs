@@ -8,14 +8,14 @@ test('昵称永不截断：名牌 .nm 无 max-width 省略钳制（桌面/手机
   assert.match(html, /\.seat \.plate \.nm,\.seat\.me \.plate \.nm\{ max-width:none; overflow:visible; text-overflow:clip; \}/);
   assert.doesNotMatch(html, /\.seat \.plate \.nm\{ max-width:(72|48)px/);
   assert.doesNotMatch(html, /\.seat\.me \.plate \.nm\{ max-width:62px/);
-  // 昵称输入上限 6 字是预算前提
-  assert.match(html, /id="inp-wname" type="text" maxlength="6"/);
+  // 昵称输入上限 5 字是预算前提（v7.0.9 由 6 收至 5）
+  assert.match(html, /id="inp-wname" type="text" maxlength="5"/);
 });
 
 test('昵称统一字号：无长度阶梯类/函数，名牌与结算名单全员同一字号', () => {
   assert.doesNotMatch(html, /function nmTierCls/);
   assert.doesNotMatch(html, /\.(nm|sd-name|cmp-name)\.n[567]\{/);
-  assert.match(html, /const nmCls = 'nm';/);
+  assert.match(html, /const nmCls = \[\.\.\.String\(p\.name\|\|''\)\]\.length > 5 \? 'nm nm6' : 'nm';/);
   assert.match(html, /<span class="sd-name">/);
   // 统一字号按视口档（同屏全员一致）：手机 12 / 桌面 14 / ≥1280 15 / ≥1600 16
   assert.match(html, /\.seat \.plate \.nm\{\s*grid-area:nm;[^}]*font-size:12px;/);

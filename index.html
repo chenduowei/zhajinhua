@@ -4733,6 +4733,47 @@
           box-shadow:0 6px 18px rgba(0,0,0,.4);
         }
       }
+      /* ---------- v7.0.9 昵称上限 5 字 / 胶囊收窄 ----------
+         用户定：昵称上限 6→5 字，胶囊按「5 字昵称 + 筹码 12.3万 + 状态
+         徽章」最坏情况重算，各档收约一字宽，全桌等宽同高不变。
+         宽度预算（文字列 = 胶囊宽 − 内边距 − 头像 − 间隙和 − 徽章）：
+           手机 128：文字列 128−11−27−10−19=61 ≥ 5×12=60
+           桌面 150（641–1023）：文字列 150−14−32−12−20=72 ≥ 5×14=70
+           桌面 162（≥1024）：文字列 162−14−34−14−21=79 ≥ 5×15=75
+           桌面 172（≥1280）：文字列 172−14−36−14−22=86 ≥ 5×16=80
+           桌面 182（≥1600）：文字列 182−15−38−16−23=90 ≥ 5×17=85
+           矮屏 122：文字列 122−9−25−10−17=61 ≥ 5×12=60
+           横屏 128：文字列 128−9−25−10−18=66 ≥ 5×12.5=62.5
+         旧 6 字昵称（本地旧存档 / 旧版客人）不截断：.nm6 字号微缩到
+         6 字恰好装进文字列（手机 10 / 桌面 12·13·14·15 / 矮屏 10 /
+         横屏 11），其余人统一字号不变。接收端协议上限仍 16 字，
+         旧版客人 6 字昵称入座不被拒。 */
+      .seat .plate,.seat.me .plate{ width:128px; }
+      .seat .plate .nm.nm6{ font-size:10px; }
+      @media (min-width:641px){
+        .seat .plate,.seat.me .plate{ width:150px; }
+        .seat .plate .nm.nm6{ font-size:12px; }
+      }
+      @media (min-width:1024px){
+        .seat .plate,.seat.me .plate{ width:162px; }
+        .seat .plate .nm.nm6{ font-size:13px; }
+      }
+      @media (min-width:1280px){
+        .seat .plate,.seat.me .plate{ width:172px; }
+        .seat .plate .nm.nm6{ font-size:14px; }
+      }
+      @media (min-width:1600px){
+        .seat .plate,.seat.me .plate{ width:182px; }
+        .seat .plate .nm.nm6{ font-size:15px; }
+      }
+      @media (max-width:640px) and (orientation:portrait) and (max-height:700px){
+        .seat .plate,.seat.me .plate{ width:122px; }
+        .seat .plate .nm.nm6{ font-size:10px; }
+      }
+      @media (orientation:landscape) and (max-height:520px){
+        .seat .plate,.seat.me .plate{ width:128px; }
+        .seat .plate .nm.nm6{ font-size:11px; }
+      }
       @media (prefers-reduced-motion: reduce){
         .copy-ic .cp-back,.copy-ic .cp-front,.copy-ic .cp-check,.menu-ic .ml,
         .snd-ic .snd-arc,.snd-ic .snd-slash{ transition:none !important; }
@@ -4796,8 +4837,8 @@
           </div>
           <div class="panel welcome-form" id="welcome-form">
             <div>
-              <span class="field-label">昵称 <span class="set-hint">最多 6 个字</span></span>
-              <input id="inp-wname" type="text" maxlength="6" placeholder="给自己起个昵称" autocomplete="off" aria-label="昵称，最多 6 个字" />
+              <span class="field-label">昵称 <span class="set-hint" id="wname-hint">最多 5 个字</span></span>
+              <input id="inp-wname" type="text" maxlength="5" placeholder="给自己起个昵称" autocomplete="off" aria-label="昵称，最多 5 个字" />
             </div>
             <div>
               <span class="field-label">选个头像</span>
@@ -4930,7 +4971,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.0.8</p>
+        <p class="app-version">v7.0.9</p>
       </div>
     </section>
 
@@ -5302,7 +5343,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.0.8';
+    const APP_VERSION = 'v7.0.9';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -7299,11 +7340,12 @@
         const secBadge = '';
         const dealerBadge = (view.dealer===seatIdx) ? '<span class="dealer-badge">庄</span>' : '';
         // 筹码字号按位数阶梯（v3.12）：≤4 位全尺寸 / 5–6 位 .d5 / ≥7 位 .d7，金额一位不截断；
-        // 网名统一字号完整显示、永不截断（v6.10.2 删长度阶梯，空间按 6 字上限预留）
+        // 网名统一字号完整显示、永不截断（v6.10.2 删长度阶梯；v7.0.9 上限 5 字，旧 6 字微缩适配）
         const dispChips = outcomeHold(view) ? Math.max(0, (p.chips|0) - (p.potWon|0)) : (p.chips|0);
         const chipsDigits = String(Math.max(0, dispChips)).length;
         const chipsCls = 'chips' + (chipsDigits>=7 ? ' d7' : (chipsDigits>=5 ? ' d5' : ''));
-        const nmCls = 'nm';
+        // v7.0.9 昵称上限 5 字；旧 6 字昵称（旧存档/旧版客人）挂 .nm6 字号微缩完整显示、不截断
+        const nmCls = [...String(p.name||'')].length > 5 ? 'nm nm6' : 'nm';
         // 倒计时只保留头像光环（ring），不再在座位下方叠加进度条+秒数，避免座位高度膨胀
         /* 看牌交互（本轮）：手牌上不再有任何开关——手牌本身可点（绑定见座位生成后）：
            未看牌且轮到自己时轻点手牌即看牌、长按 0.4s 看牌与进度环保留；看牌后
@@ -9844,8 +9886,8 @@
           setTimeout(()=>{ try{ conn.close(); }catch(e){} }, 300);
           return;
         }
-        // 入站昵称只留 16 字协议安全上限（防滥用载荷，非显示截断）：新昵称输入端已限 6 字、
-        // 旧存档最长 8 字，正常名字永远到不了这条线，全站显示完整不截断（v3.12）
+        // 入站昵称只留 16 字协议安全上限（防滥用载荷，非显示截断）：v7.0.9 起本地输入限 5 字，
+        // 但接收端不收紧——旧版客人 6 字昵称、旧存档最长 8 字照常入座，胶囊微缩字号完整显示
         const name = (typeof msg.name==='string' && msg.name.trim() ? msg.name : '玩家').slice(0,16);
         // 头像色为向后兼容追加字段：老版本客人没有该字段时给默认头像色，不报错不丢人
         const avatar = AVATAR_COLORS.includes(msg.avatar) ? msg.avatar : AVATAR_COLORS[0];
@@ -11978,6 +12020,10 @@
       inp.value = Prefs.data.name || FUN_NAMES[(Math.random()*FUN_NAMES.length)|0];
       identitySelColor = Prefs.data.avatarColor || AVATAR_COLORS[0];
       inp.disabled = !identityEditing;
+      // v7.0.9 旧 6 字昵称兼容：照常保留不自动改名；编辑时提示新上限 5 字
+      const hint = $('#wname-hint');
+      if(hint) hint.textContent = [...(Prefs.data.name || '')].length > 5
+        ? '最多 5 个字（旧昵称可保留，改名后按 5 字）' : '最多 5 个字';
       const form = $('#welcome-form');
       if(form) form.hidden = !identityEditing;
       const card = $('#id-card');
@@ -11988,10 +12034,11 @@
       renderAvPick();
     }
     function saveIdentity(){
-      // 昵称上限 6 字由输入框 maxlength 落实（新输入超限直接截停）；此处不再 slice——
-      // 已存的超长旧昵称（旧上限 8 字）原样保留、不强制改名，全站完整显示（v3.12）
+      // v7.0.9 昵称上限 5 字：输入框 maxlength 截停新输入，此处再校验一道；
+      // 已存旧 6 字昵称原样保留不强制改名（未改动时放行，改名后须 ≤5 字），全站完整显示
       const name = ($('#inp-wname').value || '').trim();
       if(!name){ toast('先给自己起个昵称吧'); return false; }
+      if([...name].length > 5 && name !== Prefs.data.name){ toast('昵称最多 5 个字'); return false; }
       Prefs.data.name = name; Prefs.data.avatarColor = identitySelColor; Prefs.save();
       applyIdentityToHome();
       return true;
