@@ -14,7 +14,6 @@
 | --- | --- |
 | 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | 最新版 v6.9.8，推荐 |
 | 🇨🇳 [腾讯云 CloudBase](https://zhajinhua-d9g06qyzda75a60a4-1551875811.tcloudbaseapp.com/) | 国内入口 |
-| 📥 [离线单文件](https://github.com/chenduowei/zhajinhua/releases/latest) | 下载 Release 附件 `zhajinhua-v*.html`，双击即玩，单机完全离线 |
 
 **和朋友开局只要三步**：打开链接写个昵称 → 房主点「创建房间」，把 4 位房号发给大家 → 朋友点「加入房间」输入房号。房间可设 4 位密码 🔐，私聊发，别写在群里。手机可「添加到主屏幕」装成全屏 App，打开过一次后断网也能秒开。
 
