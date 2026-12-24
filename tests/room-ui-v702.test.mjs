@@ -96,11 +96,10 @@ test('复制成功态：按钮内变已复制约 1.6 秒恢复，不弹 toast', 
   assert.deepEqual({ ...copyDoneState() }, { label: '已复制 ✓', holdMs: 1600 });
   assert.match(html, /function setCopyDone\(\)/);
   assert.match(html, /lab\.textContent = st\.label/);
-  assert.match(html, /lab\.textContent = '复制邀请链接'/);
+  assert.match(html, /lab\.textContent = '复制邀请文案'/);
   assert.doesNotMatch(html, /toast\(ok \? '邀请链接已复制/);
-  // 系统分享优先与 file:// 降级保留
-  assert.match(html, /navigator\.share\(\{ title:'炸金花联机'/);
-  assert.match(html, /本地文件没有邀请链接，房号文案已复制/);
+  // v7.0.3 起去系统分享页，文案直达剪贴板（详见 invite-copy-v703）
+  assert.doesNotMatch(html, /navigator\.share/);
 });
 
 test('创建页邀请卡结构：四格瓷砖+参数一行+状态行，无副题重复说明', () => {

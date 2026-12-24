@@ -4,11 +4,11 @@ import fs from 'node:fs';
 
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
-test('创建房间页精简：无入口提示条、无复制房号，只留复制邀请链接', () => {
+test('创建房间页精简：无入口提示条、无复制房号，只留复制邀请文案', () => {
   assert.doesNotMatch(html, /toast\('房间已创建，把房号发给朋友吧'\)/);
   assert.doesNotMatch(html, /id="btn-copy-code"/);
   assert.doesNotMatch(html, /\$\('#btn-copy-code'\)\.addEventListener/);
-  assert.match(html, /id="btn-copy-invite"[^>]*><svg class="ic sm"[^>]*><use id="copy-invite-use" href="#i-share"\/><\/svg><span id="copy-invite-label">复制邀请链接<\/span>/);
+  assert.match(html, /id="btn-copy-invite"[^>]*><svg class="ic sm"[^>]*><use id="copy-invite-use" href="#i-copy"\/><\/svg><span id="copy-invite-label">复制邀请文案<\/span>/);
   // 房号本身仍大字可读，复制成功等必要反馈保留
   assert.match(html, /id="lobby-code"/);
   assert.match(html, /已复制 ✓/);
