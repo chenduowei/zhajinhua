@@ -126,7 +126,7 @@ test('加入页四格结构：填满才可点，密码展开/观战文字链/错
   assert.match(html, /autocomplete="one-time-code"/);
   assert.match(html, /<input id="inp-code" type="hidden" \/>/);
   assert.match(html, /id="btn-join" type="button" disabled/);
-  assert.match(html, /jb\.disabled = !!Game\.joining \|\| !otpComplete\(otpCurrentCells\(\)\)/);
+  assert.match(html, /jb\.disabled = !!Game\.joining \|\| !ready/);
   assert.match(html, /id="join-pwd-toggle"[^>]*aria-expanded="false"/);
   assert.match(html, /id="join-pwd-wrap" hidden/);
   assert.match(html, /id="btn-spectate" type="button">只看牌？观战本桌</);

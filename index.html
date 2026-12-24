@@ -4286,6 +4286,126 @@
       @media (prefers-reduced-motion: reduce){
         .seat .plate .plate-bet{ animation:none !important; }
       }
+
+      /* ---------- v7.0.5 组件手法融入（number-flow/sonner/floating-ui/input-otp）----------
+         不引外部库，手写同等交互质感；零依赖单文件不变。 */
+      /* 1) 数字逐位滚动：每位一列 0-9×3 条带，transform 翻滚；列宽固定
+            .60em 等宽不跳宽，新增位宽从 0 长出，静态字（. / 万）淡入 */
+      .roll-num{ display:inline-flex; align-items:baseline; overflow:hidden; vertical-align:bottom;
+        line-height:1; font-variant-numeric:tabular-nums; }
+      .roll-col{ display:inline-block; width:.60em; height:1em; overflow:hidden; flex:none; }
+      .roll-col.new{ animation:roll-col-in .45s var(--ease-io) both; }
+      .roll-col.gone{ animation:roll-col-out .35s var(--ease-io) both; }
+      @keyframes roll-col-in{ from{ width:0; opacity:0; } to{ width:.60em; opacity:1; } }
+      @keyframes roll-col-out{ from{ width:.60em; opacity:1; } to{ width:0; opacity:0; } }
+      .roll-strip{ display:flex; flex-direction:column; transition:transform .52s cubic-bezier(.22,1.18,.36,1); will-change:transform; }
+      .roll-strip > span{ display:block; height:1em; line-height:1; text-align:center; }
+      .roll-static{ display:inline-block; animation:roll-static-in .3s var(--ease-io) both; }
+      @keyframes roll-static-in{ from{ opacity:0; } to{ opacity:1; } }
+      .pot-amount .roll-num{ line-height:1.14; }
+      /* 2) toast 堆叠（sonner）：桌面落右下角空毡区（操作坞上方，展开向上
+            生长，零遮挡座位/手牌/名牌/底池/操作坞；顶栏下居中会压顶部
+            座位手牌，已弃），手机落牌桌上方空区居中（原落点好，不动）。
+            新条在前滑入，旧条缩放下沉露边压缩（最多露 3 条），hover/点按
+            展开全部；窄桌面展开态限高滚动，避开右下座位名牌。特殊条
+            （near-hand/dock）不进堆叠，保持原落点。z 200 高于弹窗 150 */
+      .toast-stack{ position:fixed; right:16px; bottom:118px; z-index:200;
+        display:flex; flex-direction:column; align-items:flex-end; pointer-events:none;
+        width:max-content; max-width:min(92vw,360px); }
+      @media (min-width:641px) and (max-width:1439px){
+        .toast-stack.expanded{ max-height:112px; overflow-y:auto; scrollbar-width:none; }
+        .toast-stack.expanded::-webkit-scrollbar{ display:none; } }
+      @media (min-width:641px) and (max-width:900px){
+        .toast-stack.expanded{ max-height:82px; } }
+      @media (max-width:640px){ .toast-stack{ left:50%; right:auto; bottom:auto;
+        transform:translateX(-50%); align-items:center;
+        top:calc(env(safe-area-inset-top,0px) + 50px); max-width:94vw; } }
+      .toast-item{ pointer-events:auto; position:relative; display:flex; align-items:center; gap:8px;
+        background:rgba(8,16,11,.95); border:1px solid var(--hairline-hi); color:var(--ink);
+        padding:.45rem .6rem .45rem .95rem; border-radius:16px; font-size:13px; line-height:1.45;
+        max-width:min(92vw,360px); text-align:left; overflow-wrap:anywhere; white-space:normal;
+        box-shadow:0 18px 40px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,252,240,.12);
+        backdrop-filter:blur(10px) saturate(1.2); -webkit-backdrop-filter:blur(10px) saturate(1.2);
+        transition:transform .38s cubic-bezier(.22,1.12,.36,1), opacity .3s var(--ease-io), margin .38s var(--ease-io);
+        animation:toast-in .38s cubic-bezier(.22,1.12,.36,1) both; cursor:pointer; touch-action:pan-y; }
+      @media (max-width:640px){ .toast-item{ font-size:12.5px; max-width:94vw; } }
+      @keyframes toast-in{ from{ opacity:0; transform:translateY(12px) scale(.96); } to{ opacity:1; transform:translateY(0) scale(1); } }
+      @media (max-width:640px){ .toast-item{ animation-name:toast-in-top; } }
+      @keyframes toast-in-top{ from{ opacity:0; transform:translateY(-14px) scale(.96); } to{ opacity:1; transform:translateY(0) scale(1); } }
+      .toast-item.leaving{ opacity:0 !important; transform:translateY(-10px) scale(.96) !important; }
+      .toast-item .toast-x{ flex:none; width:26px; height:26px; border-radius:50%; border:0; cursor:pointer;
+        background:rgba(255,255,255,.08); color:var(--ink-dim); font-size:14px; line-height:1;
+        display:grid; place-items:center; font-family:inherit; }
+      .toast-item .toast-x:hover{ background:rgba(255,255,255,.16); color:var(--ink); }
+      /* 3) 气泡避让（floating-ui）：JS 算 flip/shift 后 .placed 以左上坐标
+            落位，箭头随 --arrow-x/--arrow-y 回指锚点；入场只缩放淡入，
+            不再用 translate 百分比动画与定位打架 */
+      .seat .bubble.placed{ transform:none; animation:bubble-pop .22s var(--ease-io) both; }
+      @keyframes bubble-pop{ from{ opacity:0; scale:.85; } to{ opacity:1; scale:1; } }
+      .seat .bubble.placed::after{ left:var(--arrow-x,50%); }
+      .seat .bubble.placed.side-bottom::after{
+        bottom:auto; top:-5px; border-top-color:transparent; border-bottom:5px solid rgba(6,20,13,.92); border-top:0; }
+      .seat .bubble.placed.side-left::after,.seat .bubble.placed.side-right::after{
+        left:auto; bottom:auto; top:var(--arrow-y,50%); transform:translateY(-50%);
+        border:5px solid transparent; }
+      .seat .bubble.placed.side-left::after{ right:-5px; border-left-color:rgba(6,20,13,.92); border-right:0; }
+      .seat .bubble.placed.side-right::after{ left:-5px; border-right-color:rgba(6,20,13,.92); border-left:0; }
+      /* 4) 四格房号打磨（input-otp）：焦点金环+呼吸、已填实心感、错误
+            整组抖动红边、逐格弹入、填满按钮呼吸高亮 */
+      .otp-row .otp-cell{ transition:border-color .18s var(--ease-io), box-shadow .18s var(--ease-io), background .18s var(--ease-io); }
+      .otp-row .otp-cell.filled{
+        background:linear-gradient(180deg, rgba(246,227,174,.20), rgba(0,0,0,.30));
+        box-shadow:inset 0 1px 0 rgba(255,252,240,.20), 0 6px 16px rgba(0,0,0,.30); }
+      .otp-row .otp-cell:focus{
+        box-shadow:0 0 0 3px rgba(232,193,90,.28), 0 0 18px rgba(232,193,90,.22), inset 0 1px 0 rgba(255,252,240,.15);
+        animation:otp-focus-pulse 1.6s var(--ease-io) infinite; }
+      @keyframes otp-focus-pulse{
+        0%,100%{ box-shadow:0 0 0 3px rgba(232,193,90,.28), 0 0 14px rgba(232,193,90,.16), inset 0 1px 0 rgba(255,252,240,.15); }
+        50%{ box-shadow:0 0 0 4px rgba(232,193,90,.36), 0 0 22px rgba(232,193,90,.30), inset 0 1px 0 rgba(255,252,240,.15); } }
+      .otp-row .otp-cell.pop{ animation:otp-pop .34s cubic-bezier(.22,1.4,.36,1) both; }
+      @keyframes otp-pop{ 0%{ transform:scale(.86); } 60%{ transform:scale(1.07); } 100%{ transform:scale(1); } }
+      .otp-row.error .otp-cell{ border-color:rgba(224,86,78,.85); box-shadow:0 0 0 3px rgba(224,86,78,.20); }
+      .otp-row.error{ animation:otp-shake .42s var(--ease-io); }
+      @keyframes otp-shake{ 0%,100%{ transform:translateX(0); } 20%{ transform:translateX(-7px); }
+        40%{ transform:translateX(6px); } 60%{ transform:translateX(-4px); } 80%{ transform:translateX(3px); } }
+      #btn-join.ready{ animation:join-ready 1.8s var(--ease-io) infinite; }
+      @keyframes join-ready{
+        0%,100%{ box-shadow:0 8px 22px rgba(0,0,0,.35), 0 0 0 0 rgba(232,193,90,.0); }
+        50%{ box-shadow:0 8px 22px rgba(0,0,0,.35), 0 0 22px 2px rgba(232,193,90,.38); } }
+      /* 5) 动态图标（动态图标库手法）：平时静止，状态变化时动一次；
+            内联 SVG 部件 + CSS 过渡，状态由既有 class/aria 驱动 */
+      .copy-ic .cp-back,.copy-ic .cp-front{ transition:opacity .22s var(--ease-io), transform .22s var(--ease-io);
+        transform-box:fill-box; transform-origin:center; }
+      .copy-ic .cp-check{ stroke-dasharray:24; stroke-dashoffset:24;
+        transition:stroke-dashoffset .38s var(--ease-io) .06s; }
+      .invite-copy.copied .copy-ic .cp-back,.invite-copy.copied .copy-ic .cp-front{
+        opacity:0; transform:scale(.55); }
+      .invite-copy.copied .copy-ic .cp-check{ stroke-dashoffset:0; }
+      .menu-ic .ml{ transition:transform .3s var(--ease-io), opacity .2s var(--ease-io);
+        transform-box:fill-box; transform-origin:center; }
+      #btn-menu[aria-expanded="true"] .menu-ic .ml1{ transform:translateY(5px) rotate(45deg); }
+      #btn-menu[aria-expanded="true"] .menu-ic .ml2{ opacity:0; transform:scaleX(0); }
+      #btn-menu[aria-expanded="true"] .menu-ic .ml3{ transform:translateY(-5px) rotate(-45deg); }
+      .snd-ic .snd-arc{ transition:opacity .3s var(--ease-io), transform .3s var(--ease-io);
+        transform-box:view-box; transform-origin:13px 12px; }
+      .snd-ic .snd-arc.a2{ transition-delay:.07s; }
+      .snd-ic .snd-slash{ stroke-dasharray:23; stroke-dashoffset:23;
+        transition:stroke-dashoffset .32s var(--ease-io) .05s; }
+      [aria-pressed="false"] .snd-ic .snd-arc{ opacity:0; transform:scale(.55); }
+      [aria-pressed="false"] .snd-ic .snd-slash{ stroke-dashoffset:0; }
+      .plane-fly{ position:fixed; z-index:210; pointer-events:none; color:var(--gold-bright);
+        animation:plane-fly .65s var(--ease-io) forwards; }
+      @keyframes plane-fly{ 0%{ opacity:1; transform:translate(0,0) rotate(0deg); }
+        100%{ opacity:0; transform:translate(52px,-44px) rotate(14deg); } }
+      @media (prefers-reduced-motion: reduce){
+        .copy-ic .cp-back,.copy-ic .cp-front,.copy-ic .cp-check,.menu-ic .ml,
+        .snd-ic .snd-arc,.snd-ic .snd-slash{ transition:none !important; }
+        .plane-fly{ display:none; }
+        .roll-strip{ transition:none !important; }
+        .roll-col.new,.roll-col.gone,.roll-static,.toast-item,.seat .bubble.placed,
+        .otp-row .otp-cell.pop,.otp-row.error,.otp-row .otp-cell:focus,#btn-join.ready{ animation:none !important; }
+        .toast-item{ transition:opacity .15s linear; }
+      }
     </style>
   </head>
   <body>
@@ -4294,8 +4414,6 @@
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
       <defs>
         <symbol id="i-robot" viewBox="0 0 24 24"><path d="M12 8V4.5"/><circle cx="12" cy="3" r="1.15" fill="currentColor" stroke="none"/><rect x="4" y="8" width="16" height="11" rx="2.5"/><path d="M2.5 13v3M21.5 13v3"/><path d="M9 13.2h.01M15 13.2h.01"/><path d="M9.5 16.4h5"/></symbol>
-        <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z"/><path d="M16.2 9a4.4 4.4 0 0 1 0 6"/><path d="M18.6 6.4a8 8 0 0 1 0 11.2"/></symbol>
-        <symbol id="i-volume-off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></symbol>
         <symbol id="i-cards" viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="13" height="15" rx="2"/><path d="M8.5 6.5v-1A2.5 2.5 0 0 1 11 3h8.5A2.5 2.5 0 0 1 22 5.5v9a2.5 2.5 0 0 1-2.5 2.5h-1"/><path d="M9 10.2c.9 1.8 2.6 2.7 4.4 2.8-1.5.7-2.3 1.8-2.6 3.4-.3-1.6-1.1-2.7-2.6-3.4 1.8-.1 3.5-1 4.4-2.8" stroke-width="1.7"/></symbol>
         <symbol id="i-list" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></symbol>
         <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
@@ -4311,9 +4429,7 @@
         <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21.5v-18"/><path d="M5 4c4.5-2.2 7.5 2 14 0v9c-6.5 2-9.5-2.2-14 0"/></symbol>
         <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2.8" width="6" height="11" rx="3"/><path d="M5.6 11.2a6.4 6.4 0 0 0 12.8 0"/><path d="M12 17.6V21M8.6 21h6.8"/></symbol>
         <symbol id="i-chev" viewBox="0 0 24 24"><path d="M5.5 9.5 12 16l6.5-6.5"/></symbol>
-        <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
         <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 4.5H4v11h4.5V20l4.8-4.5H20z"/><path d="M7.5 8.5h9M7.5 11.8h6"/></symbol>
-        <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
       </defs>
     </svg>
     <!-- ================= HOME（欢迎页已合一：进应用即此页） ================= -->
@@ -4450,7 +4566,7 @@
           </button>
           <div class="fold-body" hidden><div class="fold-inner"><div class="fold-pad">
             <div class="sound-row">
-              <button class="btn ghost small" id="btn-sound"></button>
+              <button class="btn ghost small" id="btn-sound" aria-pressed="true"><svg class="ic sm snd-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z"/><path class="snd-arc a1" d="M16.2 9a4.4 4.4 0 0 1 0 6"/><path class="snd-arc a2" d="M18.6 6.4a8 8 0 0 1 0 11.2"/><path class="snd-slash" d="M4.5 4.5l15 15"/></svg><span id="sound-label">音效：开</span></button>
               <input type="range" id="vol-slider" min="0" max="100" step="1" value="80" aria-label="音量" />
               <button class="btn ghost small" id="btn-haptics">震动：开</button>
               <button class="btn ghost small" id="btn-ambience">音景：关</button>
@@ -4478,7 +4594,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.0.4</p>
+        <p class="app-version">v7.0.5</p>
       </div>
     </section>
 
@@ -4496,7 +4612,7 @@
             <span class="code-tile">-</span><span class="code-tile">-</span><span class="code-tile">-</span><span class="code-tile">-</span>
           </div>
           <p class="invite-params" id="lobby-settings"></p>
-          <button class="btn room-main-btn invite-copy" id="btn-copy-invite" type="button"><svg class="ic sm" aria-hidden="true"><use id="copy-invite-use" href="#i-copy"/></svg><span id="copy-invite-label">复制邀请文案</span></button>
+          <button class="btn room-main-btn invite-copy" id="btn-copy-invite" type="button"><svg class="ic sm copy-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="cp-back" d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/><rect class="cp-front" x="9" y="9" width="11" height="11" rx="2"/><path class="cp-check" d="M6.5 12.5l3.5 3.5L17.5 8.5"/></svg><span id="copy-invite-label">复制邀请文案</span></button>
           <p class="invite-state"><span class="conn-dot" id="conn-dot" aria-hidden="true"></span><span id="conn-text" role="status" aria-live="polite">正在连接联机服务…</span></p>
         </div>
         <p class="lobby-note" id="lobby-note" hidden></p>
@@ -4521,9 +4637,9 @@
         <div class="duel-pill" id="duel-pill" hidden role="status" aria-live="polite"></div>
         <span class="spacer"></span>
         <button class="icon-btn" id="btn-chat-top" type="button" title="聊天与记录" aria-label="聊天与记录" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span class="chat-dot" id="chat-top-dot" hidden></span></button>
-        <button class="icon-btn" id="btn-menu" type="button" title="菜单" aria-label="菜单" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
+        <button class="icon-btn" id="btn-menu" type="button" title="菜单" aria-label="菜单" aria-expanded="false"><svg class="ic menu-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="ml ml1" d="M4 7h16"/><path class="ml ml2" d="M4 12h16"/><path class="ml ml3" d="M4 17h16"/></svg></button>
         <div class="game-menu" id="game-menu" hidden>
-          <button class="gm-row" id="btn-sound-menu" type="button"><svg class="ic" aria-hidden="true"><use id="sound-menu-use" href="#i-volume"/></svg><span class="gm-label">音效</span><span class="gm-state" id="sound-state">开</span></button>
+          <button class="gm-row" id="btn-sound-menu" type="button" aria-pressed="true"><svg class="ic snd-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z"/><path class="snd-arc a1" d="M16.2 9a4.4 4.4 0 0 1 0 6"/><path class="snd-arc a2" d="M18.6 6.4a8 8 0 0 1 0 11.2"/><path class="snd-slash" d="M4.5 4.5l15 15"/></svg><span class="gm-label">音效</span><span class="gm-state" id="sound-state">开</span></button>
           <button class="gm-row" id="btn-voice" type="button"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span class="gm-label">语音</span><span class="gm-state" id="voice-state">关</span></button>
           <button class="gm-row" id="btn-summary-peek" type="button"><svg class="ic" aria-hidden="true"><use href="#i-ledger"/></svg><span class="gm-label">查看总结算</span></button>
           <button class="gm-row" id="btn-settle" type="button"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span class="gm-label">结束本场</span></button>
@@ -4572,7 +4688,7 @@
           <div class="emoji-bar" id="emoji-bar"></div>
           <div class="chat-bar" id="chat-bar">
             <input id="chat-input" type="text" maxlength="30" placeholder="说点什么…（最多 30 字）" autocomplete="off" enterkeyhint="send" aria-label="聊天输入，最多 30 字" />
-            <button class="btn small" id="chat-send" type="button">发送</button>
+            <button class="btn small" id="chat-send" type="button"><svg class="ic sm send-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>发送</button>
           </div>
         </div>
         <!-- 结算条（本轮改位）：局末唯一呈现，从桌心移进操作坞占操作行这一排——
@@ -4749,6 +4865,7 @@
     <!-- 语音远端音频元素容器（不可见） -->
     <div id="voice-audios" hidden></div>
 
+    <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <!-- PWA 更新提示条（v6.9.6）：新版 Service Worker 等待时才亮出，点击后才切换并刷新，不在对局中途强刷 -->
     <div class="sw-update" id="sw-update" role="status" aria-live="polite" hidden>
@@ -4849,7 +4966,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.0.4';
+    const APP_VERSION = 'v7.0.5';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -5052,7 +5169,225 @@
       t.style.left = cx + 'px';
       t.style.top = Math.max(8, top) + 'px';
     }
+
+    /* @component-polish-begin */
+    /* v7.0.5 组件手法纯函数（灵感：number-flow/sonner/floating-ui/input-otp，
+       手写实现零依赖）：数字位拆分、toast 堆叠布局、气泡 flip/shift、
+       四格视觉状态，与 DOM 解耦，单测抽标记块真跑 */
+    function rollNumValue(text){
+      const t = String(text == null ? '' : text);
+      const n = parseFloat(t.replace(/[^\d.]/g, ''));
+      if(!isFinite(n)) return 0;
+      return t.includes('万') ? n * 10000 : n;
+    }
+    /* 位拆分：右对齐逐字配对；数字列给 from/to，静态字（./万）整段淡入；
+       位数增减时缺位以 '' 表示（新位长出/旧位收起）。方向由数值增减定 */
+    function rollPlan(fromText, toText){
+      const from = String(fromText == null ? '' : fromText);
+      const to = String(toText == null ? '' : toText);
+      const dir = rollNumValue(to) >= rollNumValue(from) ? 1 : -1;
+      const len = Math.max(from.length, to.length);
+      const fp = from.padStart(len, ' '), tp = to.padStart(len, ' ');
+      const cols = [];
+      for(let i = 0; i < len; i++){
+        const f = fp[i] === ' ' ? '' : fp[i], t = tp[i] === ' ' ? '' : tp[i];
+        cols.push({ from:f, to:t, kind:(t && !/\d/.test(t)) ? 'static' : 'digit' });
+      }
+      return { dir, cols, changed: from !== to };
+    }
+    /* 条带位置：0-9 三段条带，中段起步；增向只向上滚（含 9→0 进位
+       续滚）、减向只向下滚（含 0→9 借位续滚），不走回头路 */
+    function digitRollPos(fromD, toD, dir){
+      const f = /\d/.test(fromD || '') ? +fromD : +toD;
+      const t = /\d/.test(toD || '') ? +toD : f;
+      const fromPos = 10 + f;
+      let toPos;
+      if(dir >= 0) toPos = t >= f ? 10 + t : 20 + t;
+      else toPos = t <= f ? 10 + t : t;
+      return { fromPos, toPos };
+    }
+    /* toast 堆叠布局：depth 0 为最新（最前）；折叠时旧条缩放下沉露边，
+       最多露 3 条（depth>=3 隐藏）；展开时全部等大纵列 */
+    function toastStackLayout(count, expanded){
+      const out = [];
+      for(let d = 0; d < count; d++){
+        if(expanded) out.push({ depth:d, scale:1, opacity:1, shiftY:0, marginTop:d ? 8 : 0, visible:true });
+        else if(d === 0) out.push({ depth:d, scale:1, opacity:1, shiftY:0, marginTop:0, visible:true });
+        else if(d === 1) out.push({ depth:d, scale:.96, opacity:.85, shiftY:-3, marginTop:-37, visible:true });
+        else if(d === 2) out.push({ depth:d, scale:.92, opacity:.6, shiftY:-6, marginTop:-41, visible:true });
+        else out.push({ depth:d, scale:.9, opacity:0, shiftY:-10, marginTop:-40, visible:false });
+      }
+      return out;
+    }
+    /* 气泡避让（floating-ui flip/shift）：锚点四侧候选（上优先），按
+       视口溢出面积 + 障碍（邻座名牌/底池）重叠面积打分选最优，
+       再 shift 钳进视口；箭头偏移回指锚点中心并钳在气泡边内 */
+    function bubblePlace(anchor, size, viewport, obstacles, opts){
+      const pad = (opts && opts.pad != null) ? opts.pad : 8;
+      const gap = (opts && opts.gap != null) ? opts.gap : 8;
+      const cx = anchor.left + anchor.width / 2, cy = anchor.top + anchor.height / 2;
+      const cand = [
+        { side:'top',    x:cx - size.width / 2, y:anchor.top - gap - size.height },
+        { side:'bottom', x:cx - size.width / 2, y:anchor.bottom + gap },
+        { side:'left',   x:anchor.left - gap - size.width, y:cy - size.height / 2 },
+        { side:'right',  x:anchor.right + gap, y:cy - size.height / 2 }
+      ];
+      const overlap = (x, y, r) => {
+        const ox = Math.max(0, Math.min(x + size.width, r.right) - Math.max(x, r.left));
+        const oy = Math.max(0, Math.min(y + size.height, r.bottom) - Math.max(y, r.top));
+        return ox * oy;
+      };
+      let best = null;
+      cand.forEach((c, i)=>{
+        const x = Math.min(Math.max(c.x, pad), Math.max(pad, viewport.width - pad - size.width));
+        const y = Math.min(Math.max(c.y, pad), Math.max(pad, viewport.height - pad - size.height));
+        const overflow = Math.max(0, pad - c.x) * size.height + Math.max(0, c.x + size.width - (viewport.width - pad)) * size.height
+          + Math.max(0, pad - c.y) * size.width + Math.max(0, c.y + size.height - (viewport.height - pad)) * size.width;
+        let score = overflow + i * 1; // 同分保序：上 > 下 > 左 > 右
+        (obstacles || []).forEach(r=>{ score += overlap(x, y, r) * 2; });
+        if(!best || score < best.score) best = { side:c.side, x, y, score };
+      });
+      const arrowX = Math.min(Math.max(cx - best.x, 14), Math.max(14, size.width - 14));
+      const arrowY = Math.min(Math.max(cy - best.y, 12), Math.max(12, size.height - 12));
+      return { x:best.x, y:best.y, side:best.side, arrowX, arrowY };
+    }
+    /* 四格视觉状态：已填/焦点/错误/填满（按钮呼吸）一处判定 */
+    function otpVisualState(cells, focusIdx, error){
+      const list = [0,1,2,3].map(i=>(cells && cells[i]) || '');
+      return {
+        cellCls: list.map((c, i)=>[c ? 'filled' : '', i === focusIdx ? 'focus' : ''].filter(Boolean).join(' ')),
+        ready: list.every(c=>/^\d$/.test(c)),
+        shake: !!error
+      };
+    }
+    /* @component-polish-end */
+
+    /* 数字逐位滚动渲染（number-flow）：prev 存 Game._rollPrev[key]，
+       同值重渲染不重播；连续变化以最新目标为起点合并、不排队。
+       条带先落 fromPos，下一帧切 toPos 由 CSS 过渡翻滚 */
+    function rollNumHTML(key, text){
+      const to = String(text);
+      Game._rollPrev = Game._rollPrev || {};
+      const from = Game._rollPrev[key];
+      Game._rollPrev[key] = to;
+      if(from == null || from === to || reducedMotion())
+        return `<span class="roll-num" aria-hidden="true">${esc(to)}</span>`;
+      const plan = rollPlan(from, to);
+      const cols = plan.cols.map(c=>{
+        if(c.kind === 'static') return `<span class="roll-static">${esc(c.to)}</span>`;
+        if(!c.to) return `<span class="roll-col gone"><span class="roll-strip" style="transform:translateY(-${10 + (+c.from)}em)">${rollStripDigits()}</span></span>`;
+        const pos = digitRollPos(c.from, c.to, plan.dir);
+        const isNew = !c.from;
+        return `<span class="roll-col${isNew ? ' new' : ''}"><span class="roll-strip" data-roll-to="${pos.toPos}" style="transform:translateY(-${pos.fromPos}em)">${rollStripDigits()}</span></span>`;
+      }).join('');
+      return `<span class="roll-num" aria-hidden="true">${cols}</span>`;
+    }
+    function rollStripDigits(){
+      let h = '';
+      for(let r = 0; r < 3; r++) for(let d = 0; d < 10; d++) h += `<span>${d}</span>`;
+      return h;
+    }
+    function applyRollAnimations(root){
+      (root || document).querySelectorAll('.roll-strip[data-roll-to]').forEach(st=>{
+        const to = st.dataset.rollTo;
+        delete st.dataset.rollTo;
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{ st.style.transform = `translateY(-${to}em)`; }));
+      });
+    }
+    /* toast 堆叠（v7.0.5 sonner 手法）：普通提示进堆叠——新条在前滑入、
+       旧条缩放下沉露边（最多露 3 条），各自独立计时，hover/点按展开
+       全部并暂停计时，可点 × 或横滑关闭单条；同文案重复只刷新计时
+       并提到最前，不刷屏。特殊条（near-hand 已亮牌 / dock 投掷选人）
+       不进堆叠，保持原锚定落点单条呈现 */
+    const ToastStack = { items:[], expanded:false };
+    function layoutToasts(){
+      const box = $('#toast-stack'); if(!box) return;
+      const layout = toastStackLayout(ToastStack.items.length, ToastStack.expanded);
+      ToastStack.items.forEach((it, i)=>{
+        const L = layout[i];
+        it.el.style.display = L.visible ? '' : 'none';
+        it.el.style.marginTop = L.marginTop + 'px';
+        it.el.style.opacity = L.opacity;
+        it.el.style.zIndex = String(100 - i);
+        if(!it.dragging) it.el.style.transform = `translateY(${L.shiftY}px) scale(${L.scale})`;
+      });
+    }
+    function toastArmTimer(it){
+      clearTimeout(it.timer);
+      it.expires = Date.now() + it.remaining;
+      it.timer = setTimeout(()=>dismissToast(it), it.remaining);
+    }
+    function dismissToast(it){
+      const i = ToastStack.items.indexOf(it);
+      if(i < 0) return;
+      ToastStack.items.splice(i, 1);
+      clearTimeout(it.timer);
+      it.el.classList.add('leaving');
+      setTimeout(()=>it.el.remove(), reducedMotion() ? 0 : 200);
+      layoutToasts();
+    }
+    function setToastsExpanded(on){
+      if(ToastStack.expanded === on) return;
+      ToastStack.expanded = on;
+      const box = $('#toast-stack'); if(box) box.classList.toggle('expanded', on);
+      ToastStack.items.forEach(it=>{
+        if(on){ clearTimeout(it.timer); it.remaining = Math.max(600, it.expires - Date.now()); }
+        else toastArmTimer(it);
+      });
+      layoutToasts();
+    }
+    function pushToastStack(msg, ms){
+      const box = $('#toast-stack'); if(!box) return;
+      const dup = ToastStack.items.find(it=>it.msg === msg);
+      if(dup){
+        ToastStack.items.splice(ToastStack.items.indexOf(dup), 1);
+        ToastStack.items.unshift(dup);
+        box.prepend(dup.el);
+        dup.remaining = ms || 2600;
+        if(!ToastStack.expanded) toastArmTimer(dup);
+        layoutToasts();
+        return;
+      }
+      const el = document.createElement('div');
+      el.className = 'toast-item'; el.setAttribute('role', 'status');
+      const txt = document.createElement('span'); txt.textContent = msg;
+      const x = document.createElement('button');
+      x.type = 'button'; x.className = 'toast-x'; x.textContent = '×';
+      x.setAttribute('aria-label', '关闭提示');
+      el.append(txt, x);
+      const it = { msg, el, remaining: ms || 2600, expires: 0, timer: 0, dragging:false };
+      x.addEventListener('click', e=>{ e.stopPropagation(); dismissToast(it); });
+      /* 横滑关闭（sonner swipe）：拖动跟手，超 60px 甩出关闭，否则回弹；
+         轻点（位移小）切换展开/折叠（手机无 hover） */
+      let sx = 0, dx = 0, moved = false;
+      el.addEventListener('pointerdown', e=>{
+        sx = e.clientX; dx = 0; moved = false; it.dragging = true;
+        try{ el.setPointerCapture(e.pointerId); }catch(err){}
+      });
+      el.addEventListener('pointermove', e=>{
+        if(!it.dragging) return;
+        dx = e.clientX - sx;
+        if(Math.abs(dx) > 6) moved = true;
+        if(moved) el.style.transform = `translateX(${dx}px)`;
+      });
+      const endDrag = ()=>{
+        if(!it.dragging) return;
+        it.dragging = false;
+        if(Math.abs(dx) > 60){ dismissToast(it); return; }
+        layoutToasts();
+        if(!moved) setToastsExpanded(!ToastStack.expanded);
+      };
+      el.addEventListener('pointerup', endDrag);
+      el.addEventListener('pointercancel', endDrag);
+      box.prepend(el);
+      ToastStack.items.unshift(it);
+      while(ToastStack.items.length > 5) dismissToast(ToastStack.items[ToastStack.items.length - 1]);
+      if(!ToastStack.expanded) toastArmTimer(it);
+      else { it.expires = Date.now() + it.remaining; }
+      layoutToasts();
+    }
     function toast(msg, ms, nearHand){
+      if(nearHand !== true && nearHand !== 'dock'){ pushToastStack(msg, ms); return; }
       const t = $('#toast'); t.textContent = msg;
       t.classList.toggle('toast-near-hand', nearHand === true); // 已亮牌提示贴自己手牌正上方
       t.classList.toggle('toast-dock', nearHand === 'dock'); // v6.10.1 投掷选人提示贴操作坞上方,不盖顶部座位
@@ -5061,6 +5396,13 @@
       if(nearHand === true) positionNearHandToast(t);
       clearTimeout(toastTimer); toastTimer = setTimeout(()=>{ t.classList.remove('show'); t.classList.remove('toast-near-hand'); t.classList.remove('toast-dock'); t.style.left = ''; t.style.top = ''; }, ms||2600);
     }
+    /* 堆叠展开：桌面 hover 展开看全部并暂停计时，移开折叠续计时；
+       手机靠点按条身切换（pushToastStack 内 pointer 逻辑） */
+    (function(){
+      const box = $('#toast-stack'); if(!box) return;
+      box.addEventListener('mouseenter', ()=>setToastsExpanded(true));
+      box.addEventListener('mouseleave', ()=>setToastsExpanded(false));
+    })();
     function showScreen(id){
       // 同屏守卫（v5.7.0 转场）：客人 STATE 每秒都会 showScreen('screen-game')，
       // 已在该屏时不摘挂 .active，入场动画只在真切屏时播一次
@@ -5335,12 +5677,12 @@
     function setSound(on){
       AudioFX.enabled = on;
       Prefs.data.sound = on; Prefs.save();
-      const sb0 = $('#btn-sound'); sb0.innerHTML = icon(on ? 'volume' : 'volume-off', 'sm') + (on ? '音效：开' : '音效：关'); sb0.setAttribute('aria-pressed', String(on));
+      const sb0 = $('#btn-sound'); sb0.setAttribute('aria-pressed', String(on));
+      const sl = $('#sound-label'); if(sl) sl.textContent = on ? '音效：开' : '音效：关';
       const smb = $('#btn-sound-menu'); if(smb) smb.setAttribute('aria-pressed', String(on));
       /* 极简第二步：音效是局中高频操作，顶栏菜单恢复一键静音行（与设置里的完整
          音效行同走 setSound，两处状态恒同步）；音量滑杆仍只在设置里 */
       const ss = $('#sound-state'); if(ss) ss.textContent = on ? '开' : '关';
-      const su = $('#sound-menu-use'); if(su) su.setAttribute('href', on ? '#i-volume' : '#i-volume-off');
       const vs = $('#vol-slider'); if(vs) vs.disabled = !on;
       if(AudioFX.setAmbience) AudioFX.setAmbience(on && !!(Prefs.data && Prefs.data.ambience));
     }
@@ -6435,22 +6777,16 @@
         return `<span class="chip-stack" aria-hidden="true">${chips}</span>`;
       }).join('');
     }
-    /* 底池滚动计数：数字从旧值滚到新值（360ms 三次方缓出，沿用动效 token 量级）；
-       新一局首帧直接跳变，prefers-reduced-motion 下恒直接跳变 */
-    let potShownVal = null, potAnimRaf = 0;
+    /* 底池数字逐位滚动（v7.0.5 number-flow 手法）：每位独立列翻滚，
+       增向上/减向下（含进位借位续滚）；新一局首帧与减弱动效直接落定，
+       连续变化合并到最新目标不排队。aria 由调用方报最终值 */
+    let potShownVal = null;
     function setPotDisplay(el, to){
-      if(potShownVal === null || reducedMotion()){ potShownVal = to; el.textContent = to; return; }
-      const from = potShownVal; potShownVal = to;
-      if(from === to){ el.textContent = to; return; }
-      cancelAnimationFrame(potAnimRaf);
-      const t0 = performance.now(), dur = 360;
-      const step = ()=>{
-        const p = Math.min(1, (performance.now()-t0)/dur);
-        const e = 1 - Math.pow(1-p, 3);
-        el.textContent = Math.round(from + (to-from)*e);
-        if(p<1) potAnimRaf = requestAnimationFrame(step);
-      };
-      potAnimRaf = requestAnimationFrame(step);
+      if(potShownVal === to && el.querySelector('.roll-num')) return;
+      if(potShownVal === null){ Game._rollPrev = Game._rollPrev || {}; delete Game._rollPrev.pot; }
+      potShownVal = to;
+      el.innerHTML = rollNumHTML('pot', String(to));
+      applyRollAnimations(el);
     }
     /* 视角锚点（v3.13 观战跟随）：座位旋转只认锚点——普通玩家锚点恒为自己（view.you），
        观战者默认锚点 -1（全景，与旧版一致），跟随某座位时锚点换成该座位，牌桌随之旋转
@@ -6568,7 +6904,7 @@
         /* v7.0.4 已下注融入名牌筹码行（「◎1990 · 已下 20」），手牌下方
            独立药丸与 seat-mid 状态行退役；已下为 0 整段不渲染不占位 */
         const plateBet = plateBetText(p.totalBet)
-          ? `<span class="plate-bet"><span class="plate-bet-lab">已下</span>${fmtPlateChips(p.totalBet)}</span>` : '';
+          ? `<span class="plate-bet"><span class="plate-bet-lab">已下</span>${rollNumHTML('bet' + seatIdx, fmtPlateChips(p.totalBet))}</span>` : '';
         const isRevealedCmp = disp!==0 && p.revealed && view.phase==='playing' && !faceBlocked;
         const isOffline = p.connected===false;
         const hasEventTag = isRevealedCmp || isOffline;
@@ -6662,7 +6998,7 @@
         seat.setAttribute('aria-label', ariaParts.join('，'));
         seat.innerHTML = `${bubble}${isFollowed && !labelHtml ? '<span class="follow-tag" aria-hidden="true">正在关注</span>' : ''}<div class="cards" aria-hidden="true">${cards}</div>
           <div class="plate" aria-hidden="true"><span class="avatar-wrap">${ring}${secBadge}<span class="avatar ${avCls(p.color)}${isMeSeat && careerFrameTier() ? ' frame-'+careerFrameTier() : '' }">${esc((p.name||'?').slice(0,1))}</span>${dealerBadge}</span>
-          <span class="${nmCls}">${esc(p.name)}${isMeSeat?'（你）':''}</span><span class="${chipsCls}">${icon('coin','sm')}${fmtPlateChips(dispChips)}${plateBet}</span>${stateDot}</div>
+          <span class="${nmCls}">${esc(p.name)}${isMeSeat?'（你）':''}</span><span class="${chipsCls}">${icon('coin','sm')}${rollNumHTML('chips' + seatIdx, fmtPlateChips(dispChips))}${plateBet}</span>${stateDot}</div>
           ${labelHtml}`;
         if(Game.cmpArm && cmpEligible(view, seatIdx)){
           /* 武装态直选：点可比头像立即比牌，没有确认 / 取消步骤 */
@@ -6869,6 +7205,8 @@
       renderActions(view);
       if(!outcomeHold(view)) renderLog(view.log); // 决胜仪式未落定：记录胜负行扣留
       restoreBubbles();   // 座位重建后贴回未到期的互动气泡（固定 3 秒）
+      placeAllBubbles();  // v7.0.5 行动/聊天/表情气泡 flip/shift 避让
+      applyRollAnimations(table); // v7.0.5 名牌数字逐位滚动起播
       // 筹码飞入动画
       if(Game.pendingFly){
         const f = Game.pendingFly; Game.pendingFly = null;
@@ -8204,6 +8542,41 @@
     /* 互动气泡固定停留 3 秒（v5.4.0）：登记在 Game.bubbles，座位每帧重建后
        由 restoreBubbles 贴回——此前任何一次行动重绘都会把气泡冲掉，看着像
        一闪而过。表情与文字同一口径 3000ms。 */
+    /* 气泡避让落位（v7.0.5 floating-ui 手法）：以手牌（挂牌型标签时
+       以标签顶）为锚，bubblePlace 四侧 flip + shift 钳视口，障碍为
+       其他座位名牌与底池；坐标换算回座位内绝对定位，箭头回指锚点。
+       旧 CSS pos-* 平移规则保留为无 JS 时的兜底，.placed 后以实测为准 */
+    function placeBubble(bub, seatEl){
+      if(!bub || !seatEl || !bub.isConnected) return;
+      const cards = seatEl.querySelector('.cards');
+      const label = seatEl.querySelector('.seat-hand-label');
+      const cr = cards ? cards.getBoundingClientRect() : seatEl.getBoundingClientRect();
+      const lr = label ? label.getBoundingClientRect() : null;
+      const anchor = { left:cr.left, right:cr.right, width:cr.width,
+        top: lr ? Math.min(cr.top, lr.top) : cr.top, bottom:cr.bottom, height:cr.height };
+      const obstacles = [];
+      document.querySelectorAll('.seat .plate').forEach(pl=>{
+        if(seatEl.contains(pl)) return;
+        const r = pl.getBoundingClientRect();
+        if(r.width) obstacles.push({ left:r.left, right:r.right, top:r.top, bottom:r.bottom });
+      });
+      const pot = document.querySelector('.table-center');
+      if(pot){ const r = pot.getBoundingClientRect(); if(r.width) obstacles.push({ left:r.left, right:r.right, top:r.top, bottom:r.bottom }); }
+      const size = { width:bub.offsetWidth, height:bub.offsetHeight };
+      if(!size.width) return;
+      const pos = bubblePlace(anchor, size, { width:window.innerWidth, height:window.innerHeight }, obstacles);
+      const sr = seatEl.getBoundingClientRect();
+      bub.classList.add('placed', 'side-' + pos.side);
+      bub.style.left = (pos.x - sr.left) + 'px';
+      bub.style.top = (pos.y - sr.top) + 'px';
+      bub.style.setProperty('--arrow-x', pos.arrowX + 'px');
+      bub.style.setProperty('--arrow-y', pos.arrowY + 'px');
+    }
+    function placeAllBubbles(){
+      document.querySelectorAll('.seat .bubble').forEach(bub=>{
+        placeBubble(bub, bub.closest('.seat'));
+      });
+    }
     const BUBBLE_MS = 3000;
     function showSeatBubble(seatIdx, cls, text){
       Game.bubbles = Game.bubbles || {};
@@ -8230,6 +8603,7 @@
       bub.dataset.bid = entry.id; bub.textContent = entry.text;
       entry.animated = true;
       seatEl.appendChild(bub);
+      placeBubble(bub, seatEl); // v7.0.5 flip/shift 避让落位
     }
     function restoreBubbles(){
       if(!Game.bubbles) return;
@@ -8308,6 +8682,19 @@
         `<div class="chat-row${en.self ? ' self' : ''}"><span class="chat-name">${esc(en.name || '玩家')}</span>${en.spec ? '<span class="spec-tag">观战</span>' : ''}<span class="chat-sep">：</span>${esc(en.text || '')}</div>`
       ).join('');
     }
+    /* 发送纸飞机（v7.0.5 动态图标）：发送成功瞬间从发送钮窜出一架小飞机
+       向上飘走淡出（克隆浮层，互动盘收起也不打断）；减弱动效 CSS 直接隐藏 */
+    function flySendPlane(){
+      const btn = $('#chat-send'); if(!btn) return;
+      const r = btn.getBoundingClientRect();
+      const el = document.createElement('div');
+      el.className = 'plane-fly'; el.setAttribute('aria-hidden', 'true');
+      el.innerHTML = '<svg class="ic" viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>';
+      el.style.left = (r.left + r.width / 2 - 10) + 'px';
+      el.style.top = (r.top - 6) + 'px';
+      document.body.appendChild(el);
+      setTimeout(()=>el.remove(), 700);
+    }
     function sendChat(){
       const inp = $('#chat-input'); if(!inp) return;
       const text = inp.value.trim();
@@ -8318,6 +8705,7 @@
       inp.value = '';
       const t = Array.from(text).slice(0, CHAT_MAX).join('');
       AudioFX.click();
+      flySendPlane();
       if(Game.mode === 'guest'){
         if(Game.hostConn && Game.hostConn.open) Game.hostConn.send({ t:MSG.CHAT, text:t });
         // 本端即时呈现（房主不回发给发送者本人，与表情同一口径）
@@ -10988,8 +11376,17 @@
     function renderOtpCells(cells, focusIdx){
       const els = otpCellEls();
       els.forEach((el,i)=>{
+        const was = el.value;
         el.value = cells[i] || '';
         el.classList.toggle('filled', !!cells[i]);
+        /* v7.0.5 逐格弹入：新填入/被改写的格子 pop 一下（粘贴分填
+           逐格错峰），减弱动效由 CSS 关动画 */
+        if(cells[i] && cells[i] !== was && !reducedMotion()){
+          el.classList.remove('pop'); void el.offsetWidth;
+          el.style.animationDelay = (i * 45) + 'ms';
+          el.classList.add('pop');
+          setTimeout(()=>{ el.classList.remove('pop'); el.style.animationDelay = ''; }, 420 + i * 45);
+        }
       });
       const ci = $('#inp-code'); if(ci) ci.value = otpCodeOf(cells);
       if(Number.isInteger(focusIdx) && els[focusIdx]){
@@ -11000,16 +11397,29 @@
     function syncJoinCode(code){ renderOtpCells(otpCellsFromCode(code)); }
     function refreshJoinState(){
       const jb = $('#btn-join'); if(!jb) return;
-      jb.disabled = !!Game.joining || !otpComplete(otpCurrentCells());
+      const ready = otpVisualState(otpCurrentCells(), -1, false).ready;
+      jb.disabled = !!Game.joining || !ready;
+      jb.classList.toggle('ready', ready && !Game.joining); // v7.0.5 填满呼吸高亮
     }
     /* 错误就近呈现（v7.0.2）：满员/密码错/找不到房间等在 sheet 内按钮上方
        给一行，不只靠 toast（toast 仍保留原通道）；改房号即清掉 */
     function showJoinError(msg){
       const el = $('#join-error'); if(!el) return;
       el.textContent = msg; el.hidden = false;
+      /* v7.0.5 错误整组抖动+红边，约 0.9s 后红边退去（错误文案保留，
+         改房号即清）；减弱动效只留红边不抖 */
+      const row = document.querySelector('.otp-row');
+      if(row){
+        row.classList.remove('error'); void row.offsetWidth;
+        row.classList.add('error');
+        clearTimeout(showJoinError._t);
+        showJoinError._t = setTimeout(()=>row.classList.remove('error'), 950);
+      }
     }
     function clearJoinError(){
       const el = $('#join-error'); if(el){ el.textContent = ''; el.hidden = true; }
+      const row = document.querySelector('.otp-row');
+      if(row) row.classList.remove('error');
     }
     function setJoinPwdOpen(open){
       const wrap = $('#join-pwd-wrap'), tg = $('#join-pwd-toggle');

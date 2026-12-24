@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.0.4';
+const VERSION = 'v7.0.5';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1188,9 +1188,9 @@ if (/\.empty-state\{/.test(html) && /还没有记录/.test(html) && /还没有�
   ok('空/异常态统一质感：空状态有下一步，房主离开等待恢复有持续状态');
 else bad('空/异常态未落地');
 if (!/i-globe/.test(html) && /stroke-width="1\.7"/.test(html)
-  && (html.match(/<symbol id="i-/g) || []).length === 21
-  && (html.match(/viewBox="0 0 24 24"/g) || []).length >= 21)
-  ok('图标系统统一：21 个图标同 24 viewBox/1.9 描边，未用图标已删（v7.0.4 比牌图标随按钮纯文字化删除）');
+  && (html.match(/<symbol id="i-/g) || []).length === 17
+  && (html.match(/viewBox="0 0 24 24"/g) || []).length >= 17)
+  ok('图标系统统一：17 个符号图标同 24 viewBox/1.9 描边，动态图标（复制/菜单/音效/发送）改内联部件动画，未用符号已删');
 else bad('图标系统未统一');
 if (/8:\[\[50,83\],\[18,70\],\[16,46\]/.test(html)
   && /\.table\[data-seats="8"\] \.seat\{ height:96px/.test(html)
@@ -1492,7 +1492,7 @@ else bad('v7.0.0 恶意客人测试缺失或 PROTO_VERSION 被改');
 
 // v7.0.1 房间页精简与设置页风格 / 桌面比牌条不遮挡
 if (!/toast\('房间已创建，把房号发给朋友吧'\)/.test(html) && !/id="btn-copy-code"/.test(html) &&
-    /id="btn-copy-invite"[^>]*><svg class="ic sm"[^>]*><use id="copy-invite-use" href="#i-copy"\/><\/svg><span id="copy-invite-label">复制邀请文案<\/span>/.test(html))
+    /id="btn-copy-invite"[^>]*><svg class="ic sm copy-ic"[\s\S]*?cp-check[\s\S]*?<span id="copy-invite-label">复制邀请文案<\/span>/.test(html))
   ok('v7.0.1 创建房间页无入口提示条、无复制房号，只留复制邀请文案');
 else bad('v7.0.1 创建房间页未精简');
 if (/id="join-mask" role="dialog"/.test(html) && /id="join-close"/.test(html) &&
@@ -1523,7 +1523,7 @@ else bad('v7.0.2 座位网格/吸底未落地');
 if ((html.match(/class="otp-cell"/g) || []).length === 4 &&
     /autocomplete="one-time-code"/.test(html) && /<input id="inp-code" type="hidden" \/>/.test(html) &&
     /id="btn-join" type="button" disabled/.test(html) &&
-    /jb\.disabled = !!Game\.joining \|\| !otpComplete\(otpCurrentCells\(\)\)/.test(html) &&
+    /jb\.disabled = !!Game\.joining \|\| !ready/.test(html) &&
     /id="join-pwd-toggle"/.test(html) && /只看牌？观战本桌/.test(html) &&
     /id="join-error" role="alert"/.test(html) && /function showJoinError\(msg\)/.test(html))
   ok('v7.0.2 加入页四格房号：填满才可点，密码可展开、观战文字链、错误 sheet 内就近呈现');
@@ -1542,7 +1542,7 @@ else bad('v7.0.3 邀请文案复制未落地');
 
 // v7.0.4 已下注融入名牌 / 状态角标放大 / 手机补位行随座位下移
 if (/function plateBetText\(totalBet\)/.test(html) &&
-    /\$\{fmtPlateChips\(dispChips\)\}\$\{plateBet\}/.test(html) &&
+    /rollNumHTML\('chips' \+ seatIdx, fmtPlateChips\(dispChips\)\)\}\$\{plateBet\}/.test(html) &&
     !/class=\\"bet-chip\\"/.test(html) &&
     /ariaParts\.push\('本局已下 ' \+ p\.totalBet\)/.test(html))
   ok('v7.0.4 已下注并入名牌筹码行，手牌下药丸退役，aria 本局已下保留');
@@ -1559,6 +1559,43 @@ if (/\.lobby-wrap\{ display:flex; flex-direction:column; overflow:hidden; \}/.te
     html.includes("const PROTO_VERSION = 'v6.9.5'"))
   ok('v7.0.4 等候卡 flex+座位网格滚动区，补位行随座位下移整行可见，单测在仓');
 else bad('v7.0.4 手机补位行修复未落地');
+
+
+// v7.0.5 组件手法融入：数字滚动 / toast 堆叠 / 气泡避让 / 四格打磨
+if (/function rollPlan\(fromText, toText\)/.test(html) && /function digitRollPos\(fromD, toD, dir\)/.test(html) &&
+    /rollNumHTML\('pot', String\(to\)\)/.test(html) &&
+    /rollNumHTML\('chips' \+ seatIdx/.test(html) && /rollNumHTML\('bet' \+ seatIdx/.test(html) &&
+    !/potAnimRaf/.test(html))
+  ok('v7.0.5 数字逐位滚动（number-flow 手法）：底池/名牌筹码/已下注，旧计数动画退役');
+else bad('v7.0.5 数字滚动未落地');
+if (/id="toast-stack"/.test(html) && /function pushToastStack\(msg, ms\)/.test(html) &&
+    /function toastStackLayout\(count, expanded\)/.test(html) &&
+    /if\(nearHand !== true && nearHand !== 'dock'\)\{ pushToastStack\(msg, ms\); return; \}/.test(html))
+  ok('v7.0.5 toast 堆叠（sonner 手法）：普通提示进堆叠，near-hand/dock 特殊条原落点');
+else bad('v7.0.5 toast 堆叠未落地');
+if (/\.toast-stack\{ position:fixed; right:16px; bottom:118px;/.test(html) &&
+    /@media \(max-width:640px\)\{ \.toast-stack\{ left:50%;/.test(html) &&
+    /\.toast-stack\.expanded\{ max-height:112px;/.test(html) &&
+    /box\.classList\.toggle\('expanded', on\)/.test(html))
+  ok('v7.0.5 toast 落点：桌面右下角空毡区（展开向上、窄桌面限高滚动），手机牌桌上方居中不变');
+else bad('v7.0.5 toast 桌面落点未修正');
+if (/\.invite-copy\.copied \.copy-ic \.cp-check\{ stroke-dashoffset:0; \}/.test(html) &&
+    /#btn-menu\[aria-expanded="true"\] \.menu-ic \.ml1/.test(html) &&
+    /\[aria-pressed="false"\] \.snd-ic \.snd-slash\{ stroke-dashoffset:0; \}/.test(html) &&
+    /function flySendPlane\(\)/.test(html) && /@keyframes plane-fly/.test(html))
+  ok('v7.0.5 动态图标：复制变对勾/菜单变形×/音效声波斜线/发送纸飞机，状态驱动一次动效');
+else bad('v7.0.5 动态图标未落地');
+if (/function bubblePlace\(anchor, size, viewport, obstacles, opts\)/.test(html) &&
+    /function placeBubble\(bub, seatEl\)/.test(html) && /placeAllBubbles\(\);/.test(html) &&
+    /\.seat \.bubble\.placed\.side-bottom::after/.test(html))
+  ok('v7.0.5 气泡避让（floating-ui 手法）：flip/shift 实测落位，箭头回指锚点');
+else bad('v7.0.5 气泡避让未落地');
+if (/@keyframes otp-shake/.test(html) && /function otpVisualState\(cells, focusIdx, error\)/.test(html) &&
+    /jb\.classList\.toggle\('ready'/.test(html) &&
+    readFileSync(new URL('../tests/component-polish-v705.test.mjs', import.meta.url), 'utf8').includes('@component-polish-begin') &&
+    html.includes("const PROTO_VERSION = 'v6.9.5'"))
+  ok('v7.0.5 四格打磨（input-otp 手法）：错误抖动/填满呼吸，纯函数单测在仓，PROTO 不变');
+else bad('v7.0.5 四格打磨未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
