@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const block = html.slice(html.indexOf('v7.0.7 用户亲自定版'));
+const block = html.slice(html.indexOf('v7.0.7 用户亲自定版'), html.indexOf('v7.0.8 比牌提示条'));
 assert.ok(block.length > 1000, '缺 v7.0.7 CSS 块');
 
 test('已下注药丸：手牌与胶囊间距居中，小筹码图标+滚动数字，为0不渲染', () => {

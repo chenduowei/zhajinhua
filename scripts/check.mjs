@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.0.8';
+const VERSION = 'v7.0.9';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1464,9 +1464,9 @@ if (/\.seat \.plate \.nm,\.seat\.me \.plate \.nm\{ max-width:none; overflow:visi
     !/\.seat \.plate \.nm\{ max-width:(72|48)px/.test(html) && !/\.seat\.me \.plate \.nm\{ max-width:62px/.test(html))
   ok('v6.10.2 名牌昵称无省略钳制，6 字+（你）完整显示');
 else bad('v6.10.2 昵称仍有省略钳制');
-if (!/function nmTierCls/.test(html) && !/\.(nm|sd-name|cmp-name)\.n[567]\{/.test(html) &&
-    html.includes("const nmCls = 'nm';") && /grid-template-areas:"av nm st" "av ch st";/.test(html))
-  ok('昵称统一字号：无长度阶梯，全桌等宽胶囊按 6 字最坏预算完整显示（v7.0.7）');
+if (!/function nmTierCls/.test(html) && !/\.(nm|sd-name|cmp-name)\.n[57]\{/.test(html) &&
+    /length > 5 \? 'nm nm6' : 'nm'/.test(html) && /grid-template-areas:"av nm st" "av ch st";/.test(html))
+  ok('昵称统一字号：无长度阶梯（仅旧 6 字 .nm6 微缩兼容），全桌等宽胶囊完整显示（v7.0.9）');
 else bad('v6.10.2 昵称字号阶梯未删净');
 if (/function positionNearHandToast\(t\)/.test(html) && /a\.top - h - 10/.test(html) &&
     !/toast-near-hand\{top:(30|34)%/.test(html))
@@ -1632,6 +1632,12 @@ if (/\.follow-bar\{\s*position:absolute;/.test(html.slice(html.indexOf('v7.0.8 �
     /#result-strip\.has-rebuy:not\(\[hidden\]\)\) #action-btns/.test(html))
   ok('v7.0.8 观战条/手机结算补码条悬浮零位移（同类审计）');
 else bad('v7.0.8 同类动态条未修');
+if (/id="inp-wname" type="text" maxlength="5"/.test(html) &&
+    /\[\.\.\.name\]\.length > 5 && name !== Prefs\.data\.name/.test(html) &&
+    /\.seat \.plate,\.seat\.me \.plate\{ width:128px; \}/.test(html.slice(html.indexOf('v7.0.9 昵称上限 5 字'))) &&
+    /slice\(0,16\)/.test(html))
+  ok('v7.0.9 昵称上限 5 字/胶囊收窄/旧 6 字兼容，接收端不收紧');
+else bad('v7.0.9 昵称 5 字未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
