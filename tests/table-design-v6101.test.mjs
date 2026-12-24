@@ -42,9 +42,9 @@ test('行动气泡只显示约 3 秒：新动作 fresh，同键不续期，过�
   assert.equal(d.until, 7500);
 });
 
-test('托盘在操作坞上方、状态角标进名牌、昵称钳宽（定位断言）', () => {
+test('托盘在操作坞上方、状态角标进名牌、昵称不截断（定位断言）', () => {
   assert.match(html, /\.interact-tray\{ bottom:calc\(100% \+ 8px\)/);
   assert.match(html, /\.seat \.plate \.state-dot\{ position:static/);
-  assert.match(html, /max-width:72px; overflow:hidden; text-overflow:ellipsis/);
+  assert.match(html, /\.seat \.plate \.nm,\.seat\.me \.plate \.nm\{ max-width:none; overflow:visible; text-overflow:clip; \}/); // v6.10.2 昵称永不截断
   assert.match(html, /\.seat\.me \.cards \.pcard \+ \.pcard\{ margin-left:-8px; \}/);
 });

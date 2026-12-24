@@ -472,10 +472,7 @@
         backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
       }
       .seat .plate .avatar{ width:24px; height:24px; font-size:var(--fs-12); border-width:1px; }
-      .seat .plate .nm{ font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:58px; flex:none; }
-      @media (max-width:640px){ .seat .plate .nm{ max-width:44px; } }
-      .seat.me .plate .nm{ max-width:98px; }
-      @media (max-width:640px){ .seat.me .plate .nm{ max-width:62px; } }
+      .seat .plate .nm{ font-weight:700; white-space:nowrap; flex:none; } /* v6.10.2 昵称永不截断：早期 max-width 省略钳制全删 */
       .seat .plate .chips{ color:var(--gold-bright); font-weight:900; white-space:nowrap; flex:none; display:inline-flex; align-items:center; gap:3px; }
       .seat .plate .chips .ic{ color:var(--gold); }
       .seat.turn .plate{
@@ -1276,22 +1273,15 @@
       .seat .plate .chips.d7{ font-size:10px; letter-spacing:-.03em; }
       .seat .plate .chips.d7 .ic{ width:13px; height:13px; }
       @media (max-width:640px){ .seat .plate{ max-width:168px; } }
-      /* 网名永不截断（v3.12 追加口径，覆盖此前各处省略号规则）：座位名牌、比牌横幅名、
-         结算摊牌名单、身份卡、结算座位调整行的名字一律完整呈现；空间紧张处由 JS 按
-         名字长度给 .n5/.n6/.n7 字号阶梯收窄兜底（nmTierCls，缩字号不截内容）。
+      /* 网名永不截断（v3.12 追加口径，覆盖此前各处省略号规则）：座位名牌、
+         结算摊牌名单、身份卡、结算座位调整行的名字一律完整呈现。
+         v6.10.2 昵称统一字号：删按长度收窄的 .n5/.n6/.n7 阶梯（nmTierCls 一并
+         删除），不管几字、所有玩家同一字号；空间按最坏情况（6 字上限，自己
+         再加「（你）」共 9 字形）预留名牌/名单宽度，不靠缩字号兜底。
          大厅名单 / 观战名单的姓名 span 本就无截断规则，不动；日志面板整行换行完整
          显示，回合提示是整句单行预览（全文在展开面板里），不在此列。 */
       .seat .plate .nm, .seat.me .plate .nm{ max-width:none; overflow:visible; text-overflow:clip; }
-      .seat .plate .nm.n5{ font-size:11px; }
-      .seat .plate .nm.n6{ font-size:10px; }
-      .seat .plate .nm.n7{ font-size:9px; letter-spacing:-.02em; }
-      .cmp-name{ overflow:visible; text-overflow:clip; }
-      .cmp-name.n5{ font-size:12px; }
-      .cmp-name.n6{ font-size:11px; }
-      .cmp-name.n7{ font-size:10px; }
       .sd-name{ max-width:none; overflow:visible; text-overflow:clip; }
-      .sd-name.n6{ font-size:12px; }
-      .sd-name.n7{ font-size:11px; }
       .id-name{ overflow:visible; text-overflow:clip; }
 
       /* ---------- v3.13 聊天 / 观战视角 / 比牌 pacing 分流 / 结算条 ----------
@@ -1897,7 +1887,7 @@
             单行省略会把金额截掉），最高两行、浮在坞上沿不改坞高。
          3) 判定药丸：已移至顶栏正中（弹性槽位物理隔离左右按钮），字号
             clamp 单行呈现，牌桌零遮挡（原桌内定位 placeDuelPill 已删除）。
-         4) 名牌：名字与筹码沿用既有字号阶梯（nmTierCls / .d5 / .d7 缩字号
+         4) 名牌：筹码沿用既有字号阶梯（.d5 / .d7 缩字号
             不截内容），本块只把名牌最大宽钳到视口比例内，长昵称 + 大额
             筹码同现时靠阶梯收字号而不是互相挤压；状态行（闷/看 + 下注
             筹码）整行最大宽钳制，标签字号随视口微收。
@@ -1965,8 +1955,8 @@
          不撞邻座；他人名牌最坏 164px 亦在钳内）；.nm 改 overflow:hidden
          兜底，文字永远只在本盒内绘制，物理上不可能再压到筹码；.chips
          保持 flex:none、金额一位不让；名牌内间距 gap 6px（≤380px 档
-         5px），昵称与筹码之间恒有明确间隙。字号阶梯（nmTierCls /
-         .d5 / .d7）一字未动：最坏组合在钳宽内完整放得下，不触发省略。 */
+         5px），昵称与筹码之间恒有明确间隙。筹码字号阶梯（.d5 / .d7）
+         一字未动；昵称 v6.10.2 起统一字号（见文件末尾块预算）。 */
       .seat .plate{ max-width:min(176px,94vw); gap:6px; }
       .seat.me .plate{ max-width:min(204px,94vw); }
       .seat .plate .nm{ flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
@@ -3815,15 +3805,18 @@
 
       /* v6.9.1 速览精简/亮牌提示贴手牌/箭头直实线/筹码数字居中 */
       .rules .fold-pad{text-align:left;line-height:1.65}
-      .toast.toast-near-hand{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 196px);
-        transform:translateX(-50%) translateY(8px);max-width:min(80vw,320px)}
+      /* v6.10.2 已亮牌提示贴自己手牌正上方：JS 按手牌实测位置锚定（条底边
+         距手牌顶边 10px、水平居中对齐手牌），浮在牌桌空区，不盖牌面/牌型
+         标签/名牌/底池/操作坞；无自己手牌（观战等）回退桌心上方 30%。
+         原 bottom:196px 固定贴法盖住刚亮出的牌面下沿与下注药丸，已弃。 */
+      .toast.toast-near-hand{top:auto;bottom:auto;transition:opacity var(--dur-fast) var(--ease-io),transform var(--dur-fast) var(--ease-io);
+        transform:translateX(-50%) translateY(-8px);max-width:min(80vw,320px)}
       .toast.toast-near-hand.show{transform:translateX(-50%) translateY(0)}
       .duel-arrow{z-index:2} /* 直线穿底池时在托盘(z3)与座位(z5)之下,不压底池数字与牌面 */
       .duel-arrow path{stroke-dasharray:none;animation:none}
       .chip,.pot-chips .chip-stack .chip,.fly-chip{display:inline-grid;place-items:center;
         text-align:center;line-height:1;padding:0;letter-spacing:0;font-variant-numeric:tabular-nums}
-      @media (max-width:640px){.toast.toast-near-hand{bottom:calc(env(safe-area-inset-bottom,0px) + 188px)}}
-      @media (orientation:landscape) and (max-height:520px){.toast.toast-near-hand{bottom:calc(env(safe-area-inset-bottom,0px) + 152px)}}
+      /* near-hand 落点由 JS 锚定手牌，桌面/手机/横屏同口径，不再按视口百分比猜 */
       /* v6.9.5 比牌箭头画过去:直实线从发起方端点向被比方生长绘制
          (stroke-dashoffset 约0.35s),箭头在绘制完成时出现,判定拍整图淡出;
          落边规则与托盘下方层级不变,减弱动效直接显示 */
@@ -3943,12 +3936,16 @@
         padding:9px; gap:7px; box-shadow:0 14px 34px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.1); }
       .seat .plate{ grid-template-columns:auto minmax(0,1fr) auto; grid-template-areas:"av nm st" "av ch st"; }
       .seat .plate .state-dot{ position:static; grid-area:st; align-self:center; flex:none; width:18px; height:18px; font-size:10px; margin-left:1px; }
-      .seat .plate .nm,.seat.me .plate .nm{ max-width:72px; overflow:hidden; text-overflow:ellipsis; }
+      /* v6.10.2 昵称永不截断 + 统一字号：输入上限 6 字，自己加「（你）」共
+         9 字形，所有玩家同一字号（按视口档：手机 12 / 矮屏 11.5、桌面 14、
+         ≥1280 15、≥1600 16，同屏内全员一致），不按长度缩字号。名牌预算按
+         最坏排：桌面自己 9×16+头像30+状态19+间隙16+内边距17≈226 ≤232 钳宽，
+         他人 6×16+82≈178 ≤196；手机自己 9×12+60≈168 ≤176，他人 6×12+60
+         ≈132 ≤150。去掉 v6.10.1 的 max-width 72/62/48px 省略钳制。 */
+      .seat .plate .nm,.seat.me .plate .nm{ max-width:none; overflow:visible; text-overflow:clip; }
       .seat .plate{ max-width:min(196px,96vw); }
-      .seat.me .plate{ max-width:min(216px,96vw); }
+      .seat.me .plate{ max-width:min(232px,96vw); }
       @media (max-width:640px){
-        .seat .plate .nm{ max-width:48px; }
-        .seat.me .plate .nm{ max-width:62px; }
         .seat .plate{ max-width:min(150px,44vw); gap:4px; padding-right:7px; }
         .seat.me .plate{ max-width:min(176px,62vw); }
         .seat .plate .state-dot{ width:17px; height:17px; }
@@ -3981,11 +3978,25 @@
       .toast.toast-dock.show{ transform:translateX(-50%) translateY(0); }
       @media (max-width:640px){ .toast.toast-dock{ top:26%; } }
       .sd-row{ grid-template-columns:26px minmax(0,1fr) 103px 54px 62px 58px; }
+      /* v6.10.2 结算名单昵称统一字号（继承行字号 13/手机 12，全员一致）：
+         结算弹窗加宽到 540，名字列桌面 ≈139px，6 字+「（你）」9×13=117
+         一行完整放下；手机改两行布局（见下 ≤520px 块），名字一行完整显示、不截断不溢出。 */
+      #modal-mask .modal{ width:min(540px,100%); }
+      .sd-name{ white-space:normal; overflow-wrap:anywhere; line-height:1.25; }
       .sd-net{ font-weight:900; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
       .sd-net.pos{ color:var(--success); } .sd-net.neg{ color:var(--danger); } .sd-net.zero{ color:var(--ink-dim); }
       @media (max-width:520px){
-        .sd-row{ grid-template-columns:24px minmax(0,1fr) 91px 44px 52px 50px; column-gap:5px; padding:7px 6px; font-size:12px; }
-        .sd-net{ font-size:12px; }
+        /* v6.10.2 手机结算行改两行：名字+净盈亏一行（6 字+「（你）」9×12=108
+           一行完整），牌面/牌型/身份签第二行；统一字号不靠缩字或竖排换行。 */
+        .sd-row{ grid-template-columns:24px 103px 44px minmax(0,1fr);
+          grid-template-areas:"av nm nm net" "av cards label tag";
+          column-gap:6px; row-gap:3px; padding:7px 8px; font-size:12px; }
+        .sd-row .avatar{ grid-area:av; align-self:center; }
+        .sd-name{ grid-area:nm; white-space:nowrap; }
+        .sd-cards{ grid-area:cards; }
+        .sd-label{ grid-area:label; }
+        .sd-tag{ grid-area:tag; }
+        .sd-net{ grid-area:net; font-size:12px; }
       }
     </style>
   </head>
@@ -4193,7 +4204,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v6.10.1</p>
+        <p class="app-version">v6.10.2</p>
       </div>
     </section>
 
@@ -4521,7 +4532,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v6.10.1';
+    const APP_VERSION = 'v6.10.2';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -4687,12 +4698,51 @@
     const AVATAR_COLORS = ['#b3372f','#2471a3','#1e8449','#7d3c98','#ca6f1e','#117a65','#884ea0','#2e4053'];
 
     let toastTimer = null;
+    /* 已亮牌提示锚定自己手牌（v6.10.2）：条底边距手牌顶边 10px、水平居中
+       对齐手牌；有牌型标签时锚到标签上方（不盖标签）。手机端标签与底池
+       间距不够放条时，改贴自己名牌下方空区（仍居中对齐手牌、零遮挡）。
+       无手牌时回退桌心上方（top:30%）。 */
+    function positionNearHandToast(t){
+      const cards = document.querySelector('.seat.me .cards');
+      if(!cards || !cards.getClientRects().length){
+        t.style.left = '50%'; t.style.top = '30%'; return;
+      }
+      const r = cards.getBoundingClientRect();
+      const label = document.querySelector('.seat.me .seat-hand-label');
+      const a = label ? label.getBoundingClientRect() : r;
+      const half = t.offsetWidth / 2, h = t.offsetHeight;
+      let cx = r.left + r.width / 2;
+      let top = a.top - h - 10;
+      const pot = document.querySelector('.table-center');
+      const pr = pot ? pot.getBoundingClientRect() : null;
+      if(pr && top < pr.bottom + 4 && cx + half > pr.left && cx - half < pr.right){
+        // 上方空区不够（手机标签与底池间仅约 23px）：改贴自己名牌下方空区
+        // （桌沿与操作坞之间），仍居中对齐手牌、零遮挡；横屏名牌下无空区
+        // 时退贴标签左侧（底边停在手牌顶边上方 4px）。
+        const plate = document.querySelector('.seat.me .plate');
+        const dock = document.querySelector('.actionbar');
+        const pb = plate ? plate.getBoundingClientRect().bottom : 0;
+        const dt = dock ? dock.getBoundingClientRect().top : window.innerHeight;
+        if(pb && pb + 10 + h < dt - 4){
+          top = pb + 10;
+        } else {
+          cx = a.left - 8 - half;
+          if(cx - half < 8) cx = a.right + 8 + half;
+          top = Math.min(a.top + (a.height - h) / 2, r.top - 4 - h);
+        }
+      }
+      cx = Math.min(Math.max(cx, half + 8), window.innerWidth - half - 8);
+      t.style.left = cx + 'px';
+      t.style.top = Math.max(8, top) + 'px';
+    }
     function toast(msg, ms, nearHand){
       const t = $('#toast'); t.textContent = msg;
-      t.classList.toggle('toast-near-hand', nearHand === true); // v6.9.1 亮牌提示贴自己手牌附近
+      t.classList.toggle('toast-near-hand', nearHand === true); // 已亮牌提示贴自己手牌正上方
       t.classList.toggle('toast-dock', nearHand === 'dock'); // v6.10.1 投掷选人提示贴操作坞上方,不盖顶部座位
+      t.style.left = ''; t.style.top = '';
       t.classList.add('show');
-      clearTimeout(toastTimer); toastTimer = setTimeout(()=>{ t.classList.remove('show'); t.classList.remove('toast-near-hand'); t.classList.remove('toast-dock'); }, ms||2600);
+      if(nearHand === true) positionNearHandToast(t);
+      clearTimeout(toastTimer); toastTimer = setTimeout(()=>{ t.classList.remove('show'); t.classList.remove('toast-near-hand'); t.classList.remove('toast-dock'); t.style.left = ''; t.style.top = ''; }, ms||2600);
     }
     function showScreen(id){
       // 同屏守卫（v5.7.0 转场）：客人 STATE 每秒都会 showScreen('screen-game')，
@@ -4724,6 +4774,9 @@
       const w = v/10000;
       return (w>=100 ? Math.round(w) : (Math.round(w*10)/10).toFixed(1).replace(/\.0$/,'')) + '万';
     }
+    /* 需跟金额（v6.10.2）：与跟注按钮同一口径——闷牌单注×1、看牌后×2；
+       别人回合提示行与轮到我时按钮共用此函数，永不算出两个数。 */
+    function needCallAmount(stake, seen){ return seen ? stake * 2 : stake; }
     function actBubbleState(prev, key, now){
       if(prev && prev.key === key) return { key, until:prev.until, fresh:false, show:now < prev.until };
       return { key, until:now + 3000, fresh:true, show:true };
@@ -4736,14 +4789,6 @@
     function avCls(color){
       const i = AVATAR_COLORS.indexOf(color);
       return 'avc' + (i < 0 ? 0 : i);
-    }
-    /* 网名字号阶梯（v3.12）：全站网名完整显示、永不截断；空间紧张处按名字长度
-       返回收窄档位 class（5 字 .n5 / 6 字 .n6 / 7 字及以上 .n7），与筹码位数
-       阶梯同一思路——缩字号，不截内容。新昵称输入上限 6 字，.n7 只兜底旧存档
-       的超长昵称（不强制改名、完整呈现）。 */
-    function nmTierCls(name){
-      const n = Array.from(String(name == null ? '' : name)).length;
-      return n >= 7 ? ' n7' : (n === 6 ? ' n6' : (n === 5 ? ' n5' : ''));
     }
     function myName(){
       return Prefs.data.name || '我';
@@ -6249,11 +6294,11 @@
         const secBadge = '';
         const dealerBadge = (view.dealer===seatIdx) ? '<span class="dealer-badge">庄</span>' : '';
         // 筹码字号按位数阶梯（v3.12）：≤4 位全尺寸 / 5–6 位 .d5 / ≥7 位 .d7，金额一位不截断；
-        // 网名按长度走 nmTierCls 阶梯完整显示、永不截断（超长只收字号，不截内容）
+        // 网名统一字号完整显示、永不截断（v6.10.2 删长度阶梯，空间按 6 字上限预留）
         const dispChips = outcomeHold(view) ? Math.max(0, (p.chips|0) - (p.potWon|0)) : (p.chips|0);
         const chipsDigits = String(Math.max(0, dispChips)).length;
         const chipsCls = 'chips' + (chipsDigits>=7 ? ' d7' : (chipsDigits>=5 ? ' d5' : ''));
-        const nmCls = 'nm' + nmTierCls(p.name);
+        const nmCls = 'nm';
         // 倒计时只保留头像光环（ring），不再在座位下方叠加进度条+秒数，避免座位高度膨胀
         /* 看牌交互（本轮）：手牌上不再有任何开关——手牌本身可点（绑定见座位生成后）：
            未看牌且轮到自己时轻点手牌即看牌、长按 0.4s 看牌与进度环保留；看牌后
@@ -7639,7 +7684,7 @@
           const netCls = pNet>0 ? 'pos' : (pNet<0 ? 'neg' : 'zero');
           return `<div class="sd-row ${winSeats.includes(i)?'win':''} ${p.folded?'out':''}">
             <span class="avatar ${avCls(p.color)}">${esc((p.name||'?').slice(0,1))}</span>
-            <span class="sd-name${nmTierCls(p.name)}">${esc(p.name)}${i===view.you?'（你）':''}</span>
+            <span class="sd-name">${esc(p.name)}${i===view.you?'（你）':''}</span>
             <span class="sd-cards">${cardsHtml}</span>
             ${labelHtml}<span class="sd-tag">${tag}</span><span class="sd-net ${netCls}">${pNet>0?'+':''}${pNet}</span></div>`;
         }).join('');
@@ -8096,8 +8141,15 @@
         // v6.10.1 比牌对决未判定期间底部不抢跑：只显示「比牌中…」，不出现观战文案与跳到结算
         const duelPendingHint = !!(typeof duel !== 'undefined' && duel && !duel.settled && !duel.verdictShown);
         if(duelPendingHint){ hint.innerHTML = '比牌中…'; return; }
-        hint.innerHTML = me && !me.inHand ? '本局观战中，下一局自动入座' :
-          (me && me.folded ? '你已弃牌，观战中…' : `等待 <b>${cur ? esc(cur.name) : ''}</b> 行动…`);
+        if(me && me.inHand && !me.folded){
+          // 别人回合也常驻我需跟金额（v6.10.2）：加注后随 stake 实时更新；
+          // 付不起时同轮到我时口径提示筹码不够。弃牌/观战/对决/结算不显示。
+          const need = needCallAmount(view.stake, me.seen);
+          hint.innerHTML = `等待 <b>${cur ? esc(cur.name) : ''}</b> 行动 · 你需跟 <b>${need}</b>` +
+            (me.chips < need ? ' · <b>筹码不够</b>' : '');
+        } else {
+          hint.innerHTML = me && !me.inHand ? '本局观战中，下一局自动入座' : '你已弃牌，观战中…';
+        }
         /* v6.9.8 单机跳到结算：自己已出局（弃牌/未入局）且单机时给快进钮，
            不用干等 AI 一圈圈打完；联机/观战真人局绝不出现（节奏是全桌的） */
         if(Game.mode==='single' && !Game.spectating && me && (!me.inHand || me.folded)){
@@ -8117,7 +8169,7 @@
       /* v5.0.0：提示行改短句（「轮到你了！你还在闷牌，看牌后下注 ×2」在 360px
          下会截成「…」），信息一项不少：「轮到你了」+ 看没看牌 + 看牌后倍率 */
       hint.innerHTML = me.seen ? '轮到你' : '轮到你 · 看牌后 ×2'; // v6.10.1 删重复词：牌型看手牌标签、闷牌看状态角标
-      const cost = me.seen ? view.stake*2 : view.stake;
+      const cost = needCallAmount(view.stake, me.seen); // 与别人回合「你需跟」同一口径
       /* 钱不够（v5.1.0）：没有「全下」——跟注 / 比牌 / 最低加注都付不起时，操作行只给
          「补码」与「弃牌」两个选择；补码不结束回合，补完仍在本回合继续跟注或比牌。 */
       const short = me.chips < cost;

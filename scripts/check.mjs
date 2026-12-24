@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v6.10.1';
+const VERSION = 'v6.10.2';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1287,8 +1287,8 @@ if (/\.toast\{top:calc\(env\(safe-area-inset-top,0px\) \+ 54px\);bottom:auto/.te
 else bad('v6.9.0 toast/筹码打磨未落地');
 
 // v6.9.1 速览精简/亮牌提示贴手牌/箭头直实线/筹码居中
-if (/toast-near-hand/.test(html) && /toast\('已亮牌，全桌可见', 2600, true\)/.test(html) && /\.toast\.toast-near-hand\{top:auto;bottom:/.test(html))
-  ok('v6.9.1 已亮牌提示贴自己手牌附近,其余toast仍挂顶栏下');
+if (/toast-near-hand/.test(html) && /toast\('已亮牌，全桌可见', 2600, true\)/.test(html) && /function positionNearHandToast\(t\)/.test(html))
+  ok('v6.9.1/v6.10.2 已亮牌提示锚定手牌正上方,不盖牌面,其余toast仍挂顶栏下');
 else bad('v6.9.1 亮牌提示位置未落地');
 if (/M \$\{sx\} \$\{sy\} L \$\{ex\} \$\{ey\}/.test(html) && /\.duel-arrow\{z-index:2\}/.test(html) && /\.duel-arrow path\{stroke-dasharray:none;animation:none\}/.test(html) && !/Q \$\{cx\}/.test(html))
   ok('v6.9.1 比牌箭头直实线,层级在底池托盘之下');
@@ -1452,12 +1452,31 @@ else bad('v6.10.1 牌型标签分档未落地');
 if (/\.seat\.me \.cards \.pcard \+ \.pcard\{ margin-left:-8px; \}/.test(html))
   ok('v6.10.1 自己手牌重叠收窄到 -8px');
 else bad('v6.10.1 手牌重叠未收窄');
-if (/function fmtPlateChips\(n\)/.test(html) && /max-width:72px; overflow:hidden; text-overflow:ellipsis/.test(html))
-  ok('v6.10.1 名牌昵称钳宽 72px，筹码大额缩写');
+if (/function fmtPlateChips\(n\)/.test(html))
+  ok('v6.10.1 筹码大额缩写');
 else bad('v6.10.1 名牌钳制未落地');
 if (html.includes("const PROTO_VERSION = 'v6.9.5'"))
   ok('v6.10.1 PROTO_VERSION 保持 v6.9.5');
 else bad('v6.10.1 改动 PROTO_VERSION');
+
+// v6.10.2 昵称永不截断（6 字上限+（你）完整显示）/ 已亮牌提示不遮手牌
+if (/\.seat \.plate \.nm,\.seat\.me \.plate \.nm\{ max-width:none; overflow:visible; text-overflow:clip; \}/.test(html) &&
+    !/\.seat \.plate \.nm\{ max-width:(72|48)px/.test(html) && !/\.seat\.me \.plate \.nm\{ max-width:62px/.test(html))
+  ok('v6.10.2 名牌昵称无省略钳制，6 字+（你）完整显示');
+else bad('v6.10.2 昵称仍有省略钳制');
+if (!/function nmTierCls/.test(html) && !/\.(nm|sd-name|cmp-name)\.n[567]\{/.test(html) &&
+    html.includes("const nmCls = 'nm';") && /\.seat\.me \.plate\{ max-width:min\(232px,96vw\); \}/.test(html))
+  ok('v6.10.2 昵称统一字号：无长度阶梯，6 字+（你）按最坏预算完整显示');
+else bad('v6.10.2 昵称字号阶梯未删净');
+if (/function positionNearHandToast\(t\)/.test(html) && /a\.top - h - 10/.test(html) &&
+    !/toast-near-hand\{top:(30|34)%/.test(html))
+  ok('v6.10.2 已亮牌提示 JS 锚定手牌正上方，不盖牌面/名牌/底池/操作坞');
+else bad('v6.10.2 已亮牌提示未锚定手牌');
+
+if (/function needCallAmount\(stake, seen\)\{ return seen \? stake \* 2 : stake; \}/.test(html) &&
+    /你需跟 <b>\$\{need\}<\/b>/.test(html) && /const cost = needCallAmount\(view\.stake, me\.seen\);/.test(html))
+  ok('v6.10.2 别人回合提示行常驻需跟金额，与跟注按钮同一口径');
+else bad('v6.10.2 需跟金额提示未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
