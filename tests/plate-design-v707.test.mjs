@@ -13,9 +13,9 @@ test('已下注药丸：手牌与胶囊间距居中，小筹码图标+滚动数�
   assert.match(html, /<div class="bet-pill" aria-hidden="true">\$\{chipIc\}\$\{rollNumHTML\('bet' \+ seatIdx, fmtPlateChips\(p\.totalBet\)\)\}<\/div>/);
   // 标记顺序：手牌 → 药丸 → 胶囊
   assert.match(html, /<div class="cards" aria-hidden="true">\$\{cards\}<\/div>\$\{betPill\}/);
-  // 筹码图标：边缘齿纹虚线圈 + 内圈 + 金色中心
+  // 筹码图标（v7.1.1 极简金环+内环+中心点，去齿纹）
   assert.match(html, /class="chip-ic" viewBox="0 0 24 24"/);
-  assert.match(html, /stroke-dasharray="3\.05 2\.42"/);
+  assert.match(html, /r="9\.6" fill="rgba\(122,24,16,\.92\)" stroke="#ffd97a"/);
   // 胶囊内不再有已下段
   assert.doesNotMatch(html, /class="plate-bet"/);
   assert.match(block, /\.seat \.bet-pill\{[^}]*left:50%; bottom:var\(--bet-bottom\);/);
@@ -26,7 +26,7 @@ test('胶囊三区：左头像（庄家徽左上角）| 中间两行左对齐 | 
   assert.match(block, /grid-template-areas:"av nm st" "av ch st";/);
   assert.match(block, /\.seat \.plate \.state-dot\{ position:static; grid-area:st; align-self:center;/);
   // 标记：stateDot 在胶囊末尾（右侧区），不在 avatar-wrap 内；dealerBadge 在头像内
-  assert.match(html, /\$\{dealerBadge\}<\/span>\s*<span class="\$\{nmCls\}">/);
+  assert.match(html, /\$\{dealerBadge\}<\/span>\s*<span class="nm">/); // v7.1.1 字数类挂胶囊
   assert.match(html, /fmtPlateChips\(dispChips\)\)\}<\/span>\$\{stateDot\}<\/div>/);
   // 昵称/筹码两行左对齐，筹码不加图标
   assert.match(block, /\.seat \.plate \.nm\{ justify-self:start;/);
