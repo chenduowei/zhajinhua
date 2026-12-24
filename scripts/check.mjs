@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.0.1';
+const VERSION = 'v7.0.2';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1188,9 +1188,9 @@ if (/\.empty-state\{/.test(html) && /还没有记录/.test(html) && /还没有�
   ok('空/异常态统一质感：空状态有下一步，房主离开等待恢复有持续状态');
 else bad('空/异常态未落地');
 if (!/i-globe/.test(html) && /stroke-width="1\.7"/.test(html)
-  && (html.match(/<symbol id="i-/g) || []).length === 21
-  && (html.match(/viewBox="0 0 24 24"/g) || []).length >= 21)
-  ok('图标系统统一：21 个图标同 24 viewBox/1.9 描边，未用图标已删');
+  && (html.match(/<symbol id="i-/g) || []).length === 22
+  && (html.match(/viewBox="0 0 24 24"/g) || []).length >= 22)
+  ok('图标系统统一：22 个图标同 24 viewBox/1.9 描边，未用图标已删');
 else bad('图标系统未统一');
 if (/8:\[\[50,83\],\[18,70\],\[16,46\]/.test(html)
   && /\.table\[data-seats="8"\] \.seat\{ height:96px/.test(html)
@@ -1492,7 +1492,7 @@ else bad('v7.0.0 恶意客人测试缺失或 PROTO_VERSION 被改');
 
 // v7.0.1 房间页精简与设置页风格 / 桌面比牌条不遮挡
 if (!/toast\('房间已创建，把房号发给朋友吧'\)/.test(html) && !/id="btn-copy-code"/.test(html) &&
-    /id="btn-copy-invite"[^>]*>复制邀请链接</.test(html))
+    /id="btn-copy-invite"[^>]*><svg class="ic sm"[^>]*><use id="copy-invite-use" href="#i-share"\/><\/svg><span id="copy-invite-label">复制邀请链接<\/span>/.test(html))
   ok('v7.0.1 创建房间页无入口提示条、无复制房号，只留复制邀请链接');
 else bad('v7.0.1 创建房间页未精简');
 if (/id="join-mask" role="dialog"/.test(html) && /id="join-close"/.test(html) &&
@@ -1504,6 +1504,34 @@ if (/@media \(min-width:641px\)\{\s*\.cmp-cost\{\s*position:relative;/.test(html
     /\.cmp-cost\{ bottom:calc\(100% \+ 17px\); \}/.test(html))
   ok('v7.0.1 桌面比牌提示条进操作坞文档流不遮名牌，手机浮动落点不变');
 else bad('v7.0.1 桌面比牌提示条仍浮压桌面信息');
+
+// v7.0.2 创建/加入房间页重设计：邀请卡 / 座位网格 / 四格房号
+if (/class="invite-card"/.test(html) && (html.match(/class="code-tile"/g) || []).length === 4 &&
+    !/id="lobby-subtitle"/.test(html) && !/id="lobby-hint"/.test(html) &&
+    /class="btn room-main-btn invite-copy" id="btn-copy-invite"/.test(html) &&
+    /function setCopyDone\(\)/.test(html) && /已复制 ✓/.test(html) &&
+    !/toast\(ok \? '邀请链接已复制/.test(html))
+  ok('v7.0.2 创建页邀请卡：四格房号瓷砖+全宽复制主按钮，成功按钮内变已复制不弹 toast，无副题/重复说明');
+else bad('v7.0.2 邀请卡未落地');
+if (/class="seat-grid" id="lobby-seats"/.test(html) && /function emptySeatsEl\(seated, onAdd\)/.test(html) &&
+    !/虚位以待/.test(html) && /class="lobby-foot"/.test(html) &&
+    /\.lobby-foot\{\s*position:sticky; bottom:0;/.test(html) &&
+    /startBtn\.className='btn room-main-btn'/.test(html) &&
+    /trBtn\.className='lobby-link'/.test(html) && /disBtn\.className='lobby-link danger'/.test(html))
+  ok('v7.0.2 座位两列网格+空位收成一行加 AI，开始全宽吸底、转让/解散降文字链');
+else bad('v7.0.2 座位网格/吸底未落地');
+if ((html.match(/class="otp-cell"/g) || []).length === 4 &&
+    /autocomplete="one-time-code"/.test(html) && /<input id="inp-code" type="hidden" \/>/.test(html) &&
+    /id="btn-join" type="button" disabled/.test(html) &&
+    /jb\.disabled = !!Game\.joining \|\| !otpComplete\(otpCurrentCells\(\)\)/.test(html) &&
+    /id="join-pwd-toggle"/.test(html) && /只看牌？观战本桌/.test(html) &&
+    /id="join-error" role="alert"/.test(html) && /function showJoinError\(msg\)/.test(html))
+  ok('v7.0.2 加入页四格房号：填满才可点，密码可展开、观战文字链、错误 sheet 内就近呈现');
+else bad('v7.0.2 四格房号未落地');
+if (readFileSync(new URL('../tests/room-ui-v702.test.mjs', import.meta.url), 'utf8').includes('@room-ui-begin') &&
+    html.includes("const PROTO_VERSION = 'v6.9.5'"))
+  ok('v7.0.2 房间页纯函数单测在仓，PROTO_VERSION 保持 v6.9.5');
+else bad('v7.0.2 单测缺失或 PROTO_VERSION 被改');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }

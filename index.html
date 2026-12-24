@@ -4088,6 +4088,143 @@
           width:fit-content; margin:0 auto 2px;
         }
       }
+
+      /* ---------- v7.0.2 创建/加入房间页重设计 ----------
+         创建页以「邀请卡」为核心：房号四格瓷砖 + 参数一行 + 全宽复制主按钮
+         + 呼吸状态行，标题行之外不再叠副题/说明；座位收成两列座位条网格，
+         空位并成一行（点它加一个 AI）；开始对局全宽吸底，转让/解散降文字链。
+         加入页房号改四格 OTP 输入，加入全宽主按钮填满才可点，密码可展开、
+         观战降文字链，错误就近呈现在 sheet 内。两页共用标题栏/卡片圆角/
+         主按钮规格（全宽 · 52px · 16px 圆角）。 */
+      .room-main-btn{ width:100%; min-height:52px; border-radius:16px; font-size:var(--fs-16); letter-spacing:.12em; }
+      /* 邀请卡 */
+      .invite-card{
+        margin-top:14px; padding:20px 16px 16px; border-radius:var(--r-card);
+        border:1px solid var(--gold-border); text-align:center;
+        background:radial-gradient(120% 90% at 50% 0%, rgba(246,227,174,.10) 0%, rgba(246,227,174,0) 60%),
+          linear-gradient(180deg, rgba(255,252,240,.045), rgba(0,0,0,.22));
+        box-shadow:inset 0 1px 0 rgba(255,252,240,.10);
+      }
+      .code-tiles{ display:flex; justify-content:center; gap:10px; }
+      .code-tile{
+        width:58px; height:72px; display:grid; place-items:center; border-radius:14px;
+        border:1px solid var(--gold-border-hi);
+        background:linear-gradient(180deg, rgba(246,227,174,.14), rgba(0,0,0,.30) 55%, rgba(0,0,0,.42));
+        box-shadow:inset 0 1px 0 rgba(255,252,240,.22), inset 0 -10px 18px rgba(0,0,0,.35), 0 6px 16px rgba(0,0,0,.35);
+        font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace; font-variant-numeric:tabular-nums;
+        font-size:2.35rem; font-weight:800; color:var(--gold-bright); text-shadow:0 2px 10px rgba(0,0,0,.5);
+      }
+      .code-tile.pop{ animation:tile-pop .38s var(--ease-out) both; }
+      @keyframes tile-pop{ from{ opacity:0; transform:translateY(6px) scale(.96); } to{ opacity:1; transform:none; } }
+      @media (min-width:641px){ .code-tile{ width:64px; height:80px; font-size:2.6rem; } }
+      .invite-params{ margin:13px 0 0; font-size:var(--fs-13); color:var(--ink-dim); letter-spacing:.05em; }
+      .invite-params .ic{ vertical-align:-3px; }
+      .invite-copy{ margin-top:14px; }
+      .invite-copy.copied{
+        background:linear-gradient(180deg,#2e9e63,#1c7a4a); color:#fff; border-color:rgba(255,255,255,.35);
+      }
+      .invite-state{
+        margin:12px 0 0; display:flex; align-items:center; justify-content:center; gap:8px;
+        font-size:var(--fs-13); color:var(--ink-dim);
+      }
+      @keyframes conn-breathe{
+        0%,100%{ box-shadow:0 0 0 0 rgba(95,214,141,.45); }
+        50%{ box-shadow:0 0 0 6px rgba(95,214,141,0); }
+      }
+      .invite-state .conn-dot{ flex:none; animation:conn-breathe 2.2s ease-in-out infinite; }
+      .invite-state .conn-dot.wait{ animation:conn-wait 1.6s ease-in-out infinite; }
+      .invite-state .conn-dot.bad{ animation:none; }
+      .lobby-note{ margin:12px 4px 0; font-size:var(--fs-13); color:var(--ink-dim); text-align:center; line-height:1.6; }
+      /* 座位网格：已入座两列紧凑座位条，空位收成一行 */
+      .seat-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:14px 0 4px; }
+      .seat-chip{
+        display:flex; align-items:center; gap:9px; min-height:54px; padding:8px 10px;
+        border-radius:14px; background:rgba(0,0,0,.26); border:1px solid rgba(255,255,255,.08);
+        position:relative; animation:seat-in .32s var(--ease-out) both;
+      }
+      @keyframes seat-in{ from{ opacity:0; transform:translateY(4px); } to{ opacity:1; transform:none; } }
+      .seat-chip .avatar{ width:34px; height:34px; font-size:15px; }
+      .seat-meta{ flex:1; min-width:0; }
+      .seat-name{ display:block; font-size:var(--fs-14); font-weight:700; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .seat-chip.has-remove .seat-name{ padding-right:22px; }
+      .seat-role{ display:block; font-size:11.5px; letter-spacing:.1em; color:var(--ink-dim); margin-top:1px; }
+      .seat-role.host{ color:var(--gold); font-weight:700; }
+      .seat-chip.spec{ border-style:dotted; }
+      .seat-remove{
+        position:absolute; top:5px; right:5px; width:26px; height:26px; padding:0;
+        border:0; border-radius:50%; background:rgba(255,255,255,.06); color:var(--ink-dim);
+        display:grid; place-items:center; cursor:pointer;
+      }
+      .seat-remove::after{ content:""; position:absolute; inset:-9px; }
+      .seat-remove .ic{ width:12px; height:12px; }
+      .seat-remove:hover{ color:var(--ink); background:rgba(255,255,255,.12); }
+      .empty-seats{
+        grid-column:1/-1; width:100%; min-height:48px; padding:0 14px;
+        display:flex; align-items:center; justify-content:center; gap:8px;
+        border-radius:14px; border:1px dashed rgba(246,227,174,.30); background:rgba(0,0,0,.16);
+        color:var(--ink-dim); font-size:var(--fs-13); letter-spacing:.04em;
+      }
+      .empty-seats b{ color:var(--champagne); font-weight:800; }
+      button.empty-seats{ cursor:pointer; font-family:inherit; transition:border-color var(--dur-fast) var(--ease-io), color var(--dur-fast) var(--ease-io); }
+      button.empty-seats:hover{ border-color:var(--gold-border-hi); color:var(--ink); }
+      button.empty-seats .ic{ color:var(--gold); }
+      /* 底部：状态小字 + 全宽主按钮吸底 + 文字链 */
+      .lobby-wrap{ padding-bottom:0; }
+      .lobby-foot{
+        position:sticky; bottom:0; z-index:1; margin:8px -16px 0;
+        padding:16px 16px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        background:linear-gradient(180deg, rgba(10,26,18,0) 0%, var(--panel2) 38%);
+      }
+      #lobby-status{ margin:0 0 10px; text-align:center; font-size:var(--fs-13); color:var(--ink-dim); }
+      .lobby-actions{ margin:0; display:block; }
+      .lobby-links{ display:flex; justify-content:center; align-items:center; margin-top:4px; }
+      .lobby-link,.join-link{
+        background:none; border:0; cursor:pointer; color:var(--ink-dim);
+        font-size:var(--fs-13); letter-spacing:.05em; min-height:44px; padding:0 14px; font-family:inherit;
+      }
+      .lobby-link:hover,.join-link:hover{ color:var(--champagne); }
+      .lobby-link.danger{ color:rgba(255,157,122,.8); }
+      .lobby-link.danger:hover{ color:var(--danger-bright); }
+      .lobby-links .sep,.join-links .sep{ color:rgba(246,227,174,.35); font-size:var(--fs-13); }
+      /* 加入页：四格房号 + 全宽主按钮 + 文字链 + 就近错误 */
+      #join-mask .modal.sheet{ overflow-y:auto; }
+      #join-mask .join-area{ max-width:440px; margin:0 auto; padding:4px 0 2px; }
+      .otp-row{ display:flex; gap:10px; justify-content:center; margin:12px 0 2px; }
+      .otp-row .otp-cell{
+        width:62px; height:74px; padding:0; text-align:center; border-radius:14px;
+        font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace; font-variant-numeric:tabular-nums;
+        font-size:2.1rem; font-weight:800; color:var(--gold-bright); caret-color:var(--gold-bright);
+        background:linear-gradient(180deg, rgba(246,227,174,.08), rgba(0,0,0,.34));
+        border:1px solid var(--gold-border);
+        box-shadow:inset 0 1px 0 rgba(255,252,240,.12), 0 6px 16px rgba(0,0,0,.30);
+      }
+      .otp-row .otp-cell.filled{ border-color:var(--gold-border-hi); }
+      .otp-row .otp-cell::selection{ background:rgba(232,193,90,.38); }
+      .otp-row .otp-cell:focus{
+        border-color:var(--gold); outline:none;
+        box-shadow:0 0 0 3px rgba(232,193,90,.20), inset 0 1px 0 rgba(255,252,240,.15);
+      }
+      .join-error{
+        margin:14px 0 0; padding:10px 12px; border-radius:12px; text-align:center;
+        background:rgba(224,86,78,.12); border:1px solid rgba(224,86,78,.42);
+        color:#ffb4a6; font-size:var(--fs-13); line-height:1.55;
+      }
+      #join-full-note{
+        margin:14px 0 0; padding:12px; border-radius:12px; text-align:center;
+        border:1px dashed rgba(246,227,174,.35); background:rgba(0,0,0,.20);
+        color:var(--ink-dim); font-size:var(--fs-13); line-height:1.6;
+      }
+      #join-full-note .btn{ margin:8px auto 0; display:flex; }
+      .join-main{ margin-top:16px; }
+      .join-links{ display:flex; justify-content:center; align-items:center; flex-wrap:wrap; margin-top:6px; }
+      .join-link:disabled{ opacity:.45; cursor:not-allowed; }
+      .join-pwd-wrap{ margin-top:2px; }
+      .join-pwd-wrap .pwd-input{ min-height:48px; border-radius:14px; }
+      @media (prefers-reduced-motion: reduce){
+        .code-tile.pop,.seat-chip{ animation:none !important; }
+        .invite-state .conn-dot{ animation:none !important; }
+        button.empty-seats{ transition:none !important; }
+      }
     </style>
   </head>
   <body>
@@ -4116,6 +4253,7 @@
         <symbol id="i-chev" viewBox="0 0 24 24"><path d="M5.5 9.5 12 16l6.5-6.5"/></symbol>
         <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
         <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 4.5H4v11h4.5V20l4.8-4.5H20z"/><path d="M7.5 8.5h9M7.5 11.8h6"/></symbol>
+        <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="M8.3 10.8 15.2 6.7M8.3 13.2l6.9 4.1"/></symbol>
       </defs>
     </svg>
     <!-- ================= HOME（欢迎页已合一：进应用即此页） ================= -->
@@ -4280,7 +4418,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.0.1</p>
+        <p class="app-version">v7.0.2</p>
       </div>
     </section>
 
@@ -4291,17 +4429,23 @@
           <h2 id="lobby-title">创建房间</h2>
           <button class="modal-close" id="lobby-close" type="button" aria-label="关闭并离开房间"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
         </div>
-        <p class="subtitle" id="lobby-subtitle">把房号发给朋友</p>
-        <div class="room-code" id="lobby-code" role="status" aria-label="房号">----</div>
-        <p class="hint-note" id="lobby-hint">把邀请链接发给朋友，点开自动填好房号即可入座。</p>
-        <p class="hint-note" id="lobby-settings"></p>
-        <div class="lobby-mid">
-          <button class="btn small" id="btn-copy-invite" type="button">复制邀请链接</button>
-          <span class="conn-wrap"><span class="conn-dot" id="conn-dot" aria-hidden="true"></span> <span id="conn-text" role="status" aria-live="polite">正在连接联机服务…</span></span>
+        <!-- 邀请卡（v7.0.2）：房号四格瓷砖 + 参数一行 + 全宽复制主按钮 + 状态行；
+             标题行之外不再叠副题/说明，客人/观战的必要提示收进卡下小字 -->
+        <div class="invite-card">
+          <div class="code-tiles" id="lobby-code" role="status" aria-label="房号">
+            <span class="code-tile">-</span><span class="code-tile">-</span><span class="code-tile">-</span><span class="code-tile">-</span>
+          </div>
+          <p class="invite-params" id="lobby-settings"></p>
+          <button class="btn room-main-btn invite-copy" id="btn-copy-invite" type="button"><svg class="ic sm" aria-hidden="true"><use id="copy-invite-use" href="#i-share"/></svg><span id="copy-invite-label">复制邀请链接</span></button>
+          <p class="invite-state"><span class="conn-dot" id="conn-dot" aria-hidden="true"></span><span id="conn-text" role="status" aria-live="polite">正在连接联机服务…</span></p>
         </div>
-        <div class="seat-list" id="lobby-seats"></div>
-        <div class="lobby-actions" id="lobby-actions"></div>
-        <p class="hint-note" id="lobby-status" role="status" aria-live="polite"></p>
+        <p class="lobby-note" id="lobby-note" hidden></p>
+        <div class="seat-grid" id="lobby-seats"></div>
+        <div class="lobby-foot">
+          <p id="lobby-status" role="status" aria-live="polite"></p>
+          <div class="lobby-actions" id="lobby-actions"></div>
+          <div class="lobby-links" id="lobby-links"></div>
+        </div>
       </div>
     </section>
 
@@ -4417,19 +4561,28 @@
           <h2>加入房间</h2>
           <button class="modal-close" id="join-close" type="button" aria-label="关闭"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
         </div>
-        <div class="panel sheet-fold-wrap join-area" id="join-area">
-          <div class="join-row">
-            <input id="inp-code" type="tel" inputmode="numeric" maxlength="4" placeholder="4位房号" autocomplete="off" aria-label="4 位房号" />
-            <button class="btn ghost join-flex" id="btn-join">加入房间</button>
+        <!-- 四格房号（v7.0.2）：逐格跳格/退格回退/粘贴分填，隐藏的 #inp-code
+             仍是房号唯一数据源（加入/观战/邀请填入逻辑不变）；密码可展开、
+             观战降文字链，错误就近呈现在按钮上方 -->
+        <div class="join-area" id="join-area">
+          <div class="otp-row" role="group" aria-label="4 位房号">
+            <input class="otp-cell" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" aria-label="房号第 1 位" />
+            <input class="otp-cell" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="房号第 2 位" />
+            <input class="otp-cell" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="房号第 3 位" />
+            <input class="otp-cell" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="房号第 4 位" />
           </div>
-          <div class="join-sub-row">
-            <button class="btn ghost small" id="btn-spectate" type="button">观战本桌</button>
-            <span class="set-hint">只想看牌或房间满员时可以观战，看不到任何未公开的底牌</span>
+          <input id="inp-code" type="hidden" />
+          <p class="join-error" id="join-error" role="alert" hidden></p>
+          <p id="join-full-note" style="display:none">这个房间已满员，8 人都在座，暂时进不了座位。可以先观战本桌，等有人离开后再加入。<button class="btn ghost small" id="btn-spectate2" type="button">观战本桌</button></p>
+          <button class="btn room-main-btn join-main" id="btn-join" type="button" disabled>加入房间</button>
+          <div class="join-links">
+            <button class="join-link" id="join-pwd-toggle" type="button" aria-expanded="false" aria-controls="join-pwd-wrap">房间有密码？</button>
+            <span class="sep" aria-hidden="true">·</span>
+            <button class="join-link" id="btn-spectate" type="button">只看牌？观战本桌</button>
           </div>
-          <p class="hint-note note-left" id="join-full-note" style="display:none">这个房间已满员，8 人都在座，暂时进不了座位。可以先观战本桌，等有人离开后再加入。<button class="btn ghost small" id="btn-spectate2" type="button">观战本桌</button></p>
-          <div class="spacer-12"></div>
-          <span class="field-label">房间密码 <span class="set-hint">房主设了密码才需要填</span></span>
-          <input id="inp-join-pwd" class="pwd-input" type="tel" inputmode="numeric" maxlength="4" placeholder="4 位数字，没设密码可留空" autocomplete="off" aria-label="房间密码，4 位数字，没设密码可留空" />
+          <div class="join-pwd-wrap" id="join-pwd-wrap" hidden>
+            <input id="inp-join-pwd" class="pwd-input" type="tel" inputmode="numeric" maxlength="4" placeholder="4 位数字密码" autocomplete="off" aria-label="房间密码，4 位数字" />
+          </div>
         </div>
       </div>
     </div>
@@ -4636,7 +4789,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.0.1';
+    const APP_VERSION = 'v7.0.2';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -9198,61 +9351,97 @@
       Game.roster.push({ id:'ai-'+Date.now(), name:PERSONAS[key].name, isAI:true, persona:key, chips:normSettings(Game.settings).buyIn });
       AudioFX.click(); renderHostLobby(); broadcastLobby();
     }
+    /* 房号四格瓷砖（v7.0.2）：房号变化时逐格轻弹入场，日常重渲染不重播 */
+    function renderLobbyCode(code){
+      const box = $('#lobby-code'); if(!box) return;
+      const s = String(code || '----');
+      box.setAttribute('aria-label', '房号 ' + s.split('').join(' '));
+      const changed = box.dataset.code !== s;
+      box.dataset.code = s;
+      box.querySelectorAll('.code-tile').forEach((t,i)=>{
+        t.textContent = s[i] || '-';
+        t.classList.remove('pop');
+        if(changed && !reducedMotion()){
+          t.style.animationDelay = (i * 55) + 'ms';
+          void t.offsetWidth;
+          t.classList.add('pop');
+        }
+      });
+    }
+    /* 座位条（v7.0.2）：头像 + 昵称 + 身份小字，房主/客人/观战共用同一形态 */
+    function seatChipEl(entry){
+      const chip = document.createElement('div');
+      chip.className = 'seat-chip' + (entry.spec ? ' spec' : '') + (entry.onRemove ? ' has-remove' : '');
+      chip.innerHTML = `<span class="avatar ${entry.color ? avCls(entry.color) : 'avc'+((entry.colorIdx||0)%AVATAR_COLORS.length)}">${esc((entry.name||'?').slice(0,1))}</span>
+        <span class="seat-meta"><span class="seat-name">${esc(entry.name)}${entry.me?'（你）':''}</span><span class="seat-role${entry.roleCls?' '+entry.roleCls:''}">${esc(entry.role)}</span></span>`;
+      if(entry.onRemove){
+        const rm = document.createElement('button');
+        rm.type = 'button'; rm.className = 'seat-remove';
+        rm.setAttribute('aria-label', '移除 ' + entry.name);
+        rm.innerHTML = icon('x');
+        rm.addEventListener('click', entry.onRemove);
+        chip.appendChild(rm);
+      }
+      return chip;
+    }
+    /* 空位收成一行（v7.0.2）：房主点整行加一个 AI（被移除的 AI 不自动补回，
+       点这里才重新补位）；客人侧只读汇总。满员不渲染 */
+    function emptySeatsEl(seated, onAdd){
+      const info = emptySeatInfo(seated, MAX_SEATS);
+      if(!info) return null;
+      const el = document.createElement(onAdd ? 'button' : 'div');
+      el.className = 'empty-seats';
+      if(onAdd){
+        el.type = 'button';
+        el.innerHTML = `<b>${info.label}</b><span aria-hidden="true">·</span>${icon('robot','sm')}<span>添加 AI 补位</span>`;
+        el.addEventListener('click', onAdd);
+      }else{
+        el.innerHTML = `<b>${info.label}</b><span aria-hidden="true">·</span><span>等朋友入座</span>`;
+      }
+      return el;
+    }
     function renderHostLobby(){
-      { const lc = $('#lobby-code'); lc.textContent = Game.code; lc.setAttribute('aria-label', '房号 ' + String(Game.code).split('').join(' ')); }
+      renderLobbyCode(Game.code);
       { const lt = $('#lobby-title'); if(lt) lt.textContent = '创建房间'; }
-      $('#lobby-subtitle').textContent = '把房号发给朋友';
-      $('#lobby-hint').textContent = '把邀请链接发给朋友，点开自动填好房号即可入座（设了密码请另行告诉他，密码不在链接里）。开局后你就是本桌裁判，请保持页面打开。';
+      const note = $('#lobby-note');
+      if(note){
+        note.textContent = '开局后你是本桌裁判，请保持页面打开' + (Game.roomPassword ? '；密码不在邀请链接里，请另行告诉朋友' : '');
+        note.hidden = false;
+      }
       const ls = $('#lobby-settings'); if(ls) ls.innerHTML = settingsLineHTML(Game.settings, !!Game.roomPassword);
       const list = $('#lobby-seats'); list.innerHTML = '';
       const roster = Game.roster || [];
       roster.forEach((r,i)=>{
-        const row = document.createElement('div'); row.className='seat-row';
-        row.innerHTML = `<span class="avatar ${r.color ? avCls(r.color) : 'avc'+(i%AVATAR_COLORS.length)}">${esc((r.name||'?').slice(0,1))}</span>
-          <span>${esc(r.name)}${i===0?'（你）':''}</span>
-          <span class="tag">${i===0?'房主':(r.isAI?'AI 补位':(r.offline?'待回座':'玩家'))}</span>`;
-        // AI 去留可控（仅房主、仅等候区）：每个 AI 座位可单独移除，真人座位不给移除入口
-        if(r.isAI){
-          const rm = document.createElement('button');
-          rm.type = 'button'; rm.className = 'seat-mini'; rm.textContent = '移除';
-          rm.addEventListener('click', ()=>{
+        list.appendChild(seatChipEl({
+          name:r.name, color:r.color, colorIdx:i, me:i===0,
+          role:i===0?'房主':(r.isAI?'AI 补位':(r.offline?'待回座':'玩家')),
+          roleCls:i===0?'host':'',
+          // AI 去留可控（仅房主、仅等候区）：每个 AI 座位可单独移除，真人座位不给移除入口
+          onRemove:r.isAI ? ()=>{
             Game.roster.splice(i,1);
             AudioFX.click(); renderHostLobby(); broadcastLobby();
             toast('已移除 ' + r.name + '，该空位不会自动补回');
-          });
-          row.appendChild(rm);
-        }
-        list.appendChild(row);
+          } : null,
+        }));
       });
-      for(let i=roster.length;i<MAX_SEATS;i++){
-        const row = document.createElement('div'); row.className='seat-row empty';
-        const lab = document.createElement('span'); lab.textContent = '虚位以待'; row.appendChild(lab);
-        // 空位旁「加 AI」：被移除的 AI 不自动补回，房主点这里才重新补位（人设优先取未在桌者）
-        const add = document.createElement('button');
-        add.type = 'button'; add.className = 'seat-mini'; add.textContent = '加 AI';
-        add.addEventListener('click', ()=>{ addAIToRoster(); });
-        row.appendChild(add);
-        list.appendChild(row);
-      }
-      // 观战者名单：与在座玩家分开显示
+      // 观战者名单：与在座玩家分开显示（点线座位条）
       spectatorList().forEach(sv=>{
-        const row = document.createElement('div'); row.className='seat-row spec-row';
-        row.innerHTML = `<span class="avatar ${sv.color ? avCls(sv.color) : 'avc0'}">${esc((sv.name||'?').slice(0,1))}</span>
-          <span>${esc(sv.name)}</span><span class="tag">观战</span>`;
-        list.appendChild(row);
+        list.appendChild(seatChipEl({ name:sv.name, color:sv.color, colorIdx:0, role:'观战', spec:true }));
       });
+      const emptyEl = emptySeatsEl(roster.length, ()=>{ addAIToRoster(); });
+      if(emptyEl) list.appendChild(emptyEl);
       const act = $('#lobby-actions'); act.innerHTML = '';
-      const aiBtn = document.createElement('button'); aiBtn.className='btn ghost'; aiBtn.innerHTML = icon('robot','sm') + '添加 AI 补位';
-      aiBtn.disabled = roster.length>=MAX_SEATS;
-      aiBtn.addEventListener('click', ()=>{ addAIToRoster(); });
-      const startBtn = document.createElement('button'); startBtn.className='btn'; startBtn.textContent='开始对局';
+      const startBtn = document.createElement('button'); startBtn.className='btn room-main-btn'; startBtn.textContent='开始对局';
       startBtn.disabled = roster.length<2;
       startBtn.addEventListener('click', hostStartGame);
-      const disBtn = document.createElement('button'); disBtn.className='btn ghost'; disBtn.textContent='解散房间';
-      disBtn.addEventListener('click', leaveToHome);
-      const trBtn = document.createElement('button'); trBtn.className='btn ghost'; trBtn.textContent='转让房主';
+      act.appendChild(startBtn);
+      const links = $('#lobby-links'); links.innerHTML = '';
+      const trBtn = document.createElement('button'); trBtn.type='button'; trBtn.className='lobby-link'; trBtn.textContent='转让房主';
       trBtn.addEventListener('click', ()=>{ AudioFX.click(); openTransferPicker(); });
-      act.append(aiBtn, startBtn, trBtn, disBtn);
+      const sep = document.createElement('span'); sep.className='sep'; sep.setAttribute('aria-hidden','true'); sep.textContent='·';
+      const disBtn = document.createElement('button'); disBtn.type='button'; disBtn.className='lobby-link danger'; disBtn.textContent='解散房间';
+      disBtn.addEventListener('click', leaveToHome);
+      links.append(trBtn, sep, disBtn);
       $('#lobby-status').textContent = Game.restoredNotice
         ? '房间已恢复：若恢复时正在对局，该局已作废并按开局前筹码退注；朋友们会自动回座，也可以重新输入房号加入。'
         : (roster.length<2 ? '至少 2 人才能开局，可以先加 AI 补位。' : `已就座 ${roster.length} 人，可以开始了！`);
@@ -9718,7 +9907,8 @@
       if(!peerAvailable()) return;
       if(Game.joining) return;               // 进行中守卫：重复点击直接忽略
       const code = ($('#inp-code').value||'').trim();
-      if(!/^\d{4}$/.test(code)){ toast('请输入 4 位数字房号'); return; }
+      if(!/^\d{4}$/.test(code)){ toast('请输入 4 位数字房号'); showJoinError('请输入 4 位数字房号'); const cells0 = otpCurrentCells(); renderOtpCells(cells0, Math.max(0, cells0.findIndex(c=>!c))); return; }
+      clearJoinError();
       Game.joining = true;
       const joinBtn = $('#btn-join'); if(joinBtn) joinBtn.disabled = true;
       Game.mode = 'guest'; Game.code = code; Game.myIdx = -1;
@@ -9737,7 +9927,8 @@
       if(!peerAvailable()) return;
       if(Game.joining) return;
       const code = (codeOverride || ($('#inp-code').value||'').trim());
-      if(!/^\d{4}$/.test(code)){ toast('请输入 4 位数字房号'); return; }
+      if(!/^\d{4}$/.test(code)){ toast('请输入 4 位数字房号'); showJoinError('请输入 4 位数字房号'); const cells0 = otpCurrentCells(); renderOtpCells(cells0, Math.max(0, cells0.findIndex(c=>!c))); return; }
+      clearJoinError();
       Game.joining = true;
       const joinBtn = $('#btn-join'); if(joinBtn) joinBtn.disabled = true;
       const specBtn = $('#btn-spectate'); if(specBtn) specBtn.disabled = true;
@@ -9754,7 +9945,7 @@
       clearTimeout(Game.joinTimer); Game.joinTimer = null;
       if(peer){ try{ peer.destroy(); }catch(e){} if(Game.peer===peer) Game.peer = null; }
       Game.joining = false; Game.spectating = false;
-      const jb = $('#btn-join'); if(jb) jb.disabled = false;
+      refreshJoinState();
       const sb = $('#btn-spectate'); if(sb) sb.disabled = false;
       Game.mode = 'single';
     }
@@ -9769,10 +9960,11 @@
         if(Game.peer===peer) Game.peer = null;
         if(Game.joining){
           Game.joining = false; Game.spectating = false;
-          const jb = $('#btn-join'); if(jb) jb.disabled = false;
+          refreshJoinState();
           const sb2 = $('#btn-spectate'); if(sb2) sb2.disabled = false;
           Game.mode = 'single';
           toast('连接超时：请确认房号与网络；跨网可换 4G/5G 再试，或换对方当房主', 3600);
+          showJoinError('连接超时：请确认房号与网络；跨网可换 4G/5G 再试，或换对方当房主');
         } else if(Game.rejoining){
           guestRejoinFailed();
         }
@@ -9796,9 +9988,9 @@
           return;
         }
         if(Game.joining){
-          if(err.type==='peer-unavailable'){ toast('没找到这个房间，请核对房号后重试'); guestFailJoin(peer); }
-          else if(err.type==='network' || err.type==='server-error'){ toast('联机服务暂时异常，请稍后重试'); guestFailJoin(peer); }
-          else if(err.type==='webrtc' || err.type==='ice' || err.type==='negotiation-failed'){ toast('跨网连接受阻：可换 4G/5G 再试，或换对方当房主开房', 3600); guestFailJoin(peer); }
+          if(err.type==='peer-unavailable'){ toast('没找到这个房间，请核对房号后重试'); showJoinError('没找到这个房间，请核对房号后重试'); guestFailJoin(peer); }
+          else if(err.type==='network' || err.type==='server-error'){ toast('联机服务暂时异常，请稍后重试'); showJoinError('联机服务暂时异常，请稍后重试'); guestFailJoin(peer); }
+          else if(err.type==='webrtc' || err.type==='ice' || err.type==='negotiation-failed'){ toast('跨网连接受阻：可换 4G/5G 再试，或换对方当房主开房', 3600); showJoinError('跨网连接受阻：可换 4G/5G 再试，或换对方当房主开房'); guestFailJoin(peer); }
         } else if(Game.rejoining){
           if(err.type==='peer-unavailable' || err.type==='network' || err.type==='server-error'){
             clearTimeout(Game.joinTimer); Game.joinTimer = null;
@@ -9910,13 +10102,19 @@
         Game.joinDenied = true;
         Game.joining = false; Game.spectating = false;
         clearTimeout(Game.joinTimer); Game.joinTimer = null;
-        const jb2 = $('#btn-join'); if(jb2) jb2.disabled = false;
+        refreshJoinState();
         const sb3 = $('#btn-spectate'); if(sb3) sb3.disabled = false;
         Game.mode = 'single'; Game.hostConn = null;
         if(Game.peer){ try{ Game.peer.destroy(); }catch(e){} Game.peer = null; }
-        toast(msg.reason==='spec-full' ? '观战席也已满（10 人），请稍后再试'
+        const deniedMsg = msg.reason==='spec-full' ? '观战席也已满（10 人），请稍后再试'
           : msg.reason==='version' ? '与房主版本不一致，请刷新页面后重新加入'
-          : '密码不正确，请核对后重试');
+          : '密码不正确，请核对后重试';
+        toast(deniedMsg);
+        showJoinError(deniedMsg);
+        if(msg.reason !== 'spec-full' && msg.reason !== 'version'){
+          setJoinPwdOpen(true);
+          const pw2 = $('#inp-join-pwd'); if(pw2){ try{ pw2.focus(); pw2.select(); }catch(e){} }
+        }
         return;
       }
       if(msg.t===MSG.WELCOME){
@@ -9927,7 +10125,7 @@
           Game.joining = false; Game.spectating = false; Game.rejoining = false;
           clearTimeout(Game.joinTimer); Game.joinTimer = null;
           clearTimeout(Game.rejoinTimer); Game.rejoinTimer = null;
-          const jb3 = $('#btn-join'); if(jb3) jb3.disabled = false;
+          refreshJoinState();
           const sb5 = $('#btn-spectate'); if(sb5) sb5.disabled = false;
           Game.mode = 'single'; Game.hostConn = null;
           if(Game.peer){ try{ Game.peer.destroy(); }catch(e){} Game.peer = null; }
@@ -9943,7 +10141,7 @@
         if(Game.joining){
           Game.joining = false;
           clearTimeout(Game.joinTimer); Game.joinTimer = null;
-          const jb = $('#btn-join'); if(jb) jb.disabled = false;
+          refreshJoinState();
           const sb4 = $('#btn-spectate'); if(sb4) sb4.disabled = false;
         }
         if(Game.rejoining){
@@ -9958,19 +10156,23 @@
         clearInviteParam(); // 已入座：地址栏不再留旧房号
         closeJoinSheet(true);
         showScreen('screen-lobby');
-        { const lc = $('#lobby-code'); lc.textContent = Game.code; lc.setAttribute('aria-label', '房号 ' + String(Game.code).split('').join(' ')); }
+        renderLobbyCode(Game.code);
         { const lt2 = $('#lobby-title'); if(lt2) lt2.textContent = Game.spectating ? '观战本桌' : '加入房间'; }
-        $('#lobby-subtitle').textContent = Game.spectating ? '已加入房间，正在观战' : '已加入房间';
-        $('#lobby-hint').textContent = Game.spectating
-          ? '你正在观战本桌：只能看到公开信息，任何未公开的底牌都看不到；结算摊牌与在座玩家看到的一致。'
-          : '等房主开始对局即可。房主短暂离开时请留在此页等待恢复（约 3 分钟内房主重开页面即可恢复房间）。';
+        const note2 = $('#lobby-note');
+        if(note2){
+          note2.textContent = Game.spectating
+            ? '你正在观战本桌：只能看到公开信息，任何未公开的底牌都看不到；结算摊牌与在座玩家看到的一致。'
+            : '等房主开始对局即可。房主短暂离开时请留在此页等待恢复（约 3 分钟内房主重开页面即可恢复房间）。';
+          note2.hidden = false;
+        }
         if(msg.settings){ const ls2 = $('#lobby-settings'); if(ls2) ls2.innerHTML = settingsLineHTML(msg.settings, msg.hasPwd); const ns = normSettings(msg.settings); Game.settings = { ante: ns.ante, maxRounds: ns.maxRounds, buyIn: ns.buyIn, joyMoney: ns.joyMoney, duelDouble: ns.duelDouble }; }
         $('#conn-text').textContent = '已连接房主';
         const dot1 = $('#conn-dot'); if(dot1) dot1.classList.remove('bad','wait');
         $('#lobby-actions').innerHTML = '';
-        const lv = document.createElement('button'); lv.className='btn ghost'; lv.textContent = Game.spectating ? '离开观战' : '离开房间';
+        const lv = document.createElement('button'); lv.className='btn ghost room-main-btn'; lv.textContent = Game.spectating ? '离开观战' : '离开房间';
         lv.addEventListener('click', leaveToHome);
         $('#lobby-actions').appendChild(lv);
+        $('#lobby-links').innerHTML = '';
         $('#lobby-status').textContent = Game.spectating ? '观战中 · 等待房主开始…' : '等待房主开始…';
         AudioFX.turn();
       }
@@ -9980,11 +10182,11 @@
         Game.joinDenied = true;
         Game.joining = false;
         clearTimeout(Game.joinTimer); Game.joinTimer = null;
-        const jb5 = $('#btn-join'); if(jb5) jb5.disabled = false;
+        refreshJoinState();
         Game.mode = 'single'; Game.hostConn = null;
         if(Game.peer){ try{ Game.peer.destroy(); }catch(e){} Game.peer = null; }
         Game.lastJoinCode = Game.code;
-        const ci2 = $('#inp-code'); if(ci2 && Game.lastJoinCode) ci2.value = Game.lastJoinCode;
+        if(Game.lastJoinCode) syncJoinCode(Game.lastJoinCode);
         const fnote = $('#join-full-note'); if(fnote) fnote.style.display = '';
         openJoinSheet();
         toast('房间已满（8 人都在座），可以观战本桌');
@@ -10014,23 +10216,19 @@
         if(msg.settings){ const ls3 = $('#lobby-settings'); if(ls3) ls3.innerHTML = settingsLineHTML(msg.settings, msg.hasPwd); }
         const list = $('#lobby-seats'); list.innerHTML = '';
         msg.roster.forEach((r,i)=>{
-          const row = document.createElement('div'); row.className='seat-row';
-          row.innerHTML = `<span class="avatar ${r.color ? avCls(r.color) : 'avc'+(i%AVATAR_COLORS.length)}">${esc((r.name||'?').slice(0,1))}</span>
-            <span>${esc(r.name)}${i===Game.myIdx?'（你）':''}</span><span class="tag">${esc(r.tag)}</span>`;
-          list.appendChild(row);
+          list.appendChild(seatChipEl({
+            name:r.name, color:r.color, colorIdx:i, me:i===Game.myIdx,
+            role:String(r.tag || '玩家'), roleCls:i===0?'host':'',
+          }));
         });
-        for(let i=msg.roster.length;i<MAX_SEATS;i++){
-          const row = document.createElement('div'); row.className='seat-row empty'; row.textContent='虚位以待'; list.appendChild(row);
-        }
         // 观战名单与在座名单分开显示（老房主不带该字段时跳过，向后兼容）
         if(Array.isArray(msg.spectators)){
           msg.spectators.forEach(sv=>{
-            const row = document.createElement('div'); row.className='seat-row spec-row';
-            row.innerHTML = `<span class="avatar ${sv.color ? avCls(sv.color) : 'avc0'}">${esc((sv.name||'?').slice(0,1))}</span>
-              <span>${esc(sv.name)}</span><span class="tag">观战</span>`;
-            list.appendChild(row);
+            list.appendChild(seatChipEl({ name:sv.name, color:sv.color, colorIdx:0, role:'观战', spec:true }));
           });
         }
+        const emptyEl2 = emptySeatsEl(msg.roster.length, null);
+        if(emptyEl2) list.appendChild(emptyEl2);
       }
       if(msg.t===MSG.EMOJI){
         if(Number.isInteger(msg.seat)){
@@ -10322,7 +10520,7 @@
       Game.myName = defaultName();
       Game.joining = true; Game.rejoining = false; Game.rejoinAttempts = 0; Game.hostGoneAt = 0;
       Game.E = null; Game.view = null; Game.lastViewSig = null; Game.conns = {}; Game.spectators = {};
-      const ci = $('#inp-code'); if(ci) ci.value = code;
+      syncJoinCode(code);
       const pw = $('#inp-join-pwd'); if(pw) pw.value = pwd || '';
       if(Game.peer){ try{ Game.peer.destroy(); }catch(e){} Game.peer = null; }
       Game.hostConn = null;
@@ -10374,7 +10572,7 @@
       const sbx = $('#btn-spectate'); if(sbx) sbx.disabled = false;
       const fnx = $('#join-full-note'); if(fnx) fnx.style.display = 'none';
       const rcb = $('#btn-create'); if(rcb) rcb.disabled = false;
-      const rjb = $('#btn-join'); if(rjb) rjb.disabled = false;
+      refreshJoinState();
       if(Game.wakeLock){ try{ Game.wakeLock.release(); }catch(e){} Game.wakeLock=null; }
       if(Game.peer){ try{ Game.peer.destroy(); }catch(e){} Game.peer = null; }
       Game.conns = {}; Game.hostConn = null; Game.E = null; Game.view = null;
@@ -10626,6 +10824,43 @@
       }catch(e){ return pathname + (hash || ''); }
     }
     /* @invite-end */
+    /* 房间页纯函数（v7.0.2）：四格房号输入状态机 / 空位收起 / 复制成功态，
+       与 DOM 解耦，单测从标记块抽取真跑 */
+    /* @room-ui-begin */
+    function otpCellsFromCode(code){
+      const s = String(code || '').replace(/\D/g, '').slice(0, 4);
+      return [0,1,2,3].map(i=>s[i] || '');
+    }
+    function otpCodeOf(cells){ return (cells || []).join(''); }
+    function otpComplete(cells){ return /^\d{4}$/.test(otpCodeOf(cells)); }
+    /* 在第 idx 格输入 raw（单字键入 / 粘贴 / 系统自动填充共用）：
+       只取数字自 idx 起逐格填，粘贴满 4 位时无论落在哪格都从头填满；
+       raw 为空串 = 本格被删空；无数字的输入不改变状态 */
+    function otpApply(cells, idx, raw){
+      const next = [0,1,2,3].map(i=>(cells && cells[i]) || '');
+      const text = String(raw == null ? '' : raw);
+      if(text === ''){ next[idx] = ''; return { cells:next, focus:idx }; }
+      const digits = text.replace(/\D/g, '');
+      if(!digits) return { cells:next, focus:idx };
+      let at = digits.length >= 4 ? 0 : idx;
+      for(const d of digits){ if(at > 3) break; next[at] = d; at++; }
+      return { cells:next, focus:Math.min(at, 3) };
+    }
+    /* 退格：本格有字先删本格；本格已空则回退一格并删那格 */
+    function otpBackspace(cells, idx){
+      const next = [0,1,2,3].map(i=>(cells && cells[i]) || '');
+      if(next[idx]){ next[idx] = ''; return { cells:next, focus:idx }; }
+      if(idx > 0){ next[idx-1] = ''; return { cells:next, focus:idx-1 }; }
+      return { cells:next, focus:0 };
+    }
+    /* 空位收起：有空位才给一行汇总（满员返回 null，整行不渲染） */
+    function emptySeatInfo(seated, max){
+      const empty = Math.max(0, (max || 0) - (seated || 0));
+      return empty > 0 ? { empty, label:'空位 ' + empty } : null;
+    }
+    /* 复制成功态：按钮内变文案停留时长（不弹 toast） */
+    function copyDoneState(){ return { label:'已复制 ✓', holdMs:1600 }; }
+    /* @room-ui-end */
     /* 入座/建房后清掉地址栏的 ?room=，刷新不会误入旧房间；
        只动 room 参数，其余参数与锚点原样保留 */
     function clearInviteParam(){
@@ -10640,6 +10875,45 @@
       const jm = $('#join-mask'); if(!jm) return;
       jm.classList.remove('closing'); jm.classList.add('open');
       const jo = $('#btn-join-open'); if(jo) jo.setAttribute('aria-expanded', 'true');
+      // 已填过密码时密码区保持展开（关掉再打开不丢、也不藏起已填内容）
+      const pw = $('#inp-join-pwd');
+      if(pw && pw.value) setJoinPwdOpen(true);
+      refreshJoinState();
+    }
+    /* 四格房号（v7.0.2）：格子只是呈现，隐藏的 #inp-code 仍是唯一数据源；
+       加入按钮四格填满才可点（连接进行中保持禁用） */
+    function otpCellEls(){ return Array.from(document.querySelectorAll('.otp-cell')); }
+    function otpCurrentCells(){ return otpCellEls().map(c=>c.value || ''); }
+    function renderOtpCells(cells, focusIdx){
+      const els = otpCellEls();
+      els.forEach((el,i)=>{
+        el.value = cells[i] || '';
+        el.classList.toggle('filled', !!cells[i]);
+      });
+      const ci = $('#inp-code'); if(ci) ci.value = otpCodeOf(cells);
+      if(Number.isInteger(focusIdx) && els[focusIdx]){
+        try{ els[focusIdx].focus(); els[focusIdx].select(); }catch(e){}
+      }
+      refreshJoinState();
+    }
+    function syncJoinCode(code){ renderOtpCells(otpCellsFromCode(code)); }
+    function refreshJoinState(){
+      const jb = $('#btn-join'); if(!jb) return;
+      jb.disabled = !!Game.joining || !otpComplete(otpCurrentCells());
+    }
+    /* 错误就近呈现（v7.0.2）：满员/密码错/找不到房间等在 sheet 内按钮上方
+       给一行，不只靠 toast（toast 仍保留原通道）；改房号即清掉 */
+    function showJoinError(msg){
+      const el = $('#join-error'); if(!el) return;
+      el.textContent = msg; el.hidden = false;
+    }
+    function clearJoinError(){
+      const el = $('#join-error'); if(el){ el.textContent = ''; el.hidden = true; }
+    }
+    function setJoinPwdOpen(open){
+      const wrap = $('#join-pwd-wrap'), tg = $('#join-pwd-toggle');
+      if(wrap) wrap.hidden = !open;
+      if(tg) tg.setAttribute('aria-expanded', open ? 'true' : 'false');
     }
     function closeJoinSheet(instant){
       const jm = $('#join-mask');
@@ -10657,7 +10931,7 @@
       if(raw === null) return;
       const code = parseRoomParam(location.search);
       if(!code){ clearInviteParam(); return; }
-      const ci = $('#inp-code'); if(ci) ci.value = code;
+      syncJoinCode(code);
       openJoinSheet();
       toast('已填入房号 ' + code + '，确认昵称后点「加入房间」', 3600);
     }
@@ -10697,7 +10971,7 @@
     }
     function settingsLineHTML(s, hasPwd){
       const st = normSettings(s);
-      return `本房设置：底注 ${st.ante}，封顶 ${st.maxRounds} 圈，带入 ${st.buyIn}` + (st.duelDouble ? '，决胜双倍' : '') + (hasPwd ? `，${icon('lock','sm')} 已设密码` : '');
+      return `底注 ${st.ante} · 封顶 ${st.maxRounds} 圈 · 带入 ${st.buyIn}` + (st.duelDouble ? ' · 决胜双倍' : '') + (hasPwd ? ` · ${icon('lock','sm')} 已设密码` : ' · 无密码');
     }
     function buildSeg(el, opts, cur, onPick){
       if(!el) return;
@@ -10920,7 +11194,48 @@
     if(joinOpenBtn) joinOpenBtn.addEventListener('click', ()=>{
       openJoinSheet();
       AudioFX.click();
-      const ci = $('#inp-code'); if(ci && !ci.value) setTimeout(()=>{ try{ ci.focus(); }catch(e){} }, 60);
+      // 房号未填满时聚焦第一个空格（填满则不抢焦点，免得键盘挡住加入按钮）
+      const cells = otpCurrentCells();
+      if(!otpComplete(cells)) setTimeout(()=>{ renderOtpCells(cells, Math.max(0, cells.findIndex(c=>!c))); }, 60);
+    });
+    /* 四格房号输入（v7.0.2）：键入逐格跳格、退格回退、粘贴/自动填充分填；
+       状态机走纯函数 otpApply/otpBackspace，这里只做 DOM 呈现与焦点 */
+    otpCellEls().forEach((cell, idx)=>{
+      cell.addEventListener('focus', ()=>{ try{ cell.select(); }catch(e){} });
+      cell.addEventListener('input', ()=>{
+        clearJoinError();
+        const r = otpApply(otpCurrentCells().map((c,i)=>i===idx ? '' : c), idx, cell.value);
+        renderOtpCells(r.cells, r.focus);
+      });
+      cell.addEventListener('paste', e=>{
+        e.preventDefault();
+        clearJoinError();
+        const text = (e.clipboardData && e.clipboardData.getData('text')) || '';
+        const r = otpApply(otpCurrentCells(), idx, text);
+        renderOtpCells(r.cells, r.focus);
+      });
+      cell.addEventListener('keydown', e=>{
+        if(e.key === 'Backspace'){
+          e.preventDefault();
+          clearJoinError();
+          const r = otpBackspace(otpCurrentCells(), idx);
+          renderOtpCells(r.cells, r.focus);
+        }else if(e.key === 'ArrowLeft' && idx > 0){
+          e.preventDefault(); renderOtpCells(otpCurrentCells(), idx - 1);
+        }else if(e.key === 'ArrowRight' && idx < 3){
+          e.preventDefault(); renderOtpCells(otpCurrentCells(), idx + 1);
+        }else if(e.key === 'Enter' && identityReady() && otpComplete(otpCurrentCells())){
+          guestJoin();
+        }
+      });
+    });
+    const joinPwdToggle = $('#join-pwd-toggle');
+    if(joinPwdToggle) joinPwdToggle.addEventListener('click', ()=>{
+      const wrap = $('#join-pwd-wrap');
+      const open = !!(wrap && wrap.hidden);
+      setJoinPwdOpen(open);
+      AudioFX.click();
+      if(open){ const pw = $('#inp-join-pwd'); if(pw) setTimeout(()=>{ try{ pw.focus(); }catch(e){} }, 40); }
     });
     const joinCloseBtn = $('#join-close');
     if(joinCloseBtn) joinCloseBtn.addEventListener('click', ()=>{ closeJoinSheet(); AudioFX.click(); });
@@ -11080,19 +11395,35 @@
     const modalShowBtn = $('#modal-show'); if(modalShowBtn){ modalShowBtn.addEventListener('pointerdown', ()=>AudioFX.pop()); modalShowBtn.addEventListener('click', ()=>{ doShowHand(); }); }
     /* 房主关页/切后台前再存一次快照，覆盖最后一次状态变化之后的窗口 */
     window.addEventListener('pagehide', ()=>{ if(Game.mode==='host') saveRoomSnapshot(); });
-    $('#inp-code').addEventListener('keydown', e=>{ if(e.key==='Enter' && identityReady()) guestJoin(); });
+    /* 复制成功态（v7.0.2）：按钮内变「已复制 ✓」约 1.6 秒恢复，不弹 toast；
+       只有失败（需手动抄链接）与 file:// 降级才用 toast 说清 */
+    let copyDoneTimer = null;
+    function setCopyDone(){
+      const btn = $('#btn-copy-invite'), lab = $('#copy-invite-label');
+      if(!btn || !lab) return;
+      const st = copyDoneState();
+      lab.textContent = st.label;
+      btn.classList.add('copied');
+      clearTimeout(copyDoneTimer);
+      copyDoneTimer = setTimeout(()=>{
+        lab.textContent = '复制邀请链接';
+        btn.classList.remove('copied');
+      }, st.holdMs);
+    }
     const copyInviteBtn = $('#btn-copy-invite');
     if(copyInviteBtn) copyInviteBtn.addEventListener('click', async ()=>{
       const code = Game.code;
       const link = inviteLinkFor(code, location);
       if(!link){ // file:// 本地单文件：没有可分享的链接，退回复制房号
         const ok0 = await copyText('来玩炸金花！打开游戏页面输入房号 ' + code + ' 就能进桌。');
+        if(ok0) setCopyDone();
         toast(ok0 ? '本地文件没有邀请链接，房号文案已复制' : ('房号：' + code));
         return;
       }
       if(navigator.share){ try{ await navigator.share({ title:'炸金花联机', text:'来玩炸金花！点开链接自动填好房号，进桌开打。', url:link }); return; }catch(e){ if(!e || e.name !== 'AbortError') reportErr('share', e); } }
       const ok = await copyText(link);
-      toast(ok ? '邀请链接已复制，发给朋友点开就能进桌' : ('邀请链接：' + link));
+      if(ok) setCopyDone();
+      else toast('邀请链接：' + link);
     });
     /* v7.0.1：「复制房号」与「复制邀请链接」功能重复，已删，只留邀请链接 */
     const openRank = ()=>{ $('#rank-mask').classList.add('open'); AudioFX.click(); };

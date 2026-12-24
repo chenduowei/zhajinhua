@@ -8,10 +8,10 @@ test('创建房间页精简：无入口提示条、无复制房号，只留复�
   assert.doesNotMatch(html, /toast\('房间已创建，把房号发给朋友吧'\)/);
   assert.doesNotMatch(html, /id="btn-copy-code"/);
   assert.doesNotMatch(html, /\$\('#btn-copy-code'\)\.addEventListener/);
-  assert.match(html, /id="btn-copy-invite"[^>]*>复制邀请链接</);
+  assert.match(html, /id="btn-copy-invite"[^>]*><svg class="ic sm"[^>]*><use id="copy-invite-use" href="#i-share"\/><\/svg><span id="copy-invite-label">复制邀请链接<\/span>/);
   // 房号本身仍大字可读，复制成功等必要反馈保留
   assert.match(html, /id="lobby-code"/);
-  assert.match(html, /邀请链接已复制/);
+  assert.match(html, /已复制 ✓/);
 });
 
 test('加入房间页是可关闭 sheet：标题栏+关闭钮，关闭不丢已填内容', () => {
