@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.2.0';
+const VERSION = 'v7.2.1';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1744,6 +1744,14 @@ if (/const PROTO_VERSION = 'v7\.2\.0'/.test(html) &&
     readFileSync(new URL('../tests/room-features-v720.test.mjs', import.meta.url), 'utf8').includes('托管保守封顶'))
   ok('v7.2.0 联机功能包（换座/托管/观战互转/踢人/回房入口/菜单设置），协议 v7.2.0，单测在仓');
 else bad('v7.2.0 联机功能包未落地');
+
+// v7.2.1 换座三修：回房卡可关闭/选座点空白取消/承诺对象随座位迁移
+if (/\.room-card\[hidden\]\{ display:none !important; \}/.test(html) &&
+    /function cancelSwapMode\(\)/.test(html) &&
+    /commits\/commitSalts 是按座位下标键的对象/.test(html) &&
+    readFileSync(new URL('../tests/seat-swap-v721.test.mjs', import.meta.url), 'utf8').includes('承诺对象随座位迁移'))
+  ok('v7.2.1 回房卡可关闭、选座点空白/Esc 取消、发牌承诺随座位迁移，单测在仓');
+else bad('v7.2.1 换座三修未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
