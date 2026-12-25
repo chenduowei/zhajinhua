@@ -5289,6 +5289,7 @@
         .table-center.settled .pot-amount{ animation:none !important; }
       }
       /* v7.2.0 联机功能包 */
+      .room-card[hidden]{ display:none !important; }
       .room-card{ display:flex; align-items:center; gap:12px; width:100%; max-width:380px; margin:12px auto 0;
         padding:12px 14px; border-radius:16px; border:1px solid rgba(246,227,174,.45);
         background:linear-gradient(160deg, rgba(246,227,174,.14), rgba(0,0,0,.18)); color:inherit; text-align:left; cursor:pointer; }
@@ -5296,8 +5297,8 @@
       .room-card .rc-meta b{ font-size:15px; }
       .room-card .rc-meta span{ font-size:12px; opacity:.75; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
       .room-card .rc-go{ font-weight:700; color:#f6e3ae; white-space:nowrap; }
-      .room-card .rc-x{ flex:none; width:32px; height:32px; border-radius:50%; border:1px solid rgba(255,255,255,.25);
-        background:transparent; color:inherit; cursor:pointer; }
+      .room-card .rc-x{ flex:none; width:40px; height:40px; border-radius:50%; border:1px solid rgba(246,227,174,.55);
+        background:rgba(0,0,0,.28); color:#f6e3ae; cursor:pointer; font-size:20px; line-height:1; }
       .swap-banner{ position:absolute; left:50%; top:10px; transform:translateX(-50%); z-index:30;
         padding:8px 14px; border-radius:999px; background:rgba(10,20,14,.88); color:#f6e3ae;
         border:1px solid rgba(246,227,174,.5); font-size:13px; white-space:nowrap; }
@@ -5306,6 +5307,9 @@
       .state-dot.away{ background:#7a5a12; color:#ffe9b0; }
       .seat-chip.swap-pick{ cursor:pointer; outline:2px dashed rgba(246,227,174,.7); outline-offset:-2px; }
       .game-menu{ max-height:min(78vh,560px); overflow-y:auto; }
+      /* v7.2.1 首页三按钮等宽等高：网格三等分 + 拉伸，宽高全等 */
+      #screen-home .home-alt-row{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:stretch; }
+      #screen-home .home-alt-row .btn{ width:100%; height:100%; }
     </style>
   </head>
   <body>
@@ -5502,7 +5506,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.2.0</p>
+        <p class="app-version">v7.2.1</p>
       </div>
     </section>
 
@@ -5892,7 +5896,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.2.0';
+    const APP_VERSION = 'v7.2.1';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -11088,7 +11092,7 @@
       const trBtn = document.createElement('button'); trBtn.type='button'; trBtn.className='lobby-link'; trBtn.textContent='转让房主';
       trBtn.addEventListener('click', ()=>{ AudioFX.click(); openTransferPicker(); });
       const sep = document.createElement('span'); sep.className='sep'; sep.setAttribute('aria-hidden','true'); sep.textContent='·';
-      const swBtn = document.createElement('button'); swBtn.type='button'; swBtn.className='lobby-link'; swBtn.textContent=Game.swapMode?'取消换座':'换座位';
+      const swBtn = document.createElement('button'); swBtn.type='button'; swBtn.className='lobby-link swap-toggle'; swBtn.textContent=Game.swapMode?'取消换座':'换座位';
       swBtn.addEventListener('click', ()=>{ AudioFX.click(); toggleSwapMode(); });
       const disBtn = document.createElement('button'); disBtn.type='button'; disBtn.className='lobby-link danger'; disBtn.textContent='解散房间';
       disBtn.addEventListener('click', leaveToHome);
@@ -12217,17 +12221,28 @@
     function remapEngineIndices(map){
       const E = Game.E; if(!E) return;
       const m = i => (Number.isInteger(i) && map[i]!=null) ? map[i] : i;
-      E.dealer = m(E.dealer); E.winner = m(E.winner); E.turn = m(E.turn);
+      E.dealer = m(E.dealer); E.winner = m(E.winner); E.turn = m(E.turn); E.anchor = m(E.anchor);
       if(E.lastCompare){ E.lastCompare.a = m(E.lastCompare.a); E.lastCompare.b = m(E.lastCompare.b); E.lastCompare.loser = m(E.lastCompare.loser); }
       E.players.forEach(p=>{ if(Array.isArray(p.revealedTo)) p.revealedTo = p.revealedTo.map(m); });
-      const permute = arr => { if(!Array.isArray(arr)) return arr; const out = arr.slice();
-        Object.keys(map).forEach(k=>{ out[map[k]] = arr[k]; }); return out; };
+      /* commits/commitSalts 是按座位下标键的对象（非数组）：必须同样迁移，
+         否则换座后承诺仍挂旧座位，结算验算报异常（v7.2.1 根因修复） */
+      const permute = arr => {
+        if(Array.isArray(arr)){ const out = arr.slice();
+          Object.keys(map).forEach(k=>{ out[map[k]] = arr[k]; }); return out; }
+        if(arr && typeof arr==='object'){ const out = {};
+          Object.keys(arr).forEach(k=>{ out[map[k]!=null ? map[k] : k] = arr[k]; }); return out; }
+        return arr; };
       E.commits = permute(E.commits); E.commitSalts = permute(E.commitSalts);
       if(E.potResults) E.potResults.forEach(r=>{
         r.winner = m(r.winner);
         if(Array.isArray(r.winners)) r.winners = r.winners.map(m);
         if(Array.isArray(r.shares)) r.shares.forEach(sh=>{ sh.index = m(sh.index); });
       });
+      if(Array.isArray(E._awards)) E._awards.forEach(a=>{ a.index = m(a.index); });
+      if(E.joyMoney){ E.joyMoney.winner = m(E.joyMoney.winner);
+        if(Array.isArray(E.joyMoney.from)) E.joyMoney.from.forEach(f=>{ f.index = m(f.index); }); }
+      E.players.forEach(p=>{ if(p.grudge && typeof p.grudge==='object'){
+        const g = {}; Object.keys(p.grudge).forEach(k=>{ g[map[k]!=null ? map[k] : k] = p.grudge[k]; }); p.grudge = g; } });
       Game.myIdx = m(Game.myIdx);
     }
     function roomSyncAfter(){
@@ -12275,6 +12290,14 @@
       Game.swapMode = !Game.swapMode;
       const sb = $('#swap-banner'); if(sb) sb.hidden = !Game.swapMode;
       if(Game.swapMode) toast(roomList().length < MAX_SEATS ? '点一个座位换过去；点菜单「换到空位」去空位' : '点一个座位，请求与对方互换');
+      if(Game.E && Game.view) renderGame(Game.view);
+      else if(Game.mode==='host') renderHostLobby();
+      refreshGameMenuRows();
+    }
+    function cancelSwapMode(){
+      if(!Game.swapMode) return;
+      Game.swapMode = false;
+      const sb = $('#swap-banner'); if(sb) sb.hidden = true;
       if(Game.E && Game.view) renderGame(Game.view);
       else if(Game.mode==='host') renderHostLobby();
       refreshGameMenuRows();
@@ -13662,6 +13685,15 @@
     if(hapMenuBtn) hapMenuBtn.addEventListener('click', ()=>{
       setHaptics(!Haptics.enabled); if(Haptics.enabled) Haptics.play('tap');
       refreshSettingsSummary(); refreshGameMenuRows();
+    });
+    /* v7.2.1 选座态点空白处/Esc 取消：座位/等候筹码/菜单/横幅不算空白 */
+    document.addEventListener('pointerdown', e=>{
+      if(!Game.swapMode) return;
+      if(e.target.closest('.seat, .seat-chip, #game-menu, #btn-menu, #swap-banner, #btn-swap, .swap-toggle')) return;
+      cancelSwapMode();
+    });
+    document.addEventListener('keydown', e=>{
+      if(e.key==='Escape' && Game.swapMode) cancelSwapMode();
     });
     const swapBtn = $('#btn-swap');
     if(swapBtn) swapBtn.addEventListener('click', ()=>{ AudioFX.click();
