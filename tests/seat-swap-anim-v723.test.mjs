@@ -21,7 +21,7 @@ test('弧线飞行（v7.2.6 平滑轮转）：时长随弧长、依次错峰、�
   assert.match(html, /720 \+ maxArc\*0\.5/);
   assert.match(html, /while\(a1 >= a0\) a1 -= Math\.PI\*2;.*恒逆时针走/);
   assert.match(html, /i\*45/); // 依次错峰出发（v7.2.6 均匀 45ms）
-  assert.match(html, /整座逆时针小幅探身再回/); // 未换座者也参与轮转波浪
+  assert.match(html, /原地座位整座逆时针滑一格再平滑回位/); // v7.2.7 未换座者真实位移
   assert.ok(!/\.swap-ghost\{[^}]*drop-shadow/.test(html)); // v7.2.6 去光晕滤镜防闪烁
 });
 

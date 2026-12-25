@@ -1,5 +1,5 @@
-/* 炸金花 · 轻量 Service Worker（v7.2.6）
- * v7.2.6：仅版本号随发版更新（本轮改动在 index.html 内：换座平滑轮转零闪烁/App 图标居中），
+/* 炸金花 · 轻量 Service Worker（v7.2.7）
+ * v7.2.7：仅版本号随发版更新（本轮改动在 index.html 内：换座全员依次逆时针旋转/首页胶囊实际放大），
  *         缓存策略与更新确认逻辑同 v6.9.6，无变化。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
@@ -18,7 +18,7 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.2.6';
+const VERSION = 'v7.2.7';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 

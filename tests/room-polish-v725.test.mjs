@@ -39,7 +39,7 @@ test('人数不足出路动态：筹码不足补码、座位满禁用、单机�
 });
 
 test('换座整座轮转：手牌+药丸+名牌整座克隆，节奏统一收敛', () => {
-  assert.match(html, /v7\.2\.5 换座整座轮转/);
+  assert.match(html, /v7\.2\.5 整座轮转/);
   // capture 抓整座而非名牌
   const cap = html.slice(html.indexOf('function swapPlateEl'), html.indexOf('function playSwapAnim'));
   assert.match(cap, /querySelector\(`\.seat\[data-seat="\$\{seat\}"\]`\)/);
@@ -66,13 +66,13 @@ test('菜单去分组分割线：排序不变，每行自带分割线保留', ()
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
 
-test('首页胶囊光学补偿：几何等高不变，边框/底色/内元素提存在感', () => {
-  assert.match(html, /v7\.2\.5 光学补偿/);
+test('首页胶囊光学补偿：边框/底色提存在感，v7.2.7 实际高主档+4px', () => {
+  assert.match(html, /v7\.2\.5 光学补偿后用户仍实测/);
   const card = html.slice(html.lastIndexOf('#screen-home .home-main-row .id-card{'));
   const cardBlock = card.slice(0, card.indexOf('#screen-home .home-main-row .id-card .avatar{'));
-  assert.match(cardBlock, /height:var\(--home-main-h\); min-height:var\(--home-main-h\);/);
+  assert.match(cardBlock, /height:var\(--home-id-h\); min-height:var\(--home-id-h\);/);
   assert.match(cardBlock, /border-color:rgba\(246,227,174,\.38\);/);
-  assert.match(cardBlock, /padding-top:5px; padding-bottom:5px;/);
-  assert.match(html, /--home-inner-h:42px;/);
+  assert.match(cardBlock, /padding-top:calc\(\(var\(--home-id-h\) - var\(--home-inner-h\)\) \/ 2\);/);
+  assert.match(html, /--home-inner-h:44px;/); assert.match(html, /--home-id-h:calc\(var\(--home-main-h\) \+ 4px\);/);
   assert.match(html, /#screen-home \.home-main-row \.btn-start\{\s*height:var\(--home-main-h\);/);
 });
