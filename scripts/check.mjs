@@ -1544,7 +1544,7 @@ else bad('v7.0.3 邀请文案复制未落地');
 
 // v7.0.4 已下注融入名牌 / 状态角标放大 / 手机补位行随座位下移
 if (/function plateBetText\(totalBet\)/.test(html) &&
-    /<div class="bet-pill" aria-hidden="true">\$\{chipIc\}<span class="static-num">/.test(html) &&
+    /<div class="bet-pill" aria-hidden="true">\$\{betChipsHTML\(p\.totalBet, betPopDelay\)\}<span class="static-num">/.test(html) &&
     !/class="plate-bet"/.test(html) &&
     /ariaParts\.push\('本局已下 ' \+ p\.totalBet\)/.test(html))
   ok('v7.0.7 已下注药丸回手牌与胶囊间距（筹码图标+静态数字 v7.1.4），aria 本局已下保留');

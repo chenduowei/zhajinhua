@@ -82,7 +82,7 @@ test('判定药丸精简自适应：去底池段、字号按文案与槽位宽�
   assert.match(block, /\.topbar:has\(\.duel-pill:not\(\[hidden\]\)\) #pill-room\{ display:none; \}/);
 });
 
-test('手机牌型胶囊调小、已下药丸居中补偿、筹码图标极简金环', () => {
+test('手机牌型胶囊调小、已下药丸居中补偿、筹码图标立体叠片（v7.1.5）', () => {
   assert.match(block, /\.seat-hand-label \.hand-label\.sm\{ font-size:12\.5px; padding:\.12rem \.6rem; \}/);
   assert.match(block, /\.seat-hand-label \.hand-label\.sm\{ font-size:11\.5px;/); // 横屏
   // 药丸横向居中点补偿 + 贴边胶囊内移收一档
@@ -90,10 +90,9 @@ test('手机牌型胶囊调小、已下药丸居中补偿、筹码图标极简�
   assert.match(block, /\.seat\.pos-edge-l\{ --pill-dx:5px; \}/);
   assert.match(block, /\.seat\.pos-edge-r\{ --pill-dx:-5px; \}/);
   assert.match(block, /\.seat\.pos-edge-l \.plate\{ transform:translateX\(-40%\); \}/);
-  // 极简图标：金环+内环+中心点，无齿纹 dasharray
-  const chip = html.slice(html.indexOf('const chipIc'), html.indexOf('const chipIc') + 500);
-  assert.ok(!chip.includes('stroke-dasharray'), '图标去齿纹');
-  assert.equal((chip.match(/<circle/g) || []).length, 3, '图标只剩三圈');
+  // v7.1.5 图标换底池同款立体筹码叠片，旧极简金环 svg 已删
+  assert.doesNotMatch(html, /chip-ic/);
+  assert.match(html, /function betChipTier\(amount\)/);
 });
 
 test('自己牌亮开不翻回：登记口径与保持逻辑真跑', () => {

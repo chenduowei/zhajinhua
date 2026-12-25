@@ -110,3 +110,34 @@ test('追加：名牌胶囊左右间隙对称，封顶同步放宽不截断', as
     assert.ok(plateFitWidth('六个字昵称啊', '12.3万', tier) <= cap, `base=${base} 旧6字装进封顶`);
   }
 });
+
+test('追加：已下药丸图标换底池同款立体筹码，档位随金额变色叠片', async () => {
+  assert.doesNotMatch(html, /chip-ic/);
+  assert.match(block, /\.seat \.bet-pill \.bet-chips \.chip\{ position:absolute; left:0; margin:0;/);
+  const vm = (await import('node:vm')).default;
+  const b = html.indexOf('function chipFor(amt)');
+  const e = html.indexOf('/* 面额拆分', b);
+  const ctx = {}; vm.createContext(ctx); vm.runInContext(html.slice(b, e), ctx);
+  const { betChipTier, betChipsHTML } = vm.runInContext('({ betChipTier, betChipsHTML })', ctx);
+  assert.deepEqual({ ...betChipTier(10) }, { cls: 'c10', n: 1 });
+  assert.deepEqual({ ...betChipTier(40) }, { cls: 'c20', n: 1 });
+  assert.deepEqual({ ...betChipTier(50) }, { cls: 'c50', n: 2 });
+  assert.deepEqual({ ...betChipTier(160) }, { cls: 'c100', n: 2 });
+  assert.deepEqual({ ...betChipTier(320) }, { cls: 'c100', n: 3 });
+  assert.deepEqual({ ...betChipTier(12800) }, { cls: 'c500', n: 3 });
+  const h = betChipsHTML(320, null);
+  assert.equal((h.match(/class="chip c100"/g) || []).length, 3);
+  assert.match(h, /bottom:0px;z-index:0/); assert.match(h, /bottom:4px;z-index:2/);
+  assert.doesNotMatch(h, /pop/);
+});
+
+test('追加：档位变化 pop 平滑过渡，座位重建不重播不抖', () => {
+  assert.match(block, /\.seat \.bet-pill \.bet-chips\.pop\{ animation:bet-chip-pop \.32s var\(--ease-out\); \}/);
+  assert.match(block, /@keyframes bet-chip-pop\{/);
+  assert.match(html, /Game\._betTier\[seatIdx\] = \{ key, at:Date\.now\(\) \};/);
+  assert.match(html, /if\(Game\._betTier\[seatIdx\]\.at && elapsed < 320\) betPopDelay = -elapsed;/);
+  assert.match(html, /else delete Game\._betTier\[seatIdx\];/);
+  assert.match(block, /\.seat \.bet-pill \.bet-chips\.pop\{ animation:none !important; \}/);
+  assert.match(block, /@media \(max-width:640px\) and \(orientation:portrait\)\{\s*\.seat \.bet-pill \.bet-chips\{ width:14px; height:18px; \}/);
+  assert.match(block, /@media \(min-width:641px\)\{\s*\.seat \.bet-pill \.bet-chips\{ width:16px; height:20px; \}/);
+});
