@@ -1,5 +1,5 @@
-/* 炸金花 · 轻量 Service Worker（v7.2.1）
- * v7.2.1：仅版本号随发版更新（本轮改动在 index.html 内：换座三修（回房卡可关闭/选座取消/承诺随座位迁移）），
+/* 炸金花 · 轻量 Service Worker（v7.2.2）
+ * v7.2.2：仅版本号随发版更新（本轮改动在 index.html 内：首页大按钮统一+呼吸感（同列宽/主次两档高/行距统一，恢复面板不再贴死）），
  *         缓存策略与更新确认逻辑同 v6.9.6，无变化。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
@@ -18,7 +18,7 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.2.1';
+const VERSION = 'v7.2.2';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 

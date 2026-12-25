@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.2.1';
+const VERSION = 'v7.2.2';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1752,6 +1752,14 @@ if (/\.room-card\[hidden\]\{ display:none !important; \}/.test(html) &&
     readFileSync(new URL('../tests/seat-swap-v721.test.mjs', import.meta.url), 'utf8').includes('承诺对象随座位迁移'))
   ok('v7.2.1 回房卡可关闭、选座点空白/Esc 取消、发牌承诺随座位迁移，单测在仓');
 else bad('v7.2.1 换座三修未落地');
+
+// v7.2.2 首页大按钮统一 + 呼吸感：同列宽/主次两档/行距统一/恢复面板不再贴死
+if (/--home-col:380px; --home-main-h:56px; --home-alt-h:48px;/.test(html) &&
+    /#screen-home \.restore-panel\{\s*width:100%; max-width:var\(--home-col\);/.test(html) &&
+    /card\.animate\(\[/.test(html) &&
+    readFileSync(new URL('../tests/home-buttons-v722.test.mjs', import.meta.url), 'utf8').includes('呼吸感'))
+  ok('v7.2.2 首页大按钮统一（列宽/主次档高/内胶囊/行距/圆角一套令牌，恢复面板不再 0 间距贴死，回房卡平滑收起），单测在仓');
+else bad('v7.2.2 首页大按钮统一未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }

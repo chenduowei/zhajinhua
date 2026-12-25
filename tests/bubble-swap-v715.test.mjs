@@ -38,7 +38,7 @@ test('首页两行（v7.1.6 改回）：头像编辑胶囊与单机对局各一�
   assert.match(block, /\.home-main-row\{ max-width:380px; margin:0 auto; display:flex; flex-direction:column; gap:12px; \}/);
   assert.match(block, /#screen-home \.home-main-row \.id-card\{\s*max-width:none; width:100%; height:56px; min-height:56px;/);
   assert.match(block, /#screen-home \.home-main-row \.btn-start\{\s*width:100%; max-width:none; height:56px; min-height:56px;/);
-  assert.doesNotMatch(block, /grid-template-columns:1fr 1fr/);
+  assert.doesNotMatch(block, /\.home-main-row\{[^}]*grid-template-columns:1fr 1fr/); // v7.2.2 恢复面板两按钮等宽用 1fr 1fr，不在此列
   const row = html.slice(html.indexOf('<div class="home-main-row">'), html.indexOf('<div class="home-start">'));
   assert.ok(row.includes('id="id-zone"') && row.includes('id="btn-start"'), '名片与主按钮同容器两行');
   assert.ok(row.indexOf('id="btn-start"') < row.indexOf('id="restore-panel"'), '恢复面板在容器之后');
