@@ -19,7 +19,7 @@ test('令牌口径：列宽 380 / 主档 56（手机 54）/ 次档 48 / 内胶�
   assert.equal(token('--home-col'), 380);
   assert.equal(token('--home-main-h'), 56);
   assert.equal(token('--home-alt-h'), 48);
-  assert.equal(token('--home-inner-h'), 40);
+  assert.equal(token('--home-inner-h'), 42); // v7.2.5 光学补偿 40→42
   assert.equal(token('--home-gap'), 16);
   assert.equal(token('--home-radius'), 18);
   assert.match(block, /@media \(max-width:640px\)\{\s*#screen-home\{ --home-main-h:54px; --home-gap:14px; \}/);

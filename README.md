@@ -49,7 +49,7 @@
 - **单文件**：整个游戏一个 `index.html`（约 920KB，含内联 PeerJS），无构建、零外部依赖；`manifest.webmanifest` / `sw.js` / 图标仅供装主屏幕，离线文件不依赖它们
 - **本地运行**：克隆仓库后双击 `index.html` 即可单机；联机需把文件部署到任意静态托管（或直接用上面的双渠道链接）
 - **跨网兜底**：内置国内可达 STUN 优先、PeerJS 公共 TURN 仅作最后兜底，不内置任何私有凭证；要自带国内中继时，部署方可运行时注入 `window.ZJH_TURN`（或本地配置 `localStorage['zjh-turn']`，数组元素 `{ urls, username?, credential? }`，仅接受 `turn:`/`turns:` 地址），默认不启用
-- **质量门**：发布前过 `node scripts/check.mjs` 与 `node --test tests/*.test.mjs`（408 项检查 + 248 条单测），CI 同步把关
+- **质量门**：发布前过 `node scripts/check.mjs` 与 `node --test tests/*.test.mjs`（408 项检查 + 249 条单测），CI 同步把关
 - **开源**：[MIT License](LICENSE)，欢迎 fork 一桌自己的
 
 ## 🗂️ 文档

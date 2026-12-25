@@ -65,3 +65,14 @@ test('菜单去分组分割线：排序不变，每行自带分割线保留', ()
   assert.deepEqual(pos, pos.slice().sort((a,b)=>a-b));
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
+
+test('首页胶囊光学补偿：几何等高不变，边框/底色/内元素提存在感', () => {
+  assert.match(html, /v7\.2\.5 光学补偿/);
+  const card = html.slice(html.lastIndexOf('#screen-home .home-main-row .id-card{'));
+  const cardBlock = card.slice(0, card.indexOf('#screen-home .home-main-row .id-card .avatar{'));
+  assert.match(cardBlock, /height:var\(--home-main-h\); min-height:var\(--home-main-h\);/);
+  assert.match(cardBlock, /border-color:rgba\(246,227,174,\.38\);/);
+  assert.match(cardBlock, /padding-top:5px; padding-bottom:5px;/);
+  assert.match(html, /--home-inner-h:42px;/);
+  assert.match(html, /#screen-home \.home-main-row \.btn-start\{\s*height:var\(--home-main-h\);/);
+});
