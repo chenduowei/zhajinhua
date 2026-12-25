@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.1.2';
+const VERSION = 'v7.1.3';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1693,6 +1693,15 @@ if (/color-mix\(in srgb, var\(--panel\)/.test(html.slice(html.indexOf('v7.1.2 ·
     readFileSync(new URL('../tests/details-v712.test.mjs', import.meta.url), 'utf8').includes('逐级返回'))
   ok('v7.1.2 主题整页氛围跟随、复制战绩同款效果，单测在仓');
 else bad('v7.1.2 主题/复制效果未落地');
+
+// v7.1.3 用户实测四条对齐
+if (/\.interact-tray\{ width:min\(780px, calc\(100% - 20px\)\); \}/.test(html) &&
+    /#summary-mask \.btn-row \.btn\{/.test(html) &&
+    /font-size:var\(--nm-base\); line-height:1\.12;/.test(html) &&
+    /\.roll-col\{ height:1\.18em; margin:-\.09em 0; \}/.test(html) &&
+    readFileSync(new URL('../tests/align-v713.test.mjs', import.meta.url), 'utf8').includes('全桌同高'))
+  ok('v7.1.3 托盘/结算条等宽、复制战绩等高、名牌筹码全桌同高、药丸数字不截断，单测在仓');
+else bad('v7.1.3 四条对齐未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
