@@ -5100,6 +5100,44 @@
       @media (prefers-reduced-motion: reduce){
         #summary-copy .cp-back,#summary-copy .cp-front,#summary-copy .cp-check{ transition:none !important; }
       }
+
+      /* ====================================================================
+         v7.1.3 · 用户实测四条对齐
+         1 互动托盘与结算条等宽对齐 2 复制战绩与右侧按钮等高
+         3 名牌筹码数字全桌同高 4 已下药丸数字不截断
+         ==================================================================== */
+      /* 1) 两个大胶囊同宽、左右边缘对齐：桌面同为 780px；手机托盘为
+            绝对定位（% 相对坞 padding box）减去坞左右内边距 20px，
+            与文档流结算条（% 相对 content box）同宽同左缘 */
+      .interact-tray{ width:min(780px, calc(100% - 20px)); }
+      .result-strip{ width:min(780px, 100%); }
+      .result-strip.has-rebuy{ width:min(780px, calc(100% - 20px)); }
+      /* 2) 复制战绩与右侧按钮等高：根因是复制钮借用邀请卡 .invite-copy
+            的 margin-top（14/10px），在 btn-row 里被顶下去一截、高度
+            与右钮错位。总结算行内去掉该外边距，两钮同高同圆角同内边距 */
+      #summary-mask .btn-row{ align-items:stretch; }
+      #summary-mask .btn-row .btn{
+        flex:1 1 0; min-width:0;
+        height:48px; min-height:48px; margin-top:0;
+        padding-top:0; padding-bottom:0; border-radius:var(--r-pill);
+      }
+      /* 3) 名牌筹码数字有时高度不一致——根因：v7.1.1 起筹码与昵称同字号、
+            共用按昵称字数收放的倍率（1 字 ×1.22 … 5 字 ×0.95），短名
+            座位筹码数字就比长名座位大一圈。修：筹码行与昵称倍率解耦，
+            恒定 --nm-base 全桌同字号、行高定高，基线一致；昵称仍按
+            字数收放。胶囊贴合宽预算 plateFitWidth 同步按 base 算筹码 */
+      .seat .plate .chips,.seat .plate .chips.d5,.seat .plate .chips.d7{
+        font-size:var(--nm-base); line-height:1.12;
+        height:calc(var(--nm-base) * 1.12);
+      }
+      /* 4) 已下药丸数字被稍微截断——根因：滚动位列高 1em + overflow
+            hidden，字形上下沿超出 1em 行盒被裁。修：位列行盒放宽到
+            1.18em（条带每格同步 1.18em、JS 位移同乘），负外边距把
+            布局占高收回 1em，药丸/胶囊/底池几何不变、数字完整显示 */
+      .roll-num{ overflow:visible; clip-path:inset(-.14em 0); align-items:center; }
+      .roll-static{ line-height:1.18; }
+      .roll-col{ height:1.18em; margin:-.09em 0; }
+      .roll-strip > span{ height:1.18em; line-height:1.18; }
     </style>
   </head>
   <body>
@@ -5288,7 +5326,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.1.2</p>
+        <p class="app-version">v7.1.3</p>
       </div>
     </section>
 
@@ -5670,7 +5708,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.1.2';
+    const APP_VERSION = 'v7.1.3';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -5980,14 +6018,15 @@
       const n = Math.max(1, Math.min(6, [...String(name||'')].length));
       return 'nm nm-len' + n;
     }
-    /* 胶囊贴合宽度预算（v7.1.1）：文字列 = max(昵称宽, 筹码宽)，
-       两行同字号；筹码文本宽按字形估（数字 .6em、点 .3em、万 1em）。
+    /* 胶囊贴合宽度预算（v7.1.1，v7.1.3 筹码恒定 base）：文字列 = max(昵称宽, 筹码宽)，
+       筹码文本宽按字形估（数字 .6em、点 .3em、万 1em）。
        tier = {base, pad, avatar, gap, badge}，返回胶囊总宽估算 */
     function plateFitWidth(name, chipsText, tier){
       const fs = tier.base * nameFontScale([...String(name||'')].length);
       const nameW = [...String(name||'')].length * fs;
+      // v7.1.3 筹码数字与昵称倍率解耦：恒定 --nm-base 全桌同高，宽度按 base 算
       const chipsW = [...String(chipsText||'')].reduce((s, c)=>
-        s + fs * (/\d/.test(c) ? .6 : (c === '.' ? .3 : 1)), 0);
+        s + tier.base * (/\d/.test(c) ? .6 : (c === '.' ? .3 : 1)), 0);
       return tier.pad + tier.avatar + tier.gap + tier.badge + Math.max(nameW, chipsW);
     }
     /* 判定药丸字号自适应（v7.1.1）：按文案字形宽估算（汉字 1em、
@@ -6036,17 +6075,17 @@
          位数增减时由 applyRollAnimations 平滑过渡，不逐帧跳宽 */
       if(from == null || from === to || reducedMotion()){
         const cols = [...to].map(c=> /\d/.test(c)
-          ? `<span class="roll-col"><span class="roll-strip" style="transform:translateY(-${10 + (+c)}em)">${rollStripDigits()}</span></span>`
+          ? `<span class="roll-col"><span class="roll-strip" style="transform:translateY(-${((10 + (+c)) * 1.18).toFixed(2)}em)">${rollStripDigits()}</span></span>`
           : `<span class="roll-static" style="animation:none">${esc(c)}</span>`).join('');
         return `<span class="roll-num" aria-hidden="true" style="width:${toEm}em">${cols}</span>`;
       }
       const plan = rollPlan(from, to);
       const cols = plan.cols.map(c=>{
         if(c.kind === 'static') return `<span class="roll-static">${esc(c.to)}</span>`;
-        if(!c.to) return `<span class="roll-col gone"><span class="roll-strip" style="transform:translateY(-${10 + (+c.from)}em)">${rollStripDigits()}</span></span>`;
+        if(!c.to) return `<span class="roll-col gone"><span class="roll-strip" style="transform:translateY(-${((10 + (+c.from)) * 1.18).toFixed(2)}em)">${rollStripDigits()}</span></span>`;
         const pos = digitRollPos(c.from, c.to, plan.dir);
         const isNew = !c.from;
-        return `<span class="roll-col${isNew ? ' new' : ''}"><span class="roll-strip" data-roll-to="${pos.toPos}" style="transform:translateY(-${pos.fromPos}em)">${rollStripDigits()}</span></span>`;
+        return `<span class="roll-col${isNew ? ' new' : ''}"><span class="roll-strip" data-roll-to="${pos.toPos}" style="transform:translateY(-${(pos.fromPos * 1.18).toFixed(2)}em)">${rollStripDigits()}</span></span>`;
       }).join('');
       const fromEm = rollTextEm(from).toFixed(2);
       return `<span class="roll-num" aria-hidden="true" data-roll-w="${toEm}" style="width:${fromEm}em">${cols}</span>`;
@@ -6060,7 +6099,7 @@
       (root || document).querySelectorAll('.roll-strip[data-roll-to]').forEach(st=>{
         const to = st.dataset.rollTo;
         delete st.dataset.rollTo;
-        requestAnimationFrame(()=>requestAnimationFrame(()=>{ st.style.transform = `translateY(-${to}em)`; }));
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{ st.style.transform = `translateY(-${(+to * 1.18).toFixed(2)}em)`; }));
       });
       (root || document).querySelectorAll('.roll-num[data-roll-w]').forEach(el=>{
         const w = el.dataset.rollW;

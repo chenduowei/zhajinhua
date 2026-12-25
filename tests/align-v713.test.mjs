@@ -1,0 +1,60 @@
+// v7.1.3 用户实测四条对齐：托盘/结算条等宽、复制战绩等高、
+// 名牌筹码全桌同高、已下药丸数字不截断
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const block = html.slice(html.indexOf('v7.1.3 · 用户实测四条对齐'));
+assert.ok(block.length > 300, '缺 v7.1.3 CSS 块');
+
+function polishFns() {
+  const b = html.indexOf('/* @component-polish-begin */');
+  const e = html.indexOf('/* @component-polish-end */', b);
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(html.slice(b, e), ctx);
+  return vm.runInContext('({ nameFontScale, plateFitWidth })', ctx);
+}
+
+test('互动托盘与结算条等宽：桌面同 780、手机同减坞内边距', () => {
+  assert.match(block, /\.interact-tray\{ width:min\(780px, calc\(100% - 20px\)\); \}/);
+  assert.match(block, /\.result-strip\{ width:min\(780px, 100%\); \}/);
+  assert.match(block, /\.result-strip\.has-rebuy\{ width:min\(780px, calc\(100% - 20px\)\); \}/);
+});
+
+test('复制战绩与右侧按钮等高：去 invite-copy margin-top、同高同圆角等分宽', () => {
+  assert.match(block, /#summary-mask \.btn-row\{ align-items:stretch; \}/);
+  assert.match(block, /#summary-mask \.btn-row \.btn\{\s*flex:1 1 0; min-width:0;\s*height:48px; min-height:48px; margin-top:0;/);
+  assert.match(block, /border-radius:var\(--r-pill\);/);
+});
+
+test('名牌筹码全桌同高：字号恒定 --nm-base 不随昵称字数倍率', () => {
+  assert.match(block, /\.seat \.plate \.chips,\.seat \.plate \.chips\.d5,\.seat \.plate \.chips\.d7\{\s*font-size:var\(--nm-base\); line-height:1\.12;\s*height:calc\(var\(--nm-base\) \* 1\.12\);/);
+  // 宽度预算真跑：筹码按 base 算，最坏/旧6字仍装进各档封顶
+  const { plateFitWidth } = polishFns();
+  const tiers = [
+    [12.6, 8, 24, 8, 17, 118], [13.8, 11, 30, 10, 19, 138],
+    [14.6, 11, 32, 12, 20, 147], [15.4, 11, 34, 12, 21, 154],
+    [16, 12, 36, 14, 22, 163], [12.2, 8, 23, 8, 16, 115],
+    [13, 8, 23, 8, 17, 120],
+  ];
+  for (const [base, pad, avatar, gap, badge, cap] of tiers) {
+    const tier = { base, pad, avatar, gap, badge };
+    assert.ok(plateFitWidth('五字昵称啊', '12.3万', tier) <= cap, `base=${base} 最坏装进封顶`);
+    assert.ok(plateFitWidth('六个字昵称啊', '12.3万', tier) <= cap, `base=${base} 旧6字装进封顶`);
+    // 筹码宽与昵称字数无关：1 字名与 5 字名同筹码时文字列下限一致
+    const one = plateFitWidth('虎', '98765', tier);
+    assert.ok(one > pad + avatar + gap + badge + 3 * base * 0.6, '筹码按 base 计宽');
+  }
+});
+
+test('已下药丸数字不截断：位列行盒 1.18em、JS 位移同乘、纵向不裁', () => {
+  assert.match(block, /\.roll-col\{ height:1\.18em; margin:-\.09em 0; \}/);
+  assert.match(block, /\.roll-strip > span\{ height:1\.18em; line-height:1\.18; \}/);
+  assert.match(block, /\.roll-num\{ overflow:visible; clip-path:inset\(-\.14em 0\); align-items:center; \}/);
+  // 三处初始位移 + 一处动画目标位移全部乘 1.18，无旧 1em 位移残留
+  assert.equal((html.match(/\* 1\.18\)\.toFixed\(2\)/g) || []).length, 4);
+  assert.ok(!/translateY\(-\$\{(10 \+|pos\.fromPos|to\})/.test(html), '无未乘 1.18 的条带位移');
+});
