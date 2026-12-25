@@ -38,13 +38,13 @@ test('胶囊宽度贴合：max-content 短名更窄，最坏情况装进各档�
   assert.match(block, /grid-template-columns:auto auto auto;/);
   // 各档 [base, pad, avatar, gap, badge, maxWidth]
   const tiers = [
-    [12.6, 8, 24, 8, 17, 118],   // 手机
-    [13.8, 11, 30, 10, 19, 138], // 桌面 641–1023
-    [14.6, 11, 32, 12, 20, 147], // ≥1024
-    [15.4, 11, 34, 12, 21, 154], // ≥1280
-    [16, 12, 36, 14, 22, 163],   // ≥1600
-    [12.2, 8, 23, 8, 16, 115],   // 矮屏
-    [13, 8, 23, 8, 17, 120],     // 横屏
+    [12.6, 12, 24, 8, 17, 122],  // 手机（v7.1.5 左右内边距 6/6 对称）
+    [13.8, 16, 30, 10, 19, 143], // 桌面 641–1023（8/8）
+    [14.6, 16, 32, 12, 20, 152], // ≥1024
+    [15.4, 16, 34, 12, 21, 159], // ≥1280
+    [16, 18, 36, 14, 22, 169],   // ≥1600（9/9）
+    [12.2, 12, 23, 8, 16, 119],  // 矮屏
+    [13, 12, 23, 8, 17, 124],    // 横屏
   ];
   for (const [base, pad, avatar, gap, badge, cap] of tiers) {
     const tier = { base, pad, avatar, gap, badge };
@@ -82,7 +82,7 @@ test('判定药丸精简自适应：去底池段、字号按文案与槽位宽�
   assert.match(block, /\.topbar:has\(\.duel-pill:not\(\[hidden\]\)\) #pill-room\{ display:none; \}/);
 });
 
-test('手机牌型胶囊调小、已下药丸居中补偿、筹码图标极简金环', () => {
+test('手机牌型胶囊调小、已下药丸居中补偿、筹码图标立体叠片（v7.1.5）', () => {
   assert.match(block, /\.seat-hand-label \.hand-label\.sm\{ font-size:12\.5px; padding:\.12rem \.6rem; \}/);
   assert.match(block, /\.seat-hand-label \.hand-label\.sm\{ font-size:11\.5px;/); // 横屏
   // 药丸横向居中点补偿 + 贴边胶囊内移收一档
@@ -90,10 +90,9 @@ test('手机牌型胶囊调小、已下药丸居中补偿、筹码图标极简�
   assert.match(block, /\.seat\.pos-edge-l\{ --pill-dx:5px; \}/);
   assert.match(block, /\.seat\.pos-edge-r\{ --pill-dx:-5px; \}/);
   assert.match(block, /\.seat\.pos-edge-l \.plate\{ transform:translateX\(-40%\); \}/);
-  // 极简图标：金环+内环+中心点，无齿纹 dasharray
-  const chip = html.slice(html.indexOf('const chipIc'), html.indexOf('const chipIc') + 500);
-  assert.ok(!chip.includes('stroke-dasharray'), '图标去齿纹');
-  assert.equal((chip.match(/<circle/g) || []).length, 3, '图标只剩三圈');
+  // v7.1.5 图标换底池同款立体筹码叠片，旧极简金环 svg 已删
+  assert.doesNotMatch(html, /chip-ic/);
+  assert.match(html, /function betChipTier\(amount\)/);
 });
 
 test('自己牌亮开不翻回：登记口径与保持逻辑真跑', () => {

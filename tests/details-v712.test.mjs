@@ -94,7 +94,7 @@ test('v7.1.2 防抖：数字列常驻+宽度过渡、气泡锁定无过渡、底
 
 test('v7.1.2 桌面结算条补信息、结算页提示去重复', () => {
   assert.match(html, /rs-extra/);
-  assert.match(html, /@media \(min-width:641px\)\{\s*\n\s*\.result-strip\{ width:min\(780px,100%\); \}/);
+  assert.match(html, /\.result-strip\{ width:min\(620px, 100%\); \}/); // v7.1.5 以托盘 620 为准
   assert.match(html, /本场 \$\{s\.hands\} 局 · 净/);
   assert.ok(!html.includes('最大底池 '+'' ) || !/modal-text[\s\S]{0,200}最大底池/.test(html));
   assert.ok(!html.includes('已自动保存，可在首页回看'));
@@ -105,13 +105,14 @@ test('v7.1.2 桌面结算条补信息、结算页提示去重复', () => {
   assert.match(html, /\.sd-row\.me\{ border-color:rgba\(217,164,65,\.5\); \}/);
 });
 
-test('v7.1.2 底池结算丝滑：金光降档、飞筹钉住尺寸、飞完连续过渡收起', () => {
+test('v7.1.2 底池结算丝滑：金光降档、飞筹钉住尺寸、飞完同尺寸淡出（v7.1.5 不变小）', () => {
   // 判定金光不再 .7→1.45 跳变
   assert.match(block, /35%\{ filter:brightness\(1\.16\)/);
   assert.ok(!/brightness\(1\.45\)/.test(block), '金光峰值已降档');
-  // 字号/筹码列连续过渡，筹码列不再 display:none 瞬间塌高
-  assert.match(block, /\.pot-amount\{ transition:font-size \.95s/);
-  assert.match(block, /\.table-center\.settled \.pot-chips\{ display:flex; opacity:0; height:0;/);
+  // 同尺寸淡出：透明度过渡，筹码列不再 display:none/塌高，字号不砍
+  assert.match(block, /\.pot-amount,\.pot-label\{ transition:opacity \.65s/);
+  assert.match(block, /\.table-center\.settled \.pot-chips\{ display:flex; opacity:0;/);
+  assert.doesNotMatch(html, /\.table-center\.settled \.pot-amount\{ font-size:/);
   assert.match(block, /\.stake-line\{ min-height:1\.35em; \}/);
   // 飞筹期间钉住非结算尺寸，落地后定时加 settled
   assert.match(html, /potCollectUntil:0, potSettleTimer:null/);

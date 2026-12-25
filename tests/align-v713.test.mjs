@@ -18,10 +18,10 @@ function polishFns() {
   return vm.runInContext('({ nameFontScale, plateFitWidth })', ctx);
 }
 
-test('互动托盘与结算条等宽：桌面同 780、手机同减坞内边距', () => {
-  assert.match(block, /\.interact-tray\{ width:min\(780px, calc\(100% - 20px\)\); \}/);
-  assert.match(block, /\.result-strip\{ width:min\(780px, 100%\); \}/);
-  assert.match(block, /\.result-strip\.has-rebuy\{ width:min\(780px, calc\(100% - 20px\)\); \}/);
+test('互动托盘与结算条等宽：以原托盘 620 为准（v7.1.5 纠正）、手机同减坞内边距', () => {
+  assert.match(block, /\.interact-tray\{ width:min\(620px, calc\(100% - 20px\)\); \}/);
+  assert.match(block, /\.result-strip\{ width:min\(620px, 100%\); \}/);
+  assert.match(block, /\.result-strip\.has-rebuy\{ width:min\(620px, calc\(100% - 20px\)\); \}/);
 });
 
 test('复制战绩与右侧按钮等高：去 invite-copy margin-top、同高同圆角等分宽', () => {
@@ -35,10 +35,10 @@ test('名牌筹码全桌同高：字号恒定 --nm-base 不随昵称字数倍率
   // 宽度预算真跑：筹码按 base 算，最坏/旧6字仍装进各档封顶
   const { plateFitWidth } = polishFns();
   const tiers = [
-    [12.6, 8, 24, 8, 17, 118], [13.8, 11, 30, 10, 19, 138],
-    [14.6, 11, 32, 12, 20, 147], [15.4, 11, 34, 12, 21, 154],
-    [16, 12, 36, 14, 22, 163], [12.2, 8, 23, 8, 16, 115],
-    [13, 8, 23, 8, 17, 120],
+    [12.6, 12, 24, 8, 17, 122], [13.8, 16, 30, 10, 19, 143],
+    [14.6, 16, 32, 12, 20, 152], [15.4, 16, 34, 12, 21, 159],
+    [16, 18, 36, 14, 22, 169], [12.2, 12, 23, 8, 16, 119],
+    [13, 12, 23, 8, 17, 124],
   ];
   for (const [base, pad, avatar, gap, badge, cap] of tiers) {
     const tier = { base, pad, avatar, gap, badge };

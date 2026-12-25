@@ -35,7 +35,7 @@ test('已下注大额与剩余筹码同一缩写口径', () => {
 });
 
 test('已下注药丸在手牌与胶囊间距（v7.0.7 用户定版，推翻 v7.0.4 并入名牌），aria 保留', () => {
-  assert.match(html, /<div class="bet-pill" aria-hidden="true">\$\{chipIc\}<span class="static-num">/); // v7.1.4 静态数字
+  assert.match(html, /<div class="bet-pill" aria-hidden="true">\$\{betChipsHTML\(p\.totalBet, betPopDelay\)\}<span class="static-num">/); // v7.1.4 静态数字
   assert.doesNotMatch(html, /class="plate-bet"/);
   assert.doesNotMatch(html, /class=\\"bet-chip\\"/);
   assert.doesNotMatch(html, /const midRow/);

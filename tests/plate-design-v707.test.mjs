@@ -10,12 +10,12 @@ assert.ok(block.length > 1000, '缺 v7.0.7 CSS 块');
 
 test('已下注药丸：手牌与胶囊间距居中，小筹码图标+静态数字（v7.1.4），为0不渲染', () => {
   assert.match(html, /const betPill = plateBetText\(p\.totalBet\)/);
-  assert.match(html, /<div class="bet-pill" aria-hidden="true">\$\{chipIc\}<span class="static-num">\$\{esc\(fmtPlateChips\(p\.totalBet\)\)\}<\/span><\/div>/);
+  assert.match(html, /<div class="bet-pill" aria-hidden="true">\$\{betChipsHTML\(p\.totalBet, betPopDelay\)\}<span class="static-num">\$\{esc\(fmtPlateChips\(p\.totalBet\)\)\}<\/span><\/div>/);
   // 标记顺序：手牌 → 药丸 → 胶囊
   assert.match(html, /<div class="cards" aria-hidden="true">\$\{cards\}<\/div>\$\{betPill\}/);
-  // 筹码图标（v7.1.1 极简金环+内环+中心点，去齿纹）
-  assert.match(html, /class="chip-ic" viewBox="0 0 24 24"/);
-  assert.match(html, /r="9\.6" fill="rgba\(122,24,16,\.92\)" stroke="#ffd97a"/);
+  // 筹码图标（v7.1.5 底池同款立体筹码叠片，旧极简金环 svg 已删）
+  assert.doesNotMatch(html, /chip-ic/);
+  assert.match(html, /function betChipsHTML\(amount, popDelay\)/);
   // 胶囊内不再有已下段
   assert.doesNotMatch(html, /class="plate-bet"/);
   assert.match(block, /\.seat \.bet-pill\{[^}]*left:50%; bottom:var\(--bet-bottom\);/);

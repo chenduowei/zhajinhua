@@ -2226,7 +2226,6 @@
       .center-msg{ text-wrap:balance; }
       /* 局末：底池已派完，收起大号「0」与单注行，桌心只留牌型与赢家文案 */
       .table-center.settled .pot-chips{ display:none; }
-      .table-center.settled .pot-amount{ font-size:clamp(1.05rem,3.4vw,1.5rem); }
       @media (min-width:641px){
         .pot-amount{ font-size:clamp(2.1rem,2.6vw,2.9rem); }
         .pot-chips .chip{ width:24px; height:24px; font-size:11px; }
@@ -3977,10 +3976,6 @@
       .seat.me.cmp-ineligible{ opacity:1 !important; filter:none; }
       .seat.prop-pick.prop-ineligible{ cursor:default; opacity:.55; filter:grayscale(.45); }
       .seat.prop-pick.prop-ineligible .plate{ border-color:rgba(255,255,255,.10); box-shadow:0 2px 6px rgba(0,0,0,.26); }
-      .toast.toast-dock{ top:30%; bottom:auto;
-        transform:translateX(-50%) translateY(-8px); }
-      .toast.toast-dock.show{ transform:translateX(-50%) translateY(0); }
-      @media (max-width:640px){ .toast.toast-dock{ top:26%; } }
       .sd-row{ grid-template-columns:26px minmax(0,1fr) 103px 54px 62px 58px; }
       /* v6.10.2 结算名单昵称统一字号（继承行字号 13/手机 12，全员一致）：
          结算弹窗加宽到 540，名字列桌面 ≈139px，6 字+「（你）」9×13=117
@@ -4312,7 +4307,8 @@
             座位手牌，已弃），手机落牌桌上方空区居中（原落点好，不动）。
             新条在前滑入，旧条缩放下沉露边压缩（最多露 3 条），hover/点按
             展开全部；窄桌面展开态限高滚动，避开右下座位名牌。特殊条
-            （near-hand/dock）不进堆叠，保持原落点。z 200 高于弹窗 150 */
+            （near-hand 已亮牌）不进堆叠，保持原落点；投掷选人提示 v7.1.5 起
+            改走顶部堆叠，不再贴牌桌中部遮底池。z 200 高于弹窗 150 */
       .toast-stack{ position:fixed; right:16px; bottom:118px; z-index:200;
         display:flex; flex-direction:column; align-items:flex-end; pointer-events:none;
         width:max-content; max-width:min(92vw,360px); }
@@ -4539,8 +4535,6 @@
         color:#fff3d6; font-size:11.5px; font-weight:800; line-height:1;
         font-variant-numeric:tabular-nums; letter-spacing:.01em;
       }
-      .seat .bet-pill .chip-ic{ width:16px; height:16px; flex:none;
-        filter:drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
       .seat .plate,.seat.me .plate{
         grid-template-columns:auto minmax(0,1fr) auto;
         grid-template-areas:"av nm st" "av ch st";
@@ -4576,7 +4570,6 @@
         .seat{ --bet-bottom:46px; }
         .seat.me{ --bet-bottom:45px; }
         .seat .bet-pill{ height:21px; font-size:12px; }
-        .seat .bet-pill .chip-ic{ width:17px; height:17px; }
         .seat .plate,.seat.me .plate{ width:164px; column-gap:6px; padding:5px 9px 5px 4px; }
         .seat .plate .avatar-wrap{ width:32px; height:32px; }
         .seat .plate .timer-ring{ width:40px; height:40px; }
@@ -4598,7 +4591,6 @@
         .seat{ --bet-bottom:50px; }
         .seat.me{ --bet-bottom:51px; }
         .seat .bet-pill{ height:22px; font-size:12.5px; }
-        .seat .bet-pill .chip-ic{ width:18px; height:18px; }
         .seat .plate,.seat.me .plate{ width:188px; }
         .seat .plate .avatar-wrap{ width:36px; height:36px; }
         .seat .plate .timer-ring{ width:44px; height:44px; }
@@ -4620,7 +4612,6 @@
         .seat{ --bet-bottom:39px; }
         .seat.me{ --bet-bottom:38px; }
         .seat .bet-pill{ height:19px; font-size:11px; }
-        .seat .bet-pill .chip-ic{ width:15px; height:15px; }
         .seat .plate,.seat.me .plate{ width:132px; column-gap:5px; padding:3px 6px 3px 2px; }
         .seat .plate .avatar-wrap{ width:25px; height:25px; }
         .seat .plate .timer-ring{ width:33px; height:33px; }
@@ -4637,7 +4628,6 @@
         .seat .pcard{ --w:30px; }
         .seat.me .pcard{ --w:40px; }
         .seat .bet-pill{ height:18px; font-size:11px; padding:0 8px 0 3px; }
-        .seat .bet-pill .chip-ic{ width:15px; height:15px; }
         .seat .plate,.seat.me .plate{ width:140px; column-gap:5px; padding:2px 7px 2px 2px; }
         .seat .plate .avatar-wrap{ width:25px; height:25px; }
         .seat .plate .timer-ring{ width:34px; height:34px; }
@@ -5058,13 +5048,10 @@
       @media (prefers-reduced-motion: reduce){
         .roll-num{ transition:none !important; }
       }
-      /* 13) 桌面结算条补信息（牌型/局数/我的净额，不重复底池），手机保持简洁 */
-      .rs-extra{ display:none; }
-      @media (min-width:641px){
-        .result-strip{ width:min(780px,100%); }
-        .rs-extra{ display:inline; color:var(--ink-dim); }
-        .rs-extra b{ color:var(--gold-bright); }
-      }
+      /* 13) 结算条补信息（牌型/局数/我的净额，不重复底池）；v7.1.5 起
+            手机与桌面同内容（见 v7.1.5 块小字自适应、绝不截断） */
+      .rs-extra{ display:inline; color:var(--ink-dim); }
+      .rs-extra b{ color:var(--gold-bright); }
       .subpage-body .fold-inner{ overflow:visible; min-height:0; }
       .subpage-body .fold-pad{ padding:2px 2px 6px; }
       .subpage-body .rules{ font-size:var(--fs-14); line-height:1.8; }
@@ -5073,13 +5060,10 @@
          .settled 同帧把底池字号砍小一档、筹码列 display:none 瞬间塌高。
          修：金光降档缓升；飞筹期间 JS 钉住非结算尺寸（potCollectUntil），
          飞完再加 .settled，字号/筹码列/单注行全部连续过渡收起，无闪无突变 */
-      .pot-amount{ transition:font-size .95s cubic-bezier(.22,.61,.36,1); }
-      .pot-chips{ transition:opacity .5s var(--ease-io), height .95s cubic-bezier(.22,.61,.36,1),
-        min-height .95s cubic-bezier(.22,.61,.36,1), margin-top .95s cubic-bezier(.22,.61,.36,1), visibility 0s linear 0s; }
-      .table-center.settled .pot-chips{ display:flex; opacity:0; height:0; min-height:0;
-        margin-top:0; visibility:hidden; transition:opacity .5s var(--ease-io),
-        height .95s cubic-bezier(.22,.61,.36,1), min-height .95s cubic-bezier(.22,.61,.36,1),
-        margin-top .95s cubic-bezier(.22,.61,.36,1), visibility 0s linear .95s; }
+      .pot-amount,.pot-label{ transition:opacity .65s var(--ease-io); }
+      .pot-chips{ transition:opacity .65s var(--ease-io), visibility 0s linear 0s; }
+      .table-center.settled .pot-chips{ display:flex; opacity:0;
+        visibility:hidden; transition:opacity .65s var(--ease-io), visibility 0s linear .65s; }
       .stake-line{ min-height:1.35em; }
       .table-center.pot-verdict-flash{ animation:pot-verdict-flash .7s var(--ease-io) both; }
       @keyframes pot-verdict-flash{
@@ -5101,12 +5085,13 @@
          1 互动托盘与结算条等宽对齐 2 复制战绩与右侧按钮等高
          3 名牌筹码数字全桌同高 4 已下药丸数字不截断
          ==================================================================== */
-      /* 1) 两个大胶囊同宽、左右边缘对齐：桌面同为 780px；手机托盘为
-            绝对定位（% 相对坞 padding box）减去坞左右内边距 20px，
-            与文档流结算条（% 相对 content box）同宽同左缘 */
-      .interact-tray{ width:min(780px, calc(100% - 20px)); }
-      .result-strip{ width:min(780px, 100%); }
-      .result-strip.has-rebuy{ width:min(780px, calc(100% - 20px)); }
+      /* 1) 两个大胶囊同宽、左右边缘对齐：以原互动托盘宽 620px 为准
+            （v7.1.5 用户纠正：结算条收窄到 620，非托盘拉宽到 780）；
+            手机托盘为绝对定位（% 相对坞 padding box）减去坞左右内边距
+            20px，与文档流结算条（% 相对 content box）同宽同左缘 */
+      .interact-tray{ width:min(620px, calc(100% - 20px)); }
+      .result-strip{ width:min(620px, 100%); }
+      .result-strip.has-rebuy{ width:min(620px, calc(100% - 20px)); }
       /* 2) 复制战绩与右侧按钮等高：根因是复制钮借用邀请卡 .invite-copy
             的 margin-top（14/10px），在 btn-row 里被顶下去一截、高度
             与右钮错位。总结算行内去掉该外边距，两钮同高同圆角同内边距 */
@@ -5189,6 +5174,136 @@
         .table[data-seats="7"] .seat.me,.table[data-seats="8"] .seat.me{
           height:104px; margin-top:-52px; --bet-bottom:37px; }
       }
+
+      /* ====================================================================
+         v7.1.5 · 同槽轮换 / 首页同行 / 等宽纠正 / 结算条全文 / 底池不缩小
+         （用户真机提议四条 + 气泡轮换；桌面同口径更一致，一并落地）
+         ==================================================================== */
+      /* 1) 牌型胶囊与互动气泡同槽轮换：发互动时胶囊淡出下沉退出槽位，
+            气泡延迟 140ms 淡入占槽（两元素不同时可见）；3 秒气泡淡出后
+            胶囊淡回。连续发送胶囊保持退出不闪现（JS 口径见 showSeatBubble） */
+      .seat-hand-label{ transition:opacity .18s var(--ease-io), transform .18s var(--ease-io); }
+      .seat-hand-label.swapped-out{ opacity:0; transform:translateX(-50%) translateY(4px) scale(.9); }
+      .seat .bubble.swap-in{ animation-delay:.14s; }
+      /* 2) 首页头像编辑胶囊与单机对局同一行：等宽两列、等高、左右对称。
+            新用户表单展开（名片隐藏）时回落单列，表单与主按钮上下排 */
+      .home-main-row{ max-width:640px; margin:0 auto; }
+      .home-main-row:has(#id-card:not([hidden])){
+        display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:stretch;
+      }
+      #screen-home .home-main-row .id-zone{ margin:0; max-width:none; width:100%; }
+      #screen-home .home-main-row .id-card{
+        max-width:none; width:100%; height:100%; min-height:56px; margin:0; box-sizing:border-box;
+      }
+      #screen-home .home-main-row .btn-start{
+        width:100%; max-width:none; height:100%; min-height:56px; margin:0; box-sizing:border-box;
+      }
+      .home-main-row:not(:has(#id-card:not([hidden]))) .btn-start{ margin-top:14px; }
+      #screen-home .home-start{ max-width:640px; }
+      #screen-home .home-alt-row{ max-width:640px; }
+      @media (max-width:640px){
+        .home-main-row:has(#id-card:not([hidden])){ gap:8px; }
+        #screen-home .home-main-row .id-card{
+          grid-template-columns:30px minmax(0,1fr) auto; gap:6px; padding:6px 6px 6px 8px;
+        }
+        #screen-home .home-main-row .id-card .avatar{ width:30px; height:30px; font-size:14px; }
+        #screen-home .home-main-row .id-card-name{ font-size:14px; letter-spacing:0; }
+        #screen-home .home-main-row .id-card-title{
+          font-size:11px; letter-spacing:0; white-space:normal; overflow:visible; text-overflow:clip; line-height:1.25;
+        }
+        #screen-home .home-main-row .id-edit{ min-height:44px; padding:0 7px; font-size:12px; }
+        #screen-home .home-main-row .btn-start{ font-size:17px; letter-spacing:.12em; text-indent:.12em; }
+      }
+      @media (max-width:360px){
+        #screen-home .home-main-row .id-card{ grid-template-columns:28px minmax(0,1fr) auto; gap:5px; padding:5px 5px 5px 7px; }
+        #screen-home .home-main-row .id-card .avatar{ width:28px; height:28px; font-size:13px; }
+        #screen-home .home-main-row .id-card-name{ font-size:13.5px; }
+        #screen-home .home-main-row .id-card-title{ font-size:10.5px; }
+        #screen-home .home-main-row .id-edit{ padding:0 7px; }
+        #screen-home .home-main-row .btn-start{ font-size:16px; }
+      }
+      @media (max-width:340px){
+        #screen-home .home-main-row .id-card{ grid-template-columns:24px minmax(0,1fr) auto; gap:4px; padding:5px 4px 5px 6px; }
+        #screen-home .home-main-row .id-card .avatar{ width:24px; height:24px; font-size:12px; }
+        #screen-home .home-main-row .id-card-name{ font-size:11.5px; }
+        #screen-home .home-main-row .id-card-title{ font-size:10px; }
+        #screen-home .home-main-row .id-edit{ padding:0 5px; font-size:11px; }
+      }
+      /* 3) 手机结算条与桌面同内容、绝不截断：文字可换行、小字自适应，
+            条高 56px 内两行完整显示，不再单行省略号 */
+      .result-strip .rs-text{
+        white-space:normal; overflow:visible; text-overflow:clip; line-height:1.3;
+      }
+      @media (max-width:640px){
+        .result-strip .rs-text{ font-size:clamp(10.5px,3.2vw,12.5px); }
+        .result-strip{ gap:8px; padding:0 8px; }
+        .result-strip .btn{ padding:.3rem .6rem; }
+      }
+      @media (max-width:340px){
+        .result-strip .rs-text{ font-size:10px; }
+        .result-strip .btn{ padding:.3rem .5rem; font-size:12px; }
+      }
+      /* 4) 决胜/普通结算后底池不变小：保持原尺寸原位，飞筹结束后
+            底池标签+数字+筹码列同尺寸平滑淡出，下一局恢复 */
+      .table-center.settled .pot-amount,.table-center.settled .pot-label{ opacity:0; }
+      /* 5) 名牌胶囊左右间隙对称（用户实测：左侧头像几乎贴边、右侧状态
+            角标间隙合适）：左内边距补齐到与右侧相等（手机 2→6 与右 6
+            对齐、桌面 3→8 与右 8 对齐、大屏 3→9 与右 9 对齐），头像与
+            左边缘、角标与右边缘光学间隙一致；胶囊贴合宽封顶同步放宽
+            左增量（+4/+5/+6），昵称/筹码不截断（plateFitWidth 预算同步） */
+      .seat .plate,.seat.me .plate{ padding-left:6px; max-width:122px; }
+      @media (min-width:641px){
+        .seat .plate,.seat.me .plate{ padding-left:8px; max-width:143px; }
+      }
+      @media (min-width:1024px){
+        .seat .plate,.seat.me .plate{ max-width:152px; }
+      }
+      @media (min-width:1280px){
+        .seat .plate,.seat.me .plate{ max-width:159px; }
+      }
+      @media (min-width:1600px){
+        .seat .plate,.seat.me .plate{ padding-left:9px; max-width:169px; }
+      }
+      @media (max-width:640px) and (orientation:portrait) and (max-height:700px){
+        .seat .plate,.seat.me .plate{ max-width:119px; }
+      }
+      @media (orientation:landscape) and (max-height:520px){
+        .seat .plate,.seat.me .plate{ padding-left:6px; max-width:124px; }
+      }
+      /* 6) 已下药丸图标换底池同款立体筹码叠片（用户追加：不喜欢原
+            极简金环小图标）：复用 .chip 面额配色（10蓝/20绿/50红/
+            100黑/500紫）与虚线边，叠片数随已下金额 1→2→3
+            （<50 单片、50–199 两叠、≥200 三叠，JS betChipTier）；
+            叠高封顶不超药丸高，居中/间距/数字不截断口径不变；
+            档位变化时 pop 一下（JS 按座位记档，座位重建不重播） */
+      .seat .bet-pill .bet-chips{ position:relative; width:15px; height:19px; flex:none; }
+      .seat .bet-pill .bet-chips .chip{ position:absolute; left:0; margin:0;
+        width:15px; height:15px; border-width:2px; font-size:0;
+        box-shadow:0 2px 4px rgba(0,0,0,.45), inset 0 0 0 1.5px rgba(0,0,0,.18); }
+      .seat .bet-pill .bet-chips.pop{ animation:bet-chip-pop .32s var(--ease-out); }
+      @keyframes bet-chip-pop{
+        0%{ transform:scale(.72) translateY(1.5px); }
+        60%{ transform:scale(1.1) translateY(-.5px); }
+        100%{ transform:scale(1) translateY(0); }
+      }
+      @media (min-width:641px){
+        .seat .bet-pill .bet-chips{ width:16px; height:20px; }
+        .seat .bet-pill .bet-chips .chip{ width:16px; height:16px; }
+      }
+      @media (max-width:640px) and (orientation:portrait){
+        .seat .bet-pill .bet-chips{ width:14px; height:18px; }
+        .seat .bet-pill .bet-chips .chip{ width:14px; height:14px; }
+      }
+      @media (orientation:landscape) and (max-height:520px){
+        .seat .bet-pill .bet-chips{ width:13px; height:17px; }
+        .seat .bet-pill .bet-chips .chip{ width:13px; height:13px; }
+      }
+      @media (prefers-reduced-motion: reduce){
+        .seat-hand-label{ transition:none !important; }
+        .seat .bubble.swap-in{ animation-delay:0s !important; }
+        .pot-amount,.pot-label{ transition:none !important; }
+        .seat .bet-pill .bet-chips.pop{ animation:none !important; }
+      }
     </style>
   </head>
   <body>
@@ -5232,6 +5347,7 @@
         <!-- 身份区（v5.1.0）：老用户只有一条个人名片——左头像色标、中昵称 + 当前称号、
              右一枚轻量「编辑」；新用户 / 修改时名片收起、表单展开（昵称 + 6 色头像 + 保存）。
              名片左中右一条网格，不再有「左对齐问候 + 居中出现下划线链接」的跳动。 -->
+        <div class="home-main-row">
         <div class="id-zone" id="id-zone">
           <div class="id-card" id="id-card" hidden>
             <span class="avatar avc0" id="id-card-avatar">我</span>
@@ -5254,6 +5370,10 @@
           </div>
         </div>
 
+
+        <button class="btn btn-start" id="btn-start" type="button">单机对局</button>
+        </div>
+
         <div class="panel restore-panel" id="restore-panel" style="display:none">
           <h3>恢复上次房间</h3>
           <p class="hint-note note-left" id="restore-text"></p>
@@ -5262,11 +5382,9 @@
             <button class="btn ghost" id="btn-discard-snap" type="button">丢弃</button>
           </div>
         </div>
-
-        <!-- 1 + 2 主次按钮（v5.1.0）：一个大主行动「单机对局」，下面只剩联机的两个并列次按钮；
-             原先下方重复的「单机对局」胶囊已删，同一个入口不再摆两遍 -->
+        <!-- 1 + 2 主次按钮（v5.1.0）：主行动「单机对局」与头像名片同行等宽等高
+             （v7.1.5），下面只剩提示与联机的两个并列次按钮 -->
         <div class="home-start">
-          <button class="btn btn-start" id="btn-start" type="button">单机对局</button>
           <p class="start-hint" id="start-hint">一个人也能打 · 5 位 AI 陪练</p>
           <div class="home-alt-row">
             <button class="btn ghost" id="btn-create" type="button">创建房间</button>
@@ -5377,7 +5495,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.1.4</p>
+        <p class="app-version">v7.1.5</p>
       </div>
     </section>
 
@@ -5759,7 +5877,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.1.4';
+    const APP_VERSION = 'v7.1.5';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -6161,8 +6279,9 @@
     /* toast 堆叠（v7.0.5 sonner 手法）：普通提示进堆叠——新条在前滑入、
        旧条缩放下沉露边（最多露 3 条），各自独立计时，hover/点按展开
        全部并暂停计时，可点 × 或横滑关闭单条；同文案重复只刷新计时
-       并提到最前，不刷屏。特殊条（near-hand 已亮牌 / dock 投掷选人）
-       不进堆叠，保持原锚定落点单条呈现 */
+       并提到最前，不刷屏。特殊条只有 near-hand 已亮牌不进堆叠、
+       保持原锚定落点单条呈现；投掷选人提示与普通提示同走顶部堆叠
+       （v7.1.5 用户实测：原 dock 落点贴牌桌中部，手机端短暂遮底池） */
     const ToastStack = { items:[], expanded:false };
     function layoutToasts(){
       const box = $('#toast-stack'); if(!box) return;
@@ -6258,14 +6377,13 @@
       layoutToasts();
     }
     function toast(msg, ms, nearHand){
-      if(nearHand !== true && nearHand !== 'dock'){ pushToastStack(msg, ms); return; }
+      if(nearHand !== true){ pushToastStack(msg, ms); return; }
       const t = $('#toast'); t.textContent = msg;
-      t.classList.toggle('toast-near-hand', nearHand === true); // 已亮牌提示贴自己手牌正上方
-      t.classList.toggle('toast-dock', nearHand === 'dock'); // v6.10.1 投掷选人提示贴操作坞上方,不盖顶部座位
+      t.classList.add('toast-near-hand'); // 已亮牌提示贴自己手牌正上方
       t.style.left = ''; t.style.top = '';
       t.classList.add('show');
-      if(nearHand === true) positionNearHandToast(t);
-      clearTimeout(toastTimer); toastTimer = setTimeout(()=>{ t.classList.remove('show'); t.classList.remove('toast-near-hand'); t.classList.remove('toast-dock'); t.style.left = ''; t.style.top = ''; }, ms||2600);
+      positionNearHandToast(t);
+      clearTimeout(toastTimer); toastTimer = setTimeout(()=>{ t.classList.remove('show'); t.classList.remove('toast-near-hand'); t.style.left = ''; t.style.top = ''; }, ms||2600);
     }
     /* 堆叠展开：桌面 hover 展开看全部并暂停计时，移开折叠续计时；
        手机靠点按条身切换（pushToastStack 内 pointer 逻辑） */
@@ -7622,6 +7740,20 @@
       if(amt>=500) return ['c500','500']; if(amt>=100) return ['c100','100'];
       if(amt>=50) return ['c50','50']; if(amt>=20) return ['c20','20']; return ['c10','10'];
     }
+    /* v7.1.5 已下药丸筹码档位：颜色按面额体系 chipFor（10蓝/20绿/
+       50红/100黑/500紫，与底池筹码同款），叠片数随已下金额长：
+       <50 单片、50–199 两叠、≥200 三叠。纯视觉，金额以药丸数字为准 */
+    function betChipTier(amount){
+      const v = Math.round(Number(amount) || 0);
+      return { cls: chipFor(v)[0], n: v>=200 ? 3 : (v>=50 ? 2 : 1) };
+    }
+    function betChipsHTML(amount, popDelay){
+      const t = betChipTier(amount);
+      let chips = '';
+      for(let i=0;i<t.n;i++) chips += `<span class="chip ${t.cls}" style="bottom:${i*2}px;z-index:${i}"></span>`;
+      const pop = popDelay!=null ? ` pop" style="animation-delay:${popDelay}ms` : '';
+      return `<span class="bet-chips${pop}" aria-hidden="true">${chips}</span>`;
+    }
     /* 面额拆分（飞筹动画用）：把一笔金额按 500/100/50/20/10 贪心拆成筹码，
        从大到小排列，面额之和恒等于金额本身。余数 1–9（自定义底注）单独一枚
        印实际余数、配色 c10；金额小于 10 就一枚印实际金额；金额 ≤0 返回空数组。
@@ -7795,11 +7927,23 @@
         }
         /* v7.0.7 用户定版：已下注药丸回到手牌与胶囊之间的间距居中
            （小筹码图标 + 已下数，数字滚动保留）；已下为 0 不渲染，
-           间距预留恒定、座位定高不变。v7.1.1 图标改简单高级：极简
-           金环 + 内环 + 中心点，去繁复齿纹，16px 仍清晰 */
-        const chipIc = '<svg class="chip-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.6" fill="rgba(122,24,16,.92)" stroke="#ffd97a" stroke-width="1.5"/><circle cx="12" cy="12" r="5.9" fill="none" stroke="rgba(255,217,122,.6)" stroke-width="1"/><circle cx="12" cy="12" r="1.9" fill="#ffd97a"/></svg>';
+           间距预留恒定、座位定高不变。v7.1.5 图标换底池同款立体
+           筹码叠片，随已下金额变色/叠片（见 betChipTier） */
+        /* v7.1.5 药丸图标换底池同款立体筹码叠片，随已下金额变色/叠片
+           （betChipTier）；档位变化 pop 一下——按座位记档+时刻，座位
+           DOM 每帧重建时用负 animation-delay 续播同一动画，不重播不抖；
+           已下归零清档，下一局首现不 pop */
+        Game._betTier = Game._betTier || {};
+        let betPopDelay = null;
+        if(p.totalBet > 0){
+          const bt = betChipTier(p.totalBet), key = bt.cls + '-' + bt.n, prev = Game._betTier[seatIdx];
+          if(!prev) Game._betTier[seatIdx] = { key, at:0 };
+          else if(prev.key !== key) Game._betTier[seatIdx] = { key, at:Date.now() };
+          const elapsed = Date.now() - Game._betTier[seatIdx].at;
+          if(Game._betTier[seatIdx].at && elapsed < 320) betPopDelay = -elapsed;
+        } else delete Game._betTier[seatIdx];
         const betPill = plateBetText(p.totalBet)
-          ? `<div class="bet-pill" aria-hidden="true">${chipIc}<span class="static-num">${esc(fmtPlateChips(p.totalBet))}</span></div>` : '';
+          ? `<div class="bet-pill" aria-hidden="true">${betChipsHTML(p.totalBet, betPopDelay)}<span class="static-num">${esc(fmtPlateChips(p.totalBet))}</span></div>` : '';
         const isRevealedCmp = disp!==0 && p.revealed && view.phase==='playing' && !faceBlocked;
         const isOffline = p.connected===false;
         const hasEventTag = isRevealedCmp || isOffline;
@@ -7822,7 +7966,7 @@
         const myHideOwn = isMeSeat && view.phase==='ended' && view.wonByFolds && !view.winnerShown && view.winner===view.you && !p.seen && !myStayUp;
         const labelHtml = (p.inHand && p.handLabel && !myHideOwn && (!faceBlocked || myStayUp) && !(srSeat && Game.seatReveal && !Game.seatReveal.verdict && !Game.seatReveal.late) && (view.phase==='ended'
           || (isMeSeat ? (((p.seen && !Game.coverMine) || mySeatConfirmWin || myStayUp)) : p.revealed)))
-          ? `<div class="seat-hand-label" aria-hidden="true"><span class="hand-label sm ${handLabelTier(p.handLabel)}">${esc(p.handLabel)}</span></div>` : '';
+          ? `<div class="seat-hand-label${(Game.bubbles && Game.bubbles[seatIdx]) ? ' swapped-out' : ''}" aria-hidden="true"><span class="hand-label sm ${handLabelTier(p.handLabel)}">${esc(p.handLabel)}</span></div>` : '';
         if(labelHtml) seat.classList.add('has-hlabel');
         /* 看牌气泡遮挡修复：定位结论——行动气泡 .bubble 与（旧）自己的牌型
            标签同挂在手牌上方同一带，气泡 z 9 压标签 z 7，看牌后 lastAction
@@ -9500,8 +9644,7 @@
         return;
       }
       /* v7.1.4 气泡槽位统一：锚点只认手牌上沿，气泡底边恒在手牌上方
-         8px——挂牌型胶囊时气泡与胶囊同槽（z 序盖住胶囊 3 秒、过期
-         胶囊自现），不再叠到胶囊上方遮底池（自己看牌发互动实测），
+         8px——挂牌型胶囊时气泡与胶囊同槽轮换（胶囊淡出退出 3 秒、过期淡回，v7.1.5），不再叠到胶囊上方遮底池（自己看牌发互动实测），
          顶部座位也不再被胶囊顶进桌沿挤压错位。内置短语/打字/表情
          三类同槽同位，与看牌与否无关 */
       const anchor = { left:cr.left, right:cr.right, width:cr.width,
@@ -9551,13 +9694,27 @@
     function showSeatBubble(seatIdx, cls, text){
       Game.bubbles = Game.bubbles || {};
       const entry = { cls, text, until: Date.now() + BUBBLE_MS, id: (Game._bubSeq = (Game._bubSeq||0) + 1), animated:false };
+      /* v7.1.5 同槽轮换：连续发送时旧气泡在场、胶囊已退出，新气泡
+         不再延迟入场（胶囊不闪现）；首发则胶囊先淡出、气泡延迟淡入 */
+      entry.swapIn = !(Game.bubbles[seatIdx] && !Game.bubbles[seatIdx].fading);
       Game.bubbles[seatIdx] = entry;
       attachBubble(seatIdx, entry);
       setTimeout(()=>{
         if(Game.bubbles && Game.bubbles[seatIdx] === entry){
-          delete Game.bubbles[seatIdx];
+          /* 气泡先淡出、胶囊再淡回：两元素不同时可见，槽位不跳 */
+          entry.fading = true;
           const el = document.querySelector(`.seat[data-seat="${seatIdx}"] .bubble[data-bid="${entry.id}"]`);
-          if(el){ el.classList.add('fading'); setTimeout(()=>el.remove(), 200); }
+          if(el) el.classList.add('fading');
+          setTimeout(()=>{
+            if(Game.bubbles && Game.bubbles[seatIdx] === entry){
+              delete Game.bubbles[seatIdx];
+              const seatEl = document.querySelector(`.seat[data-seat="${seatIdx}"]`);
+              const cur = seatEl && seatEl.querySelector(`.bubble[data-bid="${entry.id}"]`);
+              if(cur) cur.remove();
+              const lab = seatEl && seatEl.querySelector('.seat-hand-label.swapped-out');
+              if(lab) lab.classList.remove('swapped-out');
+            }
+          }, 210);
         }
       }, BUBBLE_MS);
     }
@@ -9568,8 +9725,12 @@
       const cur = seatEl.querySelector(`.bubble[data-bid="${entry.id}"]`);
       if(cur) return;
       seatEl.querySelectorAll('.bubble').forEach(el=>el.remove()); // v6.7.2 同槽:互动气泡覆盖行动气泡
+      /* v7.1.5 牌型胶囊暂时退出槽位（淡出下沉），气泡占槽 3 秒 */
+      const lab = seatEl.querySelector('.seat-hand-label');
+      if(lab) lab.classList.add('swapped-out');
       const bub = document.createElement('div');
-      bub.className = 'bubble ' + entry.cls + (entry.animated ? ' no-anim' : '');
+      bub.className = 'bubble ' + entry.cls + (entry.animated ? ' no-anim' : (entry.swapIn ? ' swap-in' : ''))
+        + (entry.fading ? ' fading' : '');
       bub.dataset.bid = entry.id; bub.textContent = entry.text; bub._entry = entry;
       entry.animated = true;
       seatEl.appendChild(bub);
@@ -9580,7 +9741,7 @@
       const now = Date.now();
       Object.keys(Game.bubbles).forEach(k=>{
         const entry = Game.bubbles[k];
-        if(entry.until <= now){ delete Game.bubbles[k]; return; }
+        if(entry.until <= now && !entry.fading){ delete Game.bubbles[k]; return; }
         attachBubble(parseInt(k,10), entry);
       });
     }
@@ -9705,7 +9866,7 @@
       if(Game.propArm === kind){ cancelPropArm(); return; }
       Game.propArm = kind;
       closeEmojiPanel(); closeChatPanel();
-      toast(`点一位在局玩家的座位，把${PROPS[kind].name}扔过去（点空桌取消）`, 2200, 'dock');
+      toast(`点一位在局玩家的座位，把${PROPS[kind].name}扔过去（点空桌取消）`, 2200); // v7.1.5 顶部堆叠，不遮底池
       if(Game.view) renderGame(Game.view);
     }
     function cancelPropArm(){
@@ -12612,7 +12773,7 @@
       const cav = $('#id-card-avatar');
       if(cav){ cav.className = 'avatar ' + avCls(Prefs.data.avatarColor); cav.textContent = nm.slice(0,1); }
       const cn = $('#id-card-name'); if(cn) cn.textContent = nm;
-      const ct = $('#id-card-title'); if(ct) ct.textContent = '当前称号 · ' + playerLevel();
+      const ct = $('#id-card-title'); if(ct) ct.textContent = playerLevel(); // v7.1.5 同行名片收窄：只留称号本身，窄屏不折行不截断
       applyCareerFrame();
     }
     function showIdentity(mode){
