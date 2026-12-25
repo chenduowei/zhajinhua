@@ -19,7 +19,7 @@ test('令牌口径：列宽 380 / 主档 56（手机 54）/ 次档 48 / 内胶�
   assert.equal(token('--home-col'), 380);
   assert.equal(token('--home-main-h'), 56);
   assert.equal(token('--home-alt-h'), 48);
-  assert.equal(token('--home-inner-h'), 40);
+  assert.equal(token('--home-inner-h'), 42); // v7.2.5 光学补偿 40→42
   assert.equal(token('--home-gap'), 16);
   assert.equal(token('--home-radius'), 18);
   assert.match(block, /@media \(max-width:640px\)\{\s*#screen-home\{ --home-main-h:54px; --home-gap:14px; \}/);
@@ -65,6 +65,6 @@ test('出现淡入 + 关闭平滑收起（WAAPI），减弱动效直接清除，
   assert.match(html, /card\.animate\(\[\s*\{ height:card\.offsetHeight \+ 'px'/);
   assert.match(html, /anim\.onfinish = done; anim\.oncancel = done;/);
   assert.match(html, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches/);
-  assert.match(html, /const APP_VERSION = 'v7\.2\.4';/);
+  assert.match(html, /const APP_VERSION = 'v7\.2\.5';/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/);
 });

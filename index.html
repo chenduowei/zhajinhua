@@ -5307,9 +5307,10 @@
       /* v7.2.3 换座动画：名牌克隆体沿弧线飞向新座（FLIP），原名牌飞行期间
          隐藏防重影；金色光晕克制点缀，克隆体不挡操作（pointer-events:none） */
       .swap-ghost{ position:fixed !important; margin:0 !important; z-index:90; pointer-events:none;
-        will-change:transform,opacity;
+        will-change:transform,opacity; transform-origin:center center;
         filter:drop-shadow(0 10px 22px rgba(0,0,0,.45)) drop-shadow(0 0 14px rgba(246,227,174,.55)); }
-      .plate.swap-hidden, .seat-chip.swap-hidden{ opacity:0 !important; }
+      /* v7.2.5 整座轮转：飞行期间目标座整座（手牌+药丸+名牌）隐藏防重影 */
+      .seat.swap-hidden > *, .plate.swap-hidden, .seat-chip.swap-hidden{ opacity:0 !important; }
       .game-menu{ max-height:min(78vh,560px); overflow-y:auto; }
       /* v7.2.1 首页三按钮等宽等高：网格三等分 + 拉伸，宽高全等 */
       #screen-home .home-alt-row{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:stretch; }
@@ -5335,7 +5336,7 @@
          下方内容随之平滑上移，不硬跳。 */
       #screen-home{
         --home-col:380px; --home-main-h:56px; --home-alt-h:48px;
-        --home-gap:16px; --home-radius:18px; --home-inner-h:40px;
+        --home-gap:16px; --home-radius:18px; --home-inner-h:42px;
       }
       @media (max-width:640px){
         #screen-home{ --home-main-h:54px; --home-gap:14px; }
@@ -5347,12 +5348,26 @@
         height:var(--home-main-h); min-height:var(--home-main-h);
         grid-template-columns:var(--home-inner-h) minmax(0,1fr) auto;
         border-radius:var(--home-radius);
+        /* v7.2.5 光学补偿（用户实测胶囊看着比单机按钮矮一点）：几何实测
+           两者完全等宽等高（桌面 380×56 / 手机 362×54），显矮是视觉因素——
+           胶囊深色半透明+弱边框融进背景，金按钮实心+强辉光显大。
+           不动几何，提胶囊存在感：边框提亮、底色提一档、外影加深，
+           内元素 40→42 撑满高度，看起来与单机按钮同档。 */
+        padding-top:5px; padding-bottom:5px;
+        border-color:rgba(246,227,174,.38);
+        background:linear-gradient(180deg,
+          color-mix(in srgb, var(--panel) 78%, white 14%),
+          color-mix(in srgb, var(--panel2) 86%, white 6%));
+        box-shadow:inset 0 1px 0 rgba(255,252,240,.22),
+          inset 0 -1px 0 rgba(0,0,0,.35), 0 12px 28px rgba(0,0,0,.38);
       }
       #screen-home .home-main-row .id-card .avatar{
         width:var(--home-inner-h); height:var(--home-inner-h); font-size:17px;
       }
       #screen-home .home-main-row .id-edit{
         height:var(--home-inner-h); min-height:var(--home-inner-h); padding:0 16px;
+        border-color:rgba(246,227,174,.32); background:rgba(255,255,255,.07);
+        color:var(--ink);
       }
       #screen-home .home-main-row .btn-start{
         height:var(--home-main-h); min-height:var(--home-main-h);
@@ -5497,7 +5512,6 @@
          max-content 贴合 + 内边距/头像/字号收一档，省出的空间给三者间隙——
          座位舱加高、手牌收一档、药丸居间隙正中，两段间隙桌面约 8-11px、
          手机约 7-9px；≤6 人不动。菜单分组分隔线同版。 */
-      .gm-sep{ height:1px; margin:5px 10px; background:rgba(246,227,174,.18); }
       .gm-row.danger .gm-label{ color:#ffb4a2; }
       @media (min-width:1024px){
         .table[data-seats="7"] .seat,.table[data-seats="8"] .seat{
@@ -5735,7 +5749,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.2.4</p>
+        <p class="app-version">v7.2.5</p>
       </div>
     </section>
 
@@ -5781,20 +5795,17 @@
         <button class="icon-btn" id="btn-menu" type="button" title="菜单" aria-label="菜单" aria-expanded="false"><svg class="ic menu-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="ml ml1" d="M4 7h16"/><path class="ml ml2" d="M4 12h16"/><path class="ml ml3" d="M4 17h16"/></svg></button>
         <div class="game-menu" id="game-menu" hidden>
           <!-- v7.2.4 菜单合理排序：房间动作（换座/观战互转/总结算）→ 偏好设置
-               （主题/音效/震动/语音）→ 房主管理（转让/踢人）→ 危险区（结束/离开）隔离垫底 -->
+               （主题/音效/震动/语音）→ 房主管理（转让/踢人）→ 危险区（结束/离开）垫底；v7.2.5 去分组分割线，每行自带分割线 -->
           <button class="gm-row" id="btn-swap" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-rotate"/></svg><span class="gm-label">换座位</span></button>
           <button class="gm-row" id="btn-spec-join" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-cards"/></svg><span class="gm-label">申请入座</span></button>
           <button class="gm-row" id="btn-to-spec" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg><span class="gm-label">转观战</span></button>
           <button class="gm-row" id="btn-summary-peek" type="button"><svg class="ic" aria-hidden="true"><use href="#i-ledger"/></svg><span class="gm-label">查看总结算</span></button>
-          <div class="gm-sep" aria-hidden="true"></div>
           <button class="gm-row" id="btn-theme-menu" type="button"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg><span class="gm-label">牌桌主题</span><span class="gm-state" id="theme-state">经典绿</span></button>
           <button class="gm-row" id="btn-sound-menu" type="button" aria-pressed="true"><svg class="ic snd-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z"/><path class="snd-arc a1" d="M16.2 9a4.4 4.4 0 0 1 0 6"/><path class="snd-arc a2" d="M18.6 6.4a8 8 0 0 1 0 11.2"/><path class="snd-slash" d="M4.5 4.5l15 15"/></svg><span class="gm-label">音效</span><span class="gm-state" id="sound-state">开</span></button>
           <button class="gm-row" id="btn-haptics-menu" type="button" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-flame"/></svg><span class="gm-label">震动</span><span class="gm-state" id="haptics-state">开</span></button>
           <button class="gm-row" id="btn-voice" type="button"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span class="gm-label">语音</span><span class="gm-state" id="voice-state">关</span></button>
-          <div class="gm-sep" aria-hidden="true"></div>
           <button class="gm-row" id="btn-transfer" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg><span class="gm-label">转让房主</span></button>
           <button class="gm-row danger" id="btn-kick" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span class="gm-label">踢出玩家</span></button>
-          <div class="gm-sep" aria-hidden="true"></div>
           <button class="gm-row danger" id="btn-settle" type="button"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span class="gm-label">结束本场</span></button>
           <button class="gm-row danger" id="btn-exit" type="button"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span class="gm-label">离开牌桌</span></button>
         </div>
@@ -6129,7 +6140,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.2.4';
+    const APP_VERSION = 'v7.2.5';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -8141,7 +8152,9 @@
           (view.phase==='ended' && !outcomeHold(view) && winnerSeatsOf(view).includes(seatIdx) ? ' winner':'') +
           (view.phase==='ended' && view.winnerShown && seatIdx===view.winner ? ' hand-shown':'') + armCls +
           (Game.speakingSeats && Game.speakingSeats.has(seatIdx) ? ' speaking':'') +
-          (Game.propArm ? (' prop-pick ' + ((p.inHand && !p.folded) ? 'prop-eligible' : 'prop-ineligible')) : '');
+          (Game.propArm ? (' prop-pick ' + ((p.inHand && !p.folded) ? 'prop-eligible' : 'prop-ineligible')) : '') +
+          /* v7.2.5 整座轮转飞行期间目标座整座隐藏（重渲染同口径，防重影） */
+          ((Game.swapAnimTargets && Game.swapAnimTargets.has(seatIdx) && Date.now() < Game.swapAnimUntil) ? ' swap-hidden' : '');
         seat.style.left = x+'%'; seat.style.top = y+'%';
         seat.dataset.seat = seatIdx;
         if(Game.swapMode && seatIdx!==view.you){ seat.classList.add('swap-pick');
@@ -8298,7 +8311,7 @@
         if(bubble && p.lastAction) ariaParts.push('刚刚' + p.lastAction);
         seat.setAttribute('aria-label', ariaParts.join('，'));
         seat.innerHTML = `${bubble}${isFollowed && !labelHtml ? '<span class="follow-tag" aria-hidden="true">正在关注</span>' : ''}<div class="cards" aria-hidden="true">${cards}</div>${betPill}
-          <div class="plate ${nmCls.split(' ')[1]}${(Game.swapAnimTargets && Game.swapAnimTargets.has(seatIdx) && Date.now() < Game.swapAnimUntil) ? ' swap-hidden' : ''}" aria-hidden="true"><span class="avatar-wrap">${ring}${secBadge}<span class="avatar ${avCls(p.color)}${isMeSeat && careerFrameTier() ? ' frame-'+careerFrameTier() : '' }">${esc((p.name||'?').slice(0,1))}</span>${dealerBadge}</span>
+          <div class="plate ${nmCls.split(' ')[1]}" aria-hidden="true"><span class="avatar-wrap">${ring}${secBadge}<span class="avatar ${avCls(p.color)}${isMeSeat && careerFrameTier() ? ' frame-'+careerFrameTier() : '' }">${esc((p.name||'?').slice(0,1))}</span>${dealerBadge}</span>
           <span class="nm">${esc(p.name)}</span><span class="${chipsCls}"><span class="static-num">${esc(fmtPlateChips(dispChips))}</span></span>${stateDot}</div>
           ${labelHtml}`;
         if(Game.cmpArm && cmpEligible(view, seatIdx)){
@@ -9582,8 +9595,9 @@
       if(!curView || curView.phase!=='ended' || curView.handId !== view.handId) return;
       view = curView;
       const strip = $('#result-strip'); if(!strip) return;
-      const w = view.players[view.winner];
-      if(!w){ hideResultStrip(); return; }
+      /* v7.2.5 赢家 AI 已被移除（winner=-1）时结算条照常呈现「本局结束」，
+         下一局/查看结算入口不消失（此前整条隐藏，牌桌无出路） */
+      const w = view.players[view.winner] || { name:'本局结束', handLabel:'', potWon:0, totalBet:0, cards:null };
       const potAmt = parseInt(view.winAmount,10) || 0;
       const net = (w.potWon||0) - (w.totalBet||0); // 赢家净胜 = 实际赢得（分池时为其赢得的各池之和）− 本局总下注
       /* 平局平分：结算条不再给单人算「净胜」，直接说清几家平分（完整净胜在结算页）；
@@ -9597,7 +9611,9 @@
       const meRs = view.players[view.you];
       const myNetRs = meRs && meRs.inHand ? (meRs.potWon||0) - (meRs.totalBet||0) : null;
       const extraRs = `<span class="rs-extra">${w.handLabel ? ' · ' + esc(w.handLabel) : ''} · 第 ${view.handId} 局${myNetRs != null && view.winner !== view.you ? ' · 你 ' + (myNetRs>0?'+':'') + myNetRs : ''}</span>`;
-      $('#rs-text').innerHTML = (tiePot
+      $('#rs-text').innerHTML = (!view.players[view.winner]
+        ? `<b>本局结束</b>`
+        : tiePot
         ? `<b>${esc(w.name)}</b> 等 <b>${mainPot.winners.length}</b> 家平分`
         : `<b>${esc(w.name)}</b> 净胜 <b>${net>=0?'+':''}${net}</b>`) + extraRs;
       const showBtn = $('#rs-show');
@@ -9635,8 +9651,9 @@
       const curView = Game.view;
       if(!curView || curView.phase!=='ended' || curView.handId !== view.handId) return;
       view = curView;
-      const w = view.players[view.winner];
-      if(!w) return;
+      /* v7.2.5 赢家已被移除时弹窗照常打开（座位调整/下一局入口都在里面），
+         此前静默 return 把用户晾在无入口的牌桌上 */
+      const w = view.players[view.winner] || { name:'', handLabel:'', potWon:0, totalBet:0, cards:null };
       // 结算弹窗只撤对决呈现、保留判定药丸：弹窗盖住顶栏，关闭后判定条
       // 还在（旧逻辑打开弹窗即清条，关弹窗后决胜判定条永远消失）
       hideCompareBanner(true);
@@ -9646,7 +9663,9 @@
       const tiePot = !!(mainPot && mainPot.tie && Array.isArray(mainPot.winners) && mainPot.winners.length > 1);
       const tieN = tiePot ? mainPot.winners.length : 0;
       const iWin = winnerSeatsOf(view).includes(view.you);
-      $('#modal-title').innerHTML = icon('trophy') + (tiePot
+      $('#modal-title').innerHTML = icon('trophy') + (!view.players[view.winner]
+        ? ' 本局结束'
+        : tiePot
         ? (iWin ? ` 恭喜，你和 ${tieN - 1} 家平分！` : ` ${esc(w.name)} 等 ${tieN} 家平分`)
         : (view.winner===view.you ? ' 恭喜，你赢了！' : ` ${esc(w.name)} 赢了`));
       // 赢家牌型 = 结算主信息：大字金色紧邻赢家名字，连胜标记同行呈现（连胜为我方现有战绩数据）
@@ -10515,7 +10534,9 @@
     }
     function hostAdjustAI(idx, isAdd){
       const E = Game.E;
-      if(Game.mode!=='host' || !E || E.phase!=='ended') return;
+      /* v7.2.5 单机人数不足同样要能补 AI（此前限 host，单机点「补 AI 并开局」
+         静默无效、弹窗死循环）；座位调整 UI 仍只在房主结算弹窗呈现 */
+      if((Game.mode!=='host' && Game.mode!=='single') || !E || E.phase!=='ended') return;
       if(isAdd){
         if(E.players.length >= MAX_SEATS) return;
         const np = pickAIPersona(E.players.filter(p=>p.isAI).map(p=>p.persona));
@@ -10530,16 +10551,34 @@
       } else {
         const p = E.players[idx];
         if(!p || !p.isAI || idx===Game.myIdx) return;
+        /* v7.2.5 移除下标全量重映射（此前只挪 winner/dealer/turn 且 winner===idx
+           不处理：赢家 AI 在末座被移除后 winner 越界，结算弹窗/结算条静默吞掉、
+           座位调整行还是旧的——用户实测「还没完全修复好」的主漏点；房主换座到
+           后排时 myIdx 同样会 stale）。走与换座同一 remapEngineIndices，
+           赢家本人被移除则 winner 置 -1，结算呈现走「本局结束」兜底。 */
+        const wasWinner = E.winner === idx;
+        /* potResults 先按旧下标剔除被移除者，再整体重映射（顺序反了会把
+           顺移进 idx 的赢家误剔） */
+        if(E.potResults) E.potResults.forEach(r=>{
+          if(r.winner === idx) r.winner = -1;
+          if(Array.isArray(r.winners)) r.winners = r.winners.filter(x=>x!==idx);
+          if(Array.isArray(r.shares)) r.shares = r.shares.filter(sh=>sh.index!==idx);
+          if(Array.isArray(r.winners) && r.winners.length < 2) r.tie = false;
+        });
+        const old = E.players.slice();
         E.players.splice(idx,1);
-        if(E.winner > idx) E.winner--;
-        if(E.dealer > idx) E.dealer--;
-        if(E.turn > idx) E.turn--;
+        const map = {}; old.forEach((q,i)=>{ if(i!==idx) map[i] = E.players.indexOf(q); });
+        remapEngineIndices(map);
+        if(wasWinner) E.winner = -1;
+        if(E.winner >= E.players.length) E.winner = -1;
         toast('已移除 ' + p.name + '，该空位不会自动补回');
       }
       AudioFX.click();
       afterChange();
-      // 座位调整只发生在已打开的结算弹窗内：仅刷新已打开的弹窗内容，永不主动打开
+      // 座位调整只发生在已打开的结算弹窗内：仅刷新已打开的弹窗内容，永不主动打开；
+      // 弹窗开着就刷新（showResultModal 已对赢家被移除做兜底，永不静默吞掉）
       if(Game.view && $('#modal-mask').classList.contains('open')) showResultModal(Game.view);
+      else renderModalSeats();
     }
     /* AI 人设挑选：优先未在桌的人设，全占用时按已用数量轮换（等候区与局间共用） */
     function pickAIPersona(usedPersonas){
@@ -10749,16 +10788,38 @@
        结算条/座位调整入口全没了）。修：先判可入局人数再关弹窗；不足时给
        明确出路弹窗（补 AI 并开局 / 回座位调整等朋友 / 结束本场），永不死局。 */
     function eligibleCount(E){
-      return E.players.filter(p=>!p.spectator && (p.isAI || p.chips >= E.settings.ante)).length;
+      /* AI 筹码不够底注时 startHand 会自动补码入局；补码次数用完则补不了，
+         不再计入可入局人数（此前恒计，预判放行后 startHand 失败走兜底） */
+      return E.players.filter(p=>!p.spectator &&
+        (p.chips >= E.settings.ante || (p.isAI && (p.rebuyCount||0) < 3))).length;
     }
     function startNextHand(){
       const E = Game.E; if(!E) return;
       E.players.forEach(p=>{ if(p.connected) p.spectator = false; });
       if(eligibleCount(E) < 2){
+        /* v7.2.5 出路按实际卡点动态给（此前一律「补 AI」：自己筹码不够底注时
+           补完 AI 仍 <2 人弹窗死循环；座位已满时补 AI 静默无效同样死循环；
+           单机回座位调整里根本没有座位行） */
+        const me = E.players[Game.myIdx];
+        const meShort = !!(me && me.chips < E.settings.ante);
+        const canRebuy = meShort && (me.rebuyCount||0) < 3;
+        const canAdd = E.players.length < MAX_SEATS;
+        const primary = canRebuy
+          ? { label: canAdd ? '补码并补 AI 开局' : '补码并开局',
+              fn:()=>{ closeTransferModal(); applyAction(E, Game.myIdx, {type:'rebuy'});
+                       if(canAdd && eligibleCount(E) < 2) hostAdjustAI(-1, true);
+                       startNextHand(); } }
+          : { label: canAdd ? '补 AI 并开局' : '座位已满，无法补 AI', disabled: !canAdd,
+              fn:()=>{ closeTransferModal(); hostAdjustAI(-1, true); startNextHand(); } };
         transferModal('人数不足，无法开局',
-          '桌上只剩 ' + E.players.length + ' 人。补一位 AI 立刻开局，或回座位调整等朋友加入，也可以结束本场。', '',
-          [{ label:'补 AI 并开局', fn:()=>{ closeTransferModal(); hostAdjustAI(-1, true); startNextHand(); } },
-           { label:'回座位调整', ghost:true, fn:()=>{ closeTransferModal(); if(Game.view) showResultModal(Game.view); } },
+          '桌上只剩 ' + E.players.length + ' 人' + (meShort ? '，你的筹码也不够下一局底注' : '') +
+          '。' + (canRebuy ? '补码后立刻开局' : canAdd ? '补一位 AI 立刻开局' : '座位已满，等朋友筹码恢复或结束本场') +
+          '，或回' + (Game.mode==='host' ? '座位调整等朋友加入' : '结算页') + '，也可以结束本场。', '',
+          [primary,
+           { label: Game.mode==='host' ? '回座位调整' : '回结算页', ghost:true,
+             fn:()=>{ closeTransferModal();
+                      if(Game.view){ showResultModal(Game.view);
+                        if(!$('#modal-mask').classList.contains('open')) showResultStrip(Game.view); } } },
            { label:'结束本场', ghost:true, fn:()=>{ closeTransferModal(); settleRoom(); } }]);
         return;
       }
@@ -12534,14 +12595,18 @@
       if(Game.E) afterChange();
       else { renderHostLobby(); broadcastLobby(); }
     }
-    /* ---- v7.2.4 换座动画重设计：全员逆时针依次轮转 ----
+    /* ---- v7.2.5 换座整座轮转（v7.2.4 全员逆时针依次轮转的再设计）----
+       用户实测：只动名牌、手牌药丸留在原地，不够形象且看起来乱。改整座
+       克隆（手牌+已下药丸+名牌+牌型签一起）绕桌心逆时针依次轮转；
+       节奏收敛整齐：全员同一时长 880ms、错峰 40ms、同一缓动、微放大
+       上限 1.04，未换座者整座小幅探身同拍参与，不再各走各的时长。
        房主执行换座前先广播座位映射 map（旧座→新座），各端在旧画面上抓
-       名牌位置与克隆体；新状态渲染后克隆体沿弧线飞向新座落位，原名牌
-       飞行期间隐藏。真人互换两牌对飞、换 AI 座对调、换空位滑向新座
-       （其余座位顺移一并滑），全桌（含观战）同看。纯呈现：不阻塞操作、
-       不改布局，减弱动效时降级为原地淡入。 */
+       整座位置与克隆体；新状态渲染后克隆体沿弧线飞向新座落位，目标座
+       整座飞行期间隐藏。真人互换、换 AI 座、换空位（中间玩家顺移）同播，
+       全桌（含观战）同看。纯呈现：不阻塞操作、不改布局，减弱动效时
+       降级为原地淡入。等候页无换座（v7.2.4 已删），seat-chip 仅作兜底。 */
     function swapPlateEl(seat){
-      return document.querySelector(`.seat[data-seat="${seat}"] .plate`)
+      return document.querySelector(`.seat[data-seat="${seat}"]`)
         || document.querySelector(`#lobby-seats .seat-chip[data-seat="${seat}"]`);
     }
     function captureSwapAnim(map){
@@ -12553,8 +12618,13 @@
         if(!el) return;
         const r = el.getBoundingClientRect();
         if(!r.width || !r.height) return;
+        const node = el.cloneNode(true);
+        /* 整座克隆只带手牌/药丸/名牌/牌型签：气泡与关注签是瞬时浮层，
+           跟着飞只会添乱，克隆前摘掉 */
+        node.querySelectorAll('.bubble, .follow-tag, .look-tag').forEach(n=>n.remove());
+        node.removeAttribute('aria-label'); node.removeAttribute('role'); node.removeAttribute('tabindex');
         items.push({ from, to, rect:{ left:r.left, top:r.top, width:r.width, height:r.height },
-          node: el.cloneNode(true) });
+          node });
       });
       if(!items.length) return null;
       /* v7.2.4 轮转圆心：牌桌中心（等候区用座位网格中心），全员绕它逆时针轮转 */
@@ -12572,8 +12642,8 @@
       const reduced = reducedMotion();
       const C = pending.center || { x:innerWidth/2, y:innerHeight/2 };
       const angOf = r => Math.atan2(r.top + r.height/2 - C.y, r.left + r.width/2 - C.x);
-      /* 依次轮转次序：从第一个换座者出发，沿逆时针（屏幕角递减）依次出发，
-         每人错峰 80ms——全桌像波浪一样逆时针转起来，而不是两块牌对飞 */
+      /* 依次轮转次序：从第一个换座者出发，沿逆时针（屏幕角递减）依次出发；
+         v7.2.5 节奏收敛：错峰 80→40ms、全员同一时长，波浪整齐不散 */
       const firstMover = pending.items.find(it=>it.from!==it.to) || pending.items[0];
       const startAng = angOf(firstMover.rect);
       const rankOf = it => {
@@ -12582,16 +12652,16 @@
         return d;
       };
       const ordered = pending.items.slice().sort((a,b)=>rankOf(a)-rankOf(b));
-      const delayOf = new Map(ordered.map((it,i)=>[it, reduced ? 0 : i*80]));
+      const delayOf = new Map(ordered.map((it,i)=>[it, reduced ? 0 : i*40]));
       const maxDelay = Math.max(0, ...delayOf.values());
-      const dur = reduced ? 200 : 950;
+      const dur = reduced ? 200 : 880;
       Game.swapAnimTargets = new Set(pending.items.map(it=>it.to));
       Game.swapAnimUntil = Date.now() + dur + maxDelay + 80;
       let left = 0;
       const done = ()=>{
         if(--left > 0) return;
         Game.swapAnimTargets = null; Game.swapAnimUntil = 0;
-        document.querySelectorAll('.plate.swap-hidden, .seat-chip.swap-hidden')
+        document.querySelectorAll('.seat.swap-hidden, .plate.swap-hidden, .seat-chip.swap-hidden')
           .forEach(el=>el.classList.remove('swap-hidden'));
       };
       pending.items.forEach(it=>{
@@ -12602,13 +12672,8 @@
         left++;
         target.classList.add('swap-hidden');
         it.node.classList.remove('swap-hidden', 'swap-pick');
-        let ghost = it.node;
-        if(it.node.classList.contains('plate')){
-          ghost = document.createElement('div');
-          ghost.className = 'seat';
-          it.node.style.width = it.rect.width + 'px';
-          ghost.appendChild(it.node);
-        }
+        /* 整座克隆本身就是 .seat（手牌+药丸+名牌齐全），直接作飞行体 */
+        const ghost = it.node;
         ghost.classList.add('swap-ghost');
         ghost.setAttribute('aria-hidden', 'true');
         ghost.style.left = it.rect.left + 'px';
@@ -12640,22 +12705,25 @@
             const t = i/N;
             const ease = t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2;
             let px, py, sc;
+            /* 终点缩放对齐目标座尺寸（自己座比别人大一档，整座飞过去
+               平滑收放落位，不跳变）；中途微放大上限 1.04，克制整齐 */
+            const endSc = tr.width / it.rect.width;
             if(mover){
               const a = a0 + (a1-a0)*ease;
               const r = r0 + (r1-r0)*ease;
               px = C.x + Math.cos(a)*r - sx;
               py = C.y + Math.sin(a)*r - sy;
-              sc = 1 + Math.sin(t*Math.PI)*0.09;
+              sc = (1 + (endSc-1)*ease) * (1 + Math.sin(t*Math.PI)*0.04);
             } else {
-              const a = a0 - Math.sin(t*Math.PI)*0.16; // 逆时针探身再回
+              const a = a0 - Math.sin(t*Math.PI)*0.08; // 整座逆时针小幅探身再回
               px = C.x + Math.cos(a)*r0 - sx;
-              py = C.y + Math.sin(a)*r0 - sy - Math.sin(t*Math.PI)*7;
-              sc = 1 + Math.sin(t*Math.PI)*0.06;
+              py = C.y + Math.sin(a)*r0 - sy - Math.sin(t*Math.PI)*4;
+              sc = 1 + Math.sin(t*Math.PI)*0.02;
             }
             frames.push({ transform:`translate(${px}px,${py}px) scale(${sc})`, offset:t });
           }
           anim = ghost.animate(frames,
-            { duration:mover ? dur : 640, delay, easing:'linear', fill:'both' });
+            { duration:dur, delay, easing:'linear', fill:'both' });
         }
         const finish = ()=>{ ghost.remove(); target.classList.remove('swap-hidden'); done(); };
         if(anim && anim.finished) anim.finished.then(finish).catch(finish);
@@ -14333,7 +14401,10 @@
        结算条回到操作坞重新呈现；不发任何联机消息、不开始下一局 */
     const closeResultModal = ()=>{
       hideModal();
-      if(Game.view && Game.view.phase==='ended' && Game.resultStripHand===Game.view.handId) showResultStrip(Game.view);
+      /* v7.2.5 结算期关弹窗恒回结算条（此前要求 resultStripHand 未被清：
+         点过「下一局」进人数不足弹窗、再回座位调整关弹窗后，条不回来、
+         牌桌只剩菜单，又是一条卡住路径） */
+      if(Game.view && Game.view.phase==='ended') showResultStrip(Game.view);
     };
     const modalCloseBtn = $('#modal-close'); if(modalCloseBtn) modalCloseBtn.addEventListener('click', ()=>{
       AudioFX.click(); closeResultModal();
