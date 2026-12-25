@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.2.3';
+const VERSION = 'v7.2.4';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1741,8 +1741,8 @@ if (/const PROTO_VERSION = 'v7\.2\.0'/.test(html) &&
     /function convertSeatToSpec\(seat\)/.test(html) &&
     /function hostKickSeat\(seat\)/.test(html) &&
     html.includes('id="room-card"') && html.includes('id="btn-swap"') &&
-    readFileSync(new URL('../tests/room-features-v720.test.mjs', import.meta.url), 'utf8').includes('托管保守封顶'))
-  ok('v7.2.0 联机功能包（换座/托管/观战互转/踢人/回房入口/菜单设置），协议 v7.2.0，单测在仓');
+    readFileSync(new URL('../tests/room-features-v720.test.mjs', import.meta.url), 'utf8').includes('暂离托管已删'))
+  ok('v7.2.0 联机功能包（换座/观战互转/踢人/回房入口/菜单设置，托管 v7.2.4 已删），协议 v7.2.0，单测在仓');
 else bad('v7.2.0 联机功能包未落地');
 
 // v7.2.1 换座三修：回房卡可关闭/选座点空白取消/承诺对象随座位迁移
@@ -1768,6 +1768,15 @@ if (/kind:'swap-anim', map/.test(html) &&
     readFileSync(new URL('../tests/seat-swap-anim-v723.test.mjs', import.meta.url), 'utf8').includes('弧线飞行'))
   ok('v7.2.3 换座动画（真人互换对飞/换空位滑座/全桌同看/减弱动效淡入），单测在仓');
 else bad('v7.2.3 换座动画未落地');
+
+// v7.2.4 房间打磨：7-8 人空间重分配/人数不足出路/逆时针轮转/删托管/菜单排序
+if (/v7\.2\.4 7-8 人空间重分配/.test(html) &&
+    /function eligibleCount\(E\)/.test(html) && /补 AI 并开局/.test(html) &&
+    /恒逆时针走/.test(html) && !html.includes('id="btn-away"') &&
+    /gm-sep/.test(html) &&
+    readFileSync(new URL('../tests/room-polish-v724.test.mjs', import.meta.url), 'utf8').includes('逆时针依次轮转'))
+  ok('v7.2.4 7-8 人空间重分配、人数不足出路弹窗、换座全员逆时针依次轮转、删暂离托管、菜单分组排序，单测在仓');
+else bad('v7.2.4 房间打磨未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }

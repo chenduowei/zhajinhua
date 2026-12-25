@@ -64,7 +64,7 @@ test('回房卡片明确可关闭：hidden 真隐藏 + 显眼关闭钮清入口'
 
 test('选座态点空白处/Esc 取消，座位与菜单不误取消，协议不变', () => {
   assert.match(html, /function cancelSwapMode\(\)\{/);
-  assert.match(html, /document\.addEventListener\('pointerdown', e=>\{\s*\n\s*if\(!Game\.swapMode\) return;\s*\n\s*if\(e\.target\.closest\('\.seat, \.seat-chip, #game-menu, #btn-menu, #swap-banner, #btn-swap, \.swap-toggle'\)\) return;\s*\n\s*cancelSwapMode\(\);/);
+  assert.match(html, /document\.addEventListener\('pointerdown', e=>\{\s*\n\s*if\(!Game\.swapMode\) return;\s*\n\s*if\(e\.target\.closest\('\.seat, #game-menu, #btn-menu, #swap-banner, #btn-swap'\)\) return;\s*\n\s*cancelSwapMode\(\);/);
   assert.match(html, /if\(e\.key==='Escape' && Game\.swapMode\) cancelSwapMode\(\);/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
