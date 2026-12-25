@@ -5793,7 +5793,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.2.8</p>
+        <p class="app-version">v7.2.9</p>
       </div>
     </section>
 
@@ -6184,7 +6184,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.2.8';
+    const APP_VERSION = 'v7.2.9';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -12677,24 +12677,18 @@
       if(Game.E) afterChange();
       else { renderHostLobby(); broadcastLobby(); }
     }
-    /* ---- v7.2.7 换座全员依次逆时针旋转（v7.2.5 整座轮转、v7.2.6 平滑零闪烁的再打磨）----
-       用户实测：每个玩家都要依次平滑逆时针旋转移动，而不是只动两家、
-       其他的闪烁直接变化。根因：座位屏幕位置按视角锚点排（disp =
-       seatIdx - anchor），换座涉及本人时锚点变化，未换座者屏幕位置
-       其实也整体轮转了一格——旧版只给他们小幅探身、落位瞬间跳到
-       新位置，就是肉眼的闪烁直变。
-       v7.2.7 全员真实位移：按屏幕位移判定——位置变了的（换座两家 +
-       锚点轮转波及的其余玩家）整座沿桌边弧线逆时针旋转到新位置；
-       位置没变的（本人恒在底部、或换座与本人无关时的旁观座位）整座
-       逆时针滑一格再平滑回位参与轮转波浪。没有一家原地闪烁直变。
-       整座克隆（手牌+已下药丸+名牌+牌型签一起）绕桌心旋转，
-       rAF 统一时钟连续求值、错峰均匀 45ms、时长随弧长；
-       闪烁源逐个修见下方 playSwapAnim 与 .swap-ghost。
-       房主执行换座前先广播座位映射 map（旧座→新座），各端在旧画面上抓
-       整座位置与克隆体；新状态渲染后克隆体沿弧线飞向新座落位，目标座
-       整座飞行期间隐藏。真人互换、换 AI 座、换空位（中间玩家顺移）同播，
-       全桌（含观战）同看。纯呈现：不阻塞操作、不改布局，减弱动效时
-       降级为原地淡入。等候页无换座（v7.2.4 已删），seat-chip 仅作兜底。 */
+    /* ---- v7.2.9 换座两步逻辑（用户定版）----
+       第一步：我与目标玩家整座互换（换空位：我移到空位、中间玩家
+       顺势填格）；第二步：全部玩家整座依次平滑逆时针旋转，直到我
+       落到最下方、其余依次落位。这正是锚点视角的真实过程：
+       第一步后每人的屏幕槽位 = 新座位相对旧锚点的 disp1；
+       第二步全员 disp 同减 k（k = 我第一步的 disp1，逆时针转 k 格）
+       即最终槽位。换座不涉及我时 k=0，只有第一步、其余不动。
+       两步同一 rAF 时钟连续求值、衔接无跳变；整座克隆（手牌+
+       药丸+名牌+牌型签），零闪烁口径同 v7.2.6（克隆冻结、落位
+       摘当前座、虚拟时钟防跳格）；总时长克制，减弱动效直接落位。
+       房主换座前广播映射，各端旧画面抓位置、新状态渲染后播放，
+       全桌同看。 */
     function swapPlateEl(seat){
       return document.querySelector(`.seat[data-seat="${seat}"]`)
         || document.querySelector(`#lobby-seats .seat-chip[data-seat="${seat}"]`);
@@ -12731,89 +12725,71 @@
       const center = hr && hr.width
         ? { x:hr.left + hr.width/2, y:hr.top + hr.height/2 }
         : { x:innerWidth/2, y:innerHeight/2 };
-      return { items, at:Date.now(), center };
+      const anchor = Game.view ? viewAnchor(Game.view) : (Game.myIdx||0);
+      return { items, at:Date.now(), center, anchor };
     }
     function playSwapAnim(pending){
       if(!pending || Date.now() - pending.at > 4000) return;
-      /* 上一轮轮转未完又来一轮：先瞬间落位清理，绝不叠两层克隆闪烁 */
       if(Game.swapAnimCleanup) Game.swapAnimCleanup();
-      /* 减弱动效：直接落位，不克隆不淡入（旧版目标隐藏+克隆淡入会先空一拍） */
       if(reducedMotion()) return;
       const C = pending.center || { x:innerWidth/2, y:innerHeight/2 };
-      const angOf = r => Math.atan2(r.top + r.height/2 - C.y, r.left + r.width/2 - C.x);
-      /* 依次轮转次序：从第一个换座者出发，沿逆时针（屏幕角递减）依次出发，
-         错峰间隔均匀 45ms；全员同一时长、同一缓动、同一 rAF 时钟驱动——
-         v7.2.6 不再用 WAAPI 10 段线性关键帧（段界速度跳变、肉眼发抖/闪），
-         改逐帧连续函数求值，位置/缩放/透明度全程连续无跳变。 */
-      const firstMover = pending.items.find(it=>it.from!==it.to) || pending.items[0];
-      const startAng = angOf(firstMover.rect);
-      const rankOf = it => {
-        let d = (startAng - angOf(it.rect)) % (Math.PI*2);
-        if(d < 0) d += Math.PI*2;
-        return d;
-      };
-      const ordered = pending.items.slice().sort((a,b)=>rankOf(a)-rankOf(b));
-      const delayOf = new Map(ordered.map((it,i)=>[it, i*45]));
-      /* v7.2.7 一格的圆心角：原地座位逆时针滑一格的幅度口径 */
-      const stepAng = Math.PI*2 / Math.max(2, pending.items.length);
-      const maxDelay = Math.max(0, ...delayOf.values());
-      let dur = 920; // 下方按最长弧长定（长弧不鞭打、短弧不拖沓）
+      const items = pending.items, n = items.length;
+      const anchor = ((pending.anchor||0) % n + n) % n;
+      const disp1Of = it => ((it.to - anchor) % n + n) % n;
+      const meItem = items.find(it=>it.from===anchor);
+      const k = meItem ? disp1Of(meItem) : 0; // 第二步逆时针转 k 格，我落底部
+      /* 第一步槽位几何：旧画面各槽 rect 按 disp 索引 */
+      const slotRect = {};
+      items.forEach(it=>{ slotRect[((it.from-anchor)%n+n)%n] = it.rect; });
       const easeInOut = t => t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
-      Game.swapAnimTargets = new Set(pending.items.map(it=>it.to));
-      /* 隐藏保护窗留足余量：慢设备/切后台时目标座不提前显形与克隆重影；
-         每座落位即从集合摘除，后续重渲染不会把已落位座再隐藏（旧版闪烁源） */
-      Game.swapAnimUntil = Date.now() + dur + maxDelay + 2000;
+      const dur1 = 480;                                  // 第一步互换
+      const dur2 = k ? Math.min(700, 340 + k*80) : 0;   // 第二步全员轮转
+      const stagger = 25;                                // 第二步依次出发
+      Game.swapAnimTargets = new Set(items.map(it=>it.to));
+      Game.swapAnimUntil = Date.now() + dur1 + dur2 + n*stagger + 2000;
       const flights = [];
-      pending.items.forEach(it=>{
+      items.forEach(it=>{
         const target = swapPlateEl(it.to);
-        if(!target) { Game.swapAnimTargets.delete(it.to); return; }
+        if(!target){ Game.swapAnimTargets.delete(it.to); return; }
         const tr = target.getBoundingClientRect();
+        const mid = slotRect[disp1Of(it)] || it.rect;
+        const moved1 = Math.hypot(mid.left+mid.width/2-(it.rect.left+it.rect.width/2),
+                                  mid.top+mid.height/2-(it.rect.top+it.rect.height/2)) > 4;
+        if(!moved1 && !k){ Game.swapAnimTargets.delete(it.to); return; } // 不涉及我：旁人不动
         target.classList.add('swap-hidden');
-        it.node.classList.remove('swap-hidden', 'swap-pick');
+        it.node.classList.remove('swap-hidden','swap-pick');
         const ghost = it.node;
         ghost.classList.add('swap-ghost');
-        ghost.setAttribute('aria-hidden', 'true');
-        ghost.style.left = it.rect.left + 'px';
-        ghost.style.top = it.rect.top + 'px';
-        ghost.style.width = it.rect.width + 'px';
-        ghost.style.height = it.rect.height + 'px';
+        ghost.setAttribute('aria-hidden','true');
+        ghost.style.left = it.rect.left+'px'; ghost.style.top = it.rect.top+'px';
+        ghost.style.width = it.rect.width+'px'; ghost.style.height = it.rect.height+'px';
         ghost.style.transform = 'translate(0px,0px) scale(1,1)';
         document.body.appendChild(ghost);
-        const sx = it.rect.left + it.rect.width/2, sy = it.rect.top + it.rect.height/2;
-        const tx = tr.left + tr.width/2, ty = tr.top + tr.height/2;
-        const a0 = Math.atan2(sy - C.y, sx - C.x);
-        const r0 = Math.hypot(sx - C.x, sy - C.y);
-        /* v7.2.7 按屏幕位移判定是否真移动：换座涉及本人时锚点轮转，
-           未换座者的目标座屏幕位置也变了，必须同样逆时针旋转过去，
-           不能探身后落位直跳（用户实测的闪烁直变根因） */
-        const mover = Math.hypot(tx - sx, ty - sy) > 4;
-        let a1 = Math.atan2(ty - C.y, tx - C.x);
-        const r1 = Math.hypot(tx - C.x, ty - C.y);
-        if(mover){ while(a1 >= a0) a1 -= Math.PI*2; } // 恒逆时针走
-        flights.push({ it, ghost, target, delay:delayOf.get(it) || 0, done:false,
-          sx, sy, a0, a1, r0, r1, mover,
-          endScX: tr.width / it.rect.width, endScY: tr.height / it.rect.height });
+        const pol = r => { const cx=r.left+r.width/2, cy=r.top+r.height/2;
+          return { cx, cy, a:Math.atan2(cy-C.y,cx-C.x), r:Math.hypot(cx-C.x,cy-C.y) }; };
+        const p0 = pol(it.rect), p1 = pol(mid), p2 = pol(tr);
+        /* 第一步最短弧互换；第二步恒逆时针（屏幕角递减）转 k 格 */
+        let a1 = p1.a;
+        while(a1-p0.a > Math.PI) a1 -= Math.PI*2;
+        while(a1-p0.a < -Math.PI) a1 += Math.PI*2;
+        let a2 = p2.a;
+        while(a2 >= a1) a2 -= Math.PI*2;
+        flights.push({ it, ghost, target, done:false, p0, p1, p2, a1, a2,
+          delay2: disp1Of(it)*stagger,
+          midScX: mid.width/it.rect.width, midScY: mid.height/it.rect.height,
+          endScX: tr.width/it.rect.width, endScY: tr.height/it.rect.height });
       });
       if(!flights.length){ Game.swapAnimTargets = null; Game.swapAnimUntil = 0; return; }
-      /* 时长随最长弧长走：峰值速度恒定口径，长弧多给时间不鞭打；
-         全员同一时长，依次轮转节奏整齐 */
-      const maxArc = Math.max(0, ...flights
-        .map(f=>f.mover ? Math.abs(f.a1-f.a0)*((f.r0+f.r1)/2)
-                         : stepAng*0.9*f.r0)); // 原地滑一格的弧长也计入时长
-      dur = Math.round(Math.min(1800, Math.max(880, 720 + maxArc*0.5)));
-      Game.swapAnimUntil = Date.now() + dur + maxDelay + 2000;
+      const total = dur1 + dur2 + (k ? (n-1)*stagger : 0);
+      Game.swapAnimUntil = Date.now() + total + 2000;
       let raf = 0, safety = 0, finished = false;
       const finishOne = f=>{
         if(f.done) return; f.done = true;
-        /* 落位同帧：先剥目标座瞬时动画类再显形、摘克隆、移出隐藏集合，
-           四步同一同步块完成，浏览器只画最终一帧，无闪无重影 */
-        /* 飞行中途重渲染会换掉座位元素：落位必须摘当前 DOM 里那一座的
-           swap-hidden，只摘旧元素会让新座位继续隐藏到下一轮渲染（空白闪烁） */
         [f.target, swapPlateEl(f.it.to)].forEach(el=>{
           if(!el) return;
           el.classList.remove('turn-in','win-bounce','fold-slump','prop-hit','swap-hidden');
           el.querySelectorAll('.deal-in,.turn-in,.win-bounce,.fold-slump,.prop-hit')
-            .forEach(n=>n.classList.remove('deal-in','turn-in','win-bounce','fold-slump','prop-hit'));
+            .forEach(x=>x.classList.remove('deal-in','turn-in','win-bounce','fold-slump','prop-hit'));
         });
         if(Game.swapAnimTargets) Game.swapAnimTargets.delete(f.it.to);
         f.ghost.remove();
@@ -12827,40 +12803,34 @@
           .forEach(el=>el.classList.remove('swap-hidden'));
       };
       Game.swapAnimCleanup = finishAll;
-      /* 虚拟时钟：单帧最多推进 17ms，掉帧时动画略放慢而不是瞬移跳格 */
       let lastNow = performance.now(), elapsed = 0;
       const tick = now=>{
         if(finished) return;
-        elapsed += Math.min(17, Math.max(0, now - lastNow));
+        elapsed += Math.min(17, Math.max(0, now-lastNow));
         lastNow = now;
         let allDone = true;
         flights.forEach(f=>{
           if(f.done) return;
-          const t = (elapsed - f.delay) / dur;
-          if(t >= 1){ finishOne(f); return; }
-          allDone = false;
-          const tc = Math.max(0, t);
-          const e = easeInOut(tc);
-          const lift = Math.sin(tc*Math.PI);
-          let px, py, scX, scY;
-          if(f.mover){
-            const a = f.a0 + (f.a1-f.a0)*e;
-            const r = f.r0 + (f.r1-f.r0)*e;
-            px = C.x + Math.cos(a)*r - f.sx;
-            py = C.y + Math.sin(a)*r - f.sy;
-            const grow = 1 + lift*0.03;
-            scX = (1 + (f.endScX-1)*e) * grow;
-            scY = (1 + (f.endScY-1)*e) * grow;
-          } else {
-            /* v7.2.7 原地座位整座逆时针滑一格再平滑回位（真实位移参与
-               轮转波浪，不是探身闪烁）；sin 曲线起落速度连续无跳变 */
-            const a = f.a0 - lift*stepAng*0.9;
-            px = C.x + Math.cos(a)*f.r0 - f.sx;
-            py = C.y + Math.sin(a)*f.r0 - f.sy;
-            const grow = 1 + lift*0.02;
-            scX = (1 + (f.endScX-1)*e) * grow;
-            scY = (1 + (f.endScY-1)*e) * grow;
+          let a, r, scX, scY;
+          if(elapsed < dur1){                       // 第一步：互换
+            allDone = false;
+            const e = easeInOut(elapsed/dur1);
+            a = f.p0.a + (f.a1-f.p0.a)*e;
+            r = f.p0.r + (f.p1.r-f.p0.r)*e;
+            scX = 1 + (f.midScX-1)*e; scY = 1 + (f.midScY-1)*e;
+          } else if(!k || elapsed >= dur1 + f.delay2 + dur2){
+            finishOne(f); return;
+          } else {                                  // 第二步：全员逆时针轮转
+            allDone = false;
+            const t = Math.max(0, (elapsed-dur1-f.delay2)/dur2);
+            const e = easeInOut(t);
+            a = f.a1 + (f.a2-f.a1)*e;
+            r = f.p1.r + (f.p2.r-f.p1.r)*e;
+            scX = f.midScX + (f.endScX-f.midScX)*e;
+            scY = f.midScY + (f.endScY-f.midScY)*e;
           }
+          const px = C.x + Math.cos(a)*r - f.p0.cx;
+          const py = C.y + Math.sin(a)*r - f.p0.cy;
           f.ghost.style.transform =
             `translate(${px.toFixed(2)}px,${py.toFixed(2)}px) scale(${scX.toFixed(4)},${scY.toFixed(4)})`;
         });
@@ -12868,7 +12838,7 @@
         else raf = requestAnimationFrame(tick);
       };
       raf = requestAnimationFrame(tick);
-      safety = setTimeout(finishAll, dur + maxDelay + 1500); // 切后台 rAF 停摆兜底
+      safety = setTimeout(finishAll, total + 1500);
     }
     function playPendingSwapAnim(){
       const pending = Game.pendingSwapAnim; Game.pendingSwapAnim = null;

@@ -28,10 +28,10 @@ test('人数不足不卡死：先判人数再关弹窗，出路弹窗补 AI/座�
 });
 
 test('换座动画重设计：全员逆时针依次轮转，换空位中间玩家顺移同播', () => {
-  assert.match(html, /换座全员依次逆时针旋转/); // v7.2.7 全员真实位移
-  assert.match(html, /while\(a1 >= a0\) a1 -= Math\.PI\*2;/); // 恒逆时针
-  assert.match(html, /ordered\.map\(\(it,i\)=>\[it, i\*45\]\)/); // 依次错峰（v7.2.6 均匀 45ms）
-  assert.match(html, /原地座位整座逆时针滑一格再平滑回位/); // v7.2.7 未换座者真实位移
+  assert.match(html, /v7\.2\.9 换座两步逻辑/); // 两步：互换+全员逆时针轮转
+  assert.match(html, /while\(a2 >= a1\) a2 -= Math\.PI\*2;/); // 恒逆时针
+  assert.match(html, /delay2: disp1Of\(it\)\*stagger/); // 第二步依次错峰
+  assert.match(html, /第二步：全员逆时针轮转/); // v7.2.9 两步
   assert.match(html, /const center = hr && hr\.width/); // 绕桌心轮转
   // capture 不再跳过未换座者（全员入镜）
   assert.ok(!/from===to\) return/.test(html.slice(html.indexOf('function captureSwapAnim'), html.indexOf('function playSwapAnim'))));

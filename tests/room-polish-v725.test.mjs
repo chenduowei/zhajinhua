@@ -39,20 +39,20 @@ test('人数不足出路动态：筹码不足补码、座位满禁用、单机�
 });
 
 test('换座整座轮转：手牌+药丸+名牌整座克隆，节奏统一收敛', () => {
-  assert.match(html, /v7\.2\.5 整座轮转/);
+  assert.match(html, /v7\.2\.9 换座两步逻辑/);
   // capture 抓整座而非名牌
   const cap = html.slice(html.indexOf('function swapPlateEl'), html.indexOf('function playSwapAnim'));
   assert.match(cap, /querySelector\(`\.seat\[data-seat="\$\{seat\}"\]`\)/);
   assert.ok(!cap.includes('.plate`'));
   assert.match(cap, /node\.querySelectorAll\('\.bubble, \.follow-tag, \.look-tag'\)/);
   // 统一时长/错峰/微放大上限，未换座者同拍
-  assert.match(html, /720 \+ maxArc\*0\.5/); // v7.2.6 时长随弧长
-  assert.match(html, /i\*45/);
-  assert.match(html, /lift\*0\.03/);
+  assert.match(html, /Math\.min\(700, 340 \+ k\*80\)/); // v7.2.9 两步时长克制
+  assert.match(html, /const stagger = 25;/);
+  assert.ok(!html.includes('lift*0.03')); // v7.2.9 删中点放大
   assert.ok(!/duration:mover \? dur : 640/.test(html));
   // 目标整座隐藏 + 终点缩放对齐目标座尺寸
   assert.match(html, /\.seat\.swap-hidden > \*/);
-  assert.match(html, /endScX: tr\.width \/ it\.rect\.width, endScY: tr\.height \/ it\.rect\.height/);
+  assert.match(html, /endScX: tr\.width\/it\.rect\.width, endScY: tr\.height\/it\.rect\.height/);
 });
 
 test('菜单去分组分割线：排序不变，每行自带分割线保留', () => {

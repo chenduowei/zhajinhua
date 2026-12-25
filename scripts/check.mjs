@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.2.8';
+const VERSION = 'v7.2.9';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1772,7 +1772,7 @@ else bad('v7.2.3 换座动画未落地');
 // v7.2.4 房间打磨：7-8 人空间重分配/人数不足出路/逆时针轮转/删托管/菜单排序
 if (/v7\.2\.4 7-8 人空间重分配/.test(html) &&
     /function eligibleCount\(E\)/.test(html) && /补 AI 并开局/.test(html) &&
-    /恒逆时针走/.test(html) && !html.includes('id="btn-away"') &&
+    /while\(a2 >= a1\) a2 -= Math\.PI\*2;/.test(html) && !html.includes('id="btn-away"') &&
     !html.includes('class="gm-sep"') &&
     readFileSync(new URL('../tests/room-polish-v724.test.mjs', import.meta.url), 'utf8').includes('逆时针依次轮转'))
   ok('v7.2.4 7-8 人空间重分配、人数不足出路弹窗、换座全员逆时针依次轮转、删暂离托管、菜单排序（v7.2.5 去分组线），单测在仓');
@@ -1781,27 +1781,26 @@ else bad('v7.2.4 房间打磨未落地');
 // v7.2.5 房间打磨二：移除 AI 全路径不卡死/整座轮转/菜单去分组线
 if (/v7\.2\.5 移除下标全量重映射/.test(html) &&
     /wasWinner/.test(html) && /补码并补 AI 开局/.test(html) &&
-    /v7\.2\.5 整座轮转/.test(html) && !html.includes('class="gm-sep"') &&
+    /v7\.2\.9 换座两步逻辑/.test(html) && !html.includes('class="gm-sep"') &&
     readFileSync(new URL('../tests/room-polish-v725.test.mjs', import.meta.url), 'utf8').includes('整座轮转'))
   ok('v7.2.5 移除 AI 全路径不卡死（赢家被移除兜底/筹码不足补码出路/单机补 AI）、换座整座轮转、菜单去分组线，单测在仓');
 else bad('v7.2.5 房间打磨二未落地');
 
 // v7.2.6 换座平滑依次旋转零闪烁 + App 图标居中
 if (/v7\.2\.6 平滑轮转零闪烁/.test(html) &&
-    /Math\.min\(17, Math\.max\(0, now - lastNow\)\)/.test(html) &&
+    /Math\.min\(17, Math\.max\(0, now-lastNow\)\)/.test(html) &&
     !/\.swap-ghost\{[^}]*drop-shadow/.test(html) &&
     readFileSync(new URL('../tests/swap-rotate-v726.test.mjs', import.meta.url), 'utf8').includes('零闪烁'))
   ok('v7.2.6 换座平滑依次旋转零闪烁（去光晕/克隆冻结/rAF 统一时钟/落位摘当前座）、App 图标居中，单测在仓');
 else bad('v7.2.6 平滑轮转未落地');
 
-// v7.2.7 换座全员依次逆时针旋转 + 首页胶囊实际放大
-if (/v7\.2\.7 换座全员依次逆时针旋转/.test(html) &&
-    /const mover = Math\.hypot\(tx - sx, ty - sy\) > 4;/.test(html) &&
-    /lift\*stepAng\*0\.9/.test(html) &&
+// v7.2.7 首页胶囊实际放大（换座全员波浪已于 v7.2.9 删除）
+if (/v7\.2\.9 换座两步逻辑/.test(html) &&
+    !html.includes('stepAng') &&
     /--home-id-h:calc\(var\(--home-main-h\) \+ 4px\);/.test(html) &&
     readFileSync(new URL('../tests/swap-rotate-all-v727.test.mjs', import.meta.url), 'utf8').includes('全员真实位移'))
-  ok('v7.2.7 换座全员依次逆时针旋转（屏幕位移判定/原地滑一格）、首页胶囊实际高主档+4px，单测在仓');
-else bad('v7.2.7 全员轮转未落地');
+  ok('v7.2.7 首页胶囊实际高主档+4px（换座波浪 v7.2.9 已删），单测在仓');
+else bad('v7.2.7 胶囊放大未落地');
 
 // v7.2.8 加注胶囊刚好覆盖操作区四按钮 + 内钮等宽铺满
 if (/v7\.2\.8 加注胶囊刚好覆盖/.test(html) &&
@@ -1810,6 +1809,14 @@ if (/v7\.2\.8 加注胶囊刚好覆盖/.test(html) &&
     readFileSync(new URL('../tests/raise-capsule-v728.test.mjs', import.meta.url), 'utf8').includes('刚好覆盖四按钮'))
   ok('v7.2.8 加注胶囊按四按钮并集实测定位刚好覆盖、内钮自适应等宽铺满热区 44，单测在仓');
 else bad('v7.2.8 加注胶囊未落地');
+
+// v7.2.9 换座两步逻辑：先互换、再全员逆时针轮转我落底部
+if (/v7\.2\.9 换座两步逻辑/.test(html) &&
+    /const disp1Of = it =>/.test(html) && !html.includes('stepAng') &&
+    /Math\.min\(700, 340 \+ k\*80\)/.test(html) &&
+    readFileSync(new URL('../tests/swap-simple-v729.test.mjs', import.meta.url), 'utf8').includes('两步逻辑'))
+  ok('v7.2.9 换座两步逻辑（先互换/再全员逆时针轮转我落底部），单测在仓');
+else bad('v7.2.9 换座两步逻辑未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }

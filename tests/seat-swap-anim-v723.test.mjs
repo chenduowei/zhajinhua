@@ -18,17 +18,17 @@ test('真人互换与换空位都走动画（performSwap / moveToEmptySeat）', 
 });
 
 test('弧线飞行（v7.2.6 平滑轮转）：时长随弧长、依次错峰、克隆体无光晕不挡操作', () => {
-  assert.match(html, /720 \+ maxArc\*0\.5/);
-  assert.match(html, /while\(a1 >= a0\) a1 -= Math\.PI\*2;.*恒逆时针走/);
-  assert.match(html, /i\*45/); // 依次错峰出发（v7.2.6 均匀 45ms）
-  assert.match(html, /原地座位整座逆时针滑一格再平滑回位/); // v7.2.7 未换座者真实位移
+  assert.match(html, /Math\.min\(700, 340 \+ k\*80\)/); // v7.2.9 两步时长
+  assert.match(html, /while\(a2 >= a1\) a2 -= Math\.PI\*2;/);
+  assert.match(html, /const stagger = 25;/); // 第二步依次错峰
+  assert.match(html, /第二步：全员逆时针轮转/); // v7.2.9 两步
   assert.ok(!/\.swap-ghost\{[^}]*drop-shadow/.test(html)); // v7.2.6 去光晕滤镜防闪烁
 });
 
 test('飞行期间目标整座隐藏防重影，结束与兜底都清理', () => {
   assert.match(html, /\.seat\.swap-hidden > \*, \.plate\.swap-hidden, \.seat-chip\.swap-hidden\{ opacity:0 !important; \}/);
   assert.match(html, /Game\.swapAnimTargets\.has\(seatIdx\)/); // 重渲染不露重影
-  assert.match(html, /safety = setTimeout\(finishAll, dur \+ maxDelay \+ 1500\);/); // 切后台兜底清理
+  assert.match(html, /safety = setTimeout\(finishAll, total \+ 1500\);/); // 切后台兜底清理
 });
 
 test('减弱动效直接落位，协议保持 v7.2.0', () => {
