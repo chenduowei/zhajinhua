@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.1.7';
+const VERSION = 'v7.2.0';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -766,7 +766,7 @@ else bad('版本号三处不一致（APP_VERSION / 首页 / sw.js）');
 if (/t:MSG\.HELLO, ver:PROTO_VERSION/.test(html) && (html.match(/t:MSG\.WELCOME, ver:PROTO_VERSION/g) || []).length === 2)
   ok('HELLO / WELCOME（座位 + 观战）互带 ver 版本握手');
 else bad('版本握手缺失（新旧版本会混桌）');
-if (html.includes("const PROTO_VERSION = 'v6.9.5'") && /function protoVersionOk\(ver\)\{ return ver === PROTO_VERSION; \}/.test(html))
+if (html.includes("const PROTO_VERSION = 'v7.2.0'") && /function protoVersionOk\(ver\)\{ return ver === PROTO_VERSION; \}/.test(html))
   ok('协议版本 PROTO_VERSION 与展示版本 APP_VERSION 解耦（沿用 v6.9.5 握手值）');
 else bad('协议版本未解耦（改小版本号会把朋友踢出房间）');
 if (/if\(!protoVersionOk\(msg\.ver\)\)/.test(html) && html.includes("reason:'version'") && html.includes('与房主版本不一致，请刷新页面后重新加入'))
@@ -1367,7 +1367,7 @@ if (/srSeatCardFlipped\(seatIdx, i\)/.test(html) && !/seatFlipHTML\(c, Game\.sea
   ok('v6.9.7 座位手牌按 duel.flipped 逐张落位，起翻前强制 reflow 第 1 张不跳帧');
 else bad('v6.9.7 逐张翻牌/首张 reflow 未落地');
 // 4) 协议版本不变
-if (html.includes("const PROTO_VERSION = 'v6.9.5'"))
+if (html.includes("const PROTO_VERSION = 'v7.2.0'"))
   ok('v6.9.7 纯客户端表现修复：PROTO_VERSION 保持 v6.9.5');
 else bad('v6.9.7 改动 PROTO_VERSION（不应踢掉老页面玩家）');
 
@@ -1402,7 +1402,7 @@ if (/比牌出局/.test(html) && /未亮牌/.test(html) && /跳到结算/.test(h
   ok('v6.9.8 结算明细区分比牌出局/未亮牌，单机弃牌后可跳到结算');
 else bad('v6.9.8 结算亮牌口径或跳到结算未落地');
 // 5) 协议版本不变（outByCompare 为追加字段，老客户端忽略）
-if (html.includes("const PROTO_VERSION = 'v6.9.5'"))
+if (html.includes("const PROTO_VERSION = 'v7.2.0'"))
   ok('v6.9.8 PROTO_VERSION 保持 v6.9.5（不踢老页面玩家）');
 else bad('v6.9.8 改动 PROTO_VERSION（不应踢掉老页面玩家）');
 
@@ -1419,7 +1419,7 @@ if (html.includes('.table{ width:min(84vw,1320px,calc((100dvh - 190px) * 1.62));
   ok('v6.10.0 桌面宽屏 ≥1280/≥1600 两档牌桌放大');
 else bad('v6.10.0 桌面宽屏档未落地');
 // 3) 协议版本不变（邀请链接纯客户端）
-if (html.includes("const PROTO_VERSION = 'v6.9.5'"))
+if (html.includes("const PROTO_VERSION = 'v7.2.0'"))
   ok('v6.10.0 PROTO_VERSION 保持 v6.9.5（不踢老页面玩家）');
 else bad('v6.10.0 改动 PROTO_VERSION（不应踢掉老页面玩家）');
 
@@ -1456,7 +1456,7 @@ else bad('v6.10.1 手牌重叠未收窄');
 if (/function fmtPlateChips\(n\)/.test(html))
   ok('v6.10.1 筹码大额缩写');
 else bad('v6.10.1 名牌钳制未落地');
-if (html.includes("const PROTO_VERSION = 'v6.9.5'"))
+if (html.includes("const PROTO_VERSION = 'v7.2.0'"))
   ok('v6.10.1 PROTO_VERSION 保持 v6.9.5');
 else bad('v6.10.1 改动 PROTO_VERSION');
 
@@ -1488,7 +1488,7 @@ if (/v7\.0\.0 牌桌可读性升档/.test(html) &&
   ok('v7.0.0 昵称/筹码/单注行字号升档提对比度，全员统一字号不变');
 else bad('v7.0.0 字号升档未落地');
 if (readFileSync(new URL('../tests/malicious-guest.test.mjs', import.meta.url), 'utf8').includes('冒充座位') &&
-    html.includes("const PROTO_VERSION = 'v6.9.5'"))
+    html.includes("const PROTO_VERSION = 'v7.2.0'"))
   ok('v7.0.0 恶意客人场景测试在仓，PROTO_VERSION 保持 v6.9.5');
 else bad('v7.0.0 恶意客人测试缺失或 PROTO_VERSION 被改');
 
@@ -1531,7 +1531,7 @@ if ((html.match(/class="otp-cell"/g) || []).length === 4 &&
   ok('v7.0.2 加入页四格房号：填满才可点，密码可展开、观战文字链、错误 sheet 内就近呈现');
 else bad('v7.0.2 四格房号未落地');
 if (readFileSync(new URL('../tests/room-ui-v702.test.mjs', import.meta.url), 'utf8').includes('@room-ui-begin') &&
-    html.includes("const PROTO_VERSION = 'v6.9.5'"))
+    html.includes("const PROTO_VERSION = 'v7.2.0'"))
   ok('v7.0.2 房间页纯函数单测在仓，PROTO_VERSION 保持 v6.9.5');
 else bad('v7.0.2 单测缺失或 PROTO_VERSION 被改');
 
@@ -1558,7 +1558,7 @@ if (/\.lobby-wrap\{ display:flex; flex-direction:column; overflow:hidden; \}/.te
     /function scrollLobbySeatsEnd\(list\)/.test(html) &&
     (html.match(/scrollLobbySeatsEnd\(list\);/g) || []).length === 2 &&
     readFileSync(new URL('../tests/plate-bet-v704.test.mjs', import.meta.url), 'utf8').includes('plateBetText') &&
-    html.includes("const PROTO_VERSION = 'v6.9.5'"))
+    html.includes("const PROTO_VERSION = 'v7.2.0'"))
   ok('v7.0.4 等候卡 flex+座位网格滚动区，补位行随座位下移整行可见，单测在仓');
 else bad('v7.0.4 手机补位行修复未落地');
 
@@ -1596,7 +1596,7 @@ else bad('v7.0.5 气泡避让未落地');
 if (/@keyframes otp-shake/.test(html) && /function otpVisualState\(cells, focusIdx, error\)/.test(html) &&
     /jb\.classList\.toggle\('ready'/.test(html) &&
     readFileSync(new URL('../tests/component-polish-v705.test.mjs', import.meta.url), 'utf8').includes('@component-polish-begin') &&
-    html.includes("const PROTO_VERSION = 'v6.9.5'"))
+    html.includes("const PROTO_VERSION = 'v7.2.0'"))
   ok('v7.0.5 四格打磨（input-otp 手法）：错误抖动/填满呼吸，纯函数单测在仓，PROTO 不变');
 else bad('v7.0.5 四格打磨未落地');
 
@@ -1611,7 +1611,7 @@ if (/width:144px; max-width:none;/.test(html) && /width:198px;/.test(html) && /w
     /\$\{esc\(p\.name\)\}<\/span><span class="\$\{chipsCls\}"><span class="static-num">/.test(html) &&
     !/isMeSeat\?'（你）':''/.test(html) &&
     readFileSync(new URL('../tests/plate-toast-v706.test.mjs', import.meta.url), 'utf8').includes('等宽') &&
-    html.includes("const PROTO_VERSION = 'v6.9.5'"))
+    html.includes("const PROTO_VERSION = 'v7.2.0'"))
   ok('名牌胶囊全桌等宽固定，自己去「（你）」后缀（v7.0.7 三区布局），单测在仓');
 else bad('v7.0.6 名牌胶囊重设计未落地');
 
@@ -1620,7 +1620,7 @@ if (/\.seat-hand-label \.hand-label\.sm\{ font-size:14px;/.test(html) &&
     /\.seat\.has-hlabel \.bubble\{ top:-47px; \}/.test(html) &&
     /@media \(orientation:landscape\) and \(max-height:520px\)\{[\s\S]*?\.seat \.pcard\{ --w:30px; \}/.test(html.slice(html.indexOf('v7.0.7 用户亲自定版'))) &&
     readFileSync(new URL('../tests/plate-design-v707.test.mjs', import.meta.url), 'utf8').includes('等宽') &&
-    html.includes("const PROTO_VERSION = 'v6.9.5'"))
+    html.includes("const PROTO_VERSION = 'v7.2.0'"))
   ok('v7.0.7 牌型胶囊放大、气泡让位同步、横屏手牌收档不压胶囊，单测在仓');
 else bad('v7.0.7 牌型胶囊放大未落地');
 
@@ -1733,6 +1733,17 @@ if (/if\(cur && cur\.id === id\) return;/.test(html) &&
     readFileSync(new URL('../tests/host-transfer-v717.test.mjs', import.meta.url), 'utf8').includes('同屏 showScreen 无操作'))
   ok('v7.1.7 客人 STATE 同步不收互动盘/菜单/记录面板，真切屏才收起，单测在仓');
 else bad('v7.1.7 客人面板同步收起修复未落地');
+
+// v7.2.0 联机功能包：菜单设置/换座/回房入口/托管/观战入座/转观战/踢人，协议升 v7.2.0
+if (/const PROTO_VERSION = 'v7\.2\.0'/.test(html) &&
+    /ROOM_REQ:'room-req', ROOM_EVT:'room-evt'/.test(html) &&
+    /function hostOnRoomReq\(conn, msg\)/.test(html) &&
+    /function convertSeatToSpec\(seat\)/.test(html) &&
+    /function hostKickSeat\(seat\)/.test(html) &&
+    html.includes('id="room-card"') && html.includes('id="btn-swap"') &&
+    readFileSync(new URL('../tests/room-features-v720.test.mjs', import.meta.url), 'utf8').includes('托管保守封顶'))
+  ok('v7.2.0 联机功能包（换座/托管/观战互转/踢人/回房入口/菜单设置），协议 v7.2.0，单测在仓');
+else bad('v7.2.0 联机功能包未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }

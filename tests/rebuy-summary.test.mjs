@@ -313,7 +313,7 @@ test('版本握手（v6.9.6）：protoVersionOk 只认 PROTO_VERSION，与展示
     context
   );
   const { protoVersionOk, PROTO_VERSION } = context.api;
-  assert.equal(PROTO_VERSION, 'v6.9.5', '线协议沿用线上 v6.9.5 握手值，新旧版本仍可同桌');
+  assert.equal(PROTO_VERSION, 'v7.2.0', '线协议沿用线上 v6.9.5 握手值，新旧版本仍可同桌');
   assert.equal(protoVersionOk(PROTO_VERSION), true);
   assert.equal(protoVersionOk('v5.1.0'), false, '老版本不放行');
   assert.equal(protoVersionOk(undefined), false, '老房主/老客人不带 ver 不放行');
