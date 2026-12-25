@@ -80,6 +80,7 @@ function summaryHarness() {
   vm.runInContext(
     `${declaration(html, 'function summaryRows(E)')}\n` +
     `${declaration(html, 'function fmtChips(n)')}\n` +
+    `${declaration(html, 'function summaryWhen(ts)')}\n` +
     `${declaration(html, 'function summaryTextFrom(rows, meta)')}\n` +
     `${declaration(html, 'function summaryText(E)')}\n` +
     `globalThis.api = { summaryRows, summaryText, summaryTextFrom, fmtChips };`,
@@ -244,14 +245,15 @@ test('总结算：按净盈亏排序、净盈亏 = 筹码 − 总买入、文案
   assert.equal(rows[1].totalBuyIn, 3000);
 
   const text = api.summaryText(E);
-  assert.match(text, /炸金花战绩 · 共 6 局（底注 10）/);
-  assert.match(text, /合计 0 · 账已对平/);
+  assert.match(text, /🃏 炸金花 · \d+月\d+日 \d{2}:\d{2}/);
+  assert.match(text, /共 6 局 · 底注 10/);
+  assert.match(text, /账已对平，江湖再见/);
   // v5.4.1 极简版：一人一行只留输赢，无买入/余额
   const lines = text.split('\n');
-  assert.equal(lines[1], '————————');
-  assert.equal(lines[2], '🥇 阿稳　+1,400');
-  assert.equal(lines[3], '🥈 闷神　+400');
-  assert.equal(lines[4], '🥉 我　−1,800');
+  assert.equal(lines[2], '————————');
+  assert.equal(lines[3], '🥇 阿稳  +1,400');
+  assert.equal(lines[4], '🥈 闷神  +400');
+  assert.equal(lines[5], '🥉 我    −1,800');
   assert.ok(!text.includes('买入') && !text.includes('余 '), '文案不含买入/余额');
 });
 
