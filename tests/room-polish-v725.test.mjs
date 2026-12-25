@@ -46,13 +46,13 @@ test('换座整座轮转：手牌+药丸+名牌整座克隆，节奏统一收敛
   assert.ok(!cap.includes('.plate`'));
   assert.match(cap, /node\.querySelectorAll\('\.bubble, \.follow-tag, \.look-tag'\)/);
   // 统一时长/错峰/微放大上限，未换座者同拍
-  assert.match(html, /const dur = reduced \? 200 : 880;/);
-  assert.match(html, /i\*40/);
-  assert.match(html, /Math\.sin\(t\*Math\.PI\)\*0\.04/);
+  assert.match(html, /720 \+ maxArc\*0\.5/); // v7.2.6 时长随弧长
+  assert.match(html, /i\*45/);
+  assert.match(html, /lift\*0\.03/);
   assert.ok(!/duration:mover \? dur : 640/.test(html));
   // 目标整座隐藏 + 终点缩放对齐目标座尺寸
   assert.match(html, /\.seat\.swap-hidden > \*/);
-  assert.match(html, /const endSc = tr\.width \/ it\.rect\.width;/);
+  assert.match(html, /endScX: tr\.width \/ it\.rect\.width, endScY: tr\.height \/ it\.rect\.height/);
 });
 
 test('菜单去分组分割线：排序不变，每行自带分割线保留', () => {

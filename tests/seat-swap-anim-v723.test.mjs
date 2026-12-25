@@ -17,23 +17,23 @@ test('真人互换与换空位都走动画（performSwap / moveToEmptySeat）', 
   assert.match(html, /function moveToEmptySeat\(a\)\{[\s\S]*?map\[i\] = i===a \? list\.length-1 : \(i>a \? i-1 : i\)[\s\S]*?playSwapAnim\(pending\);/);
 });
 
-test('弧线飞行（v7.2.5 整座轮转）：880ms 沿桌边弧采样、依次错峰、金色光晕克隆体不挡操作', () => {
-  assert.match(html, /const dur = reduced \? 200 : 880;/);
+test('弧线飞行（v7.2.6 平滑轮转）：时长随弧长、依次错峰、克隆体无光晕不挡操作', () => {
+  assert.match(html, /720 \+ maxArc\*0\.5/);
   assert.match(html, /while\(a1 >= a0\) a1 -= Math\.PI\*2;.*恒逆时针走/);
-  assert.match(html, /i\*40/); // 依次错峰出发（v7.2.5 收敛）
+  assert.match(html, /i\*45/); // 依次错峰出发（v7.2.6 均匀 45ms）
   assert.match(html, /整座逆时针小幅探身再回/); // 未换座者也参与轮转波浪
-  assert.match(html, /\.swap-ghost\{ position:fixed !important;[^}]*pointer-events:none;[^}]*drop-shadow\(0 0 14px rgba\(246,227,174,\.55\)\)/);
+  assert.ok(!/\.swap-ghost\{[^}]*drop-shadow/.test(html)); // v7.2.6 去光晕滤镜防闪烁
 });
 
 test('飞行期间目标整座隐藏防重影，结束与兜底都清理', () => {
   assert.match(html, /\.seat\.swap-hidden > \*, \.plate\.swap-hidden, \.seat-chip\.swap-hidden\{ opacity:0 !important; \}/);
   assert.match(html, /Game\.swapAnimTargets\.has\(seatIdx\)/); // 重渲染不露重影
-  assert.match(html, /setTimeout\(\(\)=>\{ if\(ghost\.isConnected\) finish\(\); \}, dur \+ delay \+ 500\);/);
+  assert.match(html, /safety = setTimeout\(finishAll, dur \+ maxDelay \+ 1500\);/); // 切后台兜底清理
 });
 
-test('减弱动效降级淡入，协议保持 v7.2.0', () => {
-  assert.match(html, /const reduced = reducedMotion\(\);/);
-  assert.match(html, /anim = ghost\.animate\(\[\{ opacity:0 \}, \{ opacity:1 \}\]/);
+test('减弱动效直接落位，协议保持 v7.2.0', () => {
+  assert.match(html, /if\(reducedMotion\(\)\) return;/);
+  assert.ok(!html.slice(html.indexOf('function playSwapAnim'), html.indexOf('function playPendingSwapAnim')).includes('.animate(')); // v7.2.6 直接落位不淡入空拍
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
 

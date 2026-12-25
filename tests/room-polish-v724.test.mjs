@@ -30,7 +30,7 @@ test('人数不足不卡死：先判人数再关弹窗，出路弹窗补 AI/座�
 test('换座动画重设计：全员逆时针依次轮转，换空位中间玩家顺移同播', () => {
   assert.match(html, /全员逆时针依次轮转/);
   assert.match(html, /while\(a1 >= a0\) a1 -= Math\.PI\*2;/); // 恒逆时针
-  assert.match(html, /ordered\.map\(\(it,i\)=>\[it, reduced \? 0 : i\*40\]\)/); // 依次错峰（v7.2.5 收敛 40ms）
+  assert.match(html, /ordered\.map\(\(it,i\)=>\[it, i\*45\]\)/); // 依次错峰（v7.2.6 均匀 45ms）
   assert.match(html, /整座逆时针小幅探身再回/); // 未换座者参与波浪
   assert.match(html, /const center = hr && hr\.width/); // 绕桌心轮转
   // capture 不再跳过未换座者（全员入镜）
