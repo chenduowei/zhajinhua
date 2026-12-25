@@ -104,3 +104,18 @@ test('v7.1.2 桌面结算条补信息、结算页提示去重复', () => {
   assert.match(html, /sd-row \$\{winSeats\.includes\(i\)\?'win':''\} \$\{p\.folded\?'out':''\} \$\{i===view\.you\?'me':''\}/);
   assert.match(html, /\.sd-row\.me\{ border-color:rgba\(217,164,65,\.5\); \}/);
 });
+
+test('v7.1.2 底池结算丝滑：金光降档、飞筹钉住尺寸、飞完连续过渡收起', () => {
+  // 判定金光不再 .7→1.45 跳变
+  assert.match(block, /35%\{ filter:brightness\(1\.16\)/);
+  assert.ok(!/brightness\(1\.45\)/.test(block), '金光峰值已降档');
+  // 字号/筹码列连续过渡，筹码列不再 display:none 瞬间塌高
+  assert.match(block, /\.pot-amount\{ transition:font-size \.95s/);
+  assert.match(block, /\.table-center\.settled \.pot-chips\{ display:flex; opacity:0; height:0;/);
+  assert.match(block, /\.stake-line\{ min-height:1\.35em; \}/);
+  // 飞筹期间钉住非结算尺寸，落地后定时加 settled
+  assert.match(html, /potCollectUntil:0, potSettleTimer:null/);
+  assert.match(html, /Date\.now\(\) >= \(Game\.potCollectUntil \|\| 0\)/);
+  assert.match(html, /Game\.potCollectUntil = Date\.now\(\) \+ dur;/);
+  assert.match(html, /c2\.classList\.add\('settled'\)/);
+});

@@ -5073,6 +5073,28 @@
       .subpage-body .fold-inner{ overflow:visible; min-height:0; }
       .subpage-body .fold-pad{ padding:2px 2px 6px; }
       .subpage-body .rules{ font-size:var(--fs-14); line-height:1.8; }
+      /* 14) 底池结算丝滑（用户实测：决胜比牌后底池先闪一下、筹码飞入后
+         突然变小）：根因三处——判定金光 brightness .7→1.45 跳变、结算态
+         .settled 同帧把底池字号砍小一档、筹码列 display:none 瞬间塌高。
+         修：金光降档缓升；飞筹期间 JS 钉住非结算尺寸（potCollectUntil），
+         飞完再加 .settled，字号/筹码列/单注行全部连续过渡收起，无闪无突变 */
+      .pot-amount{ transition:font-size .95s cubic-bezier(.22,.61,.36,1); }
+      .pot-chips{ transition:opacity .5s var(--ease-io), height .95s cubic-bezier(.22,.61,.36,1),
+        min-height .95s cubic-bezier(.22,.61,.36,1), margin-top .95s cubic-bezier(.22,.61,.36,1), visibility 0s linear 0s; }
+      .table-center.settled .pot-chips{ display:flex; opacity:0; height:0; min-height:0;
+        margin-top:0; visibility:hidden; transition:opacity .5s var(--ease-io),
+        height .95s cubic-bezier(.22,.61,.36,1), min-height .95s cubic-bezier(.22,.61,.36,1),
+        margin-top .95s cubic-bezier(.22,.61,.36,1), visibility 0s linear .95s; }
+      .stake-line{ min-height:1.35em; }
+      .table-center.pot-verdict-flash{ animation:pot-verdict-flash .7s var(--ease-io) both; }
+      @keyframes pot-verdict-flash{
+        0%{ filter:brightness(.86) saturate(.92); }
+        35%{ filter:brightness(1.16) saturate(1.05) drop-shadow(0 0 12px rgba(255,217,122,.35)); }
+        100%{ filter:brightness(1) saturate(1); }
+      }
+      @media (prefers-reduced-motion: reduce){
+        .pot-amount,.pot-chips,.table-center.settled .pot-chips{ transition:none !important; }
+      }
       /* 10) 复制战绩按钮同款复制效果：图标变对勾 + 文案变已复制 */
       #summary-copy.copied{ filter:brightness(1.08); }
       @media (prefers-reduced-motion: reduce){
@@ -7285,7 +7307,7 @@
          房主恢复（preHandChips 本局开局前筹码表 / hostGoneAt 客人等待恢复起点）、亮牌弹窗刷新守卫 */
       spectators:{}, spectating:false, preHandChips:null, hostGoneAt:0, lastJoinCode:'', modalRevealHand:0, restoredNotice:false,
       hostOpened:false,
-      cmpArm:null, duelKey:'', cmpRecords:[], lastDuelRec:null, pendingResult:null, duelPotHold:null, duelStripTimer:null, duelHintCount:0, duel:null, aiTimer:null, tickTimer:null, rafTimer:null,
+      cmpArm:null, duelKey:'', cmpRecords:[], lastDuelRec:null, pendingResult:null, duelPotHold:null, potCollectUntil:0, potSettleTimer:null, duelStripTimer:null, duelHintCount:0, duel:null, aiTimer:null, tickTimer:null, rafTimer:null,
       stats:{hands:0, wins:0, biggestPot:0, streak:0, bestStreak:0, profit:0, startChips:1000, byLabel:{}},
       countedHand:0,
       prevMySeen:false, lastHandRendered:0, pendingFly:null, prevPot:0, lastTickSec:-1,
@@ -7570,7 +7592,7 @@
       const pos = slotPos(n);
       const anchor = viewAnchor(view);
       const isNewHand = view.handId !== Game.lastHandRendered;
-      if(isNewHand){ Game.prevMySeen = false; potShownVal = null; hideCompareBannerForNewHand(); hideResultStrip(); Game.coverMine = false; }
+      if(isNewHand){ Game.prevMySeen = false; potShownVal = null; Game.potCollectUntil = 0; clearTimeout(Game.potSettleTimer); Game.potSettleTimer = null; hideCompareBannerForNewHand(); hideResultStrip(); Game.coverMine = false; }
       if(view.phase==='ended') Game.coverMine = false; // 结算摊牌口径优先，本地盖牌自动失效
       /* 座位两段揭示登记（本轮）：新比牌一出现先登记、先于座位构建——
          判定前双方座位手牌一律牌背（见 seatFaceBlocked），判定同拍才翻开
@@ -7931,7 +7953,9 @@
          本局圈数，不再收起——金额取派彩前总额 winAmount（view.pot 已归 0），
          只收陶片行防拥挤。只影响呈现，不动底池数值、派彩与结算口径 */
       const centerEl = document.querySelector('.table-center');
-      if(centerEl) centerEl.classList.toggle('settled', view.phase==='ended' && !outcomeHold(view));
+      if(centerEl) centerEl.classList.toggle('settled', view.phase==='ended' && !outcomeHold(view)
+        && Date.now() >= (Game.potCollectUntil || 0)
+        && !(view.handId !== Game.endedShownFor && (parseInt(view.winAmount,10) || 0) > 0 && animScale() > 0)); // 飞筹期间钉住底池尺寸，飞完平滑收起（v7.1.2）
       /* v5.8.1 底池辉光档位：以底注为尺，池子越堆光越盛（0→1 五档），
          只写 CSS 变量，托盘 ::after 以 opacity/transform 呼吸，不动布局 */
       if(centerEl){
@@ -8253,6 +8277,26 @@
        160ms）；单赢家整池飞给本局赢家。返回飞出的份数，0 表示没飞。 */
     function collectPotsForView(view, potAmt){
       if(!view || !(potAmt > 0)) return 0;
+      /* 底池结算丝滑（v7.1.2）：飞筹全程钉住底池非结算尺寸，最后一枚落地后
+         再加 .settled，字号/筹码列走 CSS 连续过渡收起，不再飞完突然变小 */
+      if(typeof animScale === 'function' && animScale() > 0 && typeof Game !== 'undefined'){
+        const shares0 = (()=>{ const r0 = Array.isArray(view.potResults) ? view.potResults[0] : null;
+          return r0 ? potSharesOf(r0) : (view.winner >= 0 ? [{ index:view.winner, amount:potAmt }] : []); })();
+        let dur = 520;
+        shares0.forEach((sh, k)=>{
+          const len = decomposeChips(sh.amount).length;
+          const stag = Math.min(90, 450/Math.max(1, len-1));
+          dur = Math.max(dur, k*160 + Math.max(0, len-1)*stag + 520);
+        });
+        Game.potCollectUntil = Date.now() + dur;
+        clearTimeout(Game.potSettleTimer);
+        const holdHand = view.handId;
+        Game.potSettleTimer = setTimeout(()=>{
+          Game.potSettleTimer = null;
+          const v2 = Game.view, c2 = document.querySelector('.table-center');
+          if(c2 && v2 && v2.phase==='ended' && v2.handId===holdHand && !outcomeHold(v2)) c2.classList.add('settled');
+        }, dur);
+      }
       if(view.winner >= 0 && typeof goldDustBurst === 'function') goldDustBurst(view.winner, potAmt);
       const r = Array.isArray(view.potResults) ? view.potResults[0] : null;
       if(!r){
@@ -11863,7 +11907,7 @@
       Game.conns = {}; Game.hostConn = null; Game.E = null; Game.view = null;
       Game.pwdGuard = {}; Game.emojiAt = {}; Game.actAt = {};
       Game.mode = 'single'; cancelArmSilent(); Game.endedShownFor = 0; Game.lastHandRendered = 0;
-      Game.duelKey = ''; Game.cmpRecords = []; Game.lastDuelRec = null; Game.pendingResult = null; Game.duelPotHold = null;
+      Game.duelKey = ''; Game.cmpRecords = []; Game.lastDuelRec = null; Game.pendingResult = null; Game.duelPotHold = null; Game.potCollectUntil = 0; clearTimeout(Game.potSettleTimer); Game.potSettleTimer = null;
       Game.prevTurn = null; Game.turnSeen = false; Game.lastActAt = 0;
       Game.lastViewSig = null; Game.lastLogStr = null; Game.lastPotChipsPot = null; Game.lastRoundKey = null;
       hideModal(); hideCompareBanner();

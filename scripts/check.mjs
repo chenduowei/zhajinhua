@@ -280,7 +280,7 @@ if (/function flyChip\(seatIdx, amount\)[\s\S]{0,400}?decomposeChips\(amount\)/.
 else bad('flyChip 未按面额拆分');
 if (/function collectPot\(seatIdx, amount\)[\s\S]{0,800}?decomposeChips\(amount\)/.test(html)) ok('collectPot 按底池金额面额拆分收池');
 else bad('collectPot 未按底池面额拆分');
-if (/collectPotsForView\(view, potAmt\)[\s\S]{0,400}?collectPot\(view\.winner, potAmt\)/.test(html)) ok('collectPotsForView 单池时整池飞给赢家（旧口径兜底）');
+if (/collectPotsForView\(view, potAmt\)[\s\S]{0,1400}?collectPot\(view\.winner, potAmt\)/.test(html)) ok('collectPotsForView 单池时整池飞给赢家（旧口径兜底）');
 else bad('collectPotsForView 缺少单池整池兜底');
 if (/potSharesOf\(r\)\.forEach[\s\S]{0,400}?collectPot\(s\.index, s\.amount\)/.test(html)) ok('collectPotsForView 按池内每份飞筹（平局各飞各的份额）');
 else bad('collectPotsForView 未按池内份额飞筹（平局平分金额仍整池飞给一人）');
@@ -635,7 +635,7 @@ else bad('轮次提示仍偏长（360px 下会被省略号截断）');
 if (/@media \(min-width:900px\)\{[\s\S]{0,260}?\.pcard\{ --w:46px; \}/.test(html)) ok('≥900px 牌面放大一档（对手 46 / 自己 64）');
 else bad('大屏牌面未放大（1280 宽下仍像缩略图）');
 // 18.10 局末桌心（v5.4.4 口径）：持续显示底池总额与圈数，只收陶片行
-if (html.includes("centerEl.classList.toggle('settled', view.phase==='ended' && !outcomeHold(view))") && /\.table-center\.settled \.pot-chips\{ display:none; \}/.test(html))
+if (html.includes("centerEl.classList.toggle('settled', view.phase==='ended' && !outcomeHold(view)") && html.includes('Game.potCollectUntil') && /\.table-center\.settled \.pot-chips\{ display:flex; opacity:0; height:0;/.test(html))
   ok('局末桌心保留底池总额/圈数，只收陶片行（不显示大号 0）');
 else bad('局末桌心口径不对');
 

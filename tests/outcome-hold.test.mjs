@@ -10,5 +10,5 @@ test('v5.9.2 outcomeHold gates decisive outcome surfaces', () => {
   assert.ok((html.match(/outcomeHold\(view\)/g) || []).length >= 8);
   assert.match(html, /if\(!outcomeHold\(view\)\) renderLog\(view\.log\)/);
   assert.match(html, /决胜比牌中，落定后再看账/);
-  assert.match(html, /classList\.toggle\('settled', view\.phase==='ended' && !outcomeHold\(view\)\)/);
+  assert.match(html, /classList\.toggle\('settled', view\.phase==='ended' && !outcomeHold\(view\)/);
 });
