@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.2.4';
+const VERSION = 'v7.2.5';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1773,10 +1773,18 @@ else bad('v7.2.3 换座动画未落地');
 if (/v7\.2\.4 7-8 人空间重分配/.test(html) &&
     /function eligibleCount\(E\)/.test(html) && /补 AI 并开局/.test(html) &&
     /恒逆时针走/.test(html) && !html.includes('id="btn-away"') &&
-    /gm-sep/.test(html) &&
+    !html.includes('class="gm-sep"') &&
     readFileSync(new URL('../tests/room-polish-v724.test.mjs', import.meta.url), 'utf8').includes('逆时针依次轮转'))
-  ok('v7.2.4 7-8 人空间重分配、人数不足出路弹窗、换座全员逆时针依次轮转、删暂离托管、菜单分组排序，单测在仓');
+  ok('v7.2.4 7-8 人空间重分配、人数不足出路弹窗、换座全员逆时针依次轮转、删暂离托管、菜单排序（v7.2.5 去分组线），单测在仓');
 else bad('v7.2.4 房间打磨未落地');
+
+// v7.2.5 房间打磨二：移除 AI 全路径不卡死/整座轮转/菜单去分组线
+if (/v7\.2\.5 移除下标全量重映射/.test(html) &&
+    /wasWinner/.test(html) && /补码并补 AI 开局/.test(html) &&
+    /v7\.2\.5 整座轮转/.test(html) && !html.includes('class="gm-sep"') &&
+    readFileSync(new URL('../tests/room-polish-v725.test.mjs', import.meta.url), 'utf8').includes('整座轮转'))
+  ok('v7.2.5 移除 AI 全路径不卡死（赢家被移除兜底/筹码不足补码出路/单机补 AI）、换座整座轮转、菜单去分组线，单测在仓');
+else bad('v7.2.5 房间打磨二未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }

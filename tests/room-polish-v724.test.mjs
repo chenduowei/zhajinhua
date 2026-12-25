@@ -19,8 +19,8 @@ test('7-8 人空间重分配：名牌回 max-content 贴合收内空，舱高/�
 test('人数不足不卡死：先判人数再关弹窗，出路弹窗补 AI/座位调整/结束本场', () => {
   assert.match(html, /function eligibleCount\(E\)\{/);
   assert.match(html, /if\(eligibleCount\(E\) < 2\)\{[\s\S]*?transferModal\('人数不足，无法开局'/);
-  assert.match(html, /label:'补 AI 并开局'[\s\S]*?hostAdjustAI\(-1, true\); startNextHand\(\);/);
-  assert.match(html, /label:'回座位调整'/);
+  assert.match(html, /'补 AI 并开局'[\s\S]*?hostAdjustAI\(-1, true\); startNextHand\(\);/);
+  assert.match(html, /'回座位调整'/);
   assert.match(html, /label:'结束本场'[\s\S]*?settleRoom\(\);/);
   // 预判在 hideModal 之前（根因：先关弹窗失败只剩 toast）
   const fn = html.slice(html.indexOf('function startNextHand(){'));
@@ -30,8 +30,8 @@ test('人数不足不卡死：先判人数再关弹窗，出路弹窗补 AI/座�
 test('换座动画重设计：全员逆时针依次轮转，换空位中间玩家顺移同播', () => {
   assert.match(html, /全员逆时针依次轮转/);
   assert.match(html, /while\(a1 >= a0\) a1 -= Math\.PI\*2;/); // 恒逆时针
-  assert.match(html, /ordered\.map\(\(it,i\)=>\[it, reduced \? 0 : i\*80\]\)/); // 依次错峰
-  assert.match(html, /逆时针探身再回/); // 未换座者参与波浪
+  assert.match(html, /ordered\.map\(\(it,i\)=>\[it, reduced \? 0 : i\*40\]\)/); // 依次错峰（v7.2.5 收敛 40ms）
+  assert.match(html, /整座逆时针小幅探身再回/); // 未换座者参与波浪
   assert.match(html, /const center = hr && hr\.width/); // 绕桌心轮转
   // capture 不再跳过未换座者（全员入镜）
   assert.ok(!/from===to\) return/.test(html.slice(html.indexOf('function captureSwapAnim'), html.indexOf('function playSwapAnim'))));
@@ -53,7 +53,7 @@ test('右上角菜单合理排序：房间动作→偏好→房主管理→危�
   const pos = order.map(id => menu.indexOf(`id="${id}"`));
   assert.ok(pos.every(p => p >= 0), '菜单缺行');
   assert.deepEqual(pos, pos.slice().sort((a,b)=>a-b), '菜单顺序不对');
-  assert.equal((menu.match(/gm-sep/g) || []).length >= 3, true);
+  assert.equal((menu.match(/gm-sep/g) || []).length, 0); // v7.2.5 去分组分割线
   assert.match(menu, /gm-row danger" id="btn-kick"/);
   assert.match(menu, /gm-row danger" id="btn-exit"/);
 });
