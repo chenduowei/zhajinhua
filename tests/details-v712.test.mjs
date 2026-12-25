@@ -99,4 +99,8 @@ test('v7.1.2 桌面结算条补信息、结算页提示去重复', () => {
   assert.ok(!html.includes('最大底池 '+'' ) || !/modal-text[\s\S]{0,200}最大底池/.test(html));
   assert.ok(!html.includes('已自动保存，可在首页回看'));
   assert.match(html, /发牌承诺已验证 ✓/);
+  // 本局净盈亏去重复：上方汇总行删除，只留明细表右列（自己行金边突出）
+  assert.ok(!html.includes('本局净盈亏（你）'), '上方重复净盈亏行已删');
+  assert.match(html, /sd-row \$\{winSeats\.includes\(i\)\?'win':''\} \$\{p\.folded\?'out':''\} \$\{i===view\.you\?'me':''\}/);
+  assert.match(html, /\.sd-row\.me\{ border-color:rgba\(217,164,65,\.5\); \}/);
 });

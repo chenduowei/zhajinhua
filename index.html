@@ -816,6 +816,9 @@
         .sd-cards .pcard{ --w:29px; }
       }
       .sd-row.win{ border-color:var(--gold-border-hi); box-shadow:0 0 16px rgba(255,217,122,.28); }
+      /* 自己行金边突出：本局净盈亏只留明细表右列这一处（与各家对齐成表），上方不再重复一行 */
+      .sd-row.me{ border-color:rgba(217,164,65,.5); }
+      .sd-row.me .sd-net{ font-size:15px; }
       .sd-row.out{ opacity:.88; }
       .sd-row .avatar{ width:26px; height:26px; font-size:var(--fs-13); border-width:1px; }
       .sd-name{ font-weight:700; white-space:nowrap; max-width:92px; overflow:hidden; text-overflow:ellipsis; }
@@ -829,7 +832,7 @@
       .sd-row .sd-label{ flex:none; }
       .sd-row .sd-name{ flex:0 1 auto; min-width:0; }
 
-      /* 结算主信息：赢家牌型大字金色 + 底池 / 本局净盈亏 / 连胜 分行呈现 */
+      /* 结算主信息：赢家牌型大字金色 + 底池总额 / 连胜；本局净盈亏只在明细表右列 */
       .result-hand{
         font-family:var(--font-serif); font-weight:900; letter-spacing:var(--ls-title);
         font-size:clamp(1.7rem,7vw,2.1rem); line-height:1.15; color:var(--gold-bright);
@@ -9091,16 +9094,10 @@
           : (okN ? '发牌承诺已验证 ✓' : '');
         fairEl.classList.toggle('bad', badN > 0);
       }
-      // 底池总额独立一行；本局净盈亏 = 我赢时（底池 − 我的总下注）/ 落败时 −我的总下注，带正负号与红绿
+      // 底池总额独立一行；本局净盈亏只在下方明细表各行右列呈现（自己行金边突出），上方不再重复
       const linesEl = $('#modal-lines');
       if(linesEl){
         const potAmt2 = parseInt(view.winAmount,10) || 0;
-        const meP = view.players[view.you];
-        let netHtml = '<span class="rl-v">—</span>';
-        if(meP && meP.inHand){
-          const net = (meP.potWon||0) - (meP.totalBet||0);
-          netHtml = `<span class="rl-v ${net>0?'pos':(net<0?'neg':'')}">${net>0?'+':''}${net}</span>`;
-        }
         // 平局平分时补一行明细（金额 + 各家 + 牌型与各得）；单赢家不加行，与旧版一致
         let potRows = '';
         const mainRes = view.potResults && view.potResults[0];
@@ -9114,8 +9111,7 @@
         }
         linesEl.innerHTML =
           `<div class="rl-row"><span class="rl-k">底池总额</span><span class="rl-v gt">${icon('coin','sm')} ${potAmt2}</span></div>` +
-          potRows +
-          `<div class="rl-row"><span class="rl-k">本局净盈亏（你）</span>${netHtml}</div>`;
+          potRows;
       }
       const sd = $('#modal-showdown');
       if(sd){
@@ -9138,7 +9134,7 @@
           const labelHtml = p.cards ? `<span class="sd-label">${esc(p.handLabel||'')}</span>` : '<span class="sd-label sd-muck">未亮牌</span>';
           const pNet = (p.potWon||0) - (p.totalBet||0);
           const netCls = pNet>0 ? 'pos' : (pNet<0 ? 'neg' : 'zero');
-          return `<div class="sd-row ${winSeats.includes(i)?'win':''} ${p.folded?'out':''}">
+          return `<div class="sd-row ${winSeats.includes(i)?'win':''} ${p.folded?'out':''} ${i===view.you?'me':''}">
             <span class="avatar ${avCls(p.color)}">${esc((p.name||'?').slice(0,1))}</span>
             <span class="sd-name">${esc(p.name)}${i===view.you?'（你）':''}</span>
             <span class="sd-cards">${cardsHtml}</span>
