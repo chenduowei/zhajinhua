@@ -94,9 +94,9 @@ test('空座位收起：有空位一行汇总，满员整行不渲染', () => {
 test('复制成功态：按钮内变已复制约 1.6 秒恢复，不弹 toast', () => {
   const { copyDoneState } = roomUiFns();
   assert.deepEqual({ ...copyDoneState() }, { label: '已复制 ✓', holdMs: 1600 });
-  assert.match(html, /function setCopyDone\(\)/);
+  assert.match(html, /function setCopyDone\(btnSel, labSel, restore\)/);
   assert.match(html, /lab\.textContent = st\.label/);
-  assert.match(html, /lab\.textContent = '复制邀请文案'/);
+  assert.match(html, /lab\.textContent = restore \|\| '复制邀请文案'/);
   assert.doesNotMatch(html, /toast\(ok \? '邀请链接已复制/);
   // v7.0.3 起去系统分享页，文案直达剪贴板（详见 invite-copy-v703）
   assert.doesNotMatch(html, /navigator\.share/);

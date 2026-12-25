@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.1.1';
+const VERSION = 'v7.1.2';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -870,9 +870,9 @@ else bad('我的手牌未略大');
 if (/\.state-dot\.blind/.test(html) && html.includes('state-dot fold') && !html.includes('<span class="fold-tag">弃牌</span>'))
   ok('v6.7.1 状态瘦身（闷/看/弃/掉线/观战改头像角标圆点，无并排药丸）');
 else bad('状态角标瘦身未落地');
-const sumFn = (html.match(/function summaryTextFrom\(rows, meta\)\{[\s\S]{0,700}?\n    \}/) || [''])[0];
-if (/只留每人最后输赢/.test(html) && sumFn && !sumFn.includes('买入'))
-  ok('复制战绩极简版（只留输赢，无买入/余额）');
+const sumFn = html.slice(html.indexOf('/* @summary-text-begin */'), html.indexOf('/* @summary-text-end */'));
+if (/只留每人最后输赢/.test(html) && sumFn && !sumFn.includes('买入') && /summaryWhen\(meta\.ts\)/.test(sumFn))
+  ok('复制战绩极简版（只留输赢+时间，无买入/余额）');
 else bad('复制文案未极简');
 
 // 26) v5.4.3 正确性包（评测发现）
@@ -1273,8 +1273,8 @@ if (/mkBtn\('补码', 'rebuy', \(\)=>doAction\(\{type:'rebuy'\}\), view\.buyIn\)
   ok('v6.9.0 决胜补码钮短标签「补码」+金额，剩余次数在提示行');
 else bad('v6.9.0 决胜补码短标签/提示行剩余次数缺失');
 // 长标签只剩空间够的两处（筹码不够跟注二钮、未入局一钮），决胜分支不得再用
-if ((html.match(/mkBtn\('补码（剩'/g) || []).length === 2)
-  ok('v6.9.0 补码长标签仅剩二钮/一钮状态两处');
+if ((html.match(/mkBtn\('补码', 'rebuy', \(\)=>doAction\(\{type:'rebuy'\}\), view\.buyIn \+ ' · 剩'/g) || []).length === 2)
+  ok('v7.1.2 补码钮精简文案「补码 2000 · 剩N次」仅二钮/一钮状态两处');
 else bad('v6.9.0 补码长标签出现次数异常（决胜四钮分支可能又挤了）');
 
 if (/#action-btns\.row2 \.act-btn\{ flex:1 1 0; width:auto; max-width:132px/.test(html) && (html.match(/classList\.add\('row2'\)/g) || []).length === 4)
@@ -1510,7 +1510,7 @@ else bad('v7.0.8 桌面比牌提示条未悬浮');
 if (/class="invite-card"/.test(html) && (html.match(/class="code-tile"/g) || []).length === 4 &&
     !/id="lobby-subtitle"/.test(html) && !/id="lobby-hint"/.test(html) &&
     /class="btn room-main-btn invite-copy" id="btn-copy-invite"/.test(html) &&
-    /function setCopyDone\(\)/.test(html) && /已复制 ✓/.test(html) &&
+    /function setCopyDone\(btnSel, labSel, restore\)/.test(html) && /已复制 ✓/.test(html) &&
     !/toast\(ok \? '邀请链接已复制/.test(html))
   ok('v7.0.2 创建页邀请卡：四格房号瓷砖+全宽复制主按钮，成功按钮内变已复制不弹 toast，无副题/重复说明');
 else bad('v7.0.2 邀请卡未落地');
@@ -1670,6 +1670,29 @@ if (/function myCardsStayUp\(o\)/.test(html) && /Game\.myRevealedHand = view\.ha
     readFileSync(new URL('../tests/ui-refine-v711.test.mjs', import.meta.url), 'utf8').includes('不翻回'))
   ok('v7.1.1 自己牌亮开不翻回（登记局号保持亮开），单测在仓');
 else bad('v7.1.1 自己牌不翻回未落地');
+
+// v7.1.2 用户实测十一条
+if (/三张牌，一桌江湖/.test(html) && !/光随人走 · 三张定乾坤/.test(html) &&
+    /#screen-home \.btn-start\{ max-width:380px; min-height:50px;/.test(html) &&
+    /#screen-home \.id-card \.avatar\{ width:38px; height:38px;/.test(html))
+  ok('v7.1.2 首页副标题换新、头像名片与单机按钮收一档');
+else bad('v7.1.2 首页未落地');
+if (/function openSubPage\(fold\)/.test(html) && /function closeSubPage\(instant\)/.test(html) &&
+    /id="subpage-mask"/.test(html) && !/closeMore\(\); showSessionHistory\(\);/.test(html) &&
+    /Esc 逐级返回/.test(html))
+  ok('v7.1.2 设置子页弹窗+逐级返回（历史/详情不关下层）');
+else bad('v7.1.2 子页弹窗/导航栈未落地');
+if (/#more-mask \.fold-head\{ border-radius:14px; margin:2px 6px;/.test(html) &&
+    /\.rank-btn-row\{ justify-content:center; margin-top:14px;/.test(html) &&
+    /initSheetDrag\('#join-mask'/.test(html) && /initSheetDrag\('#more-mask'/.test(html))
+  ok('v7.1.2 hover 圆角内缩、牌型图鉴居中呼吸、sheet 拖拽统一（含加入页）');
+else bad('v7.1.2 hover/图鉴/拖拽未落地');
+if (/color-mix\(in srgb, var\(--panel\)/.test(html.slice(html.indexOf('v7.1.2 · 用户实测十一条'))) &&
+    /meta\.setAttribute\('content'/.test(html) &&
+    /setCopyDone\('#summary-copy', '#summary-copy-label', '复制战绩'\)/.test(html) &&
+    readFileSync(new URL('../tests/details-v712.test.mjs', import.meta.url), 'utf8').includes('逐级返回'))
+  ok('v7.1.2 主题整页氛围跟随、复制战绩同款效果，单测在仓');
+else bad('v7.1.2 主题/复制效果未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
