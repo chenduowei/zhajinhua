@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.1.3';
+const VERSION = 'v7.1.4';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1430,7 +1430,7 @@ else bad('v6.10.1 互动托盘仍遮操作坞');
 if (/function actBubbleState\(prev, key, now\)/.test(html) && /until:now \+ 3000/.test(html) && /data-act-bub/.test(html))
   ok('v6.10.1 行动气泡只显示约 3 秒不常驻');
 else bad('v6.10.1 行动气泡仍常驻');
-if (/\$\{dealerBadge\}<\/span>/.test(html) && /fmtPlateChips\(dispChips\)\)\}<\/span>\$\{stateDot\}/.test(html) && !/const secBadge = isTurn/.test(html) && !/createElement\('span'\); sec\.className = 'turn-sec'/.test(html))
+if (/\$\{dealerBadge\}<\/span>/.test(html) && /fmtPlateChips\(dispChips\)\)\}<\/span><\/span>\$\{stateDot\}/.test(html) && !/const secBadge = isTurn/.test(html) && !/createElement\('span'\); sec\.className = 'turn-sec'/.test(html))
   ok('状态徽章胶囊右侧居中（v7.0.7 用户定版），头像秒徽已删');
 else bad('状态角标/秒徽未去重');
 if (/sd-net/.test(html) && /const pNet = \(p\.potWon\|\|0\) - \(p\.totalBet\|\|0\)/.test(html) && /结算去重：桌心只留底池数/.test(html))
@@ -1543,10 +1543,10 @@ else bad('v7.0.3 邀请文案复制未落地');
 
 // v7.0.4 已下注融入名牌 / 状态角标放大 / 手机补位行随座位下移
 if (/function plateBetText\(totalBet\)/.test(html) &&
-    /<div class="bet-pill" aria-hidden="true">\$\{chipIc\}\$\{rollNumHTML\('bet' \+ seatIdx/.test(html) &&
+    /<div class="bet-pill" aria-hidden="true">\$\{chipIc\}<span class="static-num">/.test(html) &&
     !/class="plate-bet"/.test(html) &&
     /ariaParts\.push\('本局已下 ' \+ p\.totalBet\)/.test(html))
-  ok('v7.0.7 已下注药丸回手牌与胶囊间距（筹码图标+滚动数字），aria 本局已下保留');
+  ok('v7.0.7 已下注药丸回手牌与胶囊间距（筹码图标+静态数字 v7.1.4），aria 本局已下保留');
 else bad('v7.0.7 已下注药丸未落地');
 if (/grid-template-areas:"av nm st" "av ch st";/.test(html) &&
     /\.seat \.plate \.state-dot\{ position:static; grid-area:st; align-self:center;/.test(html))
@@ -1565,9 +1565,9 @@ else bad('v7.0.4 手机补位行修复未落地');
 // v7.0.5 组件手法融入：数字滚动 / toast 堆叠 / 气泡避让 / 四格打磨
 if (/function rollPlan\(fromText, toText\)/.test(html) && /function digitRollPos\(fromD, toD, dir\)/.test(html) &&
     /rollNumHTML\('pot', String\(to\)\)/.test(html) &&
-    /rollNumHTML\('chips' \+ seatIdx/.test(html) && /rollNumHTML\('bet' \+ seatIdx/.test(html) &&
+    !/rollNumHTML\('chips'/.test(html) && !/rollNumHTML\('bet'/.test(html) && /class="static-num"/.test(html) &&
     !/potAnimRaf/.test(html))
-  ok('v7.0.5 数字逐位滚动（number-flow 手法）：底池/名牌筹码/已下注，旧计数动画退役');
+  ok('数字逐位滚动只留底池（v7.1.4 用户定：名牌/已下改静态 tabular），旧计数动画退役');
 else bad('v7.0.5 数字滚动未落地');
 if (/id="toast-stack"/.test(html) && /function pushToastStack\(msg, ms\)/.test(html) &&
     /function toastStackLayout\(count, expanded\)/.test(html) &&
@@ -1584,8 +1584,8 @@ else bad('v7.0.6 toast 顶部居中未落地');
 if (/\.invite-copy\.copied \.copy-ic \.cp-check\{ stroke-dashoffset:0; \}/.test(html) &&
     /#btn-menu\[aria-expanded="true"\] \.menu-ic \.ml1/.test(html) &&
     /\[aria-pressed="false"\] \.snd-ic \.snd-slash\{ stroke-dashoffset:0; \}/.test(html) &&
-    /function flySendPlane\(\)/.test(html) && /@keyframes plane-fly/.test(html))
-  ok('v7.0.5 动态图标：复制变对勾/菜单变形×/音效声波斜线/发送纸飞机，状态驱动一次动效');
+    !/function flySendPlane/.test(html) && !/@keyframes plane-fly/.test(html))
+  ok('动态图标：复制变对勾/菜单变形×/音效声波斜线；发送小飞机已删（v7.1.4 用户定）');
 else bad('v7.0.5 动态图标未落地');
 if (/function bubblePlace\(anchor, size, viewport, obstacles, opts\)/.test(html) &&
     /function placeBubble\(bub, seatEl\)/.test(html) && /placeAllBubbles\(\);/.test(html) &&
@@ -1607,7 +1607,7 @@ if (/\.lobby-wrap \.seat-grid\{ overflow-x:hidden; overflow-y:auto;/.test(html) 
   ok('v7.0.6 等候座位网格禁横滚：移除钮热区外扩不再撑出横向滚动条，纵滚细条预留槽位');
 else bad('v7.0.6 等候网格横滚未修');
 if (/width:144px; max-width:none;/.test(html) && /width:198px;/.test(html) && /width:140px; column-gap:5px;/.test(html) &&
-    /\$\{esc\(p\.name\)\}<\/span><span class="\$\{chipsCls\}">\$\{rollNumHTML/.test(html) &&
+    /\$\{esc\(p\.name\)\}<\/span><span class="\$\{chipsCls\}"><span class="static-num">/.test(html) &&
     !/isMeSeat\?'（你）':''/.test(html) &&
     readFileSync(new URL('../tests/plate-toast-v706.test.mjs', import.meta.url), 'utf8').includes('等宽') &&
     html.includes("const PROTO_VERSION = 'v6.9.5'"))
@@ -1698,10 +1698,19 @@ else bad('v7.1.2 主题/复制效果未落地');
 if (/\.interact-tray\{ width:min\(780px, calc\(100% - 20px\)\); \}/.test(html) &&
     /#summary-mask \.btn-row \.btn\{/.test(html) &&
     /font-size:var\(--nm-base\); line-height:1\.12;/.test(html) &&
-    /\.roll-col\{ height:1\.18em; margin:-\.09em 0; \}/.test(html) &&
+    /\.roll-col\{ height:1\.24em; margin:-\.12em 0; \}/.test(html) &&
     readFileSync(new URL('../tests/align-v713.test.mjs', import.meta.url), 'utf8').includes('全桌同高'))
   ok('v7.1.3 托盘/结算条等宽、复制战绩等高、名牌筹码全桌同高、药丸数字不截断，单测在仓');
 else bad('v7.1.3 四条对齐未落地');
+
+// v7.1.4 手机端气泡槽位 / 数字口径
+if (/v7\.1\.4 气泡槽位统一/.test(html) && /onBubbleViewportResize/.test(html) &&
+    /\.seat \.bubble\.emoji\{[^}]*min-width:38px; height:28px;/.test(html) &&
+    /max-width:min\(68vw,264px\)/.test(html) &&
+    /cubic-bezier\(\.22,\.61,\.36,1\)/.test(html) &&
+    readFileSync(new URL('../tests/mobile-v714.test.mjs', import.meta.url), 'utf8').includes('同槽'))
+  ok('v7.1.4 气泡与牌型胶囊同槽不遮底池、表情定尺寸、打字气泡同槽、底池滚动去过冲，单测在仓');
+else bad('v7.1.4 手机端气泡/数字未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
