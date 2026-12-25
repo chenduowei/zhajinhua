@@ -5310,6 +5310,108 @@
       /* v7.2.1 首页三按钮等宽等高：网格三等分 + 拉伸，宽高全等 */
       #screen-home .home-alt-row{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:stretch; }
       #screen-home .home-alt-row .btn{ width:100%; height:100%; }
+
+      /* ====================================================================
+         v7.2.2 · 首页大按钮统一 + 呼吸感（用户实测：恢复房间大按钮与上方
+         按钮间隙过小——根因是 .restore-panel 只有 margin-bottom、没有
+         margin-top，与单机对局 0 间距贴死；回房卡 66px 高又与主按钮
+         56/54px 不齐，三次按钮仅 42px、行距 10/12/14/16 混杂）
+         一套令牌管全部首页大按钮：
+           列宽 --home-col 380：名片/单机/回房卡/恢复面板/提示/三按钮/
+             新手三步同宽同左右缘，桌面手机都居中对称；
+           主档高 --home-main-h 56（手机 54）：头像名片胶囊、单机对局、
+             回到房间卡三者等高；
+           次档高 --home-alt-h 48：创建/加入/更多设置、恢复房间/丢弃
+             等高（≥44 触控），与主档成清晰阶梯；
+           内胶囊高 --home-inner-h 40：编辑胶囊、头像、回房卡 × 同高；
+           行距 --home-gap 16（手机 14）：每一行之间同一个间距，
+             横向三按钮列距同值，留足呼吸、不贴紧堆叠；
+           圆角 --home-radius 18：全部大按钮同圆角。
+         回房卡/恢复面板出现时淡入上浮，点 × 关闭先平滑收起再隐藏，
+         下方内容随之平滑上移，不硬跳。 */
+      #screen-home{
+        --home-col:380px; --home-main-h:56px; --home-alt-h:48px;
+        --home-gap:16px; --home-radius:18px; --home-inner-h:40px;
+      }
+      @media (max-width:640px){
+        #screen-home{ --home-main-h:54px; --home-gap:14px; }
+      }
+      #screen-home .subtitle{ margin-bottom:calc(var(--home-gap) * 1.5); }
+      /* 主档两行：名片胶囊 + 单机对局 */
+      #screen-home .home-main-row{ max-width:var(--home-col); gap:var(--home-gap); }
+      #screen-home .home-main-row .id-card{
+        height:var(--home-main-h); min-height:var(--home-main-h);
+        grid-template-columns:var(--home-inner-h) minmax(0,1fr) auto;
+        border-radius:var(--home-radius);
+      }
+      #screen-home .home-main-row .id-card .avatar{
+        width:var(--home-inner-h); height:var(--home-inner-h); font-size:17px;
+      }
+      #screen-home .home-main-row .id-edit{
+        height:var(--home-inner-h); min-height:var(--home-inner-h); padding:0 16px;
+      }
+      #screen-home .home-main-row .btn-start{
+        height:var(--home-main-h); min-height:var(--home-main-h);
+        border-radius:var(--home-radius);
+      }
+      #screen-home .home-main-row .welcome-enter{
+        min-height:var(--home-alt-h); border-radius:var(--home-radius);
+      }
+      /* 回到房间卡：与主档同宽同高同圆角，与上方同行距 */
+      #screen-home .room-card{
+        width:100%; max-width:var(--home-col); height:var(--home-main-h);
+        margin:var(--home-gap) auto 0; padding:0 8px 0 16px; gap:12px;
+        border-radius:var(--home-radius); box-sizing:border-box;
+        animation:home-card-in .32s var(--ease-ios-out, ease-out) both;
+      }
+      #screen-home .room-card .rc-meta b{ line-height:1.3; }
+      #screen-home .room-card .rc-meta span{ line-height:1.35; }
+      #screen-home .room-card .rc-go{ font-size:15px; }
+      #screen-home .room-card .rc-x{
+        width:var(--home-inner-h); height:var(--home-inner-h);
+      }
+      #screen-home .room-card.closing{
+        animation:none; overflow:hidden; pointer-events:none; min-height:0;
+      }
+      /* 恢复上次房间面板：同列宽、与上方同行距（修 0 间距贴死），
+         恢复/丢弃两按钮等宽等高（次档）同圆角 */
+      #screen-home .restore-panel{
+        width:100%; max-width:var(--home-col); box-sizing:border-box;
+        margin:var(--home-gap) auto 0; padding:16px 18px;
+        border-radius:var(--home-radius);
+        animation:home-card-in .32s var(--ease-ios-out, ease-out) both;
+      }
+      #screen-home .restore-panel h3{ margin:0 0 6px; }
+      #screen-home .restore-panel .note-left{ margin:0 0 12px; line-height:1.6; }
+      #screen-home .restore-panel .btn-row{
+        display:grid; grid-template-columns:1fr 1fr; gap:12px;
+      }
+      #screen-home .restore-panel .btn-row .btn{
+        width:100%; height:var(--home-alt-h); min-height:var(--home-alt-h);
+        border-radius:var(--home-radius); font-size:16px;
+      }
+      @keyframes home-card-in{
+        from{ opacity:0; transform:translateY(8px); }
+        to{ opacity:1; transform:translateY(0); }
+      }
+      /* 提示行 + 次档三按钮：上下同行距，三钮等宽等高、列距同行距 */
+      #screen-home .home-start{
+        max-width:var(--home-col); margin:var(--home-gap) auto 0;
+      }
+      #screen-home .start-hint{ margin:0; }
+      #screen-home .home-alt-row{
+        max-width:var(--home-col); margin-top:var(--home-gap); gap:var(--home-gap);
+      }
+      #screen-home .home-alt-row .btn{
+        height:var(--home-alt-h); min-height:var(--home-alt-h);
+        border-radius:var(--home-radius);
+      }
+      #screen-home details.guide-mini{
+        max-width:var(--home-col); margin-top:calc(var(--home-gap) + 6px);
+      }
+      @media (prefers-reduced-motion: reduce){
+        #screen-home .room-card,#screen-home .restore-panel{ animation:none; }
+      }
     </style>
   </head>
   <body>
@@ -5506,7 +5608,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.2.1</p>
+        <p class="app-version">v7.2.2</p>
       </div>
     </section>
 
@@ -5896,7 +5998,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.2.1';
+    const APP_VERSION = 'v7.2.2';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -13712,7 +13814,24 @@
       roomCardEl.addEventListener('click', e=>{ if(e.target.closest('#room-card-x')) return; rejoinFromCard(); });
       roomCardEl.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); rejoinFromCard(); } });
       const rcx = $('#room-card-x');
-      if(rcx) rcx.addEventListener('click', e=>{ e.stopPropagation(); clearRoomCard(); toast('回房入口已关闭'); });
+      if(rcx) rcx.addEventListener('click', e=>{
+        e.stopPropagation();
+        /* v7.2.2 关闭平滑收起：先把高度/上距过渡到 0，下方内容随之上移，
+           再真正清除入口（减弱动效或已在收起时直接清除，不硬跳） */
+        const card = $('#room-card');
+        const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if(!card || card.hidden || card.classList.contains('closing') || reduce){
+          clearRoomCard(); toast('回房入口已关闭'); return;
+        }
+        card.classList.add('closing');
+        const done = ()=>{ card.classList.remove('closing'); clearRoomCard(); toast('回房入口已关闭'); };
+        if(!card.animate){ done(); return; }
+        const anim = card.animate([
+          { height:card.offsetHeight + 'px', marginTop:getComputedStyle(card).marginTop, opacity:1, borderWidth:'1px' },
+          { height:'0px', marginTop:'0px', opacity:0, borderWidth:'0px' },
+        ], { duration:240, easing:'cubic-bezier(.32,.72,0,1)', fill:'forwards' });
+        anim.onfinish = done; anim.oncancel = done;
+      });
     }
     refreshRoomCard();
     /* 顶栏唯一入口（聊天钮）：点开记录/聊天覆盖层并直接落到聊天页（清未读）；

@@ -58,7 +58,7 @@ test('换到空位（轮转映射）与连续换座：承诺始终跟人走', ()
 test('回房卡片明确可关闭：hidden 真隐藏 + 显眼关闭钮清入口', () => {
   assert.match(html, /\.room-card\[hidden\]\{ display:none !important; \}/);
   assert.match(html, /\.room-card \.rc-x\{[^}]*width:40px; height:40px/);
-  assert.match(html, /rcx\.addEventListener\('click', e=>\{ e\.stopPropagation\(\); clearRoomCard\(\);/);
+  assert.match(html, /rcx\.addEventListener\('click', e=>\{\s*e\.stopPropagation\(\);/); // v7.2.2 起先平滑收起再 clearRoomCard
   assert.match(html, /function clearRoomCard\(\)\{ try\{ localStorage\.removeItem\(ROOM_CARD_KEY\);/);
 });
 
