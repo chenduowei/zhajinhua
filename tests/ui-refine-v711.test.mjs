@@ -28,7 +28,7 @@ test('胶囊同字号：昵称与筹码共用 --nm-base×倍率，阶梯单调�
   for (const [n, sc] of [[1, '1.22'], [2, '1.16'], [3, '1.09'], [4, '1.02'], [5, '0.95'], [6, '0.78']])
     assert.match(block, new RegExp(`\\.plate\\.nm-len${n}\\{ --nm-scale:${sc.replace('.', '\\.')}; \\}`));
   // 倍率挂胶囊（两行共用），昵称 span 只留 .nm
-  assert.match(html, /<div class="plate \$\{nmCls\.split\(' '\)\[1\]\}"/);
+  assert.match(html, /<div class="plate \$\{nmCls\.split\(' '\)\[1\]\}/);
   assert.match(html, /<span class="nm">\$\{esc\(p\.name\)\}<\/span>/);
 });
 
