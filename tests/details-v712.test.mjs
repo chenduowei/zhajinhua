@@ -119,3 +119,12 @@ test('v7.1.2 底池结算丝滑：金光降档、飞筹钉住尺寸、飞完连�
   assert.match(html, /Game\.potCollectUntil = Date\.now\(\) \+ dur;/);
   assert.match(html, /c2\.classList\.add\('settled'\)/);
 });
+
+test('v7.1.2 toast 关闭钮：点 × 不进拖拽捕获、hover 展开只绑真鼠标', () => {
+  // 条身 pointerdown 对整条 setPointerCapture 会把 click 重定向到条身，
+  // × 的 click 收不到（桌面鼠标单条/折叠/展开三态全失效）——点 × 须短路
+  assert.match(html, /if\(e\.target\.closest\('\.toast-x'\)\) return;/);
+  assert.match(html, /x\.addEventListener\('click', e=>\{ e\.stopPropagation\(\); dismissToast\(it\); \}\);/);
+  // 触摸点按合成 mouseleave 会把刚展开的堆叠立刻收起：hover 只绑真鼠标
+  assert.match(html, /if\(!matchMedia\('\(hover:hover\) and \(pointer:fine\)'\)\.matches\) return;/);
+});

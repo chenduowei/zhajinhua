@@ -6139,6 +6139,9 @@
          轻点（位移小）切换展开/折叠（手机无 hover） */
       let sx = 0, dx = 0, moved = false;
       el.addEventListener('pointerdown', e=>{
+        // 点 × 不进拖拽：否则 setPointerCapture 把 click 重定向到条身，
+        // × 的 click 收不到（桌面鼠标三态全失效，v7.1.2 修）
+        if(e.target.closest('.toast-x')) return;
         sx = e.clientX; dx = 0; moved = false; it.dragging = true;
         try{ el.setPointerCapture(e.pointerId); }catch(err){}
       });
@@ -6178,6 +6181,10 @@
        手机靠点按条身切换（pushToastStack 内 pointer 逻辑） */
     (function(){
       const box = $('#toast-stack'); if(!box) return;
+      // 触摸设备点按会合成 mouseenter/mouseleave，mouseleave 会把点按
+      // 刚展开的堆叠立刻收起（手机展开态进不去，v7.1.2 修）：hover
+      // 展开只绑真鼠标设备
+      if(!matchMedia('(hover:hover) and (pointer:fine)').matches) return;
       box.addEventListener('mouseenter', ()=>setToastsExpanded(true));
       box.addEventListener('mouseleave', ()=>setToastsExpanded(false));
     })();
