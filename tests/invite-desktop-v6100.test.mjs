@@ -109,7 +109,7 @@ test('bump 脚本：升版后 14 处版本号一致，PROTO_VERSION 不动', () 
     const idx = readFileSync(join(dir, 'index.html'), 'utf8');
     assert.ok(idx.includes(`const APP_VERSION = '${next}'`));
     assert.ok(idx.includes(`class="app-version">${next}<`));
-    assert.ok(idx.includes("const PROTO_VERSION = 'v6.9.5'"), 'PROTO_VERSION 不得被 bump');
+    assert.ok(idx.includes("const PROTO_VERSION = 'v7.2.0'"), 'PROTO_VERSION 不得被 bump');
     assert.ok(readFileSync(join(dir, 'sw.js'), 'utf8').includes(`const VERSION = '${next}'`));
     assert.ok(readFileSync(join(dir, 'README.md'), 'utf8').includes(`当前版本 **${next}**`));
     assert.ok(readFileSync(join(dir, 'ROADMAP.md'), 'utf8').includes(`当前版本为 ${next}。`));

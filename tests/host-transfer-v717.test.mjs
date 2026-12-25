@@ -60,7 +60,7 @@ test('真切屏才收起临时浮层并复位三个入口 aria', () => {
   assert.equal(els['btn-chat-top'].attrs['aria-expanded'], 'false');
 });
 
-test('客人 STATE 路径仍走 showScreen 且协议版本不变', () => {
+test('客人 STATE 路径仍走 showScreen（协议 v7.2.0 升版见 room-features 测试）', () => {
   assert.match(html, /if\(msg\.view\.phase==='playing'\)\{ showScreen\('screen-game'\); hideModal\(\); \}/);
-  assert.match(html, /const PROTO_VERSION = 'v6\.9\.5'/);
+  assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
