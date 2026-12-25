@@ -1,80 +1,65 @@
-"""生成炸金花的主屏幕图标（纯矢量风格，与 icon.svg 同一画面）。
+"""生成/校正炸金花主屏幕图标（红桃描边 + 茎，透明底，与 icon.svg 同画面）。
 
 用法：python3 tools/make-icons.py
-产物：仓库根目录 icon-192.png / icon-512.png / icon-180.png（apple-touch-icon）
-      + icon-maskable-512.png（安卓自适应图标，四周留安全边）
-
-画面：深绿牌桌渐变圆角方 + 金边 + 一张微微左倾的白牌（红 A + 黑桃）。
-只依赖 Pillow，CI 不跑它；图标已随仓库提交，改版时手动重跑。
+母版为仓库根目录 icon-512.png。脚本先按 alpha 包围盒把图形居中
+（v7.2.6 前母版整体左偏约 25px/512，用户实测「图标好像没有居中」），
+再派生 icon-192.png / icon-180.png（apple-touch-icon）/
+icon-maskable-512.png（图形缩至 76% 留安全边）并同步 index.html 内
+64px favicon 的 base64。只依赖 Pillow，CI 不跑它。
 """
-from PIL import Image, ImageDraw, ImageFont
+import base64
+import io
+import re
 
-GREEN_TOP = (20, 104, 76)
-GREEN_BOTTOM = (7, 54, 38)
-GOLD = (217, 164, 65)
-CARD = (253, 252, 247)
-RED = (176, 30, 36)
-INK = (20, 33, 61)
-
-SERIF_BOLD = '/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf'
-SERIF = '/usr/share/fonts/truetype/freefont/FreeSerif.ttf'
+from PIL import Image
 
 
-def rounded_gradient(size, radius, pad=0):
-    """竖向渐变底 + 金色描边；pad=0 为圆角方（圆角外透明），pad>0 为满幅方形 + 内缩金边（maskable）"""
-    w = size
-    grad = Image.new('RGB', (1, w))
-    for y in range(w):
-        t = y / (w - 1)
-        grad.putpixel((0, y), tuple(int(GREEN_TOP[i] + (GREEN_BOTTOM[i] - GREEN_TOP[i]) * t) for i in range(3)))
-    grad = grad.resize((w, w))
-
-    img = Image.new('RGBA', (w, w), (0, 0, 0, 0))
-    if pad > 0:
-        img.paste(grad, (0, 0))  # maskable：整幅铺满，系统怎么裁都不露透明
-    else:
-        mask = Image.new('L', (w, w), 0)
-        ImageDraw.Draw(mask).rounded_rectangle([0, 0, w - 1, w - 1], radius=radius, fill=255)
-        img.paste(grad, (0, 0), mask)
-
-    d2 = ImageDraw.Draw(img)
-    lw = max(2, round(w * 0.028))
-    d2.rounded_rectangle([pad + lw / 2, pad + lw / 2, w - 1 - pad - lw / 2, w - 1 - pad - lw / 2],
-                         radius=radius, outline=GOLD + (255,), width=lw)
-    return img
+def centered(img):
+    """按 alpha 包围盒中心平移图形到画布中心（光学居中以包围盒为准）。"""
+    bbox = img.getchannel('A').getbbox()
+    if not bbox:
+        return img
+    w, h = img.size
+    dx = round((w - (bbox[0] + bbox[2])) / 2)
+    dy = round((h - (bbox[1] + bbox[3])) / 2)
+    if dx == 0 and dy == 0:
+        return img
+    out = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    out.alpha_composite(img, (dx, dy))
+    print(f'center shift dx={dx} dy={dy} (bbox {bbox})')
+    return out
 
 
-def card_layer(w):
-    """白牌（含红 A 与黑桃），返回比画布略大的 RGBA，供旋转后贴回"""
-    cw, ch = round(w * 0.33), round(w * 0.47)
-    card = Image.new('RGBA', (cw * 2, ch * 2), (0, 0, 0, 0))
-    d = ImageDraw.Draw(card)
-    ox, oy = cw // 2, ch // 2
-    d.rounded_rectangle([ox, oy, ox + cw, oy + ch], radius=round(cw * 0.13), fill=CARD + (255,))
-
-    # 左上角 A
-    fa = ImageFont.truetype(SERIF_BOLD, round(cw * 0.42))
-    d.text((ox + cw * 0.10, oy + ch * 0.02), 'A', font=fa, fill=RED + (255,))
-
-    # 中间黑桃
-    fs = ImageFont.truetype(SERIF, round(cw * 0.62))
-    sp = '\u2660'
-    bbox = d.textbbox((0, 0), sp, font=fs)
-    sw, sh = bbox[2] - bbox[0], bbox[3] - bbox[1]
-    d.text((ox + (cw - sw) / 2 - bbox[0], ogy := oy + ch * 0.56 - sh / 2 - bbox[1]), sp, font=fs, fill=INK + (255,))
-    return card
-
-
-def make(size, pad_ratio=0.0):
-    img = rounded_gradient(size, radius=round(size * 0.22), pad=round(size * pad_ratio))
-    card = card_layer(size).rotate(10, resample=Image.BICUBIC, expand=False)
-    # card_layer 画布是 2 倍宽高，中心对齐
-    img.alpha_composite(card, (size // 2 - card.width // 2, size // 2 - card.height // 2 - round(size * 0.01)))
-    return img
+def report(name, img):
+    bbox = img.getchannel('A').getbbox()
+    w, h = img.size
+    cx, cy = (bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2
+    print(f'{name}: {w}x{h} bbox={bbox} center=({cx:.1f},{cy:.1f}) '
+          f'canvas=({w/2:.1f},{h/2:.1f}) offset=({cx-w/2:+.1f},{cy-h/2:+.1f})')
 
 
 if __name__ == '__main__':
-    for name, size, pad in [('icon-192.png', 192, 0.0), ('icon-512.png', 512, 0.0),
-                            ('icon-180.png', 180, 0.0), ('icon-maskable-512.png', 512, 0.10)]:
-        make(size, pad).save(name, optimize=True)
-        print('wrote', name)
+    master = centered(Image.open('icon-512.png').convert('RGBA'))
+    master.save('icon-512.png', optimize=True)
+    report('icon-512.png', master)
+    for name, size in [('icon-192.png', 192), ('icon-180.png', 180)]:
+        img = master.resize((size, size), Image.LANCZOS)
+        img.save(name, optimize=True)
+        report(name, img)
+    # maskable：图形缩至 76% 居中，四周留安全边，系统裁切不切图形
+    inner = master.resize((round(512 * 0.76),) * 2, Image.LANCZOS)
+    maskable = Image.new('RGBA', (512, 512), (0, 0, 0, 0))
+    maskable.alpha_composite(inner, ((512 - inner.width) // 2, (512 - inner.height) // 2))
+    maskable.save('icon-maskable-512.png', optimize=True)
+    report('icon-maskable-512.png', maskable)
+    # favicon 64px 同步进 index.html
+    fav = master.resize((64, 64), Image.LANCZOS)
+    buf = io.BytesIO()
+    fav.save(buf, format='PNG', optimize=True)
+    b64 = base64.b64encode(buf.getvalue()).decode()
+    html = open('index.html', encoding='utf-8').read()
+    html2, n = re.subn(r'(rel="icon"[^>]*base64,)[A-Za-z0-9+/=]+', r'\g<1>' + b64, html)
+    assert n == 1, f'favicon 替换数 {n} != 1'
+    open('index.html', 'w', encoding='utf-8').write(html2)
+    report('favicon-64', fav)
+    print('favicon base64 synced into index.html')

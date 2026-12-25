@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.2.5';
+const VERSION = 'v7.2.6';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1785,6 +1785,14 @@ if (/v7\.2\.5 移除下标全量重映射/.test(html) &&
     readFileSync(new URL('../tests/room-polish-v725.test.mjs', import.meta.url), 'utf8').includes('整座轮转'))
   ok('v7.2.5 移除 AI 全路径不卡死（赢家被移除兜底/筹码不足补码出路/单机补 AI）、换座整座轮转、菜单去分组线，单测在仓');
 else bad('v7.2.5 房间打磨二未落地');
+
+// v7.2.6 换座平滑依次旋转零闪烁 + App 图标居中
+if (/v7\.2\.6 平滑轮转零闪烁/.test(html) &&
+    /Math\.min\(17, Math\.max\(0, now - lastNow\)\)/.test(html) &&
+    !/\.swap-ghost\{[^}]*drop-shadow/.test(html) &&
+    readFileSync(new URL('../tests/swap-rotate-v726.test.mjs', import.meta.url), 'utf8').includes('零闪烁'))
+  ok('v7.2.6 换座平滑依次旋转零闪烁（去光晕/克隆冻结/rAF 统一时钟/落位摘当前座）、App 图标居中，单测在仓');
+else bad('v7.2.6 平滑轮转未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }

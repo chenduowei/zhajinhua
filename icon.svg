@@ -1,16 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="炸金花">
-  <title>炸金花三张牌</title>
-  <defs>
-    <linearGradient id="felt" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#14684c"/>
-      <stop offset="1" stop-color="#073626"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="url(#felt)"/>
-  <rect x="14" y="14" width="484" height="484" rx="99" fill="none" stroke="#d9a441" stroke-width="14"/>
-  <g transform="rotate(10 256 256)">
-    <rect x="240" y="135" width="169" height="241" rx="22" fill="#fdfcf7"/>
-    <text x="256" y="208" font-family="Georgia, 'Times New Roman', serif" font-size="72" font-weight="bold" fill="#b01e24">A</text>
-    <path d="M324 232c-16-21-42-13-42 15 0 18 16 26 30 22-2 9-6 16-12 22h48c-6-6-10-13-12-22 14 4 30-4 30-22 0-28-26-36-42-15z" fill="#14213d"/>
-  </g>
+  <title>炸金花</title>
+  <!-- 与 icon-512.png 同画面：红桃描边 + 茎，图形包围盒居中于画布中心 (256,256) -->
+  <path d="M256 63 C 200 128, 88 205, 88 292 C 88 356, 138 402, 196 402 C 226 402, 246 386, 256 368 C 266 386, 286 402, 316 402 C 374 402, 424 356, 424 292 C 424 205, 312 128, 256 63 Z"
+        fill="none" stroke="#ff7171" stroke-width="44" stroke-linejoin="round"/>
+  <path d="M256 318 L176 470 L336 470 Z" fill="#ff5a5a"/>
 </svg>
