@@ -92,7 +92,7 @@ test('手机牌型胶囊调小、已下药丸居中补偿、筹码图标立体�
   assert.match(block, /\.seat\.pos-edge-l \.plate\{ transform:translateX\(-40%\); \}/);
   // v7.1.5 图标换底池同款立体筹码叠片，旧极简金环 svg 已删
   assert.doesNotMatch(html, /chip-ic/);
-  assert.match(html, /function betChipTier\(amount\)/);
+  assert.doesNotMatch(html, /function betChipTier/); // v7.1.6 图标不随金额变化
 });
 
 test('自己牌亮开不翻回：登记口径与保持逻辑真跑', () => {

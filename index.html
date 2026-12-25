@@ -5062,8 +5062,8 @@
          飞完再加 .settled，字号/筹码列/单注行全部连续过渡收起，无闪无突变 */
       .pot-amount,.pot-label{ transition:opacity .65s var(--ease-io); }
       .pot-chips{ transition:opacity .65s var(--ease-io), visibility 0s linear 0s; }
-      .table-center.settled .pot-chips{ display:flex; opacity:0;
-        visibility:hidden; transition:opacity .65s var(--ease-io), visibility 0s linear .65s; }
+      .table-center.settled .pot-chips{ display:flex; opacity:1; visibility:visible;
+        transition:opacity .65s var(--ease-io), visibility 0s linear 0s; }
       .stake-line{ min-height:1.35em; }
       .table-center.pot-verdict-flash{ animation:pot-verdict-flash .7s var(--ease-io) both; }
       @keyframes pot-verdict-flash{
@@ -5185,49 +5185,27 @@
       .seat-hand-label{ transition:opacity .18s var(--ease-io), transform .18s var(--ease-io); }
       .seat-hand-label.swapped-out{ opacity:0; transform:translateX(-50%) translateY(4px) scale(.9); }
       .seat .bubble.swap-in{ animation-delay:.14s; }
-      /* 2) 首页头像编辑胶囊与单机对局同一行：等宽两列、等高、左右对称。
-            新用户表单展开（名片隐藏）时回落单列，表单与主按钮上下排 */
-      .home-main-row{ max-width:640px; margin:0 auto; }
-      .home-main-row:has(#id-card:not([hidden])){
-        display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:stretch;
-      }
+      /* 2) 首页头像编辑胶囊与单机对局各一行（v7.1.6 用户定：改回原来
+            两行形式）：等宽（同 380 上限）等高（56px）、上下左右对称，
+            间距 12px；新用户表单展开时表单同宽、主按钮在其下一行 */
+      .home-main-row{ max-width:380px; margin:0 auto; display:flex; flex-direction:column; gap:12px; }
       #screen-home .home-main-row .id-zone{ margin:0; max-width:none; width:100%; }
       #screen-home .home-main-row .id-card{
-        max-width:none; width:100%; height:100%; min-height:56px; margin:0; box-sizing:border-box;
+        max-width:none; width:100%; height:56px; min-height:56px; margin:0; box-sizing:border-box;
+        grid-template-columns:38px minmax(0,1fr) auto; gap:10px; padding:7px 8px 7px 10px;
       }
+      #screen-home .home-main-row .id-card .avatar{ width:38px; height:38px; font-size:16px; }
+      #screen-home .home-main-row .id-card-name{ font-size:16px; }
+      #screen-home .home-main-row .id-edit{ min-height:34px; padding:0 12px; }
       #screen-home .home-main-row .btn-start{
-        width:100%; max-width:none; height:100%; min-height:56px; margin:0; box-sizing:border-box;
+        width:100%; max-width:none; height:56px; min-height:56px; margin:0; box-sizing:border-box;
       }
-      .home-main-row:not(:has(#id-card:not([hidden]))) .btn-start{ margin-top:14px; }
-      #screen-home .home-start{ max-width:640px; }
-      #screen-home .home-alt-row{ max-width:640px; }
+      #screen-home .home-main-row .welcome-form{ max-width:none; width:100%; margin:0; box-sizing:border-box; }
+      #screen-home .home-start{ max-width:380px; }
+      #screen-home .home-alt-row{ max-width:380px; }
       @media (max-width:640px){
-        .home-main-row:has(#id-card:not([hidden])){ gap:8px; }
-        #screen-home .home-main-row .id-card{
-          grid-template-columns:30px minmax(0,1fr) auto; gap:6px; padding:6px 6px 6px 8px;
-        }
-        #screen-home .home-main-row .id-card .avatar{ width:30px; height:30px; font-size:14px; }
-        #screen-home .home-main-row .id-card-name{ font-size:14px; letter-spacing:0; }
-        #screen-home .home-main-row .id-card-title{
-          font-size:11px; letter-spacing:0; white-space:normal; overflow:visible; text-overflow:clip; line-height:1.25;
-        }
-        #screen-home .home-main-row .id-edit{ min-height:44px; padding:0 7px; font-size:12px; }
-        #screen-home .home-main-row .btn-start{ font-size:17px; letter-spacing:.12em; text-indent:.12em; }
-      }
-      @media (max-width:360px){
-        #screen-home .home-main-row .id-card{ grid-template-columns:28px minmax(0,1fr) auto; gap:5px; padding:5px 5px 5px 7px; }
-        #screen-home .home-main-row .id-card .avatar{ width:28px; height:28px; font-size:13px; }
-        #screen-home .home-main-row .id-card-name{ font-size:13.5px; }
-        #screen-home .home-main-row .id-card-title{ font-size:10.5px; }
-        #screen-home .home-main-row .id-edit{ padding:0 7px; }
-        #screen-home .home-main-row .btn-start{ font-size:16px; }
-      }
-      @media (max-width:340px){
-        #screen-home .home-main-row .id-card{ grid-template-columns:24px minmax(0,1fr) auto; gap:4px; padding:5px 4px 5px 6px; }
-        #screen-home .home-main-row .id-card .avatar{ width:24px; height:24px; font-size:12px; }
-        #screen-home .home-main-row .id-card-name{ font-size:11.5px; }
-        #screen-home .home-main-row .id-card-title{ font-size:10px; }
-        #screen-home .home-main-row .id-edit{ padding:0 5px; font-size:11px; }
+        .home-main-row{ gap:10px; }
+        #screen-home .home-main-row .id-card,#screen-home .home-main-row .btn-start{ height:54px; min-height:54px; }
       }
       /* 3) 手机结算条与桌面同内容、绝不截断：文字可换行、小字自适应，
             条高 56px 内两行完整显示，不再单行省略号 */
@@ -5243,9 +5221,19 @@
         .result-strip .rs-text{ font-size:10px; }
         .result-strip .btn{ padding:.3rem .5rem; font-size:12px; }
       }
-      /* 4) 决胜/普通结算后底池不变小：保持原尺寸原位，飞筹结束后
-            底池标签+数字+筹码列同尺寸平滑淡出，下一局恢复 */
-      .table-center.settled .pot-amount,.table-center.settled .pot-label{ opacity:0; }
+      /* 4) 决胜/普通结算后底池不变小且常显（v7.1.6 用户定：取消 v7.1.5
+            淡出消失）：飞筹结束后底池标签+数字+筹码列保持原尺寸原位
+            显示最终底池，金光收束动画定格（数字微缩放 1→1.025→1 +
+            金辉缓升缓落），结算期间一直可见，下一局开始再重置 */
+      .table-center.settled .pot-amount,.table-center.settled .pot-label{ opacity:1; }
+      .table-center.settled .pot-chips{ display:flex; opacity:1; visibility:visible;
+        transition:opacity .65s var(--ease-io), visibility 0s linear 0s; }
+      .table-center.settled .pot-amount{ animation:pot-settle-glow .95s var(--ease-io) both; }
+      @keyframes pot-settle-glow{
+        0%{ transform:scale(1); filter:brightness(1); }
+        42%{ transform:scale(1.025); filter:brightness(1.16) drop-shadow(0 0 14px rgba(255,217,122,.42)); }
+        100%{ transform:scale(1); filter:brightness(1); }
+      }
       /* 5) 名牌胶囊左右间隙对称（用户实测：左侧头像几乎贴边、右侧状态
             角标间隙合适）：左内边距补齐到与右侧相等（手机 2→6 与右 6
             对齐、桌面 3→8 与右 8 对齐、大屏 3→9 与右 9 对齐），头像与
@@ -5270,39 +5258,35 @@
       @media (orientation:landscape) and (max-height:520px){
         .seat .plate,.seat.me .plate{ padding-left:6px; max-width:124px; }
       }
-      /* 6) 已下药丸图标换底池同款立体筹码叠片（用户追加：不喜欢原
-            极简金环小图标）：复用 .chip 面额配色（10蓝/20绿/50红/
-            100黑/500紫）与虚线边，叠片数随已下金额 1→2→3
-            （<50 单片、50–199 两叠、≥200 三叠，JS betChipTier）；
-            叠高封顶不超药丸高，居中/间距/数字不截断口径不变；
-            档位变化时 pop 一下（JS 按座位记档，座位重建不重播） */
-      .seat .bet-pill .bet-chips{ position:relative; width:15px; height:19px; flex:none; }
-      .seat .bet-pill .bet-chips .chip{ position:absolute; left:0; margin:0;
-        width:15px; height:15px; border-width:2px; font-size:0;
-        box-shadow:0 2px 4px rgba(0,0,0,.45), inset 0 0 0 1.5px rgba(0,0,0,.18); }
-      .seat .bet-pill .bet-chips.pop{ animation:bet-chip-pop .32s var(--ease-out); }
-      @keyframes bet-chip-pop{
-        0%{ transform:scale(.72) translateY(1.5px); }
-        60%{ transform:scale(1.1) translateY(-.5px); }
-        100%{ transform:scale(1) translateY(0); }
-      }
+      /* 6) 已下药丸静态极简筹码图标（v7.1.6 用户定：简单好看、不随
+            金额变化）：一枚深红筹码面 + 金色虚线齿边 + 内金环 + 中心
+            金菱，与整体金/深色语言一致；全金额同款同尺寸，无 pop */
+      .seat .bet-pill .bet-coin{ position:relative; width:15px; height:15px; flex:none;
+        border-radius:50%; box-sizing:border-box;
+        background:radial-gradient(circle at 35% 30%, #b84a42 0%, #8e2f2a 58%, #6e211d 100%);
+        border:2px dashed rgba(246,227,174,.92);
+        box-shadow:0 2px 4px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.22),
+          inset 0 1px 1px rgba(255,255,255,.28); }
+      .seat .bet-pill .bet-coin::before{ content:''; position:absolute; inset:2.5px;
+        border-radius:50%; border:1px solid rgba(246,227,174,.55); }
+      .seat .bet-pill .bet-coin::after{ content:''; position:absolute; left:50%; top:50%;
+        width:3.5px; height:3.5px; background:var(--gold-bright,#f0d078);
+        transform:translate(-50%,-50%) rotate(45deg); border-radius:.8px;
+        box-shadow:0 0 3px rgba(255,217,122,.55); }
       @media (min-width:641px){
-        .seat .bet-pill .bet-chips{ width:16px; height:20px; }
-        .seat .bet-pill .bet-chips .chip{ width:16px; height:16px; }
+        .seat .bet-pill .bet-coin{ width:16px; height:16px; }
       }
       @media (max-width:640px) and (orientation:portrait){
-        .seat .bet-pill .bet-chips{ width:14px; height:18px; }
-        .seat .bet-pill .bet-chips .chip{ width:14px; height:14px; }
+        .seat .bet-pill .bet-coin{ width:14px; height:14px; }
       }
       @media (orientation:landscape) and (max-height:520px){
-        .seat .bet-pill .bet-chips{ width:13px; height:17px; }
-        .seat .bet-pill .bet-chips .chip{ width:13px; height:13px; }
+        .seat .bet-pill .bet-coin{ width:13px; height:13px; }
       }
       @media (prefers-reduced-motion: reduce){
         .seat-hand-label{ transition:none !important; }
         .seat .bubble.swap-in{ animation-delay:0s !important; }
         .pot-amount,.pot-label{ transition:none !important; }
-        .seat .bet-pill .bet-chips.pop{ animation:none !important; }
+        .table-center.settled .pot-amount{ animation:none !important; }
       }
     </style>
   </head>
@@ -5382,8 +5366,8 @@
             <button class="btn ghost" id="btn-discard-snap" type="button">丢弃</button>
           </div>
         </div>
-        <!-- 1 + 2 主次按钮（v5.1.0）：主行动「单机对局」与头像名片同行等宽等高
-             （v7.1.5），下面只剩提示与联机的两个并列次按钮 -->
+        <!-- 1 + 2 主次按钮（v5.1.0）：主行动「单机对局」与头像名片各一行等宽等高
+             （v7.1.6 改回两行），下面只剩提示与联机的两个并列次按钮 -->
         <div class="home-start">
           <p class="start-hint" id="start-hint">一个人也能打 · 5 位 AI 陪练</p>
           <div class="home-alt-row">
@@ -5495,7 +5479,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.1.5</p>
+        <p class="app-version">v7.1.6</p>
       </div>
     </section>
 
@@ -5877,7 +5861,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.1.5';
+    const APP_VERSION = 'v7.1.6';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -7740,20 +7724,8 @@
       if(amt>=500) return ['c500','500']; if(amt>=100) return ['c100','100'];
       if(amt>=50) return ['c50','50']; if(amt>=20) return ['c20','20']; return ['c10','10'];
     }
-    /* v7.1.5 已下药丸筹码档位：颜色按面额体系 chipFor（10蓝/20绿/
-       50红/100黑/500紫，与底池筹码同款），叠片数随已下金额长：
-       <50 单片、50–199 两叠、≥200 三叠。纯视觉，金额以药丸数字为准 */
-    function betChipTier(amount){
-      const v = Math.round(Number(amount) || 0);
-      return { cls: chipFor(v)[0], n: v>=200 ? 3 : (v>=50 ? 2 : 1) };
-    }
-    function betChipsHTML(amount, popDelay){
-      const t = betChipTier(amount);
-      let chips = '';
-      for(let i=0;i<t.n;i++) chips += `<span class="chip ${t.cls}" style="bottom:${i*2}px;z-index:${i}"></span>`;
-      const pop = popDelay!=null ? ` pop" style="animation-delay:${popDelay}ms` : '';
-      return `<span class="bet-chips${pop}" aria-hidden="true">${chips}</span>`;
-    }
+    /* v7.1.6 已下药丸静态极简筹码图标：全金额同款，不随已下变化 */
+    const BET_COIN_HTML = '<span class="bet-coin" aria-hidden="true"></span>';
     /* 面额拆分（飞筹动画用）：把一笔金额按 500/100/50/20/10 贪心拆成筹码，
        从大到小排列，面额之和恒等于金额本身。余数 1–9（自定义底注）单独一枚
        印实际余数、配色 c10；金额小于 10 就一枚印实际金额；金额 ≤0 返回空数组。
@@ -7926,24 +7898,10 @@
           }
         }
         /* v7.0.7 用户定版：已下注药丸回到手牌与胶囊之间的间距居中
-           （小筹码图标 + 已下数，数字滚动保留）；已下为 0 不渲染，
-           间距预留恒定、座位定高不变。v7.1.5 图标换底池同款立体
-           筹码叠片，随已下金额变色/叠片（见 betChipTier） */
-        /* v7.1.5 药丸图标换底池同款立体筹码叠片，随已下金额变色/叠片
-           （betChipTier）；档位变化 pop 一下——按座位记档+时刻，座位
-           DOM 每帧重建时用负 animation-delay 续播同一动画，不重播不抖；
-           已下归零清档，下一局首现不 pop */
-        Game._betTier = Game._betTier || {};
-        let betPopDelay = null;
-        if(p.totalBet > 0){
-          const bt = betChipTier(p.totalBet), key = bt.cls + '-' + bt.n, prev = Game._betTier[seatIdx];
-          if(!prev) Game._betTier[seatIdx] = { key, at:0 };
-          else if(prev.key !== key) Game._betTier[seatIdx] = { key, at:Date.now() };
-          const elapsed = Date.now() - Game._betTier[seatIdx].at;
-          if(Game._betTier[seatIdx].at && elapsed < 320) betPopDelay = -elapsed;
-        } else delete Game._betTier[seatIdx];
+           （静态极简筹码图标 + 已下数，v7.1.6 图标不随金额变化）；
+           已下为 0 不渲染，间距预留恒定、座位定高不变 */
         const betPill = plateBetText(p.totalBet)
-          ? `<div class="bet-pill" aria-hidden="true">${betChipsHTML(p.totalBet, betPopDelay)}<span class="static-num">${esc(fmtPlateChips(p.totalBet))}</span></div>` : '';
+          ? `<div class="bet-pill" aria-hidden="true">${BET_COIN_HTML}<span class="static-num">${esc(fmtPlateChips(p.totalBet))}</span></div>` : '';
         const isRevealedCmp = disp!==0 && p.revealed && view.phase==='playing' && !faceBlocked;
         const isOffline = p.connected===false;
         const hasEventTag = isRevealedCmp || isOffline;
