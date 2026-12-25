@@ -17,18 +17,18 @@ test('真人互换与换空位都走动画（performSwap / moveToEmptySeat）', 
   assert.match(html, /function moveToEmptySeat\(a\)\{[\s\S]*?map\[i\] = i===a \? list\.length-1 : \(i>a \? i-1 : i\)[\s\S]*?playSwapAnim\(pending\);/);
 });
 
-test('弧线飞行：约 620ms 缓动、中点抬升、对飞分道、金色光晕克隆体不挡操作', () => {
-  assert.match(html, /const dur = reduced \? 200 : 620;/);
-  assert.match(html, /easing:'cubic-bezier\(\.22,\.9,\.28,1\)'/);
-  assert.match(html, /dy\/2 - lift \+ py/);
-  assert.match(html, /it\.from < it\.to \? 1 : -1/);
+test('弧线飞行（v7.2.4 逆时针轮转）：950ms 沿桌边弧采样、依次错峰、金色光晕克隆体不挡操作', () => {
+  assert.match(html, /const dur = reduced \? 200 : 950;/);
+  assert.match(html, /while\(a1 >= a0\) a1 -= Math\.PI\*2;.*恒逆时针走/);
+  assert.match(html, /i\*80/); // 依次错峰出发
+  assert.match(html, /逆时针探身再回/); // 未换座者也参与轮转波浪
   assert.match(html, /\.swap-ghost\{ position:fixed !important;[^}]*pointer-events:none;[^}]*drop-shadow\(0 0 14px rgba\(246,227,174,\.55\)\)/);
 });
 
 test('飞行期间原名牌隐藏防重影，结束与兜底都清理', () => {
   assert.match(html, /\.plate\.swap-hidden, \.seat-chip\.swap-hidden\{ opacity:0 !important; \}/);
   assert.match(html, /Game\.swapAnimTargets\.has\(seatIdx\)/); // 重渲染不露重影
-  assert.match(html, /setTimeout\(\(\)=>\{ if\(ghost\.isConnected\) finish\(\); \}, dur \+ 400\);/);
+  assert.match(html, /setTimeout\(\(\)=>\{ if\(ghost\.isConnected\) finish\(\); \}, dur \+ delay \+ 500\);/);
 });
 
 test('减弱动效降级淡入，协议保持 v7.2.0', () => {
