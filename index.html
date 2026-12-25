@@ -5345,7 +5345,9 @@
          下方内容随之平滑上移，不硬跳。 */
       #screen-home{
         --home-col:380px; --home-main-h:56px; --home-alt-h:48px;
-        --home-gap:16px; --home-radius:18px; --home-inner-h:42px;
+        --home-gap:16px; --home-radius:18px; --home-inner-h:44px;
+        /* v7.2.7 名片胶囊实际高 = 主档 +4px（见下方 id-card 说明） */
+        --home-id-h:calc(var(--home-main-h) + 4px);
       }
       @media (max-width:640px){
         #screen-home{ --home-main-h:54px; --home-gap:14px; }
@@ -5354,15 +5356,15 @@
       /* 主档两行：名片胶囊 + 单机对局 */
       #screen-home .home-main-row{ max-width:var(--home-col); gap:var(--home-gap); }
       #screen-home .home-main-row .id-card{
-        height:var(--home-main-h); min-height:var(--home-main-h);
+        height:var(--home-id-h); min-height:var(--home-id-h);
         grid-template-columns:var(--home-inner-h) minmax(0,1fr) auto;
         border-radius:var(--home-radius);
-        /* v7.2.5 光学补偿（用户实测胶囊看着比单机按钮矮一点）：几何实测
-           两者完全等宽等高（桌面 380×56 / 手机 362×54），显矮是视觉因素——
-           胶囊深色半透明+弱边框融进背景，金按钮实心+强辉光显大。
-           不动几何，提胶囊存在感：边框提亮、底色提一档、外影加深，
-           内元素 40→42 撑满高度，看起来与单机按钮同档。 */
-        padding-top:5px; padding-bottom:5px;
+        /* v7.2.5 光学补偿后用户仍实测胶囊明显比单机按钮小一点（v7.2.7）：
+           几何等高但深色半透明胶囊观感就是小一圈，光靠提亮不够——
+           胶囊实际高度主档 +4px（桌面 60 / 手机 58，单机 56/54），
+           宽度仍与单机完全一致，内元素 42→44 撑满，看起来同档饱满。 */
+        padding-top:calc((var(--home-id-h) - var(--home-inner-h)) / 2);
+        padding-bottom:calc((var(--home-id-h) - var(--home-inner-h)) / 2);
         border-color:rgba(246,227,174,.38);
         background:linear-gradient(180deg,
           color-mix(in srgb, var(--panel) 78%, white 14%),
@@ -5758,7 +5760,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.2.6</p>
+        <p class="app-version">v7.2.7</p>
       </div>
     </section>
 
@@ -6149,7 +6151,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.2.6';
+    const APP_VERSION = 'v7.2.7';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -12604,11 +12606,19 @@
       if(Game.E) afterChange();
       else { renderHostLobby(); broadcastLobby(); }
     }
-    /* ---- v7.2.6 换座整座轮转·平滑零闪烁（v7.2.5 换座整座轮转的再打磨）----
-       用户实测：动画还是不完美，要平滑依次旋转、不要闪烁。
-       全员逆时针依次轮转：整座克隆（手牌+已下药丸+名牌+牌型签一起）绕桌心旋转，
-       rAF 统一时钟连续求值、错峰均匀 45ms、时长随弧长，未换座者整座
-       小幅探身同拍参与；闪烁源逐个修见下方 playSwapAnim 与 .swap-ghost。
+    /* ---- v7.2.7 换座全员依次逆时针旋转（v7.2.5 整座轮转、v7.2.6 平滑零闪烁的再打磨）----
+       用户实测：每个玩家都要依次平滑逆时针旋转移动，而不是只动两家、
+       其他的闪烁直接变化。根因：座位屏幕位置按视角锚点排（disp =
+       seatIdx - anchor），换座涉及本人时锚点变化，未换座者屏幕位置
+       其实也整体轮转了一格——旧版只给他们小幅探身、落位瞬间跳到
+       新位置，就是肉眼的闪烁直变。
+       v7.2.7 全员真实位移：按屏幕位移判定——位置变了的（换座两家 +
+       锚点轮转波及的其余玩家）整座沿桌边弧线逆时针旋转到新位置；
+       位置没变的（本人恒在底部、或换座与本人无关时的旁观座位）整座
+       逆时针滑一格再平滑回位参与轮转波浪。没有一家原地闪烁直变。
+       整座克隆（手牌+已下药丸+名牌+牌型签一起）绕桌心旋转，
+       rAF 统一时钟连续求值、错峰均匀 45ms、时长随弧长；
+       闪烁源逐个修见下方 playSwapAnim 与 .swap-ghost。
        房主执行换座前先广播座位映射 map（旧座→新座），各端在旧画面上抓
        整座位置与克隆体；新状态渲染后克隆体沿弧线飞向新座落位，目标座
        整座飞行期间隐藏。真人互换、换 AI 座、换空位（中间玩家顺移）同播，
@@ -12673,6 +12683,8 @@
       };
       const ordered = pending.items.slice().sort((a,b)=>rankOf(a)-rankOf(b));
       const delayOf = new Map(ordered.map((it,i)=>[it, i*45]));
+      /* v7.2.7 一格的圆心角：原地座位逆时针滑一格的幅度口径 */
+      const stepAng = Math.PI*2 / Math.max(2, pending.items.length);
       const maxDelay = Math.max(0, ...delayOf.values());
       let dur = 920; // 下方按最长弧长定（长弧不鞭打、短弧不拖沓）
       const easeInOut = t => t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
@@ -12700,7 +12712,10 @@
         const tx = tr.left + tr.width/2, ty = tr.top + tr.height/2;
         const a0 = Math.atan2(sy - C.y, sx - C.x);
         const r0 = Math.hypot(sx - C.x, sy - C.y);
-        const mover = it.from !== it.to;
+        /* v7.2.7 按屏幕位移判定是否真移动：换座涉及本人时锚点轮转，
+           未换座者的目标座屏幕位置也变了，必须同样逆时针旋转过去，
+           不能探身后落位直跳（用户实测的闪烁直变根因） */
+        const mover = Math.hypot(tx - sx, ty - sy) > 4;
         let a1 = Math.atan2(ty - C.y, tx - C.x);
         const r1 = Math.hypot(tx - C.x, ty - C.y);
         if(mover){ while(a1 >= a0) a1 -= Math.PI*2; } // 恒逆时针走
@@ -12711,8 +12726,9 @@
       if(!flights.length){ Game.swapAnimTargets = null; Game.swapAnimUntil = 0; return; }
       /* 时长随最长弧长走：峰值速度恒定口径，长弧多给时间不鞭打；
          全员同一时长，依次轮转节奏整齐 */
-      const maxArc = Math.max(0, ...flights.filter(f=>f.mover)
-        .map(f=>Math.abs(f.a1-f.a0)*((f.r0+f.r1)/2)));
+      const maxArc = Math.max(0, ...flights
+        .map(f=>f.mover ? Math.abs(f.a1-f.a0)*((f.r0+f.r1)/2)
+                         : stepAng*0.9*f.r0)); // 原地滑一格的弧长也计入时长
       dur = Math.round(Math.min(1800, Math.max(880, 720 + maxArc*0.5)));
       Game.swapAnimUntil = Date.now() + dur + maxDelay + 2000;
       let raf = 0, safety = 0, finished = false;
@@ -12765,10 +12781,14 @@
             scX = (1 + (f.endScX-1)*e) * grow;
             scY = (1 + (f.endScY-1)*e) * grow;
           } else {
-            const a = f.a0 - lift*0.08; // 未换座者整座逆时针小幅探身再回
+            /* v7.2.7 原地座位整座逆时针滑一格再平滑回位（真实位移参与
+               轮转波浪，不是探身闪烁）；sin 曲线起落速度连续无跳变 */
+            const a = f.a0 - lift*stepAng*0.9;
             px = C.x + Math.cos(a)*f.r0 - f.sx;
-            py = C.y + Math.sin(a)*f.r0 - f.sy - lift*4;
-            scX = scY = 1 + lift*0.02;
+            py = C.y + Math.sin(a)*f.r0 - f.sy;
+            const grow = 1 + lift*0.02;
+            scX = (1 + (f.endScX-1)*e) * grow;
+            scY = (1 + (f.endScY-1)*e) * grow;
           }
           f.ghost.style.transform =
             `translate(${px.toFixed(2)}px,${py.toFixed(2)}px) scale(${scX.toFixed(4)},${scY.toFixed(4)})`;

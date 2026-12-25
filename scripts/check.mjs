@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.2.6';
+const VERSION = 'v7.2.7';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1793,6 +1793,15 @@ if (/v7\.2\.6 平滑轮转零闪烁/.test(html) &&
     readFileSync(new URL('../tests/swap-rotate-v726.test.mjs', import.meta.url), 'utf8').includes('零闪烁'))
   ok('v7.2.6 换座平滑依次旋转零闪烁（去光晕/克隆冻结/rAF 统一时钟/落位摘当前座）、App 图标居中，单测在仓');
 else bad('v7.2.6 平滑轮转未落地');
+
+// v7.2.7 换座全员依次逆时针旋转 + 首页胶囊实际放大
+if (/v7\.2\.7 换座全员依次逆时针旋转/.test(html) &&
+    /const mover = Math\.hypot\(tx - sx, ty - sy\) > 4;/.test(html) &&
+    /lift\*stepAng\*0\.9/.test(html) &&
+    /--home-id-h:calc\(var\(--home-main-h\) \+ 4px\);/.test(html) &&
+    readFileSync(new URL('../tests/swap-rotate-all-v727.test.mjs', import.meta.url), 'utf8').includes('全员真实位移'))
+  ok('v7.2.7 换座全员依次逆时针旋转（屏幕位移判定/原地滑一格）、首页胶囊实际高主档+4px，单测在仓');
+else bad('v7.2.7 全员轮转未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }

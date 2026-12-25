@@ -19,7 +19,7 @@ test('令牌口径：列宽 380 / 主档 56（手机 54）/ 次档 48 / 内胶�
   assert.equal(token('--home-col'), 380);
   assert.equal(token('--home-main-h'), 56);
   assert.equal(token('--home-alt-h'), 48);
-  assert.equal(token('--home-inner-h'), 42); // v7.2.5 光学补偿 40→42
+  assert.equal(token('--home-inner-h'), 44); // v7.2.7 胶囊实际放大，内元素 42→44
   assert.equal(token('--home-gap'), 16);
   assert.equal(token('--home-radius'), 18);
   assert.match(block, /@media \(max-width:640px\)\{\s*#screen-home\{ --home-main-h:54px; --home-gap:14px; \}/);
@@ -32,7 +32,7 @@ test('令牌口径：列宽 380 / 主档 56（手机 54）/ 次档 48 / 内胶�
 
 test('主档等宽等高：头像名片胶囊 / 单机对局 / 回到房间卡同列宽同高同圆角', () => {
   assert.match(block, /#screen-home \.home-main-row\{ max-width:var\(--home-col\); gap:var\(--home-gap\); \}/);
-  assert.match(block, /\.home-main-row \.id-card\{\s*height:var\(--home-main-h\); min-height:var\(--home-main-h\);/);
+  assert.match(block, /\.home-main-row \.id-card\{\s*height:var\(--home-id-h\); min-height:var\(--home-id-h\);/); // v7.2.7 胶囊主档+4px
   assert.match(block, /\.home-main-row \.btn-start\{\s*height:var\(--home-main-h\); min-height:var\(--home-main-h\);\s*border-radius:var\(--home-radius\);/);
   assert.match(block, /#screen-home \.room-card\{\s*width:100%; max-width:var\(--home-col\); height:var\(--home-main-h\);\s*margin:var\(--home-gap\) auto 0;/);
   assert.match(block, /#screen-home \.room-card\{[^}]*border-radius:var\(--home-radius\)/);
@@ -65,6 +65,6 @@ test('出现淡入 + 关闭平滑收起（WAAPI），减弱动效直接清除，
   assert.match(html, /card\.animate\(\[\s*\{ height:card\.offsetHeight \+ 'px'/);
   assert.match(html, /anim\.onfinish = done; anim\.oncancel = done;/);
   assert.match(html, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches/);
-  assert.match(html, /const APP_VERSION = 'v7\.2\.6';/);
+  assert.match(html, /const APP_VERSION = 'v7\.2\.7';/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/);
 });
