@@ -5479,7 +5479,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.1.6</p>
+        <p class="app-version">v7.1.7</p>
       </div>
     </section>
 
@@ -5861,7 +5861,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.1.6';
+    const APP_VERSION = 'v7.1.7';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -6382,16 +6382,21 @@
     })();
     function showScreen(id){
       // 同屏守卫（v5.7.0 转场）：客人 STATE 每秒都会 showScreen('screen-game')，
-      // 已在该屏时不摘挂 .active，入场动画只在真切屏时播一次
+      // 已在该屏时整段无操作——入场动画只在真切屏时播一次，客人打开的
+      // 互动盘 / 顶栏菜单 / 记录面板也不被每秒同步收起（v7.1.7 房主转让
+      // 后原房主变客人实测：面板打开即被下一条 STATE 关掉，来不及点表情）
       const cur = $('.screen.active');
-      if(!cur || cur.id !== id){
-        $$('.screen').forEach(s=>s.classList.remove('active'));
-        $('#'+id).classList.add('active');
-      }
-      // 切屏即收起牌桌的临时浮层（顶栏菜单 / 互动盘），不把开着的盘带进下一屏
+      if(cur && cur.id === id) return;
+      $$('.screen').forEach(s=>s.classList.remove('active'));
+      $('#'+id).classList.add('active');
+      // 真切屏才收起牌桌的临时浮层（顶栏菜单 / 互动盘 / 记录面板），
+      // 不把开着的盘带进下一屏；三个入口的 aria-expanded 一并复位
       const gm = $('#game-menu'); if(gm) gm.hidden = true;
       const tray = $('#interact-tray'); if(tray) tray.hidden = true;
+      const lp = $('#log-panel'); if(lp) lp.classList.remove('open');
       const ib = $('#btn-interact'); if(ib) ib.setAttribute('aria-expanded','false');
+      const mb = $('#btn-menu'); if(mb) mb.setAttribute('aria-expanded','false');
+      const ctb = $('#btn-chat-top'); if(ctb) ctb.setAttribute('aria-expanded','false');
     }
     function esc(s){
       return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

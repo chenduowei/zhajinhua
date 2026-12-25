@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.1.6';
+const VERSION = 'v7.1.7';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1038,7 +1038,7 @@ else bad('AI 结构性决策助手缺失');
 }
 
 // v5.7.0 精修包：转场 / 翻牌光泽 / 筹码落地阴影 / 判定条文字入场（纯表现层）
-if (/@keyframes screen-in/.test(html) && /cur\.id !== id/.test(html)
+if (/@keyframes screen-in/.test(html) && /cur\.id === id\) return;/.test(html)
   && /@keyframes modal-spring/.test(html) && /@keyframes sheet-spring/.test(html)
   && /@keyframes pop-in/.test(html) && /@keyframes tray-in/.test(html))
   ok('页面转场：切屏淡入缩放（同屏守卫防重播）+ 弹窗弹簧上滑 + 菜单/浮层锚点入场');
@@ -1726,6 +1726,13 @@ if (/\.seat-hand-label\.swapped-out\{ opacity:0;/.test(html) &&
     readFileSync(new URL('../tests/bubble-swap-v715.test.mjs', import.meta.url), 'utf8').includes('同槽轮换'))
   ok('v7.1.5 同槽轮换/620 等宽/结算条全文 + v7.1.6 首页两行等宽等高、底池不变小常显金光收束、药丸静态极简图标，单测在仓');
 else bad('v7.1.5/v7.1.6 未落地');
+
+// v7.1.7 房主转让后客人面板被每秒 STATE 收起修复
+if (/if\(cur && cur\.id === id\) return;/.test(html) &&
+    /const lp = \$\('#log-panel'\); if\(lp\) lp\.classList\.remove\('open'\);/.test(html) &&
+    readFileSync(new URL('../tests/host-transfer-v717.test.mjs', import.meta.url), 'utf8').includes('同屏 showScreen 无操作'))
+  ok('v7.1.7 客人 STATE 同步不收互动盘/菜单/记录面板，真切屏才收起，单测在仓');
+else bad('v7.1.7 客人面板同步收起修复未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
