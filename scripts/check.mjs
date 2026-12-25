@@ -1443,8 +1443,9 @@ else bad('v6.10.1 操作坞主次未修正');
 if (/duelPendingHint/.test(html) && /hint\.innerHTML = '比牌中…'/.test(html) && /\.cmp-cost\{ bottom:calc\(100% \+ 17px\)/.test(html))
   ok('v6.10.1 比牌对决文案不抢跑，选人药丸上移');
 else bad('v6.10.1 比牌文案/药丸未修正');
-if (/prop-eligible/.test(html) && /prop-ineligible/.test(html) && /toast-dock/.test(html))
-  ok('v6.10.1 投掷只亮在局座位，提示贴操作坞上方');
+if (/prop-eligible/.test(html) && /prop-ineligible/.test(html) && !/toast-dock/.test(html) &&
+    /把\$\{PROPS\[kind\]\.name\}扔过去（点空桌取消）`, 2200\);/.test(html))
+  ok('投掷只亮在局座位，选人提示走顶部 toast 堆叠不遮底池（v7.1.5）');
 else bad('v6.10.1 投掷选人未修正');
 if (/hand-label\.hl-low/.test(html) && /hand-label\.hl-mid/.test(html) && /hand-label\.hl-high/.test(html) && /function handLabelTier\(label\)/.test(html))
   ok('v6.10.1 牌型标签按牌力三档配色');
@@ -1571,8 +1572,8 @@ if (/function rollPlan\(fromText, toText\)/.test(html) && /function digitRollPos
 else bad('v7.0.5 数字滚动未落地');
 if (/id="toast-stack"/.test(html) && /function pushToastStack\(msg, ms\)/.test(html) &&
     /function toastStackLayout\(count, expanded\)/.test(html) &&
-    /if\(nearHand !== true && nearHand !== 'dock'\)\{ pushToastStack\(msg, ms\); return; \}/.test(html))
-  ok('v7.0.5 toast 堆叠（sonner 手法）：普通提示进堆叠，near-hand/dock 特殊条原落点');
+    /if\(nearHand !== true\)\{ pushToastStack\(msg, ms\); return; \}/.test(html))
+  ok('v7.0.5 toast 堆叠（sonner 手法）：普通/投掷提示进顶部堆叠，near-hand 特殊条原落点');
 else bad('v7.0.5 toast 堆叠未落地');
 if (/\.toast-stack\{ left:50%; right:auto; bottom:auto; transform:translateX\(-50%\);/.test(html) &&
     /top:calc\(env\(safe-area-inset-top,0px\) \+ 10px\); align-items:center;/.test(html) &&

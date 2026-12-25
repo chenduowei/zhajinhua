@@ -74,3 +74,39 @@ test('决胜后底池不变小：无 settled 字号砍档，同尺寸平滑淡�
   assert.match(html, /\.table-center\.settled \.pot-chips\{ display:flex; opacity:0;/);
   assert.doesNotMatch(html, /\.table-center\.settled \.pot-chips\{[^}]*height:0;/);
 });
+
+test('追加：投掷选人提示走顶部 toast 堆叠，不再贴牌桌中部遮底池', () => {
+  // armProp 提示无 dock 特殊落点，与普通 toast 同进顶部堆叠
+  assert.match(html, /toast\(`点一位在局玩家的座位，把\$\{PROPS\[kind\]\.name\}扔过去（点空桌取消）`, 2200\);/);
+  assert.doesNotMatch(html, /toast-dock/);
+  assert.doesNotMatch(html, /'dock'/);
+  assert.match(html, /if\(nearHand !== true\)\{ pushToastStack\(msg, ms\); return; \}/);
+  // 投掷动画本体保留（弧线飞道具 + 命中气泡）
+  assert.match(html, /function flyProp\(fromSeat, toSeat, kind\)/);
+  assert.match(html, /showEmojiBubble\(toSeat, def\.emoji\)/);
+});
+
+test('追加：名牌胶囊左右间隙对称，封顶同步放宽不截断', async () => {
+  // 左内边距补齐到与右侧相等：手机 6/6、桌面 8/8、大屏 9/9、横屏 6/6
+  assert.match(block, /\.seat \.plate,\.seat\.me \.plate\{ padding-left:6px; max-width:122px; \}/);
+  assert.match(block, /@media \(min-width:641px\)\{\s*\.seat \.plate,\.seat\.me \.plate\{ padding-left:8px; max-width:143px; \}/);
+  assert.match(block, /@media \(min-width:1600px\)\{\s*\.seat \.plate,\.seat\.me \.plate\{ padding-left:9px; max-width:169px; \}/);
+  assert.match(block, /@media \(orientation:landscape\) and \(max-height:520px\)\{\s*\.seat \.plate,\.seat\.me \.plate\{ padding-left:6px; max-width:124px; \}/);
+  // 贴合宽预算真跑：pad=左右内边距和，最坏/旧6字装进新封顶
+  const vm = (await import('node:vm')).default;
+  const b = html.indexOf('/* @component-polish-begin */');
+  const e = html.indexOf('/* @component-polish-end */', b);
+  const ctx = {}; vm.createContext(ctx); vm.runInContext(html.slice(b, e), ctx);
+  const { plateFitWidth } = vm.runInContext('({ plateFitWidth })', ctx);
+  const tiers = [
+    [12.6, 12, 24, 8, 17, 122], [13.8, 16, 30, 10, 19, 143],
+    [14.6, 16, 32, 12, 20, 152], [15.4, 16, 34, 12, 21, 159],
+    [16, 18, 36, 14, 22, 169], [12.2, 12, 23, 8, 16, 119],
+    [13, 12, 23, 8, 17, 124],
+  ];
+  for (const [base, pad, avatar, gap, badge, cap] of tiers) {
+    const tier = { base, pad, avatar, gap, badge };
+    assert.ok(plateFitWidth('五字昵称啊', '12.3万', tier) <= cap, `base=${base} 最坏装进封顶`);
+    assert.ok(plateFitWidth('六个字昵称啊', '12.3万', tier) <= cap, `base=${base} 旧6字装进封顶`);
+  }
+});

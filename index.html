@@ -3976,10 +3976,6 @@
       .seat.me.cmp-ineligible{ opacity:1 !important; filter:none; }
       .seat.prop-pick.prop-ineligible{ cursor:default; opacity:.55; filter:grayscale(.45); }
       .seat.prop-pick.prop-ineligible .plate{ border-color:rgba(255,255,255,.10); box-shadow:0 2px 6px rgba(0,0,0,.26); }
-      .toast.toast-dock{ top:30%; bottom:auto;
-        transform:translateX(-50%) translateY(-8px); }
-      .toast.toast-dock.show{ transform:translateX(-50%) translateY(0); }
-      @media (max-width:640px){ .toast.toast-dock{ top:26%; } }
       .sd-row{ grid-template-columns:26px minmax(0,1fr) 103px 54px 62px 58px; }
       /* v6.10.2 结算名单昵称统一字号（继承行字号 13/手机 12，全员一致）：
          结算弹窗加宽到 540，名字列桌面 ≈139px，6 字+「（你）」9×13=117
@@ -4311,7 +4307,8 @@
             座位手牌，已弃），手机落牌桌上方空区居中（原落点好，不动）。
             新条在前滑入，旧条缩放下沉露边压缩（最多露 3 条），hover/点按
             展开全部；窄桌面展开态限高滚动，避开右下座位名牌。特殊条
-            （near-hand/dock）不进堆叠，保持原落点。z 200 高于弹窗 150 */
+            （near-hand 已亮牌）不进堆叠，保持原落点；投掷选人提示 v7.1.5 起
+            改走顶部堆叠，不再贴牌桌中部遮底池。z 200 高于弹窗 150 */
       .toast-stack{ position:fixed; right:16px; bottom:118px; z-index:200;
         display:flex; flex-direction:column; align-items:flex-end; pointer-events:none;
         width:max-content; max-width:min(92vw,360px); }
@@ -5255,6 +5252,30 @@
       /* 4) 决胜/普通结算后底池不变小：保持原尺寸原位，飞筹结束后
             底池标签+数字+筹码列同尺寸平滑淡出，下一局恢复 */
       .table-center.settled .pot-amount,.table-center.settled .pot-label{ opacity:0; }
+      /* 5) 名牌胶囊左右间隙对称（用户实测：左侧头像几乎贴边、右侧状态
+            角标间隙合适）：左内边距补齐到与右侧相等（手机 2→6 与右 6
+            对齐、桌面 3→8 与右 8 对齐、大屏 3→9 与右 9 对齐），头像与
+            左边缘、角标与右边缘光学间隙一致；胶囊贴合宽封顶同步放宽
+            左增量（+4/+5/+6），昵称/筹码不截断（plateFitWidth 预算同步） */
+      .seat .plate,.seat.me .plate{ padding-left:6px; max-width:122px; }
+      @media (min-width:641px){
+        .seat .plate,.seat.me .plate{ padding-left:8px; max-width:143px; }
+      }
+      @media (min-width:1024px){
+        .seat .plate,.seat.me .plate{ max-width:152px; }
+      }
+      @media (min-width:1280px){
+        .seat .plate,.seat.me .plate{ max-width:159px; }
+      }
+      @media (min-width:1600px){
+        .seat .plate,.seat.me .plate{ padding-left:9px; max-width:169px; }
+      }
+      @media (max-width:640px) and (orientation:portrait) and (max-height:700px){
+        .seat .plate,.seat.me .plate{ max-width:119px; }
+      }
+      @media (orientation:landscape) and (max-height:520px){
+        .seat .plate,.seat.me .plate{ padding-left:6px; max-width:124px; }
+      }
       @media (prefers-reduced-motion: reduce){
         .seat-hand-label{ transition:none !important; }
         .seat .bubble.swap-in{ animation-delay:0s !important; }
@@ -6235,8 +6256,9 @@
     /* toast 堆叠（v7.0.5 sonner 手法）：普通提示进堆叠——新条在前滑入、
        旧条缩放下沉露边（最多露 3 条），各自独立计时，hover/点按展开
        全部并暂停计时，可点 × 或横滑关闭单条；同文案重复只刷新计时
-       并提到最前，不刷屏。特殊条（near-hand 已亮牌 / dock 投掷选人）
-       不进堆叠，保持原锚定落点单条呈现 */
+       并提到最前，不刷屏。特殊条只有 near-hand 已亮牌不进堆叠、
+       保持原锚定落点单条呈现；投掷选人提示与普通提示同走顶部堆叠
+       （v7.1.5 用户实测：原 dock 落点贴牌桌中部，手机端短暂遮底池） */
     const ToastStack = { items:[], expanded:false };
     function layoutToasts(){
       const box = $('#toast-stack'); if(!box) return;
@@ -6332,14 +6354,13 @@
       layoutToasts();
     }
     function toast(msg, ms, nearHand){
-      if(nearHand !== true && nearHand !== 'dock'){ pushToastStack(msg, ms); return; }
+      if(nearHand !== true){ pushToastStack(msg, ms); return; }
       const t = $('#toast'); t.textContent = msg;
-      t.classList.toggle('toast-near-hand', nearHand === true); // 已亮牌提示贴自己手牌正上方
-      t.classList.toggle('toast-dock', nearHand === 'dock'); // v6.10.1 投掷选人提示贴操作坞上方,不盖顶部座位
+      t.classList.add('toast-near-hand'); // 已亮牌提示贴自己手牌正上方
       t.style.left = ''; t.style.top = '';
       t.classList.add('show');
-      if(nearHand === true) positionNearHandToast(t);
-      clearTimeout(toastTimer); toastTimer = setTimeout(()=>{ t.classList.remove('show'); t.classList.remove('toast-near-hand'); t.classList.remove('toast-dock'); t.style.left = ''; t.style.top = ''; }, ms||2600);
+      positionNearHandToast(t);
+      clearTimeout(toastTimer); toastTimer = setTimeout(()=>{ t.classList.remove('show'); t.classList.remove('toast-near-hand'); t.style.left = ''; t.style.top = ''; }, ms||2600);
     }
     /* 堆叠展开：桌面 hover 展开看全部并暂停计时，移开折叠续计时；
        手机靠点按条身切换（pushToastStack 内 pointer 逻辑） */
@@ -9796,7 +9817,7 @@
       if(Game.propArm === kind){ cancelPropArm(); return; }
       Game.propArm = kind;
       closeEmojiPanel(); closeChatPanel();
-      toast(`点一位在局玩家的座位，把${PROPS[kind].name}扔过去（点空桌取消）`, 2200, 'dock');
+      toast(`点一位在局玩家的座位，把${PROPS[kind].name}扔过去（点空桌取消）`, 2200); // v7.1.5 顶部堆叠，不遮底池
       if(Game.view) renderGame(Game.view);
     }
     function cancelPropArm(){
