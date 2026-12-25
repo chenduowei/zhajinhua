@@ -4397,10 +4397,6 @@
         transition:stroke-dashoffset .32s var(--ease-io) .05s; }
       [aria-pressed="false"] .snd-ic .snd-arc{ opacity:0; transform:scale(.55); }
       [aria-pressed="false"] .snd-ic .snd-slash{ stroke-dashoffset:0; }
-      .plane-fly{ position:fixed; z-index:210; pointer-events:none; color:var(--gold-bright);
-        animation:plane-fly .65s var(--ease-io) forwards; }
-      @keyframes plane-fly{ 0%{ opacity:1; transform:translate(0,0) rotate(0deg); }
-        100%{ opacity:0; transform:translate(52px,-44px) rotate(14deg); } }
 
       /* ---------- v7.0.6 toast 顶部居中 / 等候网格禁横滚 / 名牌胶囊重设计 ----------
          1) toast 全场景统一顶部居中（sonner 右下角默认不适合本应用：大厅/
@@ -4980,7 +4976,6 @@
       @media (prefers-reduced-motion: reduce){
         .copy-ic .cp-back,.copy-ic .cp-front,.copy-ic .cp-check,.menu-ic .ml,
         .snd-ic .snd-arc,.snd-ic .snd-slash{ transition:none !important; }
-        .plane-fly{ display:none; }
         .roll-strip{ transition:none !important; }
         .roll-col.new,.roll-col.gone,.roll-static,.toast-item,.seat .bubble.placed,
         .otp-row .otp-cell.pop,.otp-row.error,.otp-row .otp-cell:focus,#btn-join.ready{ animation:none !important; }
@@ -5138,6 +5133,62 @@
       .roll-static{ line-height:1.18; }
       .roll-col{ height:1.18em; margin:-.09em 0; }
       .roll-strip > span{ height:1.18em; line-height:1.18; }
+
+      /* ====================================================================
+         v7.1.4 · 手机端气泡槽位 / 数字口径（用户真机反馈）
+         1 自己气泡与牌型胶囊同槽不遮底池 2 顶部表情定尺寸不挤压
+         3 删发送小飞机 4 名牌/已下静态数字、底池滚动去抖去截断
+         ==================================================================== */
+      /* 2) 表情气泡定尺寸：字形盒固定（iOS 表情字宽与行高各异曾被
+            max-width/行盒挤压错位），居中呈现、永不收缩 */
+      .seat .bubble.emoji{
+        display:grid; place-items:center; flex:none;
+        min-width:38px; height:28px; padding:0 8px;
+        line-height:1; max-width:none; white-space:nowrap;
+      }
+      /* 1) 手机打字气泡放宽：原 10em 限宽使打字文本折成高塔、视觉上
+            离开手牌槽位；放宽到 68vw 最多两行，与短语同槽同底边 */
+      @media (max-width:640px){
+        .seat .bubble.chat{
+          max-width:min(68vw,264px);
+          max-height:calc(2 * 1.35em + .6rem);
+        }
+        .seat.pos-top .bubble.chat{ max-width:min(68vw,264px); }
+      }
+      /* 4a) 名牌筹码/已下药丸静态数字：tabular 等宽直接更新，无位列
+             裁切、无滚动抖动（用户定：这两处去滚动，底池保留） */
+      .static-num{ font-variant-numeric:tabular-nums; line-height:1.18; white-space:nowrap; }
+      /* 4b) 底池滚动去抖去截断：条带过渡去弹簧过冲（过冲回弹正是
+             抖动感来源），位列行盒 1.18→1.24em（JS 位移同乘）字形
+             上下沿完整，容器居中生长、宽度与条带同时长同步 */
+      .roll-strip{ transition:transform .5s cubic-bezier(.22,.61,.36,1); }
+      .roll-num{ transition:width .5s cubic-bezier(.22,.61,.36,1); }
+      .roll-col{ height:1.24em; margin:-.12em 0; }
+      .roll-strip > span{ height:1.24em; line-height:1.24; }
+      .roll-static{ line-height:1.24; }
+      .pot-amount .roll-num{ justify-content:center; clip-path:inset(-.2em -.06em); }
+      /* 3) 发送小飞机已删：发送钮静态图标（.plane-fly 规则与 JS 一并移除） */
+      /* 5) 手机三者间距收紧（用户追加）：座位舱高 116→110（自己
+            120→114）、药丸高 20→19，--bet-bottom 同步使药丸仍居间距
+            正中；手牌—药丸—胶囊间距由 4–6px 收到约 2–3px，零重叠
+            零挤压，省出纵向空间让牌桌/底池更透气。桌面不动 */
+      @media (max-width:640px) and (orientation:portrait){
+        .seat{ height:110px; margin-top:-55px; --bet-bottom:38px; }
+        .seat.me{ height:114px; margin-top:-57px; --bet-bottom:37px; }
+        .seat .bet-pill{ height:19px; }
+        .table[data-seats="7"] .seat,.table[data-seats="8"] .seat{
+          height:100px; margin-top:-50px; --bet-bottom:37px; }
+        .table[data-seats="7"] .seat.me,.table[data-seats="8"] .seat.me{
+          height:108px; margin-top:-54px; --bet-bottom:38px; }
+      }
+      @media (max-width:640px) and (orientation:portrait) and (max-height:700px){
+        .seat{ height:102px; margin-top:-51px; --bet-bottom:37px; }
+        .seat.me{ height:108px; margin-top:-54px; --bet-bottom:36px; }
+        .table[data-seats="7"] .seat,.table[data-seats="8"] .seat{
+          height:98px; margin-top:-49px; --bet-bottom:36px; }
+        .table[data-seats="7"] .seat.me,.table[data-seats="8"] .seat.me{
+          height:104px; margin-top:-52px; --bet-bottom:37px; }
+      }
     </style>
   </head>
   <body>
@@ -5326,7 +5377,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.1.3</p>
+        <p class="app-version">v7.1.4</p>
       </div>
     </section>
 
@@ -5708,7 +5759,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.1.3';
+    const APP_VERSION = 'v7.1.4';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -6075,17 +6126,17 @@
          位数增减时由 applyRollAnimations 平滑过渡，不逐帧跳宽 */
       if(from == null || from === to || reducedMotion()){
         const cols = [...to].map(c=> /\d/.test(c)
-          ? `<span class="roll-col"><span class="roll-strip" style="transform:translateY(-${((10 + (+c)) * 1.18).toFixed(2)}em)">${rollStripDigits()}</span></span>`
+          ? `<span class="roll-col"><span class="roll-strip" style="transform:translateY(-${((10 + (+c)) * 1.24).toFixed(2)}em)">${rollStripDigits()}</span></span>`
           : `<span class="roll-static" style="animation:none">${esc(c)}</span>`).join('');
         return `<span class="roll-num" aria-hidden="true" style="width:${toEm}em">${cols}</span>`;
       }
       const plan = rollPlan(from, to);
       const cols = plan.cols.map(c=>{
         if(c.kind === 'static') return `<span class="roll-static">${esc(c.to)}</span>`;
-        if(!c.to) return `<span class="roll-col gone"><span class="roll-strip" style="transform:translateY(-${((10 + (+c.from)) * 1.18).toFixed(2)}em)">${rollStripDigits()}</span></span>`;
+        if(!c.to) return `<span class="roll-col gone"><span class="roll-strip" style="transform:translateY(-${((10 + (+c.from)) * 1.24).toFixed(2)}em)">${rollStripDigits()}</span></span>`;
         const pos = digitRollPos(c.from, c.to, plan.dir);
         const isNew = !c.from;
-        return `<span class="roll-col${isNew ? ' new' : ''}"><span class="roll-strip" data-roll-to="${pos.toPos}" style="transform:translateY(-${(pos.fromPos * 1.18).toFixed(2)}em)">${rollStripDigits()}</span></span>`;
+        return `<span class="roll-col${isNew ? ' new' : ''}"><span class="roll-strip" data-roll-to="${pos.toPos}" style="transform:translateY(-${(pos.fromPos * 1.24).toFixed(2)}em)">${rollStripDigits()}</span></span>`;
       }).join('');
       const fromEm = rollTextEm(from).toFixed(2);
       return `<span class="roll-num" aria-hidden="true" data-roll-w="${toEm}" style="width:${fromEm}em">${cols}</span>`;
@@ -6099,7 +6150,7 @@
       (root || document).querySelectorAll('.roll-strip[data-roll-to]').forEach(st=>{
         const to = st.dataset.rollTo;
         delete st.dataset.rollTo;
-        requestAnimationFrame(()=>requestAnimationFrame(()=>{ st.style.transform = `translateY(-${(+to * 1.18).toFixed(2)}em)`; }));
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{ st.style.transform = `translateY(-${(+to * 1.24).toFixed(2)}em)`; }));
       });
       (root || document).querySelectorAll('.roll-num[data-roll-w]').forEach(el=>{
         const w = el.dataset.rollW;
@@ -7748,7 +7799,7 @@
            金环 + 内环 + 中心点，去繁复齿纹，16px 仍清晰 */
         const chipIc = '<svg class="chip-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.6" fill="rgba(122,24,16,.92)" stroke="#ffd97a" stroke-width="1.5"/><circle cx="12" cy="12" r="5.9" fill="none" stroke="rgba(255,217,122,.6)" stroke-width="1"/><circle cx="12" cy="12" r="1.9" fill="#ffd97a"/></svg>';
         const betPill = plateBetText(p.totalBet)
-          ? `<div class="bet-pill" aria-hidden="true">${chipIc}${rollNumHTML('bet' + seatIdx, fmtPlateChips(p.totalBet))}</div>` : '';
+          ? `<div class="bet-pill" aria-hidden="true">${chipIc}<span class="static-num">${esc(fmtPlateChips(p.totalBet))}</span></div>` : '';
         const isRevealedCmp = disp!==0 && p.revealed && view.phase==='playing' && !faceBlocked;
         const isOffline = p.connected===false;
         const hasEventTag = isRevealedCmp || isOffline;
@@ -7848,7 +7899,7 @@
         seat.setAttribute('aria-label', ariaParts.join('，'));
         seat.innerHTML = `${bubble}${isFollowed && !labelHtml ? '<span class="follow-tag" aria-hidden="true">正在关注</span>' : ''}<div class="cards" aria-hidden="true">${cards}</div>${betPill}
           <div class="plate ${nmCls.split(' ')[1]}" aria-hidden="true"><span class="avatar-wrap">${ring}${secBadge}<span class="avatar ${avCls(p.color)}${isMeSeat && careerFrameTier() ? ' frame-'+careerFrameTier() : '' }">${esc((p.name||'?').slice(0,1))}</span>${dealerBadge}</span>
-          <span class="nm">${esc(p.name)}</span><span class="${chipsCls}">${rollNumHTML('chips' + seatIdx, fmtPlateChips(dispChips))}</span>${stateDot}</div>
+          <span class="nm">${esc(p.name)}</span><span class="${chipsCls}"><span class="static-num">${esc(fmtPlateChips(dispChips))}</span></span>${stateDot}</div>
           ${labelHtml}`;
         if(Game.cmpArm && cmpEligible(view, seatIdx)){
           /* 武装态直选：点可比头像立即比牌，没有确认 / 取消步骤 */
@@ -7988,7 +8039,7 @@
       }
       // 中心区
       const potEl = $('#pot-amount');
-      if(view.pot !== Game.prevPot && view.pot>0){ potEl.classList.remove('pulse'); void potEl.offsetWidth; potEl.classList.add('pulse'); if(view.turn===view.you) Haptics.play('chip'); }
+      if(view.pot !== Game.prevPot && view.pot>0){ if(view.turn===view.you) Haptics.play('chip'); } // v7.1.4 去底池 pulse 缩放：与数字滚动叠加正是抖动感，只留滚动
       Game.prevPot = view.pot;
       /* v4.0：决胜对决派彩前底池显示钉住获胜额（duelPotHold），滚到 0 后自动恢复 view 口径 */
       const potDisplayVal = Game.duelPotHold != null ? Game.duelPotHold
@@ -9429,7 +9480,6 @@
     function placeBubble(bub, seatEl){
       if(!bub || !seatEl || !bub.isConnected) return;
       const cards = seatEl.querySelector('.cards');
-      const label = seatEl.querySelector('.seat-hand-label');
       const cr = cards ? cards.getBoundingClientRect() : seatEl.getBoundingClientRect();
       /* 位置锁定（v7.1.2 防抖）：气泡出现后锁定座位内坐标，每帧重渲染
          不再重算——锚点手牌动画/胶囊宽度变化曾让 shift 钳位来回跳。
@@ -9439,7 +9489,8 @@
       if(entry && entry.lockedPos &&
          Math.abs(anchorCx - entry.lockedPos.anchorCx) < 3 &&
          Math.abs(anchorTop - entry.lockedPos.anchorTop) < 3 &&
-         entry.lockedPos.vw === window.innerWidth){
+         entry.lockedPos.vw === window.innerWidth &&
+         entry.lockedPos.vh === window.innerHeight){
         const L = entry.lockedPos;
         bub.classList.add('placed', 'side-' + L.side, 'locked');
         bub.style.left = L.left + 'px';
@@ -9448,9 +9499,13 @@
         bub.style.setProperty('--arrow-y', L.arrowY + 'px');
         return;
       }
-      const lr = label ? label.getBoundingClientRect() : null;
+      /* v7.1.4 气泡槽位统一：锚点只认手牌上沿，气泡底边恒在手牌上方
+         8px——挂牌型胶囊时气泡与胶囊同槽（z 序盖住胶囊 3 秒、过期
+         胶囊自现），不再叠到胶囊上方遮底池（自己看牌发互动实测），
+         顶部座位也不再被胶囊顶进桌沿挤压错位。内置短语/打字/表情
+         三类同槽同位，与看牌与否无关 */
       const anchor = { left:cr.left, right:cr.right, width:cr.width,
-        top: lr ? Math.min(cr.top, lr.top) : cr.top, bottom:cr.bottom, height:cr.height };
+        top:cr.top, bottom:cr.bottom, height:cr.height };
       const obstacles = [];
       document.querySelectorAll('.seat .plate').forEach(pl=>{
         if(seatEl.contains(pl)) return;
@@ -9471,7 +9526,7 @@
       bub.style.setProperty('--arrow-y', Math.round(pos.arrowY) + 'px');
       if(entry) entry.lockedPos = { left, top, side:pos.side,
         arrowX:Math.round(pos.arrowX), arrowY:Math.round(pos.arrowY),
-        anchorCx, anchorTop, vw:window.innerWidth };
+        anchorCx, anchorTop, vw:window.innerWidth, vh:window.innerHeight };
       requestAnimationFrame(()=>bub.classList.add('locked'));
     }
     function placeAllBubbles(){
@@ -9479,6 +9534,19 @@
         placeBubble(bub, bub.closest('.seat'));
       });
     }
+    /* v7.1.4 键盘/视口几何变化（手机打字发送气泡跑位根因：键盘弹起时
+       布局压缩、气泡在压缩几何里落位锁定，键盘收起后座位回位而气泡
+       锁在旧坐标）：视口尺寸一变就解除锁定按新几何重落位 */
+    let bubResizeT = null;
+    function onBubbleViewportResize(){
+      clearTimeout(bubResizeT);
+      bubResizeT = setTimeout(()=>{
+        if(Game.bubbles) Object.values(Game.bubbles).forEach(e=>{ e.lockedPos = null; });
+        placeAllBubbles();
+      }, 60);
+    }
+    window.addEventListener('resize', onBubbleViewportResize);
+    if(window.visualViewport) window.visualViewport.addEventListener('resize', onBubbleViewportResize);
     const BUBBLE_MS = 3000;
     function showSeatBubble(seatIdx, cls, text){
       Game.bubbles = Game.bubbles || {};
@@ -9584,19 +9652,6 @@
         `<div class="chat-row${en.self ? ' self' : ''}"><span class="chat-name">${esc(en.name || '玩家')}</span>${en.spec ? '<span class="spec-tag">观战</span>' : ''}<span class="chat-sep">：</span>${esc(en.text || '')}</div>`
       ).join('');
     }
-    /* 发送纸飞机（v7.0.5 动态图标）：发送成功瞬间从发送钮窜出一架小飞机
-       向上飘走淡出（克隆浮层，互动盘收起也不打断）；减弱动效 CSS 直接隐藏 */
-    function flySendPlane(){
-      const btn = $('#chat-send'); if(!btn) return;
-      const r = btn.getBoundingClientRect();
-      const el = document.createElement('div');
-      el.className = 'plane-fly'; el.setAttribute('aria-hidden', 'true');
-      el.innerHTML = '<svg class="ic" viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>';
-      el.style.left = (r.left + r.width / 2 - 10) + 'px';
-      el.style.top = (r.top - 6) + 'px';
-      document.body.appendChild(el);
-      setTimeout(()=>el.remove(), 700);
-    }
     function sendChat(){
       const inp = $('#chat-input'); if(!inp) return;
       const text = inp.value.trim();
@@ -9607,20 +9662,22 @@
       inp.value = '';
       const t = Array.from(text).slice(0, CHAT_MAX).join('');
       AudioFX.click();
-      flySendPlane();
+      /* v7.1.4 先收盘 + 输入框失焦（键盘收起、布局回位）再落气泡：
+         打字气泡与内置短语同槽同位，不在键盘压缩几何里锁定坐标。
+         发送成功才收盘；空文本 / 被限流的提前 return 不收盘、草稿不丢 */
+      closeEmojiPanel();
+      if(document.activeElement === inp) inp.blur();
       if(Game.mode === 'guest'){
         if(Game.hostConn && Game.hostConn.open) Game.hostConn.send({ t:MSG.CHAT, text:t });
         // 本端即时呈现（房主不回发给发送者本人，与表情同一口径）
         if(Game.spectating) pushChat({ seat:-1, name:myName(), text:t, spec:true, self:true });
         else { pushChat({ seat:Game.myIdx, name:myName(), text:t, spec:false, self:true }); showChatBubble(Game.myIdx, t); }
-        closeEmojiPanel(); // 文字发送成功 → 整盘收起回牌桌（发送钮与回车同路，都经此函数）
         return;
       }
       // 单机 / 房主：本地呈现；房主再中转给全桌（含观战连接）
       pushChat({ seat:Game.myIdx, name:myName(), text:t, spec:false, self:true });
       showChatBubble(Game.myIdx, t);
       if(Game.mode === 'host') relayToAll({ t:MSG.CHAT, seat:Game.myIdx, name:myName(), text:t, spec:false }, null);
-      closeEmojiPanel(); // 同上：发送成功才收盘；空文本 / 被限流的提前 return 不收盘
     }
     /* 预设快捷短语发送（清单第 3 条）：不另开通道——把短语放进聊天输入框后走
        sendChat() 原路发送，与自由发言完全同一套防护：本端 2 秒限流、40 字截断、
@@ -13013,7 +13070,7 @@
       const ib = $('#btn-interact'); if(ib) ib.setAttribute('aria-expanded','false');
     });
     const chatSendBtn = $('#chat-send');
-    if(chatSendBtn) chatSendBtn.addEventListener('click', ()=>{ sendChat(); const inp = $('#chat-input'); if(inp) inp.focus(); });
+    if(chatSendBtn) chatSendBtn.addEventListener('click', ()=>{ sendChat(); }); // v7.1.4 发送后收盘失焦，不再回焦重开键盘
     const chatInp = $('#chat-input');
     if(chatInp) chatInp.addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); sendChat(); } });
     /* v4.0 本地跳过：对决呈现期间点桌面任意处（细条/详情

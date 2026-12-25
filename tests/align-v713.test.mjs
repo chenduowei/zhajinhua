@@ -50,11 +50,11 @@ test('名牌筹码全桌同高：字号恒定 --nm-base 不随昵称字数倍率
   }
 });
 
-test('已下药丸数字不截断：位列行盒 1.18em、JS 位移同乘、纵向不裁', () => {
-  assert.match(block, /\.roll-col\{ height:1\.18em; margin:-\.09em 0; \}/);
-  assert.match(block, /\.roll-strip > span\{ height:1\.18em; line-height:1\.18; \}/);
+test('数字不截断：位列行盒 1.24em（v7.1.4 底池）、JS 位移同乘、纵向不裁', () => {
+  assert.match(html, /\.roll-col\{ height:1\.24em; margin:-\.12em 0; \}/); // v7.1.4 块
+  assert.match(html, /\.roll-strip > span\{ height:1\.24em; line-height:1\.24; \}/);
   assert.match(block, /\.roll-num\{ overflow:visible; clip-path:inset\(-\.14em 0\); align-items:center; \}/);
-  // 三处初始位移 + 一处动画目标位移全部乘 1.18，无旧 1em 位移残留
-  assert.equal((html.match(/\* 1\.18\)\.toFixed\(2\)/g) || []).length, 4);
-  assert.ok(!/translateY\(-\$\{(10 \+|pos\.fromPos|to\})/.test(html), '无未乘 1.18 的条带位移');
+  // 三处初始位移 + 一处动画目标位移全部乘 1.24，无旧 1em 位移残留
+  assert.equal((html.match(/\* 1\.24\)\.toFixed\(2\)/g) || []).length, 4);
+  assert.ok(!/translateY\(-\$\{(10 \+|pos\.fromPos|to\})/.test(html), '无未乘 1.24 的条带位移');
 });

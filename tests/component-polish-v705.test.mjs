@@ -115,10 +115,12 @@ test('四格视觉状态：已填/焦点/填满/错误抖动', () => {
   assert.equal(otpVisualState(['1', '2', '3', '4'], -1, true).shake, true);
 });
 
-test('接线：底池/名牌筹码/已下注走逐位滚动，aria 报最终值', () => {
+test('接线：底池逐位滚动、名牌/已下静态数字（v7.1.4），aria 报最终值', () => {
   assert.match(html, /el\.innerHTML = rollNumHTML\('pot', String\(to\)\)/);
-  assert.match(html, /rollNumHTML\('chips' \+ seatIdx, fmtPlateChips\(dispChips\)\)/);
-  assert.match(html, /rollNumHTML\('bet' \+ seatIdx, fmtPlateChips\(p\.totalBet\)\)/);
+  // v7.1.4 用户定：名牌/已下改静态数字，滚动只留底池
+  assert.doesNotMatch(html, /rollNumHTML\('chips'/);
+  assert.doesNotMatch(html, /rollNumHTML\('bet'/);
+  assert.match(html, /<span class="static-num">\$\{esc\(fmtPlateChips\(dispChips\)\)\}<\/span>/);
   assert.match(html, /potEl\.setAttribute\('aria-label', '底池 ' \+ potDisplayVal\)/);
   assert.match(html, /class="roll-num" aria-hidden="true"/);
   assert.doesNotMatch(html, /potAnimRaf/);
@@ -139,7 +141,6 @@ test('接线：气泡实测落位，四格错误抖动与填满呼吸', () => {
   assert.match(html, /jb\.classList\.toggle\('ready'/);
   assert.match(html, /@keyframes otp-shake/);
   assert.match(html, /\.roll-strip\{ transition:none !important; \}/);
-  assert.match(html, /\.plane-fly\{ display:none; \}/);
 });
 
 test('toast 落点：全场景统一顶部居中（v7.0.6 改，右下角退役）', () => {
@@ -148,12 +149,12 @@ test('toast 落点：全场景统一顶部居中（v7.0.6 改，右下角退役�
   assert.match(html, /box\.classList\.toggle\('expanded', on\)/);
 });
 
-test('动态图标：复制对勾/菜单×/音效声波/纸飞机状态驱动', () => {
+test('动态图标：复制对勾/菜单×/音效声波状态驱动（纸飞机 v7.1.4 已删）', () => {
   assert.match(html, /class="ic sm copy-ic"/);
   assert.match(html, /\.invite-copy\.copied \.copy-ic \.cp-check\{ stroke-dashoffset:0; \}/);
   assert.match(html, /#btn-menu\[aria-expanded="true"\] \.menu-ic \.ml2\{ opacity:0;/);
   assert.match(html, /\[aria-pressed="false"\] \.snd-ic \.snd-arc\{ opacity:0;/);
-  assert.match(html, /function flySendPlane\(\)/);
-  assert.match(html, /flySendPlane\(\);/);
+  assert.doesNotMatch(html, /function flySendPlane/);
+  assert.doesNotMatch(html, /@keyframes plane-fly/);
   assert.doesNotMatch(html, /id="i-(menu|copy|volume|volume-off)"/);
 });
