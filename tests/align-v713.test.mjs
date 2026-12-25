@@ -18,10 +18,10 @@ function polishFns() {
   return vm.runInContext('({ nameFontScale, plateFitWidth })', ctx);
 }
 
-test('互动托盘与结算条等宽：桌面同 780、手机同减坞内边距', () => {
-  assert.match(block, /\.interact-tray\{ width:min\(780px, calc\(100% - 20px\)\); \}/);
-  assert.match(block, /\.result-strip\{ width:min\(780px, 100%\); \}/);
-  assert.match(block, /\.result-strip\.has-rebuy\{ width:min\(780px, calc\(100% - 20px\)\); \}/);
+test('互动托盘与结算条等宽：以原托盘 620 为准（v7.1.5 纠正）、手机同减坞内边距', () => {
+  assert.match(block, /\.interact-tray\{ width:min\(620px, calc\(100% - 20px\)\); \}/);
+  assert.match(block, /\.result-strip\{ width:min\(620px, 100%\); \}/);
+  assert.match(block, /\.result-strip\.has-rebuy\{ width:min\(620px, calc\(100% - 20px\)\); \}/);
 });
 
 test('复制战绩与右侧按钮等高：去 invite-copy margin-top、同高同圆角等分宽', () => {

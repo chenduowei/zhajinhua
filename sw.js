@@ -1,5 +1,5 @@
-/* 炸金花 · 轻量 Service Worker（v7.1.4）
- * v7.1.4：仅版本号随发版更新（本轮改动在 index.html 内：托盘/结算条等宽、复制战绩等高、名牌筹码全桌同高、已下药丸数字不截断），
+/* 炸金花 · 轻量 Service Worker（v7.1.5）
+ * v7.1.5：仅版本号随发版更新（本轮改动在 index.html 内：气泡/牌型胶囊同槽轮换、首页同行、托盘/结算条 620 等宽、手机结算条全文、底池不变小），
  *         缓存策略与更新确认逻辑同 v6.9.6，无变化。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
@@ -18,7 +18,7 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.1.4';
+const VERSION = 'v7.1.5';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 

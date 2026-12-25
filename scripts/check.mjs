@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.1.4';
+const VERSION = 'v7.1.5';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -635,7 +635,7 @@ else bad('轮次提示仍偏长（360px 下会被省略号截断）');
 if (/@media \(min-width:900px\)\{[\s\S]{0,260}?\.pcard\{ --w:46px; \}/.test(html)) ok('≥900px 牌面放大一档（对手 46 / 自己 64）');
 else bad('大屏牌面未放大（1280 宽下仍像缩略图）');
 // 18.10 局末桌心（v5.4.4 口径）：持续显示底池总额与圈数，只收陶片行
-if (html.includes("centerEl.classList.toggle('settled', view.phase==='ended' && !outcomeHold(view)") && html.includes('Game.potCollectUntil') && /\.table-center\.settled \.pot-chips\{ display:flex; opacity:0; height:0;/.test(html))
+if (html.includes("centerEl.classList.toggle('settled', view.phase==='ended' && !outcomeHold(view)") && html.includes('Game.potCollectUntil') && /\.table-center\.settled \.pot-chips\{ display:flex; opacity:0;/.test(html))
   ok('局末桌心保留底池总额/圈数，只收陶片行（不显示大号 0）');
 else bad('局末桌心口径不对');
 
@@ -1695,7 +1695,7 @@ if (/color-mix\(in srgb, var\(--panel\)/.test(html.slice(html.indexOf('v7.1.2 ·
 else bad('v7.1.2 主题/复制效果未落地');
 
 // v7.1.3 用户实测四条对齐
-if (/\.interact-tray\{ width:min\(780px, calc\(100% - 20px\)\); \}/.test(html) &&
+if (/\.interact-tray\{ width:min\(620px, calc\(100% - 20px\)\); \}/.test(html) &&
     /#summary-mask \.btn-row \.btn\{/.test(html) &&
     /font-size:var\(--nm-base\); line-height:1\.12;/.test(html) &&
     /\.roll-col\{ height:1\.24em; margin:-\.12em 0; \}/.test(html) &&
@@ -1711,6 +1711,18 @@ if (/v7\.1\.4 气泡槽位统一/.test(html) && /onBubbleViewportResize/.test(ht
     readFileSync(new URL('../tests/mobile-v714.test.mjs', import.meta.url), 'utf8').includes('同槽'))
   ok('v7.1.4 气泡与牌型胶囊同槽不遮底池、表情定尺寸、打字气泡同槽、底池滚动去过冲，单测在仓');
 else bad('v7.1.4 手机端气泡/数字未落地');
+
+// v7.1.5 同槽轮换 / 首页同行 / 等宽纠正 / 结算条全文 / 底池不缩小
+if (/\.seat-hand-label\.swapped-out\{ opacity:0;/.test(html) &&
+    /entry\.swapIn = !\(Game\.bubbles\[seatIdx\]/.test(html) &&
+    /\.home-main-row:has\(#id-card:not\(\[hidden\]\)\)\{/.test(html) &&
+    /\.result-strip\{ width:min\(620px, 100%\); \}/.test(html) &&
+    /\.result-strip \.rs-text\{\s*white-space:normal; overflow:visible;/.test(html) &&
+    /\.table-center\.settled \.pot-amount,\.table-center\.settled \.pot-label\{ opacity:0; \}/.test(html) &&
+    !/\.table-center\.settled \.pot-amount\{ font-size:/.test(html) &&
+    readFileSync(new URL('../tests/bubble-swap-v715.test.mjs', import.meta.url), 'utf8').includes('同槽轮换'))
+  ok('v7.1.5 气泡/牌型胶囊同槽轮换、首页同行等宽等高、托盘结算条 620 等宽、手机结算条全文、底池不变小同尺寸淡出，单测在仓');
+else bad('v7.1.5 五条未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
