@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.2.2';
+const VERSION = 'v7.2.3';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -809,7 +809,7 @@ if (/function potAnchorEl\(\)\{ return document\.querySelector\('\.table-center'
   && (html.match(/const potEl = potAnchorEl\(\);/g) || []).length >= 2)
   ok('飞筹锚点恒为桌心（下注落点 + 收池起点都是底池中心，局末隐藏底池数字也不跑偏）');
 else bad('飞筹仍锚 #pot-amount（局末被隐藏时从左上角飞出）');
-if (/const MAX_SEATS = 8;/.test(html) && /7:\[\[50,86\]/.test(html) && /8:\[\[50,85\.5\]/.test(html) && /8:\[\[50,83\]/.test(html)
+if (/const MAX_SEATS = 8;/.test(html) && /7:\[\[50,86\]/.test(html) && /8:\[\[50,86\]/.test(html) && /8:\[\[50,84\]/.test(html)
   && /Math\.min\(MAX_SEATS, n\)/.test(html) && !/players\.length >= 6|roster\.length>=6|count >= 6/.test(html))
   ok('联机座位上限 8（7/8 人桌面 + 竖屏坐标齐全，满员/补位/大厅空位同一口径）');
 else bad('座位上限未升到 8 或坐标缺失');
@@ -1192,7 +1192,7 @@ if (!/i-globe/.test(html) && /stroke-width="1\.7"/.test(html)
   && (html.match(/viewBox="0 0 24 24"/g) || []).length >= 17)
   ok('图标系统统一：17 个符号图标同 24 viewBox/1.9 描边，动态图标（复制/菜单/音效/发送）改内联部件动画，未用符号已删');
 else bad('图标系统未统一');
-if (/8:\[\[50,83\],\[17\.5,70\.5\],\[16,45\.5\]/.test(html)
+if (/8:\[\[50,84\],\[15,72\],\[15,46\]/.test(html)
   && /\.table\[data-seats="8"\] \.seat\{ height:96px/.test(html)
   && /\.table\[data-seats="8"\] \.seat \.pcard\{ --w:30px; \}/.test(html))
   ok('8 人满桌手机几何：座位舱收紧 + 坐标拉开，360px 相邻座位不再重叠');
@@ -1760,6 +1760,14 @@ if (/--home-col:380px; --home-main-h:56px; --home-alt-h:48px;/.test(html) &&
     readFileSync(new URL('../tests/home-buttons-v722.test.mjs', import.meta.url), 'utf8').includes('呼吸感'))
   ok('v7.2.2 首页大按钮统一（列宽/主次档高/内胶囊/行距/圆角一套令牌，恢复面板不再 0 间距贴死，回房卡平滑收起），单测在仓');
 else bad('v7.2.2 首页大按钮统一未落地');
+
+// v7.2.3 换座动画：映射广播 + 名牌 FLIP 弧线飞行 + 减弱动效淡入
+if (/kind:'swap-anim', map/.test(html) &&
+    /function playSwapAnim\(pending\)/.test(html) &&
+    /\.swap-ghost\{ position:fixed !important;/.test(html) &&
+    readFileSync(new URL('../tests/seat-swap-anim-v723.test.mjs', import.meta.url), 'utf8').includes('弧线飞行'))
+  ok('v7.2.3 换座动画（真人互换对飞/换空位滑座/全桌同看/减弱动效淡入），单测在仓');
+else bad('v7.2.3 换座动画未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }

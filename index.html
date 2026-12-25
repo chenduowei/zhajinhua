@@ -5306,6 +5306,12 @@
       .seat.swap-pick .plate{ outline:2px dashed rgba(246,227,174,.85); outline-offset:2px; }
       .state-dot.away{ background:#7a5a12; color:#ffe9b0; }
       .seat-chip.swap-pick{ cursor:pointer; outline:2px dashed rgba(246,227,174,.7); outline-offset:-2px; }
+      /* v7.2.3 换座动画：名牌克隆体沿弧线飞向新座（FLIP），原名牌飞行期间
+         隐藏防重影；金色光晕克制点缀，克隆体不挡操作（pointer-events:none） */
+      .swap-ghost{ position:fixed !important; margin:0 !important; z-index:90; pointer-events:none;
+        will-change:transform,opacity;
+        filter:drop-shadow(0 10px 22px rgba(0,0,0,.45)) drop-shadow(0 0 14px rgba(246,227,174,.55)); }
+      .plate.swap-hidden, .seat-chip.swap-hidden{ opacity:0 !important; }
       .game-menu{ max-height:min(78vh,560px); overflow-y:auto; }
       /* v7.2.1 首页三按钮等宽等高：网格三等分 + 拉伸，宽高全等 */
       #screen-home .home-alt-row{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:stretch; }
@@ -5411,6 +5417,79 @@
       }
       @media (prefers-reduced-motion: reduce){
         #screen-home .room-card,#screen-home .restore-panel{ animation:none; }
+      }
+
+      /* v7.2.3 7-8 人牌桌去挤（用户实测：超过 6 人电脑/手机都挤）：
+         座位沿椭圆拉开（SLOT_POS 7/8 坐标）+ 座位舱/手牌/名牌收一档，
+         两侧座位纵向错层、桌心底池不被遮；≤6 人一字不动 */
+      @media (min-width:1024px){
+        .table[data-seats="7"] .seat,.table[data-seats="8"] .seat{
+          width:140px; height:130px; margin-left:-70px; margin-top:-65px; }
+        .table[data-seats="7"] .seat.me,.table[data-seats="8"] .seat.me{
+          width:204px; height:150px; margin-left:-102px; margin-top:-75px; }
+        .table[data-seats="7"] .seat .pcard,.table[data-seats="8"] .seat .pcard{ --w:46px; }
+        .table[data-seats="7"] .seat.me .pcard,.table[data-seats="8"] .seat.me .pcard{ --w:56px; }
+        .table[data-seats="7"] .seat .plate,.table[data-seats="8"] .seat .plate{ width:152px; }
+        .table[data-seats="7"] .seat.me .plate,.table[data-seats="8"] .seat.me .plate{ width:180px; }
+        .table[data-seats="7"] .seat .plate .avatar-wrap,.table[data-seats="8"] .seat .plate .avatar-wrap{ width:32px; height:32px; }
+        .table[data-seats="7"] .seat .plate .timer-ring,.table[data-seats="8"] .seat .plate .timer-ring{ width:40px; height:40px; }
+      }
+      @media (min-width:1600px){
+        .table[data-seats="7"] .seat,.table[data-seats="8"] .seat{
+          width:154px; height:140px; margin-left:-77px; margin-top:-70px; }
+        .table[data-seats="7"] .seat.me,.table[data-seats="8"] .seat.me{
+          width:220px; height:158px; margin-left:-110px; margin-top:-79px; }
+        .table[data-seats="7"] .seat .pcard,.table[data-seats="8"] .seat .pcard{ --w:50px; }
+        .table[data-seats="7"] .seat.me .pcard,.table[data-seats="8"] .seat.me .pcard{ --w:60px; }
+        .table[data-seats="7"] .seat .plate,.table[data-seats="8"] .seat .plate{ width:164px; }
+        .table[data-seats="7"] .seat.me .plate,.table[data-seats="8"] .seat.me .plate{ width:192px; }
+      }
+      @media (max-width:640px) and (orientation:portrait){
+        .table[data-seats="7"] .seat,.table[data-seats="8"] .seat{
+          width:94px; height:96px; margin-left:-47px; margin-top:-48px; }
+        .table[data-seats="7"] .seat.me,.table[data-seats="8"] .seat.me{
+          width:140px; height:104px; margin-left:-70px; margin-top:-52px; }
+        .table[data-seats="7"] .seat .pcard,.table[data-seats="8"] .seat .pcard{ --w:30px; }
+        .table[data-seats="7"] .seat.me .pcard,.table[data-seats="8"] .seat.me .pcard{ --w:34px; }
+      }
+
+      /* v7.2.3 精选动效三件（手法源自 @halfxai 动效库清单，零依赖手写同款，不装库）：
+         1) 赢局撒花 .win-confetti：金屑自自己座位上方散开，z 25 在操作坞（z 30）
+            之下，永不遮结算条；pointer-events none 不挡操作；减弱动效 JS 直接不播
+         2) 流光边框：轮到自己时跟注主按钮一道克制金色流光沿边框滑过并呼吸，
+            别人回合 .my-turn 不挂、完全静止
+         3) 果冻按压：主要按钮按下微压（横纵不等比 squash），松开弹簧过冲回弹；
+            只动 transform，不影响布局与热区 */
+      .win-confetti{ position:fixed; z-index:25; pointer-events:none; border-radius:2px;
+        will-change:transform,opacity; }
+      .win-confetti.dot{ border-radius:50%; }
+      .actionbar.my-turn{ box-shadow:0 -10px 24px rgba(0,0,0,.32), 0 -1px 0 rgba(246,227,174,.35), 0 -6px 22px rgba(232,193,90,.14); }
+      .actionbar.my-turn #action-btns .act-btn.primary::before{
+        content:""; position:absolute; inset:-2px; border-radius:inherit; pointer-events:none;
+        padding:2px;
+        background:linear-gradient(110deg, rgba(255,217,122,0) 18%, rgba(255,240,196,.95) 50%, rgba(255,217,122,0) 82%);
+        background-size:230% 100%;
+        -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        -webkit-mask-composite:xor; mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        mask-composite:exclude;
+        animation:stream-border 1.7s linear infinite;
+      }
+      @keyframes stream-border{ from{ background-position:120% 0; } to{ background-position:-120% 0; } }
+      .btn,.act-btn,.raise-chip,.id-edit,.emoji-toggle,.raise-cancel,.icon-btn{
+        transition:transform .46s cubic-bezier(.34,1.75,.4,1), filter .2s var(--ease-io),
+          box-shadow .3s var(--ease-io), background-color .25s var(--ease-io), border-color .25s var(--ease-io);
+      }
+      .btn:active,.id-edit:active,.emoji-toggle:active,.raise-cancel:active,.icon-btn:active{
+        transform:scale(.97,.94); filter:brightness(.96); transition-duration:.08s; }
+      .act-btn:active{ transform:scale(.955,.92) translateY(1px); filter:brightness(.95); transition-duration:.08s; }
+      .raise-chip:active{ transform:scale(.93,.9); transition-duration:.08s; }
+      .btn:disabled:active,.act-btn:disabled:active{ transform:none; }
+      @media (prefers-reduced-motion: reduce){
+        .win-confetti{ display:none !important; }
+        .actionbar.my-turn #action-btns .act-btn.primary::before{ animation:none !important; opacity:.55; }
+        .btn,.act-btn,.raise-chip,.id-edit,.emoji-toggle,.raise-cancel,.icon-btn{ transition:none !important; }
+        .btn:active,.act-btn:active,.raise-chip:active,.id-edit:active,
+        .emoji-toggle:active,.raise-cancel:active,.icon-btn:active{ transform:none !important; }
       }
     </style>
   </head>
@@ -5608,7 +5687,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.2.2</p>
+        <p class="app-version">v7.2.3</p>
       </div>
     </section>
 
@@ -5998,7 +6077,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.2.2';
+    const APP_VERSION = 'v7.2.3';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -7690,7 +7769,7 @@
          座位集合，渲染贴 .speaking）、座位小反应去重（prevFoldMap 上一帧弃牌态 / bounceHand
          已播赢家轻跳的局号） */
       propArm:null, lastPropAt:0, propAt:{}, voicePeers:{}, speakingSeats:new Set(),
-      prevFoldMap:{}, prevFoldHand:0, bounceHand:0,
+      prevFoldMap:{}, prevFoldHand:0, bounceHand:0, confettiHand:0,
       /* 极简第二步：手牌「盖牌」本地防窥开关——纯本端呈现（自己的牌翻回牌背），
          不进 view、不发消息、不改引擎 seen；新一局与结算摊牌时自动失效 */
       coverMine:false,
@@ -7743,8 +7822,8 @@
       4:[[50,86],[11,58],[50,14],[89,58]],
       5:[[50,86],[10,62],[18,20],[82,20],[90,62]],
       6:[[50,86],[10,64],[17,22],[50,13],[83,22],[90,64]],
-      7:[[50,86],[10,65],[13.5,38],[32,16.5],[68,16.5],[86.5,38],[90,65]],
-      8:[[50,85.5],[10.5,69],[9,42],[22.5,18.5],[50,13],[77.5,18.5],[91,42],[89.5,69]],
+      7:[[50,86],[9,66],[12,37],[30,15],[70,15],[88,37],[91,66]],
+      8:[[50,86],[9.5,70],[8.5,43],[21,17],[50,12],[79,17],[91.5,43],[90.5,70]],
     };
     /* 竖屏座位坐标（历轮呼吸感再分配）：左右列内收至 18.5/81.5、上排内座
        22.5/77.5（5 人 24.5/75.5）、顶部 y 17~17.5、上排 y 23~24.5、左右列
@@ -7757,13 +7836,13 @@
       4:[[50,81],[18.5,58],[50,17],[81.5,58]],
       5:[[50,81],[18.5,62],[24.5,23],[75.5,23],[81.5,62]],
       6:[[50,81],[16.5,63.5],[21,24],[50,15.5],[79,24],[83.5,63.5]],
-      7:[[50,83],[17.5,68],[16,43],[29,19.5],[71,19.5],[84,43],[82.5,68]],
-      8:[[50,83],[17.5,70.5],[16,45.5],[21.5,23],[50,14],[78.5,23],[84,45.5],[82.5,70.5]],
+      7:[[50,84],[15.5,69],[15,43],[28,18.5],[72,18.5],[85,43],[84.5,69]],
+      8:[[50,84],[15,72],[15,46],[20,22],[50,13],[80,22],[85,46],[85,72]],
     };
     const SLOT_POS_L = { // v6.9.5 横屏座位坐标均匀化(左右镜像对称,纵向内收防裁切)
       2:[[50,78],[50,22]],3:[[50,78],[13,45],[87,45]],4:[[50,78],[11,54],[50,22],[89,54]],
       5:[[50,78],[10,60],[21,25],[79,25],[90,60]],6:[[50,79],[10,62],[20,26],[50,21],[80,26],[90,62]],
-      7:[[50,79],[10,64],[12.5,42],[31,22],[69,22],[87.5,42],[90,64]],8:[[50,78],[10,66],[10.5,45],[22.5,22],[50,18],[77.5,22],[89.5,45],[90,66]] };
+      7:[[50,79],[9,65],[11.5,41],[30,21],[70,21],[88.5,41],[91,65]],8:[[50,78],[9.5,67],[9,44],[21,21],[50,17],[79,21],[91,44],[90.5,67]] };
     function slotPos(n){
       const t = Math.max(2, Math.min(MAX_SEATS, n));
       const portrait = window.innerHeight >= window.innerWidth;
@@ -8174,7 +8253,7 @@
         if(bubble && p.lastAction) ariaParts.push('刚刚' + p.lastAction);
         seat.setAttribute('aria-label', ariaParts.join('，'));
         seat.innerHTML = `${bubble}${isFollowed && !labelHtml ? '<span class="follow-tag" aria-hidden="true">正在关注</span>' : ''}<div class="cards" aria-hidden="true">${cards}</div>${betPill}
-          <div class="plate ${nmCls.split(' ')[1]}" aria-hidden="true"><span class="avatar-wrap">${ring}${secBadge}<span class="avatar ${avCls(p.color)}${isMeSeat && careerFrameTier() ? ' frame-'+careerFrameTier() : '' }">${esc((p.name||'?').slice(0,1))}</span>${dealerBadge}</span>
+          <div class="plate ${nmCls.split(' ')[1]}${(Game.swapAnimTargets && Game.swapAnimTargets.has(seatIdx) && Date.now() < Game.swapAnimUntil) ? ' swap-hidden' : ''}" aria-hidden="true"><span class="avatar-wrap">${ring}${secBadge}<span class="avatar ${avCls(p.color)}${isMeSeat && careerFrameTier() ? ' frame-'+careerFrameTier() : '' }">${esc((p.name||'?').slice(0,1))}</span>${dealerBadge}</span>
           <span class="nm">${esc(p.name)}</span><span class="${chipsCls}"><span class="static-num">${esc(fmtPlateChips(dispChips))}</span></span>${stateDot}</div>
           ${labelHtml}`;
         if(Game.cmpArm && cmpEligible(view, seatIdx)){
@@ -8715,6 +8794,51 @@
         ], { duration: (950+Math.random()*600)*cs, easing:'cubic-bezier(.1,.7,.3,1)' }).onfinish = ()=>el.remove();
       }
     }
+
+    /* v7.2.3 赢局撒花（精选动效之一，手写同款不装库）：只有自己赢局才播，
+       克制金屑自自己座位上方散开约 1.2s；顺金/豹子更盛（更多金屑、散得更开、
+       约 1.45s）。粒子 z 25 在操作坞之下且落点钳在坞顶之上，不遮结算条；
+       pointer-events none；减弱动效直接不播；按局号去重，决胜派彩拍与
+       普通结算两路只播一次。 */
+    function winConfetti(view, grand){
+      if(!view || reducedMotion()) return 0;
+      if(Game.confettiHand === view.handId) return 0;
+      Game.confettiHand = view.handId;
+      const me = view.players[view.you];
+      const isGrand = !!grand || isRareLabel(me && me.handLabel) || /顺金|豹子/.test(view.winLabel || '');
+      const seatEl = document.querySelector(`.seat[data-seat="${view.you}"]`);
+      const r = seatEl ? seatEl.getBoundingClientRect()
+        : { left:innerWidth/2 - 40, top:innerHeight*0.62, width:80 };
+      const cx = r.left + r.width/2, cy = r.top + 6;
+      const dock = document.querySelector('.actionbar');
+      const dockTop = dock ? dock.getBoundingClientRect().top : innerHeight;
+      const maxFall = Math.max(24, dockTop - cy - 14);
+      const colors = ['#ffd97a','#f6e3ae','#e8c15a','#fff3d6','#d9a441'];
+      const n = isGrand ? 56 : 28;
+      for(let i=0;i<n;i++){
+        const el = document.createElement('div');
+        const dot = i % 3 === 2;
+        el.className = 'win-confetti' + (dot ? ' dot' : '');
+        const w = dot ? 4 + Math.random()*3 : 5 + Math.random()*4;
+        el.style.width = w + 'px';
+        el.style.height = (dot ? w : w*1.7) + 'px';
+        el.style.background = colors[i % colors.length];
+        el.style.left = cx + 'px'; el.style.top = cy + 'px';
+        document.body.appendChild(el);
+        const spread = (isGrand ? 230 : 150) * (Math.random()*2 - 1);
+        const rise = (isGrand ? 120 : 84) * (0.45 + Math.random()*0.75);
+        const fall = Math.min(maxFall, 46 + Math.random()*70);
+        const rot = Math.random()*560 - 280;
+        el.animate([
+          { transform:'translate(-50%,-50%) rotate(0deg)', opacity:1 },
+          { transform:`translate(calc(-50% + ${spread*0.62}px), calc(-50% - ${rise}px)) rotate(${rot*0.55}deg)`, opacity:1, offset:.42 },
+          { transform:`translate(calc(-50% + ${spread}px), calc(-50% + ${fall}px)) rotate(${rot}deg)`, opacity:0 }
+        ], { duration:(isGrand ? 1450 : 1200) * (0.85 + Math.random()*0.3),
+             delay:Math.random() * (isGrand ? 160 : 90),
+             easing:'cubic-bezier(.16,.72,.3,1)' }).onfinish = ()=>el.remove();
+      }
+      return n;
+    }
     /* ================= v6.8.0 手牌直比（幽灵飞牌已删除） =================
        双方座位手牌原地高光、逐张翻开（不放大），非参战座位压暗、双方名牌金环，
        底池全程不被遮；判定药丸顶栏正中。仪式时钟本地化：参战者完整、
@@ -9034,7 +9158,8 @@
       // 稀有门槛同样适用于决胜对决的派彩拍：赢家牌型为豹子 / 顺金才升全屏金档
       const rareD = isRareLabel(d.winnerLabel);
       if(rareD){ goldFlash(); AudioFX.rareChord(); AudioFX.decisiveTail(); Haptics.play('heavy'); }
-      else celebrate(duel.winner);
+      if(duel.winner===v.you) winConfetti(v, rareD);
+      else if(!rareD) celebrate(duel.winner);
       if(duel.profile.mode==='off' || duel.profile.mode==='reduced'){
         // 仪式关/减弱动效：筹码瞬间到位，不飞不滚（数字由常规渲染直接落定）
         Game.duelPotHold = null;
@@ -9363,7 +9488,8 @@
         // 庆祝拍即时补播，与结算条并行；
         // 稀有牌型（豹子/顺金）走全屏金档，普通赢牌仍是辉光 + 飞筹的 1–2 秒档
         const rareB = rareCelebrate(view);
-        if(!rareB && view.winner>=0) celebrate(view.winner);
+        if(iWin) winConfetti(view, rareB);
+        else if(!rareB && view.winner>=0) celebrate(view.winner);
         if(potAmt>0) collectPotsForView(view, potAmt);
         if(rareB){ /* 深和弦 + 重震动已在 rareCelebrate 内播完 */ }
         else if(iWin) AudioFX.win();
@@ -9374,7 +9500,8 @@
       // 普通结束（弃牌独赢 / 封顶摊牌）：庆祝拍立即播，与结算条并行；
       // 稀有牌型（豹子/顺金）走全屏金档，其余赢牌维持 1–2 秒辉光 + 筹码飞行，保护节奏
       const rareC = rareCelebrate(view);
-      if(!rareC && view.winner>=0) celebrate(view.winner);
+      if(iWin) winConfetti(view, rareC);
+      else if(!rareC && view.winner>=0) celebrate(view.winner);
       if(potAmt>0) collectPotsForView(view, potAmt);
       if(rareC){ /* 深和弦 + 重震动已在 rareCelebrate 内播完 */ }
       else if(iWin) AudioFX.win();
@@ -10086,6 +10213,9 @@
       bar.innerHTML = ''; bar.classList.remove('row4','row2'); bar.style.display = ''; $('#raise-row').classList.remove('open');
       const me = view.players[view.you];
       const myTurn = view.phase==='playing' && view.turn===view.you && me && me.inHand && !me.folded;
+      // v7.2.3 流光边框开关：只在轮到自己时给操作坞挂 .my-turn（跟注钮流光），别人回合静止
+      const dockEl = document.querySelector('.actionbar');
+      if(dockEl) dockEl.classList.toggle('my-turn', !!myTurn);
       if(view.phase==='ended'){
         // v6.10.1 决胜比牌仪式未判定完（phase 已 ended）底部不抢跑「本局结束」
         if(typeof duel !== 'undefined' && duel && !duel.settled && !duel.verdictShown){ hint.innerHTML = '比牌中…'; return; }
@@ -11174,6 +11304,8 @@
             toast('已移除 ' + r.name + '，该空位不会自动补回');
           } : (r.id!=='host' ? ()=>kickSeat(i) : null),
         });
+        chip.dataset.seat = i;
+        if(Game.swapAnimTargets && Game.swapAnimTargets.has(i) && Date.now() < Game.swapAnimUntil) chip.classList.add('swap-hidden');
         if(Game.swapMode && r.id!=='host'){ chip.classList.add('swap-pick');
           chip.addEventListener('click', ()=>onSwapPick(i)); }
         list.appendChild(chip);
@@ -11987,6 +12119,8 @@
             name:r.name, color:r.color, colorIdx:i, me:i===Game.myIdx,
             role:String(r.tag || '玩家'), roleCls:r.tag==='房主'?'host':'',
           });
+          chip.dataset.seat = i;
+          if(Game.swapAnimTargets && Game.swapAnimTargets.has(i) && Date.now() < Game.swapAnimUntil) chip.classList.add('swap-hidden');
           if(Game.swapMode && i!==Game.myIdx){ chip.classList.add('swap-pick');
             chip.addEventListener('click', ()=>onSwapPick(i)); }
           list.appendChild(chip);
@@ -12000,6 +12134,7 @@
         const emptyEl2 = emptySeatsEl(msg.roster.length, null);
         if(emptyEl2) list.appendChild(emptyEl2);
         scrollLobbySeatsEnd(list);
+        playPendingSwapAnim();
       }
       if(msg.t===MSG.EMOJI){
         if(Number.isInteger(msg.seat)){
@@ -12057,6 +12192,7 @@
         if(Game.view && viewSig(msg.view) === Game.lastViewSig){
           if(msg.view.turnLeft !== Game.view.turnLeft) renderTick(msg.view);
         } else renderGame(msg.view);
+        playPendingSwapAnim();
       }
     }
 
@@ -12354,25 +12490,131 @@
       if(Game.E) afterChange();
       else { renderHostLobby(); broadcastLobby(); }
     }
+    /* ---- v7.2.3 换座动画（FLIP）----
+       房主执行换座前先广播座位映射 map（旧座→新座），各端在旧画面上抓
+       名牌位置与克隆体；新状态渲染后克隆体沿弧线飞向新座落位，原名牌
+       飞行期间隐藏。真人互换两牌对飞、换 AI 座对调、换空位滑向新座
+       （其余座位顺移一并滑），全桌（含观战）同看。纯呈现：不阻塞操作、
+       不改布局，减弱动效时降级为原地淡入。 */
+    function swapPlateEl(seat){
+      return document.querySelector(`.seat[data-seat="${seat}"] .plate`)
+        || document.querySelector(`#lobby-seats .seat-chip[data-seat="${seat}"]`);
+    }
+    function captureSwapAnim(map){
+      const items = [];
+      Object.keys(map || {}).forEach(k=>{
+        const from = Number(k), to = map[k];
+        if(!Number.isInteger(from) || !Number.isInteger(to) || from===to) return;
+        const el = swapPlateEl(from);
+        if(!el) return;
+        const r = el.getBoundingClientRect();
+        if(!r.width || !r.height) return;
+        items.push({ from, to, rect:{ left:r.left, top:r.top, width:r.width, height:r.height },
+          node: el.cloneNode(true) });
+      });
+      return items.length ? { items, at:Date.now() } : null;
+    }
+    function playSwapAnim(pending){
+      if(!pending || Date.now() - pending.at > 4000) return;
+      const reduced = reducedMotion();
+      const dur = reduced ? 200 : 620;
+      Game.swapAnimTargets = new Set(pending.items.map(it=>it.to));
+      Game.swapAnimUntil = Date.now() + dur + 80;
+      let left = 0;
+      const done = ()=>{
+        if(--left > 0) return;
+        Game.swapAnimTargets = null; Game.swapAnimUntil = 0;
+        document.querySelectorAll('.plate.swap-hidden, .seat-chip.swap-hidden')
+          .forEach(el=>el.classList.remove('swap-hidden'));
+      };
+      pending.items.forEach(it=>{
+        const target = swapPlateEl(it.to);
+        if(!target) return;
+        const tr = target.getBoundingClientRect();
+        const dx = tr.left - it.rect.left, dy = tr.top - it.rect.top;
+        // 锚点视角下本人名牌恒在底部、位移近零：原地抬升一跳+光晕，
+        // 与对方的飞行同拍，两牌都「动」起来才形象
+        left++;
+        target.classList.add('swap-hidden');
+        it.node.classList.remove('swap-hidden', 'swap-pick');
+        // 名牌样式挂在 .seat .plate 下：克隆体装回 .seat 壳里才不丢样式
+        let ghost = it.node;
+        if(it.node.classList.contains('plate')){
+          ghost = document.createElement('div');
+          ghost.className = 'seat';
+          it.node.style.width = it.rect.width + 'px';
+          ghost.appendChild(it.node);
+        }
+        ghost.classList.add('swap-ghost');
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.style.left = it.rect.left + 'px';
+        ghost.style.top = it.rect.top + 'px';
+        ghost.style.width = it.rect.width + 'px';
+        ghost.style.height = it.rect.height + 'px';
+        document.body.appendChild(ghost);
+        let anim;
+        if(reduced){
+          ghost.style.left = tr.left + 'px'; ghost.style.top = tr.top + 'px';
+          ghost.style.width = tr.width + 'px'; ghost.style.height = tr.height + 'px';
+          anim = ghost.animate([{ opacity:0 }, { opacity:1 }],
+            { duration:dur, easing:'ease-out', fill:'forwards' });
+        } else if(Math.hypot(dx, dy) < 4) {
+          anim = ghost.animate([
+            { transform:'translate(0px,0px) scale(1)', offset:0 },
+            { transform:'translate(0px,-16px) scale(1.08)', offset:.45 },
+            { transform:'translate(0px,0px) scale(1)', offset:1 },
+          ], { duration:dur, easing:'cubic-bezier(.22,.9,.28,1)', fill:'forwards' });
+        } else {
+          const dist = Math.hypot(dx, dy);
+          // 弧线：中点抬升 + 垂直偏移，对飞的两牌分走上下两条道不相撞
+          const lift = Math.min(84, 26 + dist * 0.22);
+          const side = (it.from < it.to ? 1 : -1) * Math.min(34, 12 + dist * 0.08);
+          const px = dist ? (-dy / dist) * side : 0;
+          const py = dist ? (dx / dist) * side : 0;
+          anim = ghost.animate([
+            { transform:'translate(0px,0px) scale(1)', offset:0 },
+            { transform:`translate(${dx/2 + px}px,${dy/2 - lift + py}px) scale(1.07)`, offset:.52 },
+            { transform:`translate(${dx}px,${dy}px) scale(1)`, offset:1 },
+          ], { duration:dur, easing:'cubic-bezier(.22,.9,.28,1)', fill:'forwards' });
+        }
+        const finish = ()=>{ ghost.remove(); target.classList.remove('swap-hidden'); done(); };
+        if(anim && anim.finished) anim.finished.then(finish).catch(finish);
+        else setTimeout(finish, dur);
+        setTimeout(()=>{ if(ghost.isConnected) finish(); }, dur + 400); // 兜底清理，绝不留重影
+      });
+      if(!left){ Game.swapAnimTargets = null; Game.swapAnimUntil = 0; }
+    }
+    function playPendingSwapAnim(){
+      const pending = Game.pendingSwapAnim; Game.pendingSwapAnim = null;
+      if(pending) playSwapAnim(pending);
+    }
+    /* 房主换座前广播映射（客人/观战先抓旧位置），返回本端待播动画 */
+    function announceSwapAnim(map){
+      relayToAll({ t:MSG.ROOM_EVT, kind:'swap-anim', map }, null);
+      return captureSwapAnim(map);
+    }
     function performSwap(a, b){
       const list = roomList();
       if(!list[a] || !list[b] || a===b) return false;
       const map = {}; list.forEach((_,i)=>{ map[i]=i; }); map[a]=b; map[b]=a;
+      const pending = announceSwapAnim(map);
       const tmp = list[a]; list[a] = list[b]; list[b] = tmp;
       remapEngineIndices(map);
       roomToastAll(list[b].name + ' 与 ' + list[a].name + ' 换了座位');
       roomSyncAfter();
+      playSwapAnim(pending);
       return true;
     }
     function moveToEmptySeat(a){
       const list = roomList();
       if(!list[a] || list.length >= MAX_SEATS) return false;
-      const old = list.slice();
+      const map = {}; list.forEach((_,i)=>{ map[i] = i===a ? list.length-1 : (i>a ? i-1 : i); });
+      const pending = announceSwapAnim(map);
       const [me] = list.splice(a,1); list.push(me);
-      const map = {}; old.forEach((p,i)=>{ map[i] = list.indexOf(p); });
       remapEngineIndices(map);
       roomToastAll(me.name + ' 换到了空位');
       roomSyncAfter();
+      playSwapAnim(pending);
       return true;
     }
     function removeSeatAt(idx){
@@ -12695,6 +12937,11 @@
     }
     /* ---- 客人收 ROOM_EVT ---- */
     function guestOnRoomEvt(msg){
+      if(msg.kind==='swap-anim'){
+        // 换座动画预告：先在旧画面抓名牌位置，新状态渲染后播放（见 playPendingSwapAnim）
+        if(msg.map && typeof msg.map==='object') Game.pendingSwapAnim = captureSwapAnim(msg.map);
+        return;
+      }
       if(msg.kind==='seat'){
         if(Number.isInteger(msg.seat)) Game.myIdx = msg.seat;
         return;
@@ -12995,7 +13242,7 @@
         foot.textContent = summaryTotalLine(total);
       }
       // 局末飞筹 / 纸屑是 position:fixed 的临时元素（z 高于弹窗）：清掉再开页，账单不被筹码压住
-      document.querySelectorAll('.fly-chip, .particle').forEach(n=>n.remove());
+      document.querySelectorAll('.fly-chip, .particle, .win-confetti').forEach(n=>n.remove());
       const homeBtn = $('#summary-home');
       if(homeBtn) homeBtn.textContent = peek ? '返回牌桌' : (Game.summaryFromHome ? '返回首页' : '结束本场');
       Game.summaryFromHome = false;
