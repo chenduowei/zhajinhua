@@ -105,13 +105,13 @@ test('v7.1.2 桌面结算条补信息、结算页提示去重复', () => {
   assert.match(html, /\.sd-row\.me\{ border-color:rgba\(217,164,65,\.5\); \}/);
 });
 
-test('v7.1.2 底池结算丝滑：金光降档、飞筹钉住尺寸、飞完同尺寸淡出（v7.1.5 不变小）', () => {
+test('v7.1.2 底池结算丝滑：金光降档、飞筹钉住尺寸、飞完同尺寸常显（v7.1.6 不变小不消失）', () => {
   // 判定金光不再 .7→1.45 跳变
   assert.match(block, /35%\{ filter:brightness\(1\.16\)/);
   assert.ok(!/brightness\(1\.45\)/.test(block), '金光峰值已降档');
-  // 同尺寸淡出：透明度过渡，筹码列不再 display:none/塌高，字号不砍
+  // 同尺寸常显：筹码列不再 display:none/塌高/淡出，字号不砍
   assert.match(block, /\.pot-amount,\.pot-label\{ transition:opacity \.65s/);
-  assert.match(block, /\.table-center\.settled \.pot-chips\{ display:flex; opacity:0;/);
+  assert.match(block, /\.table-center\.settled \.pot-chips\{ display:flex; opacity:1;/);
   assert.doesNotMatch(html, /\.table-center\.settled \.pot-amount\{ font-size:/);
   assert.match(block, /\.stake-line\{ min-height:1\.35em; \}/);
   // 飞筹期间钉住非结算尺寸，落地后定时加 settled

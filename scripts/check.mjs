@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.1.5';
+const VERSION = 'v7.1.6';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -635,8 +635,8 @@ else bad('轮次提示仍偏长（360px 下会被省略号截断）');
 if (/@media \(min-width:900px\)\{[\s\S]{0,260}?\.pcard\{ --w:46px; \}/.test(html)) ok('≥900px 牌面放大一档（对手 46 / 自己 64）');
 else bad('大屏牌面未放大（1280 宽下仍像缩略图）');
 // 18.10 局末桌心（v5.4.4 口径）：持续显示底池总额与圈数，只收陶片行
-if (html.includes("centerEl.classList.toggle('settled', view.phase==='ended' && !outcomeHold(view)") && html.includes('Game.potCollectUntil') && /\.table-center\.settled \.pot-chips\{ display:flex; opacity:0;/.test(html))
-  ok('局末桌心保留底池总额/圈数，只收陶片行（不显示大号 0）');
+if (html.includes("centerEl.classList.toggle('settled', view.phase==='ended' && !outcomeHold(view)") && html.includes('Game.potCollectUntil') && /\.table-center\.settled \.pot-chips\{ display:flex; opacity:1;/.test(html))
+  ok('局末桌心保留底池总额常显（v7.1.6 不淡出，筹码列同显）');
 else bad('局末桌心口径不对');
 
 // 19) v5.0.1 闷牌决胜隐私 + 牌面分层 + 聊天行格式（红线：零外链 / 引擎与协议照旧）：
@@ -1544,7 +1544,7 @@ else bad('v7.0.3 邀请文案复制未落地');
 
 // v7.0.4 已下注融入名牌 / 状态角标放大 / 手机补位行随座位下移
 if (/function plateBetText\(totalBet\)/.test(html) &&
-    /<div class="bet-pill" aria-hidden="true">\$\{betChipsHTML\(p\.totalBet, betPopDelay\)\}<span class="static-num">/.test(html) &&
+    /<div class="bet-pill" aria-hidden="true">\$\{BET_COIN_HTML\}<span class="static-num">/.test(html) &&
     !/class="plate-bet"/.test(html) &&
     /ariaParts\.push\('本局已下 ' \+ p\.totalBet\)/.test(html))
   ok('v7.0.7 已下注药丸回手牌与胶囊间距（筹码图标+静态数字 v7.1.4），aria 本局已下保留');
@@ -1713,17 +1713,19 @@ if (/v7\.1\.4 气泡槽位统一/.test(html) && /onBubbleViewportResize/.test(ht
   ok('v7.1.4 气泡与牌型胶囊同槽不遮底池、表情定尺寸、打字气泡同槽、底池滚动去过冲，单测在仓');
 else bad('v7.1.4 手机端气泡/数字未落地');
 
-// v7.1.5 同槽轮换 / 首页同行 / 等宽纠正 / 结算条全文 / 底池不缩小
+// v7.1.5 同槽轮换 / 等宽纠正 / 结算条全文 + v7.1.6 首页两行 / 底池常显 / 药丸静态图标
 if (/\.seat-hand-label\.swapped-out\{ opacity:0;/.test(html) &&
     /entry\.swapIn = !\(Game\.bubbles\[seatIdx\]/.test(html) &&
-    /\.home-main-row:has\(#id-card:not\(\[hidden\]\)\)\{/.test(html) &&
+    /\.home-main-row\{ max-width:380px; margin:0 auto; display:flex; flex-direction:column; gap:12px; \}/.test(html) &&
     /\.result-strip\{ width:min\(620px, 100%\); \}/.test(html) &&
     /\.result-strip \.rs-text\{\s*white-space:normal; overflow:visible;/.test(html) &&
-    /\.table-center\.settled \.pot-amount,\.table-center\.settled \.pot-label\{ opacity:0; \}/.test(html) &&
+    /\.table-center\.settled \.pot-amount,\.table-center\.settled \.pot-label\{ opacity:1; \}/.test(html) &&
+    /@keyframes pot-settle-glow\{/.test(html) &&
+    /const BET_COIN_HTML = '<span class="bet-coin"/.test(html) && !/betChipTier/.test(html) &&
     !/\.table-center\.settled \.pot-amount\{ font-size:/.test(html) &&
     readFileSync(new URL('../tests/bubble-swap-v715.test.mjs', import.meta.url), 'utf8').includes('同槽轮换'))
-  ok('v7.1.5 气泡/牌型胶囊同槽轮换、首页同行等宽等高、托盘结算条 620 等宽、手机结算条全文、底池不变小同尺寸淡出，单测在仓');
-else bad('v7.1.5 五条未落地');
+  ok('v7.1.5 同槽轮换/620 等宽/结算条全文 + v7.1.6 首页两行等宽等高、底池不变小常显金光收束、药丸静态极简图标，单测在仓');
+else bad('v7.1.5/v7.1.6 未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }

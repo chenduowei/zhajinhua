@@ -34,18 +34,15 @@ test('同槽轮换时序：首发延迟、连续发送不延迟、过期气泡�
   assert.match(html, /if\(lab\) lab\.classList\.add\('swapped-out'\);/);
 });
 
-test('首页同行：头像编辑胶囊与单机对局等宽两列、等高、左右对称', () => {
-  assert.match(block, /\.home-main-row:has\(#id-card:not\(\[hidden\]\)\)\{\s*display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:stretch;\s*\}/);
-  assert.match(block, /#screen-home \.home-main-row \.id-card\{\s*max-width:none; width:100%; height:100%; min-height:56px;/);
-  assert.match(block, /#screen-home \.home-main-row \.btn-start\{\s*width:100%; max-width:none; height:100%; min-height:56px;/);
-  // DOM：id-zone 与 btn-start 同在 home-main-row，恢复面板在行外
+test('首页两行（v7.1.6 改回）：头像编辑胶囊与单机对局各一行等宽等高对称', () => {
+  assert.match(block, /\.home-main-row\{ max-width:380px; margin:0 auto; display:flex; flex-direction:column; gap:12px; \}/);
+  assert.match(block, /#screen-home \.home-main-row \.id-card\{\s*max-width:none; width:100%; height:56px; min-height:56px;/);
+  assert.match(block, /#screen-home \.home-main-row \.btn-start\{\s*width:100%; max-width:none; height:56px; min-height:56px;/);
+  assert.doesNotMatch(block, /grid-template-columns:1fr 1fr/);
   const row = html.slice(html.indexOf('<div class="home-main-row">'), html.indexOf('<div class="home-start">'));
-  assert.ok(row.includes('id="id-zone"') && row.includes('id="btn-start"'), '名片与主按钮同行容器');
-  assert.ok(row.indexOf('id="btn-start"') < row.indexOf('id="restore-panel"'), '恢复面板在同行之后、行外');
-  // 窄屏文字完整：称号只留本身、标题可换行不截断、昵称字号分档收
+  assert.ok(row.includes('id="id-zone"') && row.includes('id="btn-start"'), '名片与主按钮同容器两行');
+  assert.ok(row.indexOf('id="btn-start"') < row.indexOf('id="restore-panel"'), '恢复面板在容器之后');
   assert.match(html, /ct\.textContent = playerLevel\(\);/);
-  assert.match(block, /white-space:normal; overflow:visible; text-overflow:clip;/);
-  assert.match(block, /@media \(max-width:340px\)\{[\s\S]*?id-card-name\{ font-size:11\.5px; \}/);
 });
 
 test('等宽纠正：桌面托盘/结算条同 620（以原互动胶囊为准），手机同宽同左缘', () => {
@@ -65,13 +62,12 @@ test('手机结算条与桌面同内容绝不截断：extra 全端显示、文�
   assert.match(html, /const extraRs = `<span class="rs-extra">/);
 });
 
-test('决胜后底池不变小：无 settled 字号砍档，同尺寸平滑淡出', () => {
+test('决胜后底池不变小且常显（v7.1.6）：金光收束定格，不淡出不消失', () => {
   assert.doesNotMatch(html, /\.table-center\.settled \.pot-amount\{ font-size:/);
-  assert.doesNotMatch(html, /\.pot-amount\{ transition:font-size/);
-  assert.match(block, /\.table-center\.settled \.pot-amount,\.table-center\.settled \.pot-label\{ opacity:0; \}/);
-  assert.match(html, /\.pot-amount,\.pot-label\{ transition:opacity \.65s var\(--ease-io\); \}/);
-  // 筹码列同尺寸淡出不塌高（桌心几何恒定）
-  assert.match(html, /\.table-center\.settled \.pot-chips\{ display:flex; opacity:0;/);
+  assert.match(block, /\.table-center\.settled \.pot-amount,\.table-center\.settled \.pot-label\{ opacity:1; \}/);
+  assert.match(block, /\.table-center\.settled \.pot-amount\{ animation:pot-settle-glow \.95s var\(--ease-io\) both; \}/);
+  assert.match(block, /@keyframes pot-settle-glow\{/);
+  assert.match(html, /\.table-center\.settled \.pot-chips\{ display:flex; opacity:1;/);
   assert.doesNotMatch(html, /\.table-center\.settled \.pot-chips\{[^}]*height:0;/);
 });
 
@@ -111,33 +107,11 @@ test('追加：名牌胶囊左右间隙对称，封顶同步放宽不截断', as
   }
 });
 
-test('追加：已下药丸图标换底池同款立体筹码，档位随金额变色叠片', async () => {
-  assert.doesNotMatch(html, /chip-ic/);
-  assert.match(block, /\.seat \.bet-pill \.bet-chips \.chip\{ position:absolute; left:0; margin:0;/);
-  const vm = (await import('node:vm')).default;
-  const b = html.indexOf('function chipFor(amt)');
-  const e = html.indexOf('/* 面额拆分', b);
-  const ctx = {}; vm.createContext(ctx); vm.runInContext(html.slice(b, e), ctx);
-  const { betChipTier, betChipsHTML } = vm.runInContext('({ betChipTier, betChipsHTML })', ctx);
-  assert.deepEqual({ ...betChipTier(10) }, { cls: 'c10', n: 1 });
-  assert.deepEqual({ ...betChipTier(40) }, { cls: 'c20', n: 1 });
-  assert.deepEqual({ ...betChipTier(50) }, { cls: 'c50', n: 2 });
-  assert.deepEqual({ ...betChipTier(160) }, { cls: 'c100', n: 2 });
-  assert.deepEqual({ ...betChipTier(320) }, { cls: 'c100', n: 3 });
-  assert.deepEqual({ ...betChipTier(12800) }, { cls: 'c500', n: 3 });
-  const h = betChipsHTML(320, null);
-  assert.equal((h.match(/class="chip c100"/g) || []).length, 3);
-  assert.match(h, /bottom:0px;z-index:0/); assert.match(h, /bottom:4px;z-index:2/);
-  assert.doesNotMatch(h, /pop/);
-});
-
-test('追加：档位变化 pop 平滑过渡，座位重建不重播不抖', () => {
-  assert.match(block, /\.seat \.bet-pill \.bet-chips\.pop\{ animation:bet-chip-pop \.32s var\(--ease-out\); \}/);
-  assert.match(block, /@keyframes bet-chip-pop\{/);
-  assert.match(html, /Game\._betTier\[seatIdx\] = \{ key, at:Date\.now\(\) \};/);
-  assert.match(html, /if\(Game\._betTier\[seatIdx\]\.at && elapsed < 320\) betPopDelay = -elapsed;/);
-  assert.match(html, /else delete Game\._betTier\[seatIdx\];/);
-  assert.match(block, /\.seat \.bet-pill \.bet-chips\.pop\{ animation:none !important; \}/);
-  assert.match(block, /@media \(max-width:640px\) and \(orientation:portrait\)\{\s*\.seat \.bet-pill \.bet-chips\{ width:14px; height:18px; \}/);
-  assert.match(block, /@media \(min-width:641px\)\{\s*\.seat \.bet-pill \.bet-chips\{ width:16px; height:20px; \}/);
+test('已下药丸静态极简图标（v7.1.6）：全金额同款，不随金额变化无 pop', () => {
+  assert.doesNotMatch(html, /betChipTier|betChipsHTML|bet-chips|_betTier|bet-chip-pop/);
+  assert.match(html, /const BET_COIN_HTML = '<span class="bet-coin" aria-hidden="true"><\/span>';/);
+  assert.match(block, /\.seat \.bet-pill \.bet-coin\{ position:relative; width:15px; height:15px;/);
+  assert.match(block, /border:2px dashed rgba\(246,227,174,\.92\);/);
+  assert.match(block, /@media \(min-width:641px\)\{\s*\.seat \.bet-pill \.bet-coin\{ width:16px; height:16px; \}/);
+  assert.match(block, /@media \(max-width:640px\) and \(orientation:portrait\)\{\s*\.seat \.bet-pill \.bet-coin\{ width:14px; height:14px; \}/);
 });
