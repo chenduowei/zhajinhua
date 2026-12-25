@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.2.7';
+const VERSION = 'v7.2.8';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1802,6 +1802,14 @@ if (/v7\.2\.7 换座全员依次逆时针旋转/.test(html) &&
     readFileSync(new URL('../tests/swap-rotate-all-v727.test.mjs', import.meta.url), 'utf8').includes('全员真实位移'))
   ok('v7.2.7 换座全员依次逆时针旋转（屏幕位移判定/原地滑一格）、首页胶囊实际高主档+4px，单测在仓');
 else bad('v7.2.7 全员轮转未落地');
+
+// v7.2.8 加注胶囊刚好覆盖操作区四按钮 + 内钮等宽铺满
+if (/v7\.2\.8 加注胶囊刚好覆盖/.test(html) &&
+    /function syncRaiseCapsule\(\)/.test(html) &&
+    /\.raise-row \.raise-chip,\.raise-row \.raise-cancel\{\s*flex:1 1 0; width:auto; max-width:none;/.test(html) &&
+    readFileSync(new URL('../tests/raise-capsule-v728.test.mjs', import.meta.url), 'utf8').includes('刚好覆盖四按钮'))
+  ok('v7.2.8 加注胶囊按四按钮并集实测定位刚好覆盖、内钮自适应等宽铺满热区 44，单测在仓');
+else bad('v7.2.8 加注胶囊未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
