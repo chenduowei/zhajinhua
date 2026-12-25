@@ -5564,6 +5564,39 @@
         .table[data-seats="7"] .seat .plate .timer-ring,.table[data-seats="8"] .seat .plate .timer-ring{ width:32px; height:32px; }
         .table[data-seats="7"] .seat .bet-pill,.table[data-seats="8"] .seat .bet-pill{ height:18px; }
       }
+
+      /* v7.2.8 加注胶囊刚好覆盖操作区四按钮（用户实测：弹出的胶囊略大，
+         应该刚好覆盖操作区四个按钮即可，内中具体加注按钮自适应宽度铺满）：
+         旧版胶囊定宽 620px、高 56px+内边距，而四按钮实际并集桌面约
+         546×44（每钮上限 132+间距 6）、手机同高，均被胶囊外扩一圈。
+         改由 syncRaiseCapsule 按四按钮 boundingBox 并集实测定位（同宽
+         同高同位、不外扩，3 钮/窗口缩放同口径）；胶囊零内边距、内钮
+         （三档+取消）flex 等宽铺满、间距与操作按钮同为 6px，热区恒 44px。
+         边框改内阴影描边不占布局，内钮高度不被边框吃掉 2px。 */
+      .raise-row{
+        padding:0; gap:6px; flex-wrap:nowrap; min-height:0; height:44px;
+        border:0; border-radius:14px;
+        box-shadow:0 -8px 24px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.16),
+          inset 0 1px 0 rgba(255,255,255,.1);
+      }
+      /* 内钮等宽用 grid 等分列（flex 等分被筹码钮的固有尺寸带偏、取消钮
+         实测宽出一截）；隐藏档位时剩余列自动等分铺满 */
+      .raise-row.open{
+        display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr);
+        animation:raise-capsule-in .22s var(--ease-spring) both;
+      }
+      @keyframes raise-capsule-in{
+        from{ opacity:0; transform:translateY(6px) scale(.985); }
+        to{ opacity:1; transform:none; }
+      }
+      .raise-row .raise-chip,.raise-row .raise-cancel{
+        flex:1 1 0; width:auto; max-width:none; min-width:0;
+        height:100%; min-height:44px;
+      }
+      .raise-row .raise-cancel{ padding:.36rem .2rem; }
+      @media (prefers-reduced-motion: reduce){
+        .raise-row.open{ animation:none !important; }
+      }
     </style>
   </head>
   <body>
@@ -5760,7 +5793,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.2.7</p>
+        <p class="app-version">v7.2.8</p>
       </div>
     </section>
 
@@ -6151,7 +6184,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.2.7';
+    const APP_VERSION = 'v7.2.8';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -10275,11 +10308,49 @@
         b.disabled = view.phase!=='playing' || !meR || !raiseTargetOk(view.stake, t, view.ante, seenR, meR.chips);
       });
     }
+    /* v7.2.8 加注胶囊几何同步：按操作区按钮 boundingBox 并集实测定位，
+       胶囊同宽同高同位刚好覆盖四按钮（3 钮时覆盖三钮并集），不外扩；
+       内钮由 CSS flex 等宽铺满。窗口/视口缩放时开着就重对齐。 */
+    function syncRaiseCapsule(){
+      const rr = $('#raise-row'), dock = document.querySelector('.actionbar');
+      const btns = $$('#action-btns .act-btn').filter(b=>b.offsetParent !== null);
+      if(!rr || !dock || !btns.length) return false;
+      /* 左/上取首钮视觉盒（首钮恒为弃牌、不在按压回弹中），宽按各钮
+         计算宽分数值求和+间距——offsetWidth 整数取整在 360/320 档会
+         把胶囊撑宽 1px；加注钮自身的回弹 transform 不进量测 */
+      const first = btns[0].getBoundingClientRect(), d = dock.getBoundingClientRect();
+      const gap = parseFloat(getComputedStyle($('#action-btns')).columnGap) || 6;
+      const width = btns.reduce((sum,b)=>sum + parseFloat(getComputedStyle(b).width), 0) + gap*(btns.length - 1);
+      rr.style.left = (first.left - d.left - dock.clientLeft) + 'px';
+      rr.style.top = (first.top - d.top - dock.clientTop) + 'px';
+      rr.style.width = width + 'px';
+      rr.style.height = parseFloat(getComputedStyle(btns[0]).height) + 'px';
+      rr.style.bottom = 'auto';
+      rr.style.transform = 'none';
+      return true;
+    }
     function toggleRaisePanel(){
       const rr = $('#raise-row'); if(!rr) return;
+      if(!rr.classList.contains('open')) syncRaiseCapsule();
       rr.classList.toggle('open');
       AudioFX.click();
     }
+    /* v7.2.8 追加（用户：除了点最右侧取消，点空白处也能关闭）：
+       胶囊打开时点胶囊外任意处关闭、Esc 同关闭；点档位钮正常加注
+       （doAction 后 renderActions 收起），点加注钮本身走 toggle 不被
+       pointerdown 先关再开。 */
+    function closeRaisePanel(){ const rr = $('#raise-row'); if(rr) rr.classList.remove('open'); }
+    document.addEventListener('pointerdown', e=>{
+      const rr = $('#raise-row');
+      if(!rr || !rr.classList.contains('open')) return;
+      if(e.target.closest && (e.target.closest('#raise-row') || e.target.closest('.act-btn.raise'))) return;
+      closeRaisePanel();
+    });
+    document.addEventListener('keydown', e=>{
+      if(e.key === 'Escape') closeRaisePanel();
+    });
+    window.addEventListener('resize', ()=>{ const rr = $('#raise-row'); if(rr && rr.classList.contains('open')) syncRaiseCapsule(); });
+    if(window.visualViewport) window.visualViewport.addEventListener('resize', ()=>{ const rr = $('#raise-row'); if(rr && rr.classList.contains('open')) syncRaiseCapsule(); });
 
     /* ---------------- 操作栏 ---------------- */
     function renderActions(view){
