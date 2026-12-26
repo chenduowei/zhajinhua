@@ -17,7 +17,7 @@ test('结算页底部只留发牌承诺一句', () => {
   assert.doesNotMatch(html, /id="modal-text"/);
   assert.match(html, /<p id="modal-fair" class="modal-fair"><\/p>\s*<div class="btn-row">/);
 });
-test('版本与协议：APP v7.4.18，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.18'/);
+test('版本与协议：APP v7.4.19，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.19'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
