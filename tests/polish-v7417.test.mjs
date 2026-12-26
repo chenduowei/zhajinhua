@@ -22,7 +22,7 @@ test('手机手牌比例：牌宽微放大+扇面展开，7-8 人同口径', () 
   assert.match(tail, /data-seats="8"\] \.seat \.pcard\{ --w:29px; \}/);
   assert.match(tail, /data-seats="8"\] \.seat\.me \.pcard\{ --w:32px; \}/);
 });
-test('版本与协议：APP v7.4.17，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.17'/);
+test('版本与协议：APP v7.4.18，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.18'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

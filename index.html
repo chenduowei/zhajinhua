@@ -6426,6 +6426,27 @@
         .seat .pcard{ --w:34px; }
         .seat.me .pcard{ --w:39px; }
       }
+      /* v7.4.18 手机手牌微放大后与已下药丸挤压（用户实测）：
+         390 自己重叠 0.8px、他人间距只剩 1.2px（320 更挤）。
+         座位舱加高（他人 +4、自己 +6、7–8 人 +4），--bet-bottom
+         不动则药丸与胶囊间距不变，手牌—药丸间距全额还回，零挤压。
+         创建页分隔线用户更新不加，未动。 */
+      @media (max-width:640px) and (orientation:portrait){
+        .seat{ height:114px; margin-top:-57px; }
+        .seat.me{ height:120px; margin-top:-60px; }
+        .table[data-seats="7"] .seat,.table[data-seats="8"] .seat{
+          height:98px; margin-top:-49px; }
+        .table[data-seats="7"] .seat.me,.table[data-seats="8"] .seat.me{
+          height:104px; margin-top:-52px; }
+      }
+      @media (max-width:640px) and (orientation:portrait) and (max-height:700px){
+        .seat{ height:108px; margin-top:-54px; --bet-bottom:37px; }
+        .seat.me{ height:114px; margin-top:-57px; --bet-bottom:36px; }
+        .table[data-seats="7"] .seat,.table[data-seats="8"] .seat{
+          height:98px; margin-top:-49px; --bet-bottom:35px; }
+        .table[data-seats="7"] .seat.me,.table[data-seats="8"] .seat.me{
+          height:103px; margin-top:-51.5px; --bet-bottom:36px; }
+      }
 </style>
   </head>
   <body>
@@ -6620,7 +6641,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.17</p>
+        <p class="app-version">v7.4.18</p>
       </div>
     </section>
 
@@ -7014,7 +7035,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.17';
+    const APP_VERSION = 'v7.4.18';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
