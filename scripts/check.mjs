@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.4.3';
+const VERSION = 'v7.4.4';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1891,11 +1891,21 @@ else bad('v7.3.9 未落地');
 if (/v7\.4\.0 大道至简细节收官/.test(html) &&
     !/tray\.style\.height = h/.test(html) && !/Game\.panelH = Math\.max/.test(html) &&
     /wasOpen \? ' open' : ''/.test(html) && /holdMs = \(step1Dur && step2Dur\) \? 150 : 0/.test(html) &&
-    /#screen-home\{ min-height:100svh; \}/.test(html) &&
+    /height:100dvh; min-height:100dvh;/.test(html) &&
     !html.includes("toast('没找到这个房间") &&
     readFileSync(new URL('../tests/polish-v740.test.mjs', import.meta.url), 'utf8').includes('大道至简细节收官'))
   ok('v7.4.0 互动盘恢复原样/记录面板菜单实高/结算抽屉不合上顶部文案/换座两步清晰/首页提示避三牌/加入页自动键盘去红框去重复，单测在仓');
 else bad('v7.4.0 未落地');
+
+// v7.4.4 主屏幕 standalone 上下边缘根治（安全区变量/首页顶距/坞底收束/边缘同色/桌宽扣安全区）
+if (/v7\.4\.4 主屏幕 standalone/.test(html) &&
+    /--sat:env\(safe-area-inset-top,0px\);/.test(html) &&
+    /padding-top:calc\(var\(--sat\) \+ 12px\);/.test(html) &&
+    /padding-bottom:calc\(8px \+ var\(--sab\) \* \.55\);/.test(html) &&
+    /100dvh - var\(--sat\) - var\(--sab\) - 196px/.test(html) &&
+    readFileSync(new URL('../tests/standalone-v744.test.mjs', import.meta.url), 'utf8').includes('上下边缘颜色连续'))
+  ok('v7.4.4 standalone 首页上边缘不截断/牌桌下边缘收束同色/桌宽扣安全区，单测在仓');
+else bad('v7.4.4 未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
