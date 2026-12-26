@@ -5754,6 +5754,38 @@
         #screen-home h1.title{ font-size:3.4rem; }
         #screen-home .subtitle{ margin-bottom:16px; }
       }
+
+      /* v7.3.2 三条打磨（2026-12-26 用户实测）：
+         1) 竖屏 7-8 人呼吸再分配：座位舱加高 4px、间隙 3→约 5px，
+            坐标纵向拉开（SLOT_POS_M 8），320 桌心收窄，零遮挡；
+         2) 换座克制见 playSwapAnim（时长/错峰/虚拟时钟）；
+         3) 互动面板悬浮覆盖不挤牌桌：删 v7.3.0 牌桌上移，面板改
+            贴坞底悬浮覆盖操作区 + 半透明毛玻璃，自己名牌完整露出。 */
+      @media (max-width:640px) and (orientation:portrait){
+        .table[data-seats="7"] .seat,.table[data-seats="8"] .seat{
+          height:100px; margin-top:-50px; --bet-bottom:37px; }
+        .table[data-seats="7"] .seat.me,.table[data-seats="8"] .seat.me{
+          height:104px; margin-top:-52px; --bet-bottom:38px; }
+      }
+      @media (max-width:340px) and (orientation:portrait){
+        .table[data-seats="7"] .seat,.table[data-seats="8"] .seat{
+          height:92px; margin-top:-46px; --bet-bottom:35px; }
+        .table[data-seats="7"] .seat.me,.table[data-seats="8"] .seat.me{
+          height:98px; margin-top:-49px; --bet-bottom:36px; }
+        .table[data-seats="7"] .table-center,.table[data-seats="8"] .table-center{
+          width:min(32%,94px); }
+        .table[data-seats="7"] .seat.pos-edge-l .plate,.table[data-seats="8"] .seat.pos-edge-l .plate{
+          transform:translateX(-44%); }
+        .table[data-seats="7"] .seat.pos-edge-r .plate,.table[data-seats="8"] .seat.pos-edge-r .plate{
+          transform:translateX(-52%); }
+      }
+      #screen-game:has(#interact-tray:not([hidden])) .table-wrap{ transform:none; }
+      .interact-tray{
+        bottom:calc(4px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        padding:8px; gap:6px;
+        background:linear-gradient(0deg, rgba(6,18,11,.92), rgba(6,18,11,.88));
+        backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+      }
     </style>
   </head>
   <body>
@@ -5951,7 +5983,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.3.1</p>
+        <p class="app-version">v7.3.2</p>
       </div>
     </section>
 
@@ -6343,7 +6375,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.3.1';
+    const APP_VERSION = 'v7.3.2';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -8097,7 +8129,7 @@
       5:[[50,81],[18.5,62],[24.5,23],[75.5,23],[81.5,62]],
       6:[[50,81],[16.5,63.5],[21,24],[50,15.5],[79,24],[83.5,63.5]],
       7:[[50,84],[13.5,69],[13.5,43],[28,18.5],[72,18.5],[86.5,43],[86.5,69]],
-      8:[[50,84],[13.5,72],[13.5,46],[18,21.5],[50,13],[82,21.5],[86.5,46],[86.5,72]], // v7.3.1 两侧外移+上排内座外移，名牌不压底池
+      8:[[50,84.5],[13,72.5],[13,45.5],[16.5,20.5],[50,12.5],[83.5,20.5],[87,45.5],[87,72.5]], // v7.3.2 上排内座再外移+纵向拉开，320 名牌不压桌心
     };
     const SLOT_POS_L = { // v6.9.5 横屏座位坐标均匀化(左右镜像对称,纵向内收防裁切)
       2:[[50,78],[50,22]],3:[[50,78],[13,45],[87,45]],4:[[50,78],[11,54],[50,22],[89,54]],
@@ -12905,11 +12937,11 @@
       /* 第一步槽位几何：旧画面各槽 rect 按 disp 索引 */
       const slotRect = {};
       items.forEach(it=>{ slotRect[((it.from-anchor)%n+n)%n] = it.rect; });
-      const easeInOut = t => t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
-      const dur1 = 480;                                  // 第一步互换
+      const easeInOut = t => -(Math.cos(Math.PI*t)-1)/2; // v7.3.2 正弦缓动：峰值速度 1.57×均速（cubic 为 3×，显跳）
+      const dur1 = 300;                                  // 第一步互换（v7.3.2 克制：480→340）
       const effK = k ? Math.min(k, n-k) : 0;             // 最短弧实际格数
-      const dur2 = k ? Math.min(700, 340 + effK*80) : 0; // 第二步全员轮转
-      const stagger = 25;                                // 第二步依次出发
+      const dur2 = k ? Math.min(560, 300 + effK*65) : 0; // 第二步全员轮转（v7.3.2 按格数给时长，峰值速度克制）
+      const stagger = 10;                                // 第二步依次出发（v7.3.2 错峰收敛）
       Game.swapAnimTargets = new Set(items.map(it=>it.to));
       Game.swapAnimUntil = Date.now() + dur1 + dur2 + n*stagger + 2000;
       const flights = [];
@@ -12973,31 +13005,36 @@
       let lastNow = performance.now(), elapsed = 0;
       const tick = now=>{
         if(finished) return;
-        elapsed += Math.min(17, Math.max(0, now-lastNow));
+        elapsed += Math.min(34, Math.max(0, now-lastNow)); // v7.3.2 虚拟时钟上限 17→34：掉帧不拖长总时长
         lastNow = now;
         let allDone = true;
         flights.forEach(f=>{
           if(f.done) return;
-          let a, r, scX, scY;
+          let cx, cy, scX, scY;
+          /* v7.3.2 克制：弦线平滑移动 + 12px 微弧抬升，替代绕桌心大弧
+             （路径更短、峰值速度更低，两步衔接速度连续零闪烁） */
+          const arc=(A,B,e)=>{
+            const mx=(A.cx+B.cx)/2, my=(A.cy+B.cy)/2;
+            const dx=B.cx-A.cx, dy=B.cy-A.cy, len=Math.hypot(dx,dy)||1;
+            const bow=Math.sin(e*Math.PI)*Math.min(12,len*.04);
+            return [A.cx+dx*e-dy/len*bow, A.cy+dy*e+dx/len*bow];
+          };
           if(elapsed < dur1){                       // 第一步：互换
             allDone = false;
             const e = easeInOut(elapsed/dur1);
-            a = f.p0.a + (f.a1-f.p0.a)*e;
-            r = f.p0.r + (f.p1.r-f.p0.r)*e;
+            [cx,cy] = arc(f.p0,f.p1,e);
             scX = 1 + (f.midScX-1)*e; scY = 1 + (f.midScY-1)*e;
           } else if(!k || elapsed >= dur1 + f.delay2 + dur2){
             finishOne(f); return;
-          } else {                                  // 第二步：全员最短弧轮转
+          } else {                                  // 第二步：全员最短弧轮转我落底部
             allDone = false;
             const t = Math.max(0, (elapsed-dur1-f.delay2)/dur2);
             const e = easeInOut(t);
-            a = f.a1 + (f.a2-f.a1)*e;
-            r = f.p1.r + (f.p2.r-f.p1.r)*e;
+            [cx,cy] = arc(f.p1,f.p2,e);
             scX = f.midScX + (f.endScX-f.midScX)*e;
             scY = f.midScY + (f.endScY-f.midScY)*e;
           }
-          const px = C.x + Math.cos(a)*r - f.p0.cx;
-          const py = C.y + Math.sin(a)*r - f.p0.cy;
+          const px = cx - f.p0.cx, py = cy - f.p0.cy;
           f.ghost.style.transform =
             `translate(${px.toFixed(2)}px,${py.toFixed(2)}px) scale(${scX.toFixed(4)},${scY.toFixed(4)})`;
         });
