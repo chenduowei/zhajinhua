@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.3.3';
+const VERSION = 'v7.3.4';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1192,7 +1192,7 @@ if (!/i-globe/.test(html) && /stroke-width="1\.7"/.test(html)
   && (html.match(/viewBox="0 0 24 24"/g) || []).length >= 18)
   ok('图标系统统一：18 个符号图标同 24 viewBox/1.9 描边，动态图标（复制/菜单/音效/发送）改内联部件动画，未用符号已删');
 else bad('图标系统未统一');
-if (/8:\[\[50,84\.5\],\[13,73\.5\],\[13,48\.5\]/.test(html)
+if (/8:\[\[50,84\.5\],\[13,75\],\[13,46\]/.test(html)
   && /\.table\[data-seats="8"\] \.seat\{ height:96px/.test(html)
   && /\.table\[data-seats="8"\] \.seat \.pcard\{ --w:30px; \}/.test(html))
   ok('8 人满桌手机几何：座位舱收紧 + 坐标拉开，360px 相邻座位不再重叠');
@@ -1813,7 +1813,7 @@ else bad('v7.2.8 加注胶囊未落地');
 // v7.2.9 换座两步逻辑：先互换、再全员轮转我落底部（v7.3.1 最短弧）
 if (/v7\.2\.9 换座两步逻辑/.test(html) &&
     /const disp1Of = it =>/.test(html) && !html.includes('stepAng') &&
-    /Math\.min\(560, 300 \+ effK\*65\)/.test(html) &&
+    /Math\.min\(720, 440 \+ effK\*70\)/.test(html) &&
     readFileSync(new URL('../tests/swap-simple-v729.test.mjs', import.meta.url), 'utf8').includes('两步逻辑'))
   ok('v7.2.9 换座两步逻辑（先互换/再全员最短弧轮转我落底部），单测在仓');
 else bad('v7.2.9 换座两步逻辑未落地');

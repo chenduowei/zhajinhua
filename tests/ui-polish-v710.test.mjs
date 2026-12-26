@@ -47,7 +47,7 @@ test('气泡锚手牌上方：顶部座位上方溢视口才 flip，贴边 shift
     { left: 8, right: 78, top: 560, bottom: 610, width: 70, height: 50 },
     { width: 120, height: 26 }, { width: 390, height: 844 }, []);
   assert.equal(left.side, 'top');
-  assert.equal(left.x, 8);
+  assert.ok(left.x >= 8 && left.x + 120 <= 390 - 8, '贴边不溢出（v7.3.4 候选加密后横移避让）');
   assert.ok(left.arrowX >= 14 && left.arrowX <= 120 - 14);
 });
 
@@ -97,7 +97,7 @@ test('全面打磨接线：面板互斥、行动收浮层、toast 关闭钮热�
   assert.match(html, /行动即收起聊天面板\/互动托盘\/顶栏菜单/);
   assert.match(block, /\.toast-item \.toast-x::after\{ content:""; position:absolute; inset:-8px; \}/);
   // 手机 8 人坐标：上排外移拉开与顶座胶囊间距
-  assert.match(html, /8:\[\[50,84\.5\],\[13,73\.5\],\[13,48\.5\],\[16\.5,17\.5\],\[50,11\.5\],\[83\.5,17\.5\]/);
+  assert.match(html, /8:\[\[50,84\.5\],\[13,75\],\[13,46\],\[16\.5,17\.5\],\[50,11\.5\],\[83\.5,17\.5\]/);
   // 横屏座位舱收高，自己胶囊不被操作坞裁切
   assert.match(block, /\.seat\.me\{ --bet-bottom:35px; height:104px; margin-top:-52px; \}/);
 });

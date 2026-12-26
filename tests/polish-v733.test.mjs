@@ -8,10 +8,10 @@ const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const block = html.slice(html.indexOf('v7.3.3 四条打磨'));
 const swapFn = html.slice(html.indexOf('function playSwapAnim'), html.indexOf('function playPendingSwapAnim'));
 
-test('换座完成零闪烁：全员等齐、末 110ms 真座显形克隆交叉淡出', () => {
-  assert.match(swapFn, /const fadeMs = 110;/);
-  assert.match(swapFn, /revealTargets\(\);\s*\n\s*const fo = Math\.max\(0, 1 - \(elapsed-moveEnd\)\/fadeMs\);/);
-  assert.match(swapFn, /f\.ghost\.style\.opacity = fo\.toFixed\(3\)/);
+test('换座完成零闪烁：全员等齐、末 180ms 真交叉淡化（v7.3.4）', () => {
+  assert.match(swapFn, /const fadeMs = 180;/);
+  assert.match(swapFn, /f\.ghost\.style\.opacity = \(1-e\)\.toFixed\(3\);/);
+  assert.match(swapFn, /--swap-reveal/);
   assert.doesNotMatch(swapFn, /finishOne/);
 });
 
@@ -26,8 +26,8 @@ test('加注严丝合缝：外框取按钮并集分数边界、内钮零缝平�
 
 test('八人气泡零遮挡：间隙收紧、坐标纵向拉开、带气泡座位抬层', () => {
   assert.match(block, /height:97px; margin-top:-48\.5px; --bet-bottom:35px/);
-  assert.match(block, /height:90px; margin-top:-45px; --bet-bottom:34px/);
-  assert.match(html, /8:\[\[50,84\.5\],\[13,73\.5\],\[13,48\.5\],\[16\.5,17\.5\],\[50,11\.5\],\[83\.5,17\.5\],\[87,48\.5\],\[87,73\.5\]\]/);
+  assert.match(html, /height:82px; margin-top:-41px; --bet-bottom:30px/); // v7.3.4 320单元再收
+  assert.match(html, /8:\[\[50,84\.5\],\[13,75\],\[13,46\],\[16\.5,17\.5\],\[50,11\.5\],\[83\.5,17\.5\],\[87,46\],\[87,75\]\]/); // v7.3.4 整体单元行距
   assert.match(block, /\.seat:has\(\.bubble\)\{ z-index:20; \}/);
   assert.match(block, /animation:bubble-pop \.22s var\(--ease-io\) both !important/);
 });
@@ -62,7 +62,7 @@ test('首页上下边缘连续：theme-color 与背景顶色同值、氛围层�
   assert.match(manifest, /"background_color": "#03130b"/);
 });
 
-test('版本与协议：APP v7.3.3，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.3\.3'/);
+test('版本与协议：APP v7.3.4，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.3\.4'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
