@@ -61,7 +61,7 @@ test('换座平滑克制零缩放：scale 恒1、去错峰、单轨迹降速、�
   assert.match(swapFn, /椭圆弧/);
   assert.match(swapFn, /径向让行/);
   assert.match(swapFn, /const fadeMs = 140,/);
-  assert.match(swapFn, /maxTravelDeg\*3/);
+  assert.match(swapFn, /step2Dur/);
   assert.match(swapFn, /ghost\.animate\(frames/);
   assert.match(html, /Game\.swapRevealSet\.has\(seatIdx\)/); // 淡化抗重渲染
   assert.match(block, /\.swap-ghost \.plate,\.swap-ghost \.bubble\{\s*backdrop-filter:none !important;/);
@@ -118,8 +118,8 @@ test('菜单图标查重：全菜单项图标互不重复且语义贴切', () =>
     assert.match(html, new RegExp(`<symbol id="${id}" viewBox="0 0 24 24">`));
 });
 
-test('版本与协议：APP v7.3.9，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.3\.9'/);
+test('版本与协议：APP v7.4.0，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.0'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
 

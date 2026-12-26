@@ -15,7 +15,7 @@ test('换座椭圆弧轨迹：归一化极坐标最短弧、过互换槽再轮�
 });
 test('换座曲线与时长：smootherstep 五次、按角行程封顶 1600ms、不错峰', () => {
   assert.match(fn, /const smoother = t => t\*t\*t\*\(t\*\(t\*6-15\)\+10\)/);
-  assert.match(fn, /Math\.min\(1600, Math\.max\(720, 620 \+ maxTravelDeg\*3\)\)/);
+  assert.match(fn, /Math\.min\(950, Math\.max\(480, 420 \+ maxLeg2\*3\.2\)\)/);
   assert.match(fn, /不错峰/);
   assert.doesNotMatch(fn, /scale\(/); // 尺寸恒定零缩放
 });
@@ -43,12 +43,12 @@ test('结算顶部文案排版：眉题+主标题+赢家牌+牌型金签', () =>
   assert.match(html, /你赢下这一局/);
   assert.match(html, /第 \$\{view\.handId\} 局 · 结算/);
 });
-test('面板高度统一：以菜单高度为基准同步互动盘与记录面板', () => {
+test('面板高度：记录面板以菜单实高为基准、互动盘恢复原样（v7.4.0）', () => {
   assert.match(html, /function syncPanelHeights\(\)/);
-  assert.match(html, /tray\.style\.height = h \+ 'px'/);
+  assert.doesNotMatch(html, /tray\.style\.height = h/); // v7.4.0 互动盘恢复原样
   assert.match(html, /lp\.style\.height = h \+ 'px'/);
 });
-test('版本与协议：APP v7.3.9，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.3\.9'/);
+test('版本与协议：APP v7.4.0，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.0'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

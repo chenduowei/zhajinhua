@@ -6277,6 +6277,21 @@
          不再桌内 bottom 百分比压已下药丸）；打字互动限 15 字、
          气泡 topOnly 固定手牌上方不翻下方，发送钮删小飞机纯文字。 */
       #chat-send{ padding-inline:1.1rem; }
+
+      /* v7.4.0 大道至简细节收官（2026-12-26 用户实测）：
+         1) 互动盘恢复原样大小（撤销 454 同高放大，JS 不再写 height）；
+            右上角记录/聊天面板每次打开按当刻菜单实高对齐（无历史最大值）。
+         2) 首页提示条落底部悬浮，避开三张牌与标题海报区。
+         3) 首页高度用 svh 稳定口径，键盘弹起不把整页顶移（高度够用）。
+         4) 房号填满后无光标/选中高亮，加入钮即主角。 */
+      body:has(#screen-home.active) .toast-stack{
+        top:auto; bottom:calc(env(safe-area-inset-bottom,0px) + 18px); }
+      body:has(#screen-home.active) .toast-stack.expanded{
+        flex-direction:column; max-height:min(34dvh,168px); overflow-y:auto; }
+      #screen-home{ min-height:100svh; }
+      .otp-row.complete .otp-cell{ caret-color:transparent; }
+      .otp-row.complete .otp-cell::selection{ background:transparent; }
+      .interact-tray{ height:auto; max-height:min(52dvh,240px); }
     </style>
   </head>
   <body>
@@ -6466,7 +6481,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.3.9</p>
+        <p class="app-version">v7.4.0</p>
       </div>
     </section>
 
@@ -6868,7 +6883,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.3.9';
+    const APP_VERSION = 'v7.4.0';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -10419,6 +10434,13 @@
       // 已离场（handId/phase 不符）才放弃。弹窗内「亮牌」自此常驻有效，直到点下一局/
       // 返回主页或下一局开始（startHand 清 winnerShown）才失效，等待期无任何自动跳过。
       if(!view) return;
+      /* v7.4.0 顶部结算文案偶不显示根因：弹窗刷新（增删 AI/亮牌）
+         时滚动位置被内容重排顶走、或上次关弹窗时滚在底部再打开
+         仍停在底部，眉题/标题在屏外像没显示。刷新保位、新开回顶。 */
+      const maskEl = $('#modal-mask');
+      const wasOpen = !!(maskEl && maskEl.classList.contains('open'));
+      const modalEl = maskEl ? maskEl.querySelector('.modal') : null;
+      const keepScroll = wasOpen && modalEl ? modalEl.scrollTop : 0;
       const curView = Game.view;
       if(!curView || curView.phase!=='ended' || curView.handId !== view.handId) return;
       view = curView;
@@ -10535,6 +10557,7 @@
       $('#modal-next').textContent = Game.mode==='guest' ? '' : '下一局';
       if(Game.mode==='guest') $('#modal-text').innerHTML += ' · 等待房主开始下一局…';
       $('#modal-mask').classList.add('open');
+      if(modalEl) modalEl.scrollTop = wasOpen ? keepScroll : 0;
     }
     /* 称号阶梯（全站唯一一套，本场徽章与单机生涯共用）：按胜场判定 */
     const LEVEL_LADDER = [
@@ -11347,7 +11370,11 @@
       /* v7.3.7 结算页重设计：座位调整收成一行折叠 + AI 芯片（旧版逐行
          列满把「下一局」顶出屏外）；点开才展开，移除/加 AI 行为不变 */
       const aiCount = E.players.filter(p=>p.isAI).length;
-      let html = '<details class="modal-seats"><summary class="ms-title">座位调整' +
+      /* v7.4.0 抽屉增删后不合上：重渲染前记住展开态，增删 AI 后
+         原样恢复（旧版每次 innerHTML 重建 details 恒收起，点一下
+         加/删抽屉立马合上，还得再点开）。 */
+      const wasOpen = !!ms.querySelector('.modal-seats[open]');
+      let html = '<details class="modal-seats"' + (wasOpen ? ' open' : '') + '><summary class="ms-title">座位调整' +
         (aiCount ? ` · ${aiCount} AI` : '') +
         (E.players.length < 2 ? ' · 只剩你一人，开局前先加 AI 或等朋友加入' : '') +
         '<span class="ms-hint">下一局生效</span></summary><div class="ms-chips">';
@@ -12731,7 +12758,7 @@
       if(!peerAvailable()) return;
       if(Game.joining) return;               // 进行中守卫：重复点击直接忽略
       const code = ($('#inp-code').value||'').trim();
-      if(!/^\d{4}$/.test(code)){ toast('请输入 4 位数字房号'); showJoinError('请输入 4 位数字房号'); const cells0 = otpCurrentCells(); renderOtpCells(cells0, Math.max(0, cells0.findIndex(c=>!c))); return; }
+      if(!/^\d{4}$/.test(code)){ showJoinError('请输入 4 位数字房号'); const cells0 = otpCurrentCells(); renderOtpCells(cells0, Math.max(0, cells0.findIndex(c=>!c))); return; }
       clearJoinError();
       Game.joining = true;
       const joinBtn = $('#btn-join'); if(joinBtn) joinBtn.disabled = true;
@@ -12751,7 +12778,7 @@
       if(!peerAvailable()) return;
       if(Game.joining) return;
       const code = (codeOverride || ($('#inp-code').value||'').trim());
-      if(!/^\d{4}$/.test(code)){ toast('请输入 4 位数字房号'); showJoinError('请输入 4 位数字房号'); const cells0 = otpCurrentCells(); renderOtpCells(cells0, Math.max(0, cells0.findIndex(c=>!c))); return; }
+      if(!/^\d{4}$/.test(code)){ showJoinError('请输入 4 位数字房号'); const cells0 = otpCurrentCells(); renderOtpCells(cells0, Math.max(0, cells0.findIndex(c=>!c))); return; }
       clearJoinError();
       Game.joining = true;
       const joinBtn = $('#btn-join'); if(joinBtn) joinBtn.disabled = true;
@@ -12787,7 +12814,6 @@
           refreshJoinState();
           const sb2 = $('#btn-spectate'); if(sb2) sb2.disabled = false;
           Game.mode = 'single';
-          toast('连接超时：请确认房号与网络；跨网可换 4G/5G 再试，或换对方当房主', 3600);
           showJoinError('连接超时：请确认房号与网络；跨网可换 4G/5G 再试，或换对方当房主');
         } else if(Game.rejoining){
           guestRejoinFailed();
@@ -12812,9 +12838,9 @@
           return;
         }
         if(Game.joining){
-          if(err.type==='peer-unavailable'){ if(Game.fromRoomCard){ clearRoomCard(); Game.fromRoomCard=false; toast('房间已解散，入口已清除'); } else { toast('没找到这个房间，请核对房号后重试'); showJoinError('没找到这个房间，请核对房号后重试'); } guestFailJoin(peer); }
-          else if(err.type==='network' || err.type==='server-error'){ toast('联机服务暂时异常，请稍后重试'); showJoinError('联机服务暂时异常，请稍后重试'); guestFailJoin(peer); }
-          else if(err.type==='webrtc' || err.type==='ice' || err.type==='negotiation-failed'){ toast('跨网连接受阻：可换 4G/5G 再试，或换对方当房主开房', 3600); showJoinError('跨网连接受阻：可换 4G/5G 再试，或换对方当房主开房'); guestFailJoin(peer); }
+          if(err.type==='peer-unavailable'){ if(Game.fromRoomCard){ clearRoomCard(); Game.fromRoomCard=false; toast('房间已解散，入口已清除'); } else { showJoinError('没找到这个房间，请核对房号后重试'); } guestFailJoin(peer); }
+          else if(err.type==='network' || err.type==='server-error'){ showJoinError('联机服务暂时异常，请稍后重试'); guestFailJoin(peer); }
+          else if(err.type==='webrtc' || err.type==='ice' || err.type==='negotiation-failed'){ showJoinError('跨网连接受阻：可换 4G/5G 再试，或换对方当房主开房'); guestFailJoin(peer); }
         } else if(Game.rejoining){
           if(err.type==='peer-unavailable' || err.type==='network' || err.type==='server-error'){
             clearTimeout(Game.joinTimer); Game.joinTimer = null;
@@ -13484,21 +13510,14 @@
       if(!pending || Date.now() - pending.at > 4000) return;
       if(Game.swapAnimCleanup) Game.swapAnimCleanup();
       if(reducedMotion()) return;
-      /* v7.3.8 换座动画顶级重设计（rationale）：
-         轨迹——旧版弦线直滑穿桌心、与底池/邻座相撞，改椭圆弧：
-         座位本就在椭圆桌沿，归一化极坐标（角度走最短弧、半径插值）
-         让全员沿桌沿刚性轮转，间距恒定、永不穿心；先过互换槽
-         （p1）再轮转落位（p2），两步语义不变、轨迹一条连续曲线。
-         曲线——五次 smootherstep：起止速度与加速度同为零（正弦缓动
-         起止加速度最大、起步/落位有顿挫），中段匀速感最接近真实
-         物体被轻轻推动后停稳；全员同相位同钟，相对位置刚性不变，
-         不错峰（错峰=间距呼吸=乱）。
-         时长——按最大角行程定（620ms 起、每度 3ms、封顶 1600ms），
-         旧版桌面远座 2.6s 是拖沓不是克制；克制靠低峰值速度与零
-         顿挫，不靠慢。互换两人一外一内径向让行 8px，过槽不相撞。
-         驱动——WAAPI 合成层动画（72 帧采样关键帧）：主线程忙时
-         动画仍由合成器推进，零掉帧；尺寸恒定零缩放（scale 恒 1），
-         落位末 140ms 与真座真交叉淡化，总亮度恒定零闪烁。 */
+      /* v7.4.0 换座两步清晰可辨（用户定版，取代 v7.3.8 一条连续
+         曲线——高级但看不清动作）：第一步只有互换两人沿椭圆弧
+         互换座位（旁人纹丝不动），停一拍（150ms）让人看清换完；
+         第二步全员沿固定椭圆路线就近（最短弧方向）平滑轮转，
+         直到我落最下方（v7.2.9 换座两步逻辑的清晰化）。第二步全员同相位不错峰。两步各一条五次 smootherstep（起止速度
+         与加速度同为零），衔接处速度归零+停顿=节奏分明且无
+         闪烁；不涉及我时只有第一步。WAAPI 合成层驱动零掉帧，
+         尺寸恒定零缩放，落位 140ms 真交叉淡化总亮度恒定。 */
       const C = pending.center || { x:innerWidth/2, y:innerHeight/2 };
       const Rx = Math.max(140, (pending.radii && pending.radii.x) || innerWidth*.42);
       const Ry = Math.max(110, (pending.radii && pending.radii.y) || innerHeight*.34);
@@ -13542,28 +13561,38 @@
         /* 互换两人径向让行：我向外、对方向内，过槽时错开不相撞；
            其余轮转者不让行，保持刚性间距 */
         const lift = moved1 && k && (it.from===anchor ? 8 : (disp1Of(it)===0 ? -8 : 0));
-        flights.push({ it, ghost, target, p0, p1, p2, a1, a2, split, lift,
+        flights.push({ it, ghost, target, p0, p1, p2, a1, a2, split, lift, leg1, leg2,
           travel: Math.abs(a1-p0.a)+Math.abs(a2-a1), anims:[] });
       });
       if(!flights.length){ Game.swapAnimTargets = null; Game.swapAnimUntil = 0; return; }
-      const maxTravelDeg = Math.max(...flights.map(f=>f.travel)) * 180/Math.PI;
-      const moveDur = Math.round(Math.min(1600, Math.max(720, 620 + maxTravelDeg*3)));
+      const deg = r => r * 180/Math.PI;
+      const maxLeg1 = Math.max(...flights.map(f=>deg(f.leg1)));
+      const maxLeg2 = Math.max(...flights.map(f=>deg(f.leg2)));
+      const step1Dur = maxLeg1 > 1 ? Math.round(Math.min(900, Math.max(480, 420 + maxLeg1*2.6))) : 0;
+      const step2Dur = maxLeg2 > 1 ? Math.round(Math.min(950, Math.max(480, 420 + maxLeg2*3.2))) : 0;
+      const holdMs = (step1Dur && step2Dur) ? 150 : 0;
+      const moveDur = step1Dur + holdMs + step2Dur;
+      Game.swapAnimPlan = { step1:step1Dur, hold:holdMs, step2:step2Dur, total:moveDur };
       const fadeMs = 140, total = moveDur + fadeMs;
       Game.swapAnimUntil = Date.now() + total + 2000;
-      const posAt = (f, e)=>{
-        let a, r;
-        if(f.split <= 0 || e >= f.split){
-          const t = f.split >= 1 ? 1 : (e-f.split)/Math.max(.0001, 1-f.split);
-          a = f.a1 + (f.a2-f.a1)*t; r = f.p1.r + (f.p2.r-f.p1.r)*t;
-        } else {
-          const t = e/f.split;
+      /* 两步时间轴：[0,step1] 互换 → 停 hold → [step2] 轮转落位。
+         第一步旁人 p1=p0 原地不动；第二步全员同相位刚性轮转。 */
+      const posAt = (f, ms)=>{
+        let a, r, liftPx = 0;
+        if(step1Dur && ms < step1Dur){
+          const t = smoother(Math.max(0, ms/step1Dur));
           a = f.p0.a + (f.a1-f.p0.a)*t; r = f.p0.r + (f.p1.r-f.p0.r)*t;
+          liftPx = f.lift ? Math.sin(t*Math.PI)*f.lift : 0;
+        } else if(ms < step1Dur + holdMs || !step2Dur){
+          a = f.a1; r = f.p1.r;
+          if(!step2Dur && ms >= moveDur) return { x:f.p2.cx-f.p0.cx, y:f.p2.cy-f.p0.cy };
+        } else {
+          const t = smoother(Math.min(1, (ms-step1Dur-holdMs)/step2Dur));
+          a = f.a1 + (f.a2-f.a1)*t; r = f.p1.r + (f.p2.r-f.p1.r)*t;
         }
-        const liftPx = f.lift ? Math.sin(Math.min(1, e/Math.max(.0001,f.split))*Math.PI)*f.lift : 0;
         const cx = C.x + Math.cos(a)*r*Rx + Math.cos(a)*liftPx;
         const cy = C.y + Math.sin(a)*r*Ry + Math.sin(a)*liftPx;
-        /* 终点精确落位：e=1 时直接取真座中心，杜绝极坐标往返误差 */
-        if(e >= 1) return { x:f.p2.cx-f.p0.cx, y:f.p2.cy-f.p0.cy };
+        if(ms >= moveDur) return { x:f.p2.cx-f.p0.cx, y:f.p2.cy-f.p0.cy };
         return { x:cx-f.p0.cx, y:cy-f.p0.cy };
       };
       let safety = 0, finished = false, revealed = false, raf = 0;
@@ -13629,9 +13658,9 @@
         let pendingAnims = flights.length;
         flights.forEach(f=>{
           const frames = [];
-          const N = 72;
+          const N = 96;
           for(let i=0;i<=N;i++){
-            const p = posAt(f, smoother(i/N));
+            const p = posAt(f, moveDur*i/N);
             frames.push({ transform:`translate3d(${p.x.toFixed(2)}px,${p.y.toFixed(2)}px,0)`,
               offset:i/N });
           }
@@ -13646,8 +13675,8 @@
         const t0 = performance.now();
         const tick = now=>{
           if(finished) return;
-          const e = smoother(Math.min(1, (now-t0)/moveDur));
-          flights.forEach(f=>{ const p = posAt(f, e);
+          const ms = Math.min(moveDur, now-t0);
+          flights.forEach(f=>{ const p = posAt(f, ms);
             f.ghost.style.transform =
               `translate3d(${p.x.toFixed(2)}px,${p.y.toFixed(2)}px,0)`; });
           if(now-t0 >= moveDur) startFade();
@@ -14457,6 +14486,17 @@
       const jm = $('#join-mask'); if(!jm) return;
       jm.classList.remove('closing'); jm.classList.add('open');
       const jo = $('#btn-join-open'); if(jo) jo.setAttribute('aria-expanded', 'true');
+      /* v7.4.0 打开即干净：旧错误红框不清掉会常驻（用户实测一直
+         提示请输入四位房号）；未填满同步聚焦第一个空格自动弹
+         键盘（须在点击手势链内同步 focus，setTimeout 会丢手势，
+         iOS 不弹键盘）；已填满不抢焦点。 */
+      clearJoinError();
+      const cellsNow = otpCurrentCells();
+      if(!otpComplete(cellsNow)){
+        const idx = Math.max(0, cellsNow.findIndex(c=>!c));
+        const els = otpCellEls();
+        if(els[idx]){ try{ els[idx].focus({ preventScroll:true }); }catch(e){ try{ els[idx].focus(); }catch(e2){} } }
+      }
       // 已填过密码时密码区保持展开（关掉再打开不丢、也不藏起已填内容）
       const pw = $('#inp-join-pwd');
       if(pw && pw.value) setJoinPwdOpen(true);
@@ -14482,8 +14522,16 @@
         }
       });
       const ci = $('#inp-code'); if(ci) ci.value = otpCodeOf(cells);
-      if(Number.isInteger(focusIdx) && els[focusIdx]){
-        try{ els[focusIdx].focus(); els[focusIdx].select(); }catch(e){}
+      const rowEl = document.querySelector('.otp-row');
+      if(rowEl) rowEl.classList.toggle('complete', otpComplete(cells));
+      if(otpComplete(cells)){
+        /* v7.4.0 填满即收：最后一位不显示光标/选中高亮，失焦收
+           键盘，加入钮成为主角；要改点任意格仍可编辑。 */
+        if(document.activeElement && els.includes(document.activeElement))
+          document.activeElement.blur();
+      } else if(Number.isInteger(focusIdx) && els[focusIdx]){
+        try{ els[focusIdx].focus({ preventScroll:true }); els[focusIdx].select(); }
+        catch(e){ try{ els[focusIdx].focus(); els[focusIdx].select(); }catch(e2){} }
       }
       refreshJoinState();
     }
@@ -14767,7 +14815,14 @@
       return true;
     }
     $('#btn-enter').addEventListener('click', confirmIdentity);
-    $('#btn-wedit').addEventListener('click', ()=>{ showIdentity('edit'); AudioFX.click(); });
+    $('#btn-wedit').addEventListener('click', ()=>{
+      showIdentity('edit'); AudioFX.click();
+      /* v7.4.0 编辑昵称直接聚焦输入框（preventScroll）：键盘弹起
+         首页不被顶移一段——页面高度够用，不需要让位滚动。 */
+      const inp = $('#inp-wname');
+      if(inp){ try{ inp.focus({ preventScroll:true }); inp.select(); }
+        catch(e){ try{ inp.focus(); }catch(e2){} } }
+    });
     $('#inp-wname').addEventListener('input', renderAvPick);
     $('#inp-wname').addEventListener('keydown', e=>{ if(e.key === 'Enter' && identityEditing) confirmIdentity(); });
 
@@ -14813,16 +14868,17 @@
        （房号 / 密码 / 观战同区），× 或点遮罩关闭，已填内容保留不丢 */
     const joinOpenBtn = $('#btn-join-open');
     if(joinOpenBtn) joinOpenBtn.addEventListener('click', ()=>{
-      openJoinSheet();
+      openJoinSheet(); // v7.4.0 内含同步聚焦自动弹键盘
       AudioFX.click();
-      // 房号未填满时聚焦第一个空格（填满则不抢焦点，免得键盘挡住加入按钮）
-      const cells = otpCurrentCells();
-      if(!otpComplete(cells)) setTimeout(()=>{ renderOtpCells(cells, Math.max(0, cells.findIndex(c=>!c))); }, 60);
     });
     /* 四格房号输入（v7.0.2）：键入逐格跳格、退格回退、粘贴/自动填充分填；
        状态机走纯函数 otpApply/otpBackspace，这里只做 DOM 呈现与焦点 */
     otpCellEls().forEach((cell, idx)=>{
-      cell.addEventListener('focus', ()=>{ try{ cell.select(); }catch(e){} });
+      cell.addEventListener('focus', ()=>{
+        if(otpComplete(otpCurrentCells())){
+          try{ cell.setSelectionRange(1,1); }catch(e){}
+        } else { try{ cell.select(); }catch(e){} }
+      });
       cell.addEventListener('input', ()=>{
         clearJoinError();
         const r = otpApply(otpCurrentCells().map((c,i)=>i===idx ? '' : c), idx, cell.value);
@@ -15242,24 +15298,27 @@
     });
     /* 互动盘：单一入口开 / 合整盘——表情、快捷短语、扔道具、发言输入同盘呈现，
        不再并排两个开关；发送钮与回车同路（见下方 chat-send / chat-input 绑定） */
-    /* v7.3.8 面板高度统一：以菜单面板高度为基准（用户定菜单高度合适），
-       互动盘与记录/聊天面板同高，内容纵向均布不堆顶 */
+    /* v7.4.0 面板高度：互动盘恢复原样大小（内容自适应，不再被拉到
+       菜单高）；右上角记录/聊天面板以菜单面板高度为基准——每次打开
+       按当刻菜单实高对齐（旧版 Game.panelH 只增不减、菜单行数变化
+       后面板比菜单还高，用户实测对不齐）。 */
     function syncPanelHeights(){
+      const tray = $('#interact-tray');
+      if(tray){ tray.style.height = ''; tray.style.maxHeight = ''; }
       const gm = $('#game-menu'); if(!gm) return;
       if(typeof refreshGameMenuRows === 'function') refreshGameMenuRows();
       const wasHidden = gm.hidden;
       if(wasHidden){ gm.style.visibility = 'hidden'; gm.hidden = false; }
-      let h = gm.getBoundingClientRect().height;
+      const h = gm.getBoundingClientRect().height;
       if(wasHidden){ gm.hidden = true; gm.style.visibility = ''; }
-      Game.panelH = Math.max(Game.panelH || 0, h); h = Game.panelH; if(!h) return;
-      const tray = $('#interact-tray'); if(tray){ tray.style.height = h + 'px'; tray.style.maxHeight = 'none'; }
+      if(!h) return;
       const lp = $('#log-panel'); if(lp){ lp.style.height = h + 'px'; lp.style.maxHeight = 'none'; }
     }
     const interactBtn = $('#btn-interact');
     if(interactBtn) interactBtn.addEventListener('click', ()=>{
       const tray = $('#interact-tray'); if(!tray) return;
       renderEmojiBar();
-      syncPanelHeights();
+      tray.style.height = ''; tray.style.maxHeight = ''; // v7.4.0 恢复原样大小
       tray.hidden = !tray.hidden;
       interactBtn.setAttribute('aria-expanded', tray.hidden ? 'false' : 'true');
       AudioFX.click();

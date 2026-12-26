@@ -20,7 +20,7 @@ test('图层秩序：动画层 z34-36 < 操作坞55 < 顶栏60 < 记录90 < 弹�
 test('换座克制：单轨迹弧长参数化、零错峰、微弧2、整程一条缓动（v7.3.6）', () => {
   assert.match(swapFn, /不错峰/);
   assert.match(swapFn, /椭圆弧/);
-  assert.match(swapFn, /maxTravelDeg\*3/);
+  assert.match(swapFn, /step2Dur/);
   assert.match(swapFn, /径向让行/);
   assert.doesNotMatch(swapFn, /两步位置正弦混合/);
 });
@@ -69,7 +69,7 @@ test('加注删取消钮：档位铺满，点空白/Esc 关闭保留', () => {
   assert.match(html, /e\.target\.closest\('#raise-row'\)/);
 });
 
-test('版本与协议：APP v7.3.9，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.3\.9'/);
+test('版本与协议：APP v7.4.0，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.0'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

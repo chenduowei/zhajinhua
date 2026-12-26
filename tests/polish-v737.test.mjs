@@ -56,7 +56,7 @@ test('结算页重设计：头部并行/明细收高/座位调整折叠芯片', 
   assert.match(block, /#modal-mask h2\{ display:inline-block;/);
   assert.match(block, /#modal-mask \.result-hand\{ display:inline-flex;/);
   assert.match(block, /\.sd-row\{ grid-template-columns:26px minmax\(76px,1fr\) 103px 46px/);
-  assert.match(html, /<details class="modal-seats"><summary class="ms-title">座位调整/);
+  assert.match(html, /'<details class="modal-seats"' \+ \(wasOpen \? ' open' : ''\) \+ '><summary class="ms-title">座位调整/);
   assert.match(html, /class="ms-chip">\$\{esc\(p\.name\)\}<button type="button" class="ms-x" data-rm-ai=/);
   assert.ok(!html.includes('AI 补位</span><button type="button" class="seat-mini" data-rm-ai'));
 });
