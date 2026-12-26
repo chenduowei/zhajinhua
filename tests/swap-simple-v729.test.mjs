@@ -25,10 +25,10 @@ test('不涉及我时只有第一步，旁人不动', () => {
   assert.match(fn, /if\(!moved1 && !k\)\{ Game\.swapAnimTargets\.delete\(it\.to\); return; \}/);
 });
 
-test('两步时长克制：互换 480 + 轮转封顶 700 + 小错峰', () => {
-  assert.match(fn, /const dur1 = 480;/);
+test('两步时长克制：互换 300 + 轮转封顶 560 + 小错峰', () => {
+  assert.match(fn, /const dur1 = 300;/);
   assert.match(fn, /const effK = k \? Math\.min\(k, n-k\) : 0;/);
-  assert.match(fn, /const dur2 = k \? Math\.min\(700, 340 \+ effK\*80\) : 0;/);
+  assert.match(fn, /const dur2 = k \? Math\.min\(560, 300 \+ effK\*65\) : 0;/);
   assert.match(fn, /delay2: disp1Of\(it\)\*stagger/);
   assert.ok(!fn.includes('stepAng') && !fn.includes('lift'));
 });
@@ -36,11 +36,11 @@ test('两步时长克制：互换 480 + 轮转封顶 700 + 小错峰', () => {
 test('零闪烁口径保留：克隆冻结、落位摘当前座、虚拟时钟', () => {
   assert.match(html, /\.swap-ghost, \.swap-ghost \*\{ animation:none !important; transition:none !important; \}/);
   assert.match(fn, /\[f\.target, swapPlateEl\(f\.it\.to\)\]/);
-  assert.match(fn, /Math\.min\(17, Math\.max\(0, now-lastNow\)\)/);
+  assert.match(fn, /Math\.min\(34, Math\.max\(0, now-lastNow\)\)/);
   assert.match(fn, /if\(reducedMotion\(\)\) return;/);
 });
 
-test('版本与协议：APP v7.3.1，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.3\.1'/);
+test('版本与协议：APP v7.3.2，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.3\.2'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

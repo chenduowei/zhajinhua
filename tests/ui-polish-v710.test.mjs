@@ -99,7 +99,7 @@ test('全面打磨接线：面板互斥、行动收浮层、toast 关闭钮热�
   assert.match(html, /行动即收起聊天面板\/互动托盘\/顶栏菜单/);
   assert.match(block, /\.toast-item \.toast-x::after\{ content:""; position:absolute; inset:-8px; \}/);
   // 手机 8 人坐标：上排外移拉开与顶座胶囊间距
-  assert.match(html, /8:\[\[50,84\],\[13\.5,72\],\[13\.5,46\],\[18,21\.5\],\[50,13\],\[82,21\.5\]/);
+  assert.match(html, /8:\[\[50,84\.5\],\[13,72\.5\],\[13,45\.5\],\[16\.5,20\.5\],\[50,12\.5\],\[83\.5,20\.5\]/);
   // 横屏座位舱收高，自己胶囊不被操作坞裁切
   assert.match(block, /\.seat\.me\{ --bet-bottom:35px; height:104px; margin-top:-52px; \}/);
 });
