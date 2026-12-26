@@ -5897,6 +5897,79 @@
         .table[data-seats="7"] .seat.pos-edge-l,.table[data-seats="8"] .seat.pos-edge-l{ margin-left:-35px; }
         .table[data-seats="7"] .seat.pos-edge-r,.table[data-seats="8"] .seat.pos-edge-r{ margin-left:-47px; }
       }
+
+      /* v7.3.5 全面响应式收官（用户定：完美适配手机竖屏/iPad 横竖屏/电脑横屏、
+         各种人数、所有可能性，间距协调统一、不浪费空间同时保持呼吸感、简洁优雅高级）。
+         矩阵实测（11 视口 × 2-8 人 × 首页/等候/牌局/菜单/互动/加注/聊天/结算）后补齐
+         此前缺档：iPad 横屏 901-1279 牌桌封顶 920 两侧空置、iPad 竖屏桌心底池与
+         首页列宽偏小、大手机首页列宽与海报标题不对齐。统一间距体系 --sp-*
+         （4/8/12/16/24）驱动桌外留白/顶栏/操作坞，各档只换档位不换体系；
+         座位三件套单元、坐标、图层、620 等宽口径一律不动。 */
+      :root{ --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; }
+      .table-wrap{ padding:var(--sp-4) var(--sp-3) var(--sp-3); }
+      @media (max-width:640px) and (orientation:portrait){
+        .table-wrap{ padding:var(--sp-3) var(--sp-2) var(--sp-2); }
+      }
+      /* 大手机（415-640）：首页列宽与海报标题同宽对齐，不再标题 402/按钮 380 错位 */
+      @media (min-width:415px) and (max-width:640px){
+        #screen-home{ --home-col:402px; }
+      }
+      /* iPad 竖屏（641-900）：首页列 380→440 与海报比例协调；桌心底池放大一档
+         与 40px 手牌同量级，不再大桌小底池；记录面板放宽 */
+      @media (min-width:641px) and (max-width:900px) and (orientation:portrait){
+        #screen-home{ --home-col:440px; --home-gap:18px; }
+        .table-center{ width:min(42%,300px); padding:12px 14px 11px; }
+        .pot-amount{ font-size:2.7rem; }
+        .log-panel{ width:min(360px,calc(100vw - 24px)); }
+        .lobby-wrap{ width:min(620px,100%); }
+      }
+      /* iPad 横屏 / 小桌面（901-1279 横屏）：牌桌按高度预算放宽至 1.62 宽高比，
+         1024 档桌宽 873→约 936、1180 档 920→约 1027，两侧空置收回；
+         座位坐标百分比不变，侧座中心距桌边 ≥79px > 舱半宽，零遮挡；
+         桌心/底池同步放大一档与桌体协调 */
+      @media (min-width:901px) and (max-width:1279px) and (orientation:landscape){
+        .table{ width:min(94vw,calc((100dvh - 186px) * 1.62)); aspect-ratio:1.62/1; }
+        .table-center{ width:min(38%,340px); }
+        .pot-amount{ font-size:2.9rem; }
+        .log-panel{ width:min(360px,calc(100vw - 24px)); }
+        #screen-home{ --home-col:420px; }
+      }
+      /* 大桌面（≥1600）：首页列/等候列同步放宽一档，与海报标题比例协调 */
+      @media (min-width:1600px){
+        #screen-home{ --home-col:440px; }
+        .lobby-wrap{ width:min(680px,100%); }
+        .log-panel{ width:min(380px,calc(100vw - 24px)); }
+      }
+
+      /* v7.3.5 质感收官（用户追加：清晰度/细腻质感/数字底纹消失/精美绝伦）：
+         毡面/牌桌/首页/牌面的 45° 编织底纹全部撤除——数字与文字只落在干净的
+         径向光影渐变上，高分屏不再有摩尔纹与噪点；细腻感改由多层柔光、
+         内阴影与金线承担。牌背菱格是牌背图案本体，保留。文字抗锯齿全开，
+         图标/牌面全矢量与 CSS 渐变，任意 DPR 锐利。 */
+      html{ -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+        text-rendering:optimizeLegibility; }
+      #screen-game{
+        background:
+          radial-gradient(1100px 640px at 50% -8%, var(--bg-glow-a) 0%, transparent 62%),
+          radial-gradient(820px 560px at 50% 112%, var(--bg-glow-b) 0%, transparent 58%),
+          linear-gradient(180deg,var(--bg-top),var(--bg-bottom) 72%);
+      }
+      .table-wrap{ background:none; }
+      .table{
+        background:
+          radial-gradient(ellipse at 50% 34%, rgba(255,246,206,.055) 0%, rgba(255,246,206,0) 46%),
+          radial-gradient(ellipse at 50% 42%, var(--felt-center) 0%, var(--felt) 45%, var(--felt-deep) 78%, var(--felt-edge) 100%);
+      }
+      #screen-home::before{
+        background:
+          radial-gradient(72% 46% at 50% -6%, rgba(255,232,170,.16) 0%, rgba(255,232,170,.05) 42%, rgba(255,232,170,0) 72%),
+          radial-gradient(120% 90% at 50% 118%, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 55%);
+      }
+      .pcard .face{
+        background:radial-gradient(140% 108% at 24% 2%, #fffef9 0%, #fdf9ee 42%, #f5eedd 76%, #eadfc6 100%);
+      }
+      .pot-amount,.seat .plate .chips,.bet-amt,.roll-num{
+        font-variant-numeric:tabular-nums; background:none; }
     </style>
   </head>
   <body>
@@ -6094,7 +6167,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.3.4</p>
+        <p class="app-version">v7.3.5</p>
       </div>
     </section>
 
@@ -6485,7 +6558,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.3.4';
+    const APP_VERSION = 'v7.3.5';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -10332,8 +10405,13 @@
       });
       const potEl = document.querySelector('.table-center');
       if(potEl){ const r = potEl.getBoundingClientRect();
-        if(r.width) obstacles.push({ left:r.left + r.width*.36, right:r.right - r.width*.36,
+        if(r.width) obstacles.push({ left:r.left + r.width*.28, right:r.right - r.width*.28,
           top:r.top-3, bottom:r.bottom+3 }); }
+      /* v7.3.5 单注行比底池内容列宽，320 档气泡曾盖住「单注」二字：
+         单注行实测矩形单独入障碍集 */
+      const stakeEl = document.querySelector('.stake-line');
+      if(stakeEl && stakeEl.textContent){ const r = stakeEl.getBoundingClientRect();
+        if(r.width) obstacles.push({ left:r.left-3, right:r.right+3, top:r.top-3, bottom:r.bottom+3 }); }
       const size = { width:bub.offsetWidth, height:Math.max(bub.offsetHeight, 28) }; // 表情字形落位后可能长高 2px，按最小高算防贴边
       if(!size.width) return;
       const pos = bubblePlace(anchor, size, { width:window.innerWidth, height:window.innerHeight }, obstacles);
