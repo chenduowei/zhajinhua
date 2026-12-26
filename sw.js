@@ -1,5 +1,5 @@
-/* 炸金花 · 轻量 Service Worker（v7.4.12）
- * v7.4.12：右上互动面板收窄/结算条补余筹/结算页底部只留发牌承诺；
+/* 炸金花 · 轻量 Service Worker（v7.4.13）
+ * v7.4.13：结算条只报局数与我的净额/谁胜统一顶部常驻；
  *         SHELL 清单与缓存策略无变化。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
@@ -18,7 +18,7 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.4.12';
+const VERSION = 'v7.4.13';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180-v3.png', './icon-192-v3.png', './icon-512-v3.png', './icon-maskable-512-v3.png'];
 

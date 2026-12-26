@@ -58,8 +58,8 @@ test('手机结算条与桌面同内容绝不截断：extra 全端显示、文�
   assert.match(block, /\.result-strip \.rs-text\{\s*white-space:normal; overflow:visible; text-overflow:clip; line-height:1\.3;\s*\}/);
   assert.match(block, /@media \(max-width:640px\)\{\s*\.result-strip \.rs-text\{ font-size:clamp\(10\.5px,3\.2vw,12\.5px\); \}/);
   assert.match(block, /@media \(max-width:340px\)\{\s*\.result-strip \.rs-text\{ font-size:10px; \}/);
-  // 文案本身含牌型/局数/我的净额（与桌面同一 extraRs）
-  assert.match(html, /const extraRs = `<span class="rs-extra">/);
+  // v7.4.13 文案只含局数/我的净额（全端同一 rs-extra）
+  assert.match(html, /rs-extra">第 \$\{view\.handId\} 局/);
 });
 
 test('决胜后底池不变小且常显（v7.1.6）：金光收束定格，不淡出不消失', () => {

@@ -12,7 +12,7 @@ test('右上角记录面板与菜单面板共用同一顶部锚点', () => {
   assert.match(html, /\.game-menu\{ top:var\(--top-panel-top\); \}/);
   assert.match(html, /\.log-panel\{ top:var\(--top-panel-top\); \}/);
 });
-test('版本与协议：APP v7.4.12，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.12'/);
+test('版本与协议：APP v7.4.13，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.13'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
