@@ -1,4 +1,4 @@
-// v7.4.10 两条：结算页顶部不再被遮、右上角两面板顶部间隙统一
+// v7.4.11 两条：结算页顶部不再被遮、右上角两面板顶部间隙统一
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -12,7 +12,7 @@ test('右上角记录面板与菜单面板共用同一顶部锚点', () => {
   assert.match(html, /\.game-menu\{ top:var\(--top-panel-top\); \}/);
   assert.match(html, /\.log-panel\{ top:var\(--top-panel-top\); \}/);
 });
-test('版本与协议：APP v7.4.10，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.10'/);
+test('版本与协议：APP v7.4.11，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.11'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

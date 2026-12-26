@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.4.10';
+const VERSION = 'v7.4.11';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1721,7 +1721,7 @@ if (/\.seat-hand-label\.swapped-out\{ opacity:0;/.test(html) &&
     /\.result-strip \.rs-text\{\s*white-space:normal; overflow:visible;/.test(html) &&
     /\.table-center\.settled \.pot-amount,\.table-center\.settled \.pot-label\{ opacity:1; \}/.test(html) &&
     /@keyframes pot-settle-glow\{/.test(html) &&
-    /const BET_COIN_HTML = '<span class="bet-coin"/.test(html) && !/betChipTier/.test(html) &&
+    /const BET_COIN_HTML = '<svg class="ic sm bet-coin" aria-hidden="true"><use href="#i-coin"\/>/.test(html) && !/betChipTier/.test(html) &&
     !/\.table-center\.settled \.pot-amount\{ font-size:/.test(html) &&
     readFileSync(new URL('../tests/bubble-swap-v715.test.mjs', import.meta.url), 'utf8').includes('同槽轮换'))
   ok('v7.1.5 同槽轮换/620 等宽/结算条全文 + v7.1.6 首页两行等宽等高、底池不变小常显金光收束、药丸静态极简图标，单测在仓');

@@ -43,12 +43,10 @@ test('底池金光收束动画：微缩放+金辉缓升缓落定格，减弱动�
   assert.match(html, /c2\.classList\.add\('settled'\)/);
 });
 
-test('已下药丸静态图标：深红面+金虚线齿边+内环+金菱，全金额同款', () => {
-  assert.match(html, /const BET_COIN_HTML = '<span class="bet-coin" aria-hidden="true"><\/span>';/);
+test('已下药丸图标：v7.4.11 与结算底池总额前同款 coin，全金额同款', () => {
+  assert.match(html, /const BET_COIN_HTML = '<svg class="ic sm bet-coin" aria-hidden="true"><use href="#i-coin"\/><\/svg>';/);
   assert.match(html, /<div class="bet-pill" aria-hidden="true">\$\{BET_COIN_HTML\}<span class="static-num">/);
-  assert.match(block, /background:radial-gradient\(circle at 35% 30%, #b84a42 0%, #8e2f2a 58%, #6e211d 100%\);/);
-  assert.match(block, /\.seat \.bet-pill \.bet-coin::before\{/);
-  assert.match(block, /\.seat \.bet-pill \.bet-coin::after\{/);
+  assert.doesNotMatch(block, /\.seat \.bet-pill \.bet-coin::before\{/);
   assert.doesNotMatch(html, /betChipTier|betChipsHTML|_betTier|bet-chip-pop/);
 });
 

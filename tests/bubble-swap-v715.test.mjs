@@ -107,11 +107,10 @@ test('追加：名牌胶囊左右间隙对称，封顶同步放宽不截断', as
   }
 });
 
-test('已下药丸静态极简图标（v7.1.6）：全金额同款，不随金额变化无 pop', () => {
+test('已下药丸图标（v7.4.11 换结算底池同款 coin）：全金额同款，不随金额变化无 pop', () => {
   assert.doesNotMatch(html, /betChipTier|betChipsHTML|bet-chips|_betTier|bet-chip-pop/);
-  assert.match(html, /const BET_COIN_HTML = '<span class="bet-coin" aria-hidden="true"><\/span>';/);
-  assert.match(block, /\.seat \.bet-pill \.bet-coin\{ position:relative; width:15px; height:15px;/);
-  assert.match(block, /border:2px dashed rgba\(246,227,174,\.92\);/);
+  assert.match(html, /const BET_COIN_HTML = '<svg class="ic sm bet-coin" aria-hidden="true"><use href="#i-coin"\/><\/svg>';/);
+  assert.match(block, /\.seat \.bet-pill \.bet-coin\{ width:15px; height:15px;/);
   assert.match(block, /@media \(min-width:641px\)\{\s*\.seat \.bet-pill \.bet-coin\{ width:16px; height:16px; \}/);
   assert.match(block, /@media \(max-width:640px\) and \(orientation:portrait\)\{\s*\.seat \.bet-pill \.bet-coin\{ width:14px; height:14px; \}/);
 });

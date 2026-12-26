@@ -5226,21 +5226,10 @@
       @media (orientation:landscape) and (max-height:520px){
         .seat .plate,.seat.me .plate{ padding-left:6px; max-width:124px; }
       }
-      /* 6) 已下药丸静态极简筹码图标（v7.1.6 用户定：简单好看、不随
-            金额变化）：一枚深红筹码面 + 金色虚线齿边 + 内金环 + 中心
-            金菱，与整体金/深色语言一致；全金额同款同尺寸，无 pop */
-      .seat .bet-pill .bet-coin{ position:relative; width:15px; height:15px; flex:none;
-        border-radius:50%; box-sizing:border-box;
-        background:radial-gradient(circle at 35% 30%, #b84a42 0%, #8e2f2a 58%, #6e211d 100%);
-        border:2px dashed rgba(246,227,174,.92);
-        box-shadow:0 2px 4px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.22),
-          inset 0 1px 1px rgba(255,255,255,.28); }
-      .seat .bet-pill .bet-coin::before{ content:''; position:absolute; inset:2.5px;
-        border-radius:50%; border:1px solid rgba(246,227,174,.55); }
-      .seat .bet-pill .bet-coin::after{ content:''; position:absolute; left:50%; top:50%;
-        width:3.5px; height:3.5px; background:var(--gold-bright,#f0d078);
-        transform:translate(-50%,-50%) rotate(45deg); border-radius:.8px;
-        box-shadow:0 0 3px rgba(255,217,122,.55); }
+      /* 6) 已下药丸小图标（v7.4.11 用户定）：与结算页底池总额数字前
+            同款 coin 线性图标（#i-coin），金色描边随药丸字号缩放 */
+      .seat .bet-pill .bet-coin{ width:15px; height:15px; flex:none;
+        color:var(--gold-bright,#f0d078); vertical-align:0; }
       @media (min-width:641px){
         .seat .bet-pill .bet-coin{ width:16px; height:16px; }
       }
@@ -6389,6 +6378,17 @@
       @media (max-width:640px){
         .modal{ max-height:calc(100dvh - var(--sat) - var(--sab) - 102px); }
       }
+      /* v7.4.11 更多设置重设计（用户定：合并精简、命名简单合理）：
+         顶层四行——单机对局 / 我的战绩（对局历史并入）/ 偏好设置
+         （声音与反馈、外观两组）/ 玩法速览；行高统一、摘要截断、
+         分隔只留直线，呼吸感零挤压。 */
+      #more-mask .fold-head{ min-height:56px; padding:10px 16px; }
+      #more-mask .fold-sum{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .pref-group{ margin:18px 0 10px; font-size:12px; font-weight:800;
+        letter-spacing:.18em; color:var(--ink-dim); }
+      .pref-group:first-child{ margin-top:2px; }
+      #session-history-wrap{ margin-top:14px; }
+      .more-sub-btn{ width:100%; min-height:48px; }
 </style>
   </head>
   <body>
@@ -6510,7 +6510,7 @@
             </div>
             <div class="fold in-panel" id="fold-single-set">
               <button class="fold-head" type="button" aria-expanded="false">
-                <span class="fold-title">单机设置</span>
+                <span class="fold-title">单机对局</span>
                 <span class="fold-sum" id="single-set-sum">底注 10，封顶 10 圈，带入 2000，正常难度</span>
                 <svg class="ic sm fold-arrow" aria-hidden="true"><use href="#i-chev"/></svg>
               </button>
@@ -6531,28 +6531,33 @@
         <div class="home-group">
         <div class="panel fold fold-panel" id="fold-mine">
           <button class="fold-head" type="button" aria-expanded="false">
-            <span class="fold-title">我的</span>
+            <span class="fold-title">我的战绩</span>
             <span class="fold-sum" id="mine-sum">暂无战绩，来一局吧</span>
             <svg class="ic sm fold-arrow" aria-hidden="true"><use href="#i-chev"/></svg>
           </button>
           <div class="fold-body" hidden><div class="fold-inner"><div class="fold-pad">
             <div id="home-stats-grid"></div>
+            <div id="session-history-wrap" hidden>
+              <button class="btn ghost more-sub-btn" id="btn-session-history" type="button">对局历史 · 好友战绩</button>
+            </div>
           </div></div></div>
         </div>
 
         <div class="panel fold fold-panel" id="fold-settings">
           <button class="fold-head" type="button" aria-expanded="false">
-            <span class="fold-title">设置</span>
+            <span class="fold-title">偏好设置</span>
             <span class="fold-sum" id="settings-sum"></span>
             <svg class="ic sm fold-arrow" aria-hidden="true"><use href="#i-chev"/></svg>
           </button>
           <div class="fold-body" hidden><div class="fold-inner"><div class="fold-pad">
+            <p class="pref-group">声音与反馈</p>
             <div class="sound-row">
               <button class="btn ghost small" id="btn-sound" aria-pressed="true"><svg class="ic sm snd-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z"/><path class="snd-arc a1" d="M16.2 9a4.4 4.4 0 0 1 0 6"/><path class="snd-arc a2" d="M18.6 6.4a8 8 0 0 1 0 11.2"/><path class="snd-slash" d="M4.5 4.5l15 15"/></svg><span id="sound-label">音效：开</span></button>
               <input type="range" id="vol-slider" min="0" max="100" step="1" value="80" aria-label="音量" />
               <button class="btn ghost small" id="btn-haptics">震动：开</button>
               <button class="btn ghost small" id="btn-ambience">音景：关</button>
             </div>
+            <p class="pref-group">外观</p>
             <div class="set-row"><span class="set-label">牌桌主题</span><span class="seg" id="seg-theme"></span></div>
             <div class="set-row"><span class="set-label">牌背风格</span><span class="seg" id="seg-cardback"></span></div>
             <div class="set-row"><span class="set-label">四色牌面</span><span class="seg" id="seg-fourcolor"></span><span class="set-hint">色盲友好：<span class="suit-legend" aria-hidden="true"><span class="s0">♠</span><span class="s1">♥</span><span class="s2">♣</span><span class="s3">♦</span></span> 黑桃黑、红桃红、梅花绿、方块蓝</span></div>
@@ -6578,7 +6583,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.10</p>
+        <p class="app-version">v7.4.11</p>
       </div>
     </section>
 
@@ -6765,9 +6770,6 @@
       <div class="modal sheet">
         <h2>更多设置</h2>
         <button class="modal-close" id="more-close" type="button" aria-label="关闭"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
-        <div class="panel sheet-fold-wrap" id="session-history-wrap" hidden>
-          <button class="btn ghost" id="btn-session-history" type="button" style="width:100%">对局历史 · 好友战绩</button>
-        </div>
         <div class="panel sheet-fold-wrap" id="sheet-single-set"></div>
         <div id="sheet-rest"></div>
       </div>
@@ -6977,7 +6979,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.10';
+    const APP_VERSION = 'v7.4.11';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -8925,7 +8927,8 @@
       if(amt>=50) return ['c50','50']; if(amt>=20) return ['c20','20']; return ['c10','10'];
     }
     /* v7.1.6 已下药丸静态极简筹码图标：全金额同款，不随已下变化 */
-    const BET_COIN_HTML = '<span class="bet-coin" aria-hidden="true"></span>';
+    /* v7.4.11 已下药丸小图标与结算页底池总额前同款 coin 线性图标 */
+    const BET_COIN_HTML = '<svg class="ic sm bet-coin" aria-hidden="true"><use href="#i-coin"/></svg>';
     /* 面额拆分（飞筹动画用）：把一笔金额按 500/100/50/20/10 贪心拆成筹码，
        从大到小排列，面额之和恒等于金额本身。余数 1–9（自定义底注）单独一枚
        印实际余数、配色 c10；金额小于 10 就一枚印实际金额；金额 ≤0 返回空数组。
@@ -14594,16 +14597,10 @@
       jm.classList.remove('closing'); jm.classList.add('open');
       const jo = $('#btn-join-open'); if(jo) jo.setAttribute('aria-expanded', 'true');
       /* v7.4.0 打开即干净：旧错误红框不清掉会常驻（用户实测一直
-         提示请输入四位房号）；未填满同步聚焦第一个空格自动弹
-         键盘（须在点击手势链内同步 focus，setTimeout 会丢手势，
-         iOS 不弹键盘）；已填满不抢焦点。 */
+         提示请输入四位房号）。
+         v7.4.11 用户定：打开加入页不自动弹系统输入法，点房号格
+         再聚焦（撤销 v7.4.0 同步聚焦自动弹键盘）。 */
       clearJoinError();
-      const cellsNow = otpCurrentCells();
-      if(!otpComplete(cellsNow)){
-        const idx = Math.max(0, cellsNow.findIndex(c=>!c));
-        const els = otpCellEls();
-        if(els[idx]){ try{ els[idx].focus({ preventScroll:true }); }catch(e){ try{ els[idx].focus(); }catch(e2){} } }
-      }
       // 已填过密码时密码区保持展开（关掉再打开不丢、也不藏起已填内容）
       const pw = $('#inp-join-pwd');
       if(pw && pw.value) setJoinPwdOpen(true);
@@ -14924,11 +14921,8 @@
     $('#btn-enter').addEventListener('click', confirmIdentity);
     $('#btn-wedit').addEventListener('click', ()=>{
       showIdentity('edit'); AudioFX.click();
-      /* v7.4.0 编辑昵称直接聚焦输入框（preventScroll）：键盘弹起
-         首页不被顶移一段——页面高度够用，不需要让位滚动。 */
-      const inp = $('#inp-wname');
-      if(inp){ try{ inp.focus({ preventScroll:true }); inp.select(); }
-        catch(e){ try{ inp.focus(); }catch(e2){} } }
+      /* v7.4.11 用户定：打开编辑头像不自动弹系统输入法，点昵称框
+         再聚焦（撤销 v7.4.0 直接聚焦）。 */
     });
     $('#inp-wname').addEventListener('input', renderAvPick);
     $('#inp-wname').addEventListener('keydown', e=>{ if(e.key === 'Enter' && identityEditing) confirmIdentity(); });
@@ -14960,12 +14954,19 @@
     const createGoBtn = $('#btn-create-go');
     if(createGoBtn) createGoBtn.addEventListener('click', ()=>{ if(!identityReady()) return; AudioFX.click();
       const cm = $('#create-mask'); if(cm) cm.classList.remove('open','closing'); hostCreate(false); });
+    /* 创建页关闭（v7.4.11）：与加入/更多同口径退场动画，小横线下滑、
+       ×、点遮罩三路共用；此前直接摘 .open 且漏挂拖拽，下滑无效 */
+    function closeCreateSheet(instant){
+      const cm = $('#create-mask');
+      if(!cm || !cm.classList.contains('open') || cm.classList.contains('closing')) return;
+      if(instant || reducedMotion()){ cm.classList.remove('open','closing'); return; }
+      cm.classList.add('closing');
+      setTimeout(()=>{ cm.classList.remove('open','closing'); }, 180);
+    }
     const createCloseBtn = $('#create-close');
-    if(createCloseBtn) createCloseBtn.addEventListener('click', ()=>{ AudioFX.click();
-      const cm = $('#create-mask'); if(cm) cm.classList.remove('open','closing'); });
+    if(createCloseBtn) createCloseBtn.addEventListener('click', ()=>{ AudioFX.click(); closeCreateSheet(); });
     const createMaskEl = $('#create-mask');
-    if(createMaskEl) createMaskEl.addEventListener('click', e=>{ if(e.target === createMaskEl)
-      createMaskEl.classList.remove('open','closing'); });
+    if(createMaskEl) createMaskEl.addEventListener('click', e=>{ if(e.target === createMaskEl) closeCreateSheet(); });
     /* 首页主按钮 = 单机对局（1 + 2 结构的主行动）：不再按上次模式跳走 */
     $('#btn-start').addEventListener('click', ()=>{
       if(!identityReady()) return;
@@ -14975,7 +14976,7 @@
        （房号 / 密码 / 观战同区），× 或点遮罩关闭，已填内容保留不丢 */
     const joinOpenBtn = $('#btn-join-open');
     if(joinOpenBtn) joinOpenBtn.addEventListener('click', ()=>{
-      openJoinSheet(); // v7.4.0 内含同步聚焦自动弹键盘
+      openJoinSheet(); // v7.4.11 打开不自动弹输入法，点房号格再聚焦
       AudioFX.click();
     });
     /* 四格房号输入（v7.0.2）：键入逐格跳格、退格回退、粘贴/自动填充分填；
@@ -15130,6 +15131,7 @@
     }
     initSheetDrag('#more-mask', closeMore);
     initSheetDrag('#join-mask', ()=>closeJoinSheet());
+    initSheetDrag('#create-mask', ()=>closeCreateSheet()); // v7.4.11 创建页此前漏挂，小横线下滑关不掉
     /* 设置子页弹窗 + 逐级返回（v7.1.2 第 2/7 条）：更多设置各选项点开为
        居中弹窗（内容节点搬入、关闭搬回），更多设置留在下层；对局历史/
        详情/牌型图鉴同理叠层，×/遮罩/Esc 只关最上层、逐级回上一级，

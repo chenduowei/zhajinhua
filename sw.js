@@ -1,5 +1,5 @@
-/* 炸金花 · 轻量 Service Worker（v7.4.10）
- * v7.4.10：结算弹窗顶部安全区根治/右上角两面板顶部间隙统一；
+/* 炸金花 · 轻量 Service Worker（v7.4.11）
+ * v7.4.11：创建页下滑关闭补挂/不自动弹输入法/药丸图标同款；
  *         SHELL 清单与缓存策略无变化。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
@@ -18,7 +18,7 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.4.10';
+const VERSION = 'v7.4.11';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180-v3.png', './icon-192-v3.png', './icon-512-v3.png', './icon-maskable-512-v3.png'];
 
