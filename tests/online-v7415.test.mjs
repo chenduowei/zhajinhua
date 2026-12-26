@@ -1,4 +1,4 @@
-// v7.4.15：联机提示条生命周期统一/结算页去座位调整
+// v7.4.16：联机提示条生命周期统一/结算页去座位调整
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -22,7 +22,7 @@ test('展开堆叠 4 秒自动收起续计时，不常驻', () => {
   assert.match(html, /expandTimer/);
   assert.match(html, /setTimeout\(\(\)=>setToastsExpanded\(false\), 4000\)/);
 });
-test('版本与协议：APP v7.4.15，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.15'/);
+test('版本与协议：APP v7.4.16，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.16'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

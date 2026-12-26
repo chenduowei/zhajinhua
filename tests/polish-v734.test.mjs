@@ -69,7 +69,7 @@ test('加注删取消钮：档位铺满，点空白/Esc 关闭保留', () => {
   assert.match(html, /e\.target\.closest\('#raise-row'\)/);
 });
 
-test('版本与协议：APP v7.4.15，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.15'/);
+test('版本与协议：APP v7.4.16，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.16'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

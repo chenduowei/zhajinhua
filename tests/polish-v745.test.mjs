@@ -20,7 +20,7 @@ test('比牌弹出提示条删除，只留操作区中央提示且含费用', ()
   assert.match(html, /点对手头像<\/b>比牌 · \$\{me\.seen \? '看牌价' : '闷牌价'\} <b>\$\{cost\}<\/b>/);
 });
 
-test('版本与协议：APP v7.4.15，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.15'/);
+test('版本与协议：APP v7.4.16，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.16'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

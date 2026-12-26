@@ -40,7 +40,7 @@ test('主档等宽等高：头像名片胶囊 / 单机对局 / 回到房间卡�
 
 test('内胶囊同高：编辑胶囊 / 头像 / 回房卡 × 都是 --home-inner-h', () => {
   assert.match(block, /\.id-card \.avatar\{\s*width:var\(--home-inner-h\); height:var\(--home-inner-h\);/);
-  assert.match(block, /\.home-main-row \.id-edit\{\s*height:var\(--home-inner-h\); min-height:var\(--home-inner-h\); padding:0 16px;/);
+  assert.match(block, /\.home-main-row \.id-edit\{\s*height:var\(--home-inner-h\); min-height:var\(--home-inner-h\); padding:0 12px;/);
   assert.match(block, /\.room-card \.rc-x\{\s*width:var\(--home-inner-h\); height:var\(--home-inner-h\);/);
 });
 
@@ -64,6 +64,6 @@ test('出现淡入 + 关闭平滑收起（WAAPI），减弱动效直接清除，
   assert.match(html, /card\.animate\(\[\s*\{ height:card\.offsetHeight \+ 'px'/);
   assert.match(html, /anim\.onfinish = done; anim\.oncancel = done;/);
   assert.match(html, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches/);
-  assert.match(html, /const APP_VERSION = 'v7\.4\.15';/);
+  assert.match(html, /const APP_VERSION = 'v7\.4\.16';/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/);
 });
