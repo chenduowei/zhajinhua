@@ -83,7 +83,7 @@ test('各尺寸图形包围盒中心与画布中心偏差 ≤0.5px（真解码�
   }
 });
 
-test('版本与协议：APP v7.4.16，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.16'/);
+test('版本与协议：APP v7.4.17，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.17'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

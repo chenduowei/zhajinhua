@@ -1,4 +1,4 @@
-// v7.4.16：更多设置四行对齐（单机对局不再多吃一层面板内边距）
+// v7.4.17：更多设置四行对齐（单机对局不再多吃一层面板内边距）
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -12,7 +12,7 @@ test('展开区内边距同口径补回', () => {
   assert.match(html, /#more-mask \.sheet-fold-wrap \.fold-inner\{ padding:0 16px 16px; \}/);
   assert.match(html, /#more-mask \.sheet-fold-wrap \.fold-inner\{ padding:0 13px 13px; \}/);
 });
-test('版本与协议：APP v7.4.16，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.16'/);
+test('版本与协议：APP v7.4.17，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.17'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
