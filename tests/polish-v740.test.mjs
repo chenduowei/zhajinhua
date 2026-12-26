@@ -1,6 +1,6 @@
 // v7.4.0 大道至简细节收官（2026-12-26 用户实测）：互动盘恢复原样、
 // 记录面板按菜单实高、结算抽屉不合上+顶部文案、换座两步清晰、
-// 首页提示避三牌/键盘不上移、加入页自动键盘/去红框/去重复提示。
+// 首页提示避三牌/键盘不上移、加入页去红框/去重复提示（自动键盘 v7.4.11 撤销）。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -37,12 +37,12 @@ test('换座两步清晰：第一步互换、停 150ms、第二步就近轮转',
 test('首页提示条落底部避开三张牌；首页 dvh 安全区口径键盘不上移', () => {
   assert.match(html, /body:has\(#screen-home\.active\) \.toast-stack\{\s*\n?\s*top:auto; bottom:calc\(env\(safe-area-inset-bottom,0px\) \+ 18px\); \}/);
   assert.match(html, /#screen-home,#screen-lobby\{\s*\n\s*height:100dvh; min-height:100dvh;/);
-  assert.match(html, /inp\.focus\(\{ preventScroll:true \}\); inp\.select\(\);/);
+  assert.doesNotMatch(html, /inp\.focus\(\{ preventScroll:true \}\); inp\.select\(\);/); // v7.4.11 编辑头像不自动弹输入法
 });
 
-test('加入页打开清旧红框+同步聚焦自动弹键盘', () => {
-  assert.match(html, /clearJoinError\(\);\s*\n\s*const cellsNow = otpCurrentCells\(\);/);
-  assert.match(html, /els\[idx\]\.focus\(\{ preventScroll:true \}\)/);
+test('加入页打开清旧红框+不自动弹输入法（v7.4.11）', () => {
+  assert.match(html, /打开加入页不自动弹系统输入法/);
+  assert.doesNotMatch(html, /els\[idx\]\.focus\(\{ preventScroll:true \}\)/);
   assert.doesNotMatch(html, /setTimeout\(\(\)=>\{ renderOtpCells\(cells, Math\.max\(0, cells\.findIndex/);
 });
 

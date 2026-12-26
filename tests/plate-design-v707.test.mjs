@@ -15,7 +15,7 @@ test('已下注药丸：手牌与胶囊间距居中，小筹码图标+静态数�
   assert.match(html, /<div class="cards" aria-hidden="true">\$\{cards\}<\/div>\$\{betPill\}/);
   // 筹码图标（v7.1.5 底池同款立体筹码叠片，旧极简金环 svg 已删）
   assert.doesNotMatch(html, /chip-ic/);
-  assert.match(html, /const BET_COIN_HTML = '<span class="bet-coin"/); // v7.1.6 静态极简图标
+  assert.match(html, /const BET_COIN_HTML = '<svg class="ic sm bet-coin"/); // v7.4.11 结算底池同款 coin
   // 胶囊内不再有已下段
   assert.doesNotMatch(html, /class="plate-bet"/);
   assert.match(block, /\.seat \.bet-pill\{[^}]*left:50%; bottom:var\(--bet-bottom\);/);

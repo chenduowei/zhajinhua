@@ -14,7 +14,7 @@ test('轻点桌面跳过功能保留：对决中点桌面 settleDuel，自己牌
   assert.match(html, /function settleDuel\(\)\{ duelFinish\(true\); \}/);
 });
 
-test('版本与协议：APP v7.4.10，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.10';/);
+test('版本与协议：APP v7.4.11，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.11';/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/);
 });
