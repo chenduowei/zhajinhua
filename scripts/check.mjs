@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.2.9';
+const VERSION = 'v7.3.0';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1018,9 +1018,9 @@ if ((html.match(/raiseTargetOk\(/g) || []).length >= 5) ok('加注目标合法�
 else bad('raiseTargetOk 未覆盖全部加注判定面');
 // v5.6.2 菜单图标：查看总结算（账本）与结束本场（旗）不再同图，六行互不相同
 if (/id="btn-summary-peek"[^>]*><svg class="ic"[^>]*><use href="#i-ledger"\/>/.test(html)
-  && /id="btn-settle"[^>]*><svg class="ic"[^>]*><use href="#i-flag"\/>/.test(html)
-  && /id="i-ledger"/.test(html) && /id="i-flag"/.test(html))
-  ok('菜单图标：查看总结算账本 / 结束本场旗帜，各行互不相同');
+  && /id="btn-settle"[^>]*><svg class="ic"[^>]*><use href="#i-door"\/>/.test(html)
+  && /id="i-ledger"/.test(html) && /id="i-door"/.test(html) && /id="i-swap"/.test(html))
+  ok('菜单图标：查看总结算账本 / 结束本场出口门 / 换座双向箭头，各行贴切互不相同');
 else bad('菜单图标仍重复');
 
 // v5.6.4 AI 结构性决策：赔率/范围胜率/防守/建模助手齐备，且 AI 不读他人牌面
@@ -1188,9 +1188,9 @@ if (/\.empty-state\{/.test(html) && /还没有记录/.test(html) && /还没有�
   ok('空/异常态统一质感：空状态有下一步，房主离开等待恢复有持续状态');
 else bad('空/异常态未落地');
 if (!/i-globe/.test(html) && /stroke-width="1\.7"/.test(html)
-  && (html.match(/<symbol id="i-/g) || []).length === 17
-  && (html.match(/viewBox="0 0 24 24"/g) || []).length >= 17)
-  ok('图标系统统一：17 个符号图标同 24 viewBox/1.9 描边，动态图标（复制/菜单/音效/发送）改内联部件动画，未用符号已删');
+  && (html.match(/<symbol id="i-/g) || []).length === 18
+  && (html.match(/viewBox="0 0 24 24"/g) || []).length >= 18)
+  ok('图标系统统一：18 个符号图标同 24 viewBox/1.9 描边，动态图标（复制/菜单/音效/发送）改内联部件动画，未用符号已删');
 else bad('图标系统未统一');
 if (/8:\[\[50,84\],\[15,72\],\[15,46\]/.test(html)
   && /\.table\[data-seats="8"\] \.seat\{ height:96px/.test(html)
@@ -1817,6 +1817,16 @@ if (/v7\.2\.9 换座两步逻辑/.test(html) &&
     readFileSync(new URL('../tests/swap-simple-v729.test.mjs', import.meta.url), 'utf8').includes('两步逻辑'))
   ok('v7.2.9 换座两步逻辑（先互换/再全员逆时针轮转我落底部），单测在仓');
 else bad('v7.2.9 换座两步逻辑未落地');
+
+// v7.3.0 审计清单一版收完（横屏首页/单注移顶栏/热区44/320内收/托盘上移/结算条收起/聊天空收缩/菜单图标）
+if (/v7\.3\.0 审计清单一版收完/.test(html) &&
+    /id="pill-stake"/.test(html) &&
+    /\.toast-item \.toast-x::after\{ inset:-11px; \}/.test(html) &&
+    /#screen-game:has\(#interact-tray:not\(\[hidden\]\)\) \.table-wrap/.test(html) &&
+    /<symbol id="i-swap"/.test(html) && /<symbol id="i-door"/.test(html) &&
+    readFileSync(new URL('../tests/audit-v730.test.mjs', import.meta.url), 'utf8').includes('审计清单一版收完'))
+  ok('v7.3.0 审计 9 条一版收完（横屏/热区/320/托盘/结算/聊天/图标），单测在仓');
+else bad('v7.3.0 审计修复未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
