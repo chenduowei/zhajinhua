@@ -6078,6 +6078,174 @@
         .interact-tray,.toast-item,.seat .plate.turn-ring.urgent::after{ animation:none !important; }
         .seat .plate.turn-ring{ transition:none; }
       }
+
+      /* v7.3.7 四条+互动面板恢复（2026-12-26 用户实测，大道至简）：
+         1) 版本更新条重设计：旧条顶部居中与 toast 同槽互压、压首页
+            三牌。改底部悬浮胶囊（安全区上方、毛玻璃金线、可关闭，
+            本次会话关掉不再亮）；牌局中改落顶栏下方且 toast 自动
+            下移让位，两条永不重叠、不压操作区。
+         2) 更多设置分隔线只留直线：fold-head 圆角内缩（14px+margin）
+            与分组 border-top 直线叠成双线——圆角/内缩/自身底线全撤，
+            只留一条贯通直线，hover 底纹同为直角满宽。
+         3) 首页删新手三步（HTML 已删），三牌+标题再放大一档海报化；
+            矮横屏（手机横屏已禁用、桌面矮窗）不放大保一屏。
+         4) 创建删密码/常用房号（HTML/JS 已删，新房无密码房号随机；
+            旧房密码校验与加入密码保留兼容）。
+         5) 互动面板恢复原悬浮托盘（撤销 v7.3.6 严丝合缝口径与
+            syncInteractTray）：贴坞底居中悬浮、宽 620、内容自适应高；
+            优化：主题毛玻璃+金线、圆角 18、内距/间距统一、表情
+            换行居中不横滚、不挤牌桌、不压自己名牌。 */
+      .sw-update{
+        top:auto; bottom:calc(env(safe-area-inset-bottom,0px) + 16px);
+        gap:12px; padding:6px 6px 6px 16px; font-size:13px;
+        background:linear-gradient(180deg, color-mix(in srgb, var(--panel) 88%, white 5%), color-mix(in srgb, var(--panel2) 94%, transparent));
+        -webkit-backdrop-filter:blur(20px) saturate(1.6); backdrop-filter:blur(20px) saturate(1.6);
+        border:1px solid var(--gold-border-hi);
+        box-shadow:0 18px 44px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,252,240,.14);
+        animation:sw-update-in .38s cubic-bezier(.32,.72,0,1) both;
+      }
+      @keyframes sw-update-in{ from{ opacity:0; transform:translate(-50%,14px); } to{ opacity:1; transform:translate(-50%,0); } }
+      .sw-update-text{ letter-spacing:.04em; font-weight:700; }
+      .sw-update #sw-update-btn{ min-height:40px; padding:0 18px; font-size:13px; }
+      .sw-update .sw-update-x{
+        position:relative; width:32px; height:32px; min-height:32px; padding:0; flex:none;
+        border-radius:50%; border:1px solid rgba(255,252,240,.16);
+        background:rgba(255,252,240,.06); color:var(--ink-dim);
+        font-size:16px; font-weight:400; line-height:1; cursor:pointer;
+      }
+      .sw-update .sw-update-x::after{ content:''; position:absolute; inset:-6px; }
+      .sw-update .sw-update-x:focus-visible{ outline:2px solid var(--gold-bright); outline-offset:2px; }
+      body:has(#screen-game.active) .sw-update{
+        bottom:auto; top:calc(env(safe-area-inset-top,0px) + 54px); }
+      @media (max-width:640px){
+        body:has(#sw-update:not([hidden])) .toast-stack{
+          top:calc(env(safe-area-inset-top,0px) + 112px); }
+      }
+      #more-mask .fold-head{
+        border-radius:0; margin:0; width:100%; border-bottom:0; }
+      .interact-tray{
+        left:50%; right:auto; top:auto; transform:translateX(-50%);
+        width:min(620px, calc(100% - 20px)); height:auto;
+        bottom:calc(6px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        padding:10px; gap:8px; border-radius:18px; overflow:visible;
+        justify-content:flex-start;
+        background:linear-gradient(180deg, color-mix(in srgb, var(--panel) 92%, white 4%), color-mix(in srgb, var(--panel2) 96%, transparent));
+        -webkit-backdrop-filter:blur(18px) saturate(1.5); backdrop-filter:blur(18px) saturate(1.5);
+        border:1px solid var(--gold-border-hi);
+        box-shadow:0 20px 48px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,252,240,.12);
+        animation:tray-in .24s var(--ease-spring) both;
+      }
+      .interact-tray .emoji-bar{
+        flex-wrap:wrap; overflow:visible; justify-content:center; padding:0; }
+      @media (min-height:521px){
+        #screen-home .logo-cards{ height:144px; margin-top:16px; margin-bottom:20px; }
+        #screen-home .logo-cards .pcard{ --w:88px; }
+        #screen-home h1.title{ font-size:6rem; margin:0 0 14px; }
+        #screen-home .subtitle{ margin-bottom:28px; }
+      }
+      @media (min-height:521px) and (max-height:940px){
+        #screen-home .logo-cards{ height:126px; margin-bottom:16px; }
+        #screen-home .logo-cards .pcard{ --w:76px; }
+        #screen-home h1.title{ font-size:5.1rem; }
+        #screen-home .subtitle{ margin-bottom:20px; }
+      }
+      @media (min-width:641px) and (min-height:521px) and (max-height:780px){
+        #screen-home .logo-cards{ height:106px; margin-top:8px; margin-bottom:12px; }
+        #screen-home .logo-cards .pcard{ --w:64px; }
+        #screen-home h1.title{ font-size:4.4rem; }
+      }
+      @media (max-width:640px) and (orientation:portrait){
+        #screen-home .logo-cards{ height:130px; margin-top:12px; margin-bottom:18px; }
+        #screen-home .logo-cards .pcard{ --w:78px; }
+        #screen-home h1.title{ font-size:4.9rem; }
+        #screen-home .subtitle{ margin-bottom:24px; }
+      }
+      @media (max-width:640px) and (orientation:portrait) and (max-height:780px){
+        #screen-home .logo-cards{ height:98px; margin-top:8px; margin-bottom:14px; }
+        #screen-home .logo-cards .pcard{ --w:58px; }
+        #screen-home h1.title{ font-size:3.9rem; }
+        #screen-home .subtitle{ margin-bottom:18px; }
+      }
+
+      /* 6) 结算页重设计（用户追加：空间浪费）：头部标题与牌型并行、
+         底池条收薄、明细行收高（手机改单行、320 才两行）、名字列
+         不再空置、底部进度/验算/按钮间距收紧——8 人一屏见按钮，
+         呼吸感靠对齐与留白节奏不靠堆高。顶牌与明细牌同 33px 不变。 */
+      #modal-mask .modal{ width:min(560px,100%); padding:16px 20px 14px; }
+      #modal-mask h2{ display:inline-block; font-size:21px; margin:0; vertical-align:middle; }
+      #modal-mask .result-hand{ display:inline-flex; font-size:27px; margin:0 0 0 12px; vertical-align:middle; }
+      #modal-mask .result-hand:empty{ display:none; }
+      #modal-mask .win-cards{ margin:8px 0 2px; }
+      #modal-mask .result-lines{ margin:8px 0 0; gap:5px; }
+      #modal-mask .rl-row{ padding:7px 12px; }
+      #modal-showdown{ gap:4px; margin:8px 0 0; }
+      .sd-row{ grid-template-columns:26px minmax(76px,1fr) 103px 46px minmax(0,auto) 54px;
+        column-gap:7px; padding:3px 10px; }
+      #modal-mask #modal-text{ margin:10px 0 0; font-size:13px; }
+      #modal-mask .modal-fair{ margin:4px 0 0; }
+      #modal-mask .btn-row{ margin-top:12px; }
+      .modal.summary-modal{ padding:20px 20px 16px; }
+      .sum-sub{ margin:2px 0 10px; }
+      .sum-list{ gap:5px; margin-bottom:8px; }
+      .sum-row{ padding:7px 10px; }
+      @media (max-width:520px){
+        #modal-mask .modal{ padding:16px 14px 14px; }
+        #modal-mask h2{ font-size:19px; }
+        #modal-mask .result-hand{ font-size:24px; margin-left:10px; }
+        .sd-row{ grid-template-columns:24px minmax(54px,1fr) 103px 38px 46px;
+          grid-template-areas:none; column-gap:6px; row-gap:0; padding:3px 8px; }
+        .sd-row .avatar,.sd-name,.sd-cards,.sd-label,.sd-net{ grid-area:auto; }
+        .sd-tag{ display:none; }
+        .sd-name{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      }
+      @media (max-width:340px){
+        .sd-row{ grid-template-columns:24px 103px 44px minmax(0,1fr);
+          grid-template-areas:"av nm nm net" "av cards label tag";
+          row-gap:3px; padding:6px 8px; }
+        .sd-row .avatar{ grid-area:av; } .sd-name{ grid-area:nm; }
+        .sd-cards{ grid-area:cards; } .sd-label{ grid-area:label; }
+        .sd-tag{ display:block; grid-area:tag; } .sd-net{ grid-area:net; }
+      }
+
+      .modal-seats{ margin-top:10px; border-top:1px solid rgba(255,255,255,.1); padding-top:8px; text-align:left; }
+      .modal-seats .ms-title{ display:flex; align-items:center; gap:8px; cursor:pointer;
+        font-size:13px; color:var(--ink-dim); margin:0; list-style:none; min-height:32px; }
+      .modal-seats .ms-title::-webkit-details-marker{ display:none; }
+      .modal-seats .ms-title::after{ content:'›'; margin-left:auto; font-size:16px; opacity:.6;
+        transition:transform .2s var(--ease-io); }
+      .modal-seats[open] .ms-title::after{ transform:rotate(90deg); }
+      .modal-seats .ms-hint{ font-size:11px; opacity:.75; }
+      .ms-chips{ display:flex; flex-wrap:wrap; gap:6px; padding:8px 0 2px; }
+      .ms-chip{ display:inline-flex; align-items:center; gap:6px; padding:5px 6px 5px 12px;
+        border:1px solid rgba(255,252,240,.14); border-radius:999px; font-size:13px;
+        background:rgba(255,252,240,.05); color:var(--ink); }
+      .ms-chip .ms-x{ width:22px; height:22px; border-radius:50%; border:0; cursor:pointer;
+        background:rgba(255,252,240,.10); color:var(--ink-dim); font-size:13px; line-height:1; padding:0; }
+      .ms-chip.ms-add{ padding:5px 14px; cursor:pointer; color:var(--gold-bright);
+        border-color:var(--gold-border); font-weight:700; }
+      @media (max-width:340px){
+        #modal-mask{ padding:12px; }
+        .sd-row{ grid-template-columns:24px 103px 40px minmax(0,1fr); }
+      }
+      @media (min-width:641px){
+        .interact-tray .emoji-btn{ width:28px; height:28px; min-height:28px; font-size:14px; }
+        .interact-tray .emoji-bar{ gap:3px; }
+        .interact-tray .phrase-btn{ padding:5px 10px; font-size:12.5px; }
+      }
+
+      /* 7) 自己倒计时环与其他玩家同等明显（用户追加）：旧版自己回合
+         金线边框让位、阴影收弱，环看着比别人淡——撤让位，自己与
+         他人同边框同辉光，当前回合靠既有光环闪动突出。 */
+      .seat.me .plate.turn-ring{ border-color:rgba(255,217,122,.16);
+        box-shadow:0 0 18px rgba(232,193,90,.34), 0 6px 14px rgba(0,0,0,.42); }
+
+      /* 8) 底池数字下方方形底框去掉（用户追加）：单注行彻底无底无边
+         融入毡面，「圈」改「轮」避字形缺失方框，无衬线兜底。 */
+      .stake-line{ background:none !important; border:0 !important;
+        box-shadow:none !important; font-family:var(--font-sans); }
+      @media (prefers-reduced-motion: reduce){
+        .sw-update,.interact-tray{ animation:none !important; }
+      }
     </style>
   </head>
   <body>
@@ -6184,7 +6352,7 @@
             <div class="fold in-panel" id="fold-host-set">
               <button class="fold-head" type="button" aria-expanded="false">
                 <span class="fold-title">房间设置</span>
-                <span class="fold-sum" id="host-set-sum">底注 10，封顶 10 圈，带入 2000，无密码</span>
+                <span class="fold-sum" id="host-set-sum">底注 10，封顶 10 圈，带入 2000</span>
                 <svg class="ic sm fold-arrow" aria-hidden="true"><use href="#i-chev"/></svg>
               </button>
               <div class="fold-body" hidden><div class="fold-inner">
@@ -6194,8 +6362,6 @@
                   <div class="set-row"><span class="set-label">筹码带入</span><span class="seg" id="seg-buyin-host"></span></div>
                   <div class="set-row"><span class="set-label">喜钱</span><span class="seg" id="seg-joy-host"></span><span class="set-hint">豹子/顺金赢家收喜钱（每人底注×10）</span></div>
                   <div class="set-row"><span class="set-label">决胜双倍</span><span class="seg" id="seg-duel-host"></span><span class="set-hint">只剩两家且双方看牌时决胜比牌付双倍（闷牌决胜不双倍）</span></div>
-                  <div class="set-row"><span class="set-label">常用房号</span><input id="inp-fixed-code" class="pwd-input" type="tel" inputmode="numeric" maxlength="4" placeholder="4 位数字，留空随机" autocomplete="off" aria-label="常用房号，4 位数字" style="flex:1;min-width:140px" /></div>
-                  <div class="set-row"><span class="set-label">房间密码</span><input id="inp-room-pwd" class="pwd-input" type="tel" inputmode="numeric" maxlength="4" placeholder="4 位数字，留空无密码" autocomplete="off" aria-label="房间密码，4 位数字，留空无密码" style="flex:1;min-width:140px" /></div>
                 </div>
               </div></div>
             </div>
@@ -6218,16 +6384,6 @@
             </div>
         </div>
 
-        <!-- 新手三步（v5.1.0）：首屏那块金边大说明框改成一行折叠提示——默认收起，
-             视线先回到牌徽与开局按钮；想看时点开，三步原文都在 -->
-        <details class="guide-mini" id="guide-mini">
-          <summary><svg class="ic sm" aria-hidden="true"><use href="#i-bulb"/></svg>新手三步 · 30 秒上手<svg class="ic sm gm-chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
-          <ol>
-            <li><span class="g-num">1</span><span><b>联机：</b>点「创建房间」把房号发给朋友，或在下方输入朋友的房号加入。</span></li>
-            <li><span class="g-num">2</span><span><b>闷牌更省：</b>闷牌下注更便宜，看牌后下注 ×2，前期闷牌性价比高。</span></li>
-            <li><span class="g-num">3</span><span><b>比牌亮牌：</b>点「比牌」再点对手头像，中途比牌只有参战两人看得到彼此的牌；最后两家决胜（比牌或摊牌）双方都亮牌，弃牌独赢不亮、赢家可自愿亮。</span></li>
-          </ol>
-        </details>
 
         <div class="home-group">
         <div class="panel fold fold-panel" id="fold-mine">
@@ -6279,7 +6435,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.3.6</p>
+        <p class="app-version">v7.3.7</p>
       </div>
     </section>
 
@@ -6574,8 +6730,9 @@
     <!-- PWA 更新提示条（v6.9.6）：新版 Service Worker 等待时才亮出，点击后才切换并刷新，不在对局中途强刷 -->
     <div class="sw-update" id="sw-update" role="status" aria-live="polite" hidden>
       <span class="sw-update-dot" aria-hidden="true"></span>
-      <span>有新版本可用</span>
+      <span class="sw-update-text">有新版本可用</span>
       <button type="button" id="sw-update-btn" title="对局中可打完本局再刷新">刷新更新</button>
+      <button type="button" class="sw-update-x" id="sw-update-x" aria-label="暂不更新，关闭提示">×</button>
     </div>
 
     <script>
@@ -6670,7 +6827,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.3.6';
+    const APP_VERSION = 'v7.3.7';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -9046,7 +9203,7 @@
          而圈数本身已由下方圆点进度表达——此处只留数字，密度与读法都更稳 */
       // v6.7.2 桌心只留底池+一行:单注/圈数/庄;发牌承诺正常时收进顶栏title,异常才醒目报警
       $('#stake-line').textContent = (view.phase==='playing' || outcomeHold(view))
-        ? `单注 ${view.stake} · ${Math.min(view.round, view.maxRounds)}/${view.maxRounds} 圈`
+        ? `单注 ${view.stake} · ${Math.min(view.round, view.maxRounds)}/${view.maxRounds} 轮`
         : (view.phase==='ended' ? '' : '等待开局'); // v6.10.1 结算桌心只留底池数（验算异常时下方报警行覆盖）
       { const ps=$('#pill-stake'); if(ps) ps.textContent = $('#stake-line').textContent; } // v7.3.0 横屏 7-8 人单注圈数移顶栏
       { const sl=$('#stake-line'); const meC=view.players[view.you]; const cm=meC&&meC.commit;
@@ -9086,7 +9243,6 @@
       $('#center-msg').textContent = (duelPending || view.phase==='ended') ? '' : (view.centerMsg || '');
       $('#pill-room').textContent = Game.mode==='single' ? '单机练习' : ('房号 ' + Game.code);
       renderActions(view);
-      syncInteractTray(); // v7.3.6 面板开着时随操作区/结算条几何重对齐
       if(!outcomeHold(view)) renderLog(view.log); // 决胜仪式未落定：记录胜负行扣留
       restoreBubbles();   // 座位重建后贴回未到期的互动气泡（固定 3 秒）
       placeAllBubbles();  // v7.0.5 行动/聊天/表情气泡 flip/shift 避让
@@ -10675,32 +10831,6 @@
       const tray = $('#interact-tray'); if(tray) tray.hidden = true;
       const btn = $('#btn-interact'); if(btn) btn.setAttribute('aria-expanded','false');
     }
-    /* v7.3.6 互动面板严丝合缝：外框对齐操作坞内容并集——提示行
-       （互动/回合提示/秒数）+ 操作区按钮行，结算条呈现时并集含
-       结算条（补码条更高时以其为准）；四边偏差 0，打开不挤牌桌、
-       不压自己名牌（面板顶=提示行顶，名牌在坞上方）。状态变化
-       （renderActions）与视口缩放时开着就重对齐 */
-    function syncInteractTray(){
-      const tray = $('#interact-tray'), dock = document.querySelector('.actionbar');
-      if(!tray || !dock || tray.hidden) return false;
-      const parts = ['.dock-top', '#action-btns', '#result-strip']
-        .map(sel=>document.querySelector(sel))
-        .filter(el=>el && !el.hidden && el.getClientRects().length);
-      if(!parts.length) return false;
-      const rs = parts.map(el=>el.getBoundingClientRect());
-      const left = Math.min(...rs.map(r=>r.left)), right = Math.max(...rs.map(r=>r.right));
-      const top = Math.min(...rs.map(r=>r.top)), bottom = Math.max(...rs.map(r=>r.bottom));
-      const d = dock.getBoundingClientRect();
-      tray.style.left = (left - d.left - dock.clientLeft) + 'px';
-      tray.style.top = (top - d.top - dock.clientTop) + 'px';
-      tray.style.width = (right - left) + 'px';
-      tray.style.height = (bottom - top) + 'px';
-      tray.style.bottom = 'auto';
-      tray.style.transform = 'none';
-      return true;
-    }
-    window.addEventListener('resize', ()=>syncInteractTray());
-    if(window.visualViewport) window.visualViewport.addEventListener('resize', ()=>syncInteractTray());
     function closeChatPanel(){ closeEmojiPanel(); }
 
     /* ---------------- 局内文字聊天（v3.13） ----------------
@@ -11172,14 +11302,19 @@
       if(Game.mode!=='host' || !Game.E || !Game.view || Game.view.phase!=='ended'){ ms.innerHTML=''; return; }
       const E = Game.E;
       const humans = E.players.filter(p=>!p.isAI).length;
-      let html = '<div class="modal-seats"><div class="ms-title">座位调整（下一局生效）· 移除的 AI 空位不会自动补回' +
-        (E.players.length < 2 ? ' · 只剩你一人，开局前先加 AI 或等朋友加入' : '') + '</div>';
+      /* v7.3.7 结算页重设计：座位调整收成一行折叠 + AI 芯片（旧版逐行
+         列满把「下一局」顶出屏外）；点开才展开，移除/加 AI 行为不变 */
+      const aiCount = E.players.filter(p=>p.isAI).length;
+      let html = '<details class="modal-seats"><summary class="ms-title">座位调整' +
+        (aiCount ? ` · ${aiCount} AI` : '') +
+        (E.players.length < 2 ? ' · 只剩你一人，开局前先加 AI 或等朋友加入' : '') +
+        '<span class="ms-hint">下一局生效</span></summary><div class="ms-chips">';
       E.players.forEach((p,i)=>{
         if(!p.isAI) return;
-        html += `<div class="ms-row"><span>${esc(p.name)}</span><span class="tag">AI 补位</span><button type="button" class="seat-mini" data-rm-ai="${i}">移除</button></div>`;
+        html += `<span class="ms-chip">${esc(p.name)}<button type="button" class="ms-x" data-rm-ai="${i}" aria-label="移除 ${esc(p.name)}">×</button></span>`;
       });
-      if(E.players.length < MAX_SEATS) html += '<div class="ms-row"><span>空位</span><button type="button" class="seat-mini" data-add-ai="1">加 AI</button></div>';
-      html += '</div>';
+      if(E.players.length < MAX_SEATS) html += '<button type="button" class="ms-chip ms-add" data-add-ai="1">＋ 加 AI</button>';
+      html += '</div></details>';
       ms.innerHTML = html;
       ms.querySelectorAll('[data-rm-ai]').forEach(b=>b.addEventListener('click', ()=>hostAdjustAI(parseInt(b.dataset.rmAi,10), false)));
       const ab = ms.querySelector('[data-add-ai]');
@@ -11518,15 +11653,14 @@
       if(!peerAvailable()) return;
       if(Game.creating) return;               // 进行中守卫：重复点击直接忽略
       if(!retry){
-        // 建房设置只在开局前读取：底注 / 封顶圈数 / 房间密码（留空 = 无密码，密码不进任何文案与日志）
-        const pwd = ($('#inp-room-pwd').value||'').trim();
-        if(pwd && !/^\d{4}$/.test(pwd)){ toast('房间密码需为 4 位数字，或留空不设密码'); return; }
-        Game.roomPassword = pwd;
+        // v7.3.7 大道至简：创建不再设密码/常用房号，新房无密码、房号随机；
+        // 旧版恢复/转让带入的密码校验与加入密码输入保留兼容，不崩旧房
+        Game.roomPassword = '';
         Game.settings = settingsFromUI(uiSettings.host, true);
       }
       Game.creating = true;
       const createBtn = $('#btn-create'); if(createBtn) createBtn.disabled = true;
-      Game.code = (!retry && Prefs.data.fixedCode) ? Prefs.data.fixedCode : genCode(); // v6.7.0 常用房号复用
+      Game.code = genCode(); // v7.3.7 常用房号已删，房号一律随机
       Game.mode = 'host';
       Game.hostOpened = false;
       Game.hostSigRetries = 0;
@@ -14389,7 +14523,7 @@
     }
     function settingsLineHTML(s, hasPwd){
       const st = normSettings(s);
-      return `底注 ${st.ante} · 封顶 ${st.maxRounds} 圈 · 带入 ${st.buyIn}` + (st.duelDouble ? ' · 决胜双倍' : '') + (hasPwd ? ` · ${icon('lock','sm')} 已设密码` : ' · 无密码');
+      return `底注 ${st.ante} · 封顶 ${st.maxRounds} 圈 · 带入 ${st.buyIn}` + (st.duelDouble ? ' · 决胜双倍' : '') + (hasPwd ? ` · ${icon('lock','sm')} 已设密码` : '');
     }
     function buildSeg(el, opts, cur, onPick){
       if(!el) return;
@@ -14427,7 +14561,6 @@
         const duelPick=v=>{ Prefs.data.duelDouble=v==='on'; Prefs.save(); draw(); };
         buildSeg($('#seg-duel-host'), joyOpts, Prefs.data.duelDouble?'on':'off', duelPick);
         buildSeg($('#seg-duel-single'), joyOpts, Prefs.data.duelDouble?'on':'off', duelPick);
-        const fc=$('#inp-fixed-code'); if(fc && document.activeElement!==fc) fc.value=Prefs.data.fixedCode||'';
         refreshHostSummary(); refreshSingleSummary();
       };
       const ciS = $('#inp-ante-custom-single');
@@ -14445,8 +14578,7 @@
     function refreshHostSummary(){
       const el = $('#host-set-sum'); if(!el) return;
       const s = settingsFromUI(uiSettings.host, false);
-      const pwd = ($('#inp-room-pwd').value || '').trim();
-      el.textContent = `底注 ${s.ante}，封顶 ${s.maxRounds} 圈，带入 ${s.buyIn}${s.duelDouble ? '，决胜双倍' : ''}，${pwd ? '已设密码' : '无密码'}`;
+      el.textContent = `底注 ${s.ante}，封顶 ${s.maxRounds} 圈，带入 ${s.buyIn}${s.duelDouble ? '，决胜双倍' : ''}`;
     }
     function refreshSingleSummary(){
       const el = $('#single-set-sum'); if(!el) return;
@@ -14500,9 +14632,6 @@
         }
       });
     });
-    const fixedCodeInp = $('#inp-fixed-code'); if(fixedCodeInp) fixedCodeInp.addEventListener('input', ()=>{ const v=fixedCodeInp.value.trim(); Prefs.data.fixedCode=/^\d{4}$/.test(v)?v:''; Prefs.save(); });
-    const roomPwdInp = $('#inp-room-pwd');
-    if(roomPwdInp) roomPwdInp.addEventListener('input', refreshHostSummary);
 
     /* ================= 身份区（欢迎页与首页合一） =================
        身份（昵称 + 头像色）存 zjh-prefs 的 name / avatarColor（向后兼容追加字段），
@@ -15053,7 +15182,6 @@
       const tray = $('#interact-tray'); if(!tray) return;
       renderEmojiBar();
       tray.hidden = !tray.hidden;
-      if(!tray.hidden) syncInteractTray(); // v7.3.6 打开即严丝合缝覆盖操作区/结算条
       interactBtn.setAttribute('aria-expanded', tray.hidden ? 'false' : 'true');
       AudioFX.click();
     });
@@ -15261,11 +15389,14 @@
       window.addEventListener('load', function(){
         var bar = document.getElementById('sw-update');
         var btn = document.getElementById('sw-update-btn');
+        var xBtn = document.getElementById('sw-update-x');
+        var dismissed = false;
+        if(xBtn) xBtn.addEventListener('click', function(){ dismissed = true; if(bar) bar.hidden = true; });
         var waiting = null, reloading = false;
         function showUpdateBar(worker){
           if(!worker || !bar) return;
           waiting = worker;
-          bar.hidden = false;
+          if(!dismissed) bar.hidden = false;
         }
         function watchInstalling(worker){
           if(!worker) return;

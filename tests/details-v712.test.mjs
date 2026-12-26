@@ -59,7 +59,7 @@ test('补码精简 + 首页收档 + 副标题 + hover 圆角 + 图鉴居中', ()
   assert.ok(!html.includes('光随人走 · 三张定乾坤'));
   assert.match(block, /#screen-home \.btn-start\{ max-width:380px; min-height:50px;/);
   assert.match(block, /#screen-home \.id-card \.avatar\{ width:38px; height:38px;/);
-  assert.match(block, /#more-mask \.fold-head\{ border-radius:14px; margin:2px 6px;/);
+  assert.match(block, /#more-mask \.fold-head\{ border-radius:14px; margin:2px 6px;/); // v7.3.7 已改直线分隔，见 polish-v737
   assert.match(block, /\.rank-btn-row\{ justify-content:center; margin-top:14px;/);
   assert.match(html, /class="btn-row rank-btn-row"/);
 });

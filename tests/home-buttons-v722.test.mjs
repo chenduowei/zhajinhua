@@ -51,10 +51,9 @@ test('次档等高 + 行距统一呼吸：三按钮与恢复/丢弃同高，每�
   assert.match(block, /#screen-home \.restore-panel\{\s*width:100%; max-width:var\(--home-col\);[^}]*margin:var\(--home-gap\) auto 0;/);
   assert.match(block, /\.restore-panel \.btn-row\{\s*display:grid; grid-template-columns:1fr 1fr; gap:12px;/);
   assert.match(block, /\.restore-panel \.btn-row \.btn\{\s*width:100%; height:var\(--home-alt-h\); min-height:var\(--home-alt-h\);/);
-  // 提示行上下同行距、新手三步同列宽
+  // 提示行上下同行距（新手三步 v7.3.7 已删）
   assert.match(block, /#screen-home \.home-start\{\s*max-width:var\(--home-col\); margin:var\(--home-gap\) auto 0;/);
   assert.match(block, /#screen-home \.start-hint\{ margin:0; \}/);
-  assert.match(block, /details\.guide-mini\{\s*max-width:var\(--home-col\); margin-top:calc\(var\(--home-gap\) \+ 6px\);/);
 });
 
 test('出现淡入 + 关闭平滑收起（WAAPI），减弱动效直接清除，协议不变', () => {
@@ -65,6 +64,6 @@ test('出现淡入 + 关闭平滑收起（WAAPI），减弱动效直接清除，
   assert.match(html, /card\.animate\(\[\s*\{ height:card\.offsetHeight \+ 'px'/);
   assert.match(html, /anim\.onfinish = done; anim\.oncancel = done;/);
   assert.match(html, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches/);
-  assert.match(html, /const APP_VERSION = 'v7\.3\.6';/);
+  assert.match(html, /const APP_VERSION = 'v7\.3\.7';/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/);
 });

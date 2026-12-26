@@ -96,13 +96,8 @@ test('结算条去黑底：主题渐变+金色柔光+金线，无 rgba(2,10,6,.9
   assert.doesNotMatch(strip.slice(0, strip.indexOf('.interact-tray{')), /rgba\(2,10,6/);
 });
 
-test('互动面板严丝合缝：syncInteractTray 取提示行+操作区/结算条并集', () => {
-  const fn = html.slice(html.indexOf('function syncInteractTray'), html.indexOf('function showChatBubble'));
-  assert.match(fn, /\['\.dock-top', '#action-btns', '#result-strip'\]/);
-  assert.match(fn, /tray\.style\.width = \(right - left\) \+ 'px';/);
-  assert.match(fn, /tray\.style\.height = \(bottom - top\) \+ 'px';/);
-  assert.match(html, /if\(!tray\.hidden\) syncInteractTray\(\);/);
-  assert.match(block, /\.interact-tray\{\s*transform:none;/);
+test('互动面板严丝合缝（v7.3.7 已恢复原悬浮托盘，见 polish-v737）', () => {
+  assert.ok(!html.slice(html.indexOf('</style>')).includes('syncInteractTray'));
 });
 
 test('菜单图标查重：全菜单项图标互不重复且语义贴切', () => {
@@ -123,8 +118,8 @@ test('菜单图标查重：全菜单项图标互不重复且语义贴切', () =>
     assert.match(html, new RegExp(`<symbol id="${id}" viewBox="0 0 24 24">`));
 });
 
-test('版本与协议：APP v7.3.6，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.3\.6'/);
+test('版本与协议：APP v7.3.7，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.3\.7'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
 
