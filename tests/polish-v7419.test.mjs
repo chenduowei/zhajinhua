@@ -1,4 +1,4 @@
-// v7.4.19：称号统一生涯口径/阶梯拉长加挑战/段位边框同步新门槛
+// v7.4.19：称号统一生涯口径，阶梯与边框门槛保持原样
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,21 +9,17 @@ test('首页称号统一生涯口径：playerLevel 读 Career.data.wins，不读
   assert.doesNotMatch(html, /playerLevel\(\)\{ return levelForWins\(Game\.stats\.wins\)/);
 });
 
-test('称号阶梯拉长：0/3/10/25/50/100/200 胜，新增金花宗师', () => {
+test('称号阶梯保持原样：0/1/3/6/12/20 胜', () => {
   const ladder = html.match(/const LEVEL_LADDER = \[([\s\S]*?)\];/)[1];
   const rows = [...ladder.matchAll(/\{ min:(\d+), name:'([^']+)' \}/g)].map(m => [Number(m[1]), m[2]]);
   assert.deepEqual(rows, [
-    [0, '新手上路'], [3, '初露锋芒'], [10, '渐入佳境'], [25, '牌桌老手'],
-    [50, '金花高手'], [100, '金花宗师'], [200, '金花王者'],
+    [0, '新手上路'], [1, '初露锋芒'], [3, '渐入佳境'],
+    [6, '牌桌老手'], [12, '金花高手'], [20, '金花王者'],
   ]);
 });
 
-test('段位边框门槛同步新阶梯：铜10/银25/金50/黑金100', () => {
-  assert.match(html, /return w>=100 \? 'blackgold' : \(w>=50 \? 'gold' : \(w>=25 \? 'silver' : \(w>=10 \? 'bronze' : ''\)\)\);/);
-});
-
-test('老用户说明：胜场不清零、按新阶梯重新判定', () => {
-  assert.match(html, /老用户胜场数据原样保留、不清零，按新阶梯重新判定称号/);
+test('段位边框门槛保持原样：铜3/银6/金12/黑金20', () => {
+  assert.match(html, /return w>=20 \? 'blackgold' : \(w>=12 \? 'gold' : \(w>=6 \? 'silver' : \(w>=3 \? 'bronze' : ''\)\)\);/);
 });
 
 test('版本与协议：APP v7.4.19，PROTO 保持 v7.2.0', () => {

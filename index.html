@@ -10717,14 +10717,11 @@
       $('#modal-mask').classList.add('open');
       if(modalEl) modalEl.scrollTop = wasOpen ? keepScroll : 0;
     }
-    /* v7.4.19 称号阶梯（全站唯一一套，首页与我的战绩共用）：按生涯胜场判定。
-       旧阶梯 20 胜封顶太易，拉长加挑战：0/3/10/25/50/100/200。
-       老用户胜场数据原样保留、不清零，按新阶梯重新判定称号（短期可能回落，
-       是门槛提高不是数据丢失）；段位边框门槛同步新阶梯（见 careerFrameTier）。 */
+    /* 称号阶梯（全站唯一一套，首页与我的战绩共用）：按生涯胜场判定。
+       账号数据存浏览器缓存，阶梯保持简单：0/1/3/6/12/20。 */
     const LEVEL_LADDER = [
-      { min:0, name:'新手上路' }, { min:3, name:'初露锋芒' }, { min:10, name:'渐入佳境' },
-      { min:25, name:'牌桌老手' }, { min:50, name:'金花高手' }, { min:100, name:'金花宗师' },
-      { min:200, name:'金花王者' },
+      { min:0, name:'新手上路' }, { min:1, name:'初露锋芒' }, { min:3, name:'渐入佳境' },
+      { min:6, name:'牌桌老手' }, { min:12, name:'金花高手' }, { min:20, name:'金花王者' },
     ];
     function levelForWins(w){
       let cur = LEVEL_LADDER[0], next = null;
@@ -10736,11 +10733,10 @@
     /* v7.4.19 首页称号统一生涯口径（旧版误用本场 Game.stats.wins，
        与我的战绩 Career.level 不一致）：与战绩同读 Career.data.wins */
     function playerLevel(){ return levelForWins((typeof Career !== 'undefined' && Career.data) ? Career.data.wins : 0).cur.name; }
-    /* v5.9.0 段位边框：生涯胜场 → 头像框档位（纯外观，不影响任何玩法）；
-       v7.4.19 门槛同步新称号阶梯：渐入佳境铜/牌桌老手银/金花高手金/金花宗师黑金 */
+    /* v5.9.0 段位边框：生涯胜场 → 头像框档位（纯外观，不影响任何玩法） */
     function careerFrameTier(){
       const w = (typeof Career !== 'undefined' && Career.data) ? Career.data.wins : 0;
-      return w>=100 ? 'blackgold' : (w>=50 ? 'gold' : (w>=25 ? 'silver' : (w>=10 ? 'bronze' : '')));
+      return w>=20 ? 'blackgold' : (w>=12 ? 'gold' : (w>=6 ? 'silver' : (w>=3 ? 'bronze' : '')));
     }
     function applyCareerFrame(){
       const tier = careerFrameTier();
