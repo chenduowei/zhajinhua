@@ -13,6 +13,6 @@ test('全弹窗顶部安全区避刘海', () => {
   assert.match(html, /\.modal\{ max-height:calc\(100dvh - 28px - env\(safe-area-inset-top, 0px\) - env\(safe-area-inset-bottom, 0px\)\); \}/);
 });
 test('版本与协议', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.19'/);
+  assert.match(html, /const APP_VERSION = 'v7\.4\.20'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

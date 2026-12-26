@@ -12,7 +12,7 @@ test('展开区内边距同口径补回', () => {
   assert.match(html, /#more-mask \.sheet-fold-wrap \.fold-inner\{ padding:0 16px 16px; \}/);
   assert.match(html, /#more-mask \.sheet-fold-wrap \.fold-inner\{ padding:0 13px 13px; \}/);
 });
-test('版本与协议：APP v7.4.19，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.19'/);
+test('版本与协议：APP v7.4.20，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.20'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

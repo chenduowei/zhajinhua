@@ -6641,7 +6641,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.19</p>
+        <p class="app-version">v7.4.20</p>
       </div>
     </section>
 
@@ -7035,7 +7035,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.19';
+    const APP_VERSION = 'v7.4.20';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -10462,8 +10462,9 @@
         } else { Game.stats.streak = 0; }
         // 本场净胜筹码（v5.1.0）：最终筹码 − 本场总买入（初始带入 + 每次补码）
         Game.stats.profit = me.chips - (me.totalBuyIn != null ? me.totalBuyIn : (view.buyIn || 1000));
-        // 生涯只统计单机对局：联机结算不累加生涯计数（与下方生涯净筹码同一记账点，每局只记一次）
-        if(Game.mode==='single'){
+        // v7.4.20 生涯全模式记账（旧版只记单机，联机打完战绩不同步）；
+        // onHandEnded 由 endedShownFor 守卫每局只记一次，观战 me.inHand 为假不记
+        if(me.inHand){
           // 本局筹码实际净变化 = 结算后筹码 − 本局开始前筹码，恒等于 实际赢得（potWon，分池时为各池之和）− 本局总下注。
           // totalBet 是引擎实付额（底注/跟注/加注/比牌费全含），故不重不漏；
           // 补码是局间注资、买入是本金，都发生在本局之外，不计入单局净变化。
@@ -10718,10 +10719,11 @@
       if(modalEl) modalEl.scrollTop = wasOpen ? keepScroll : 0;
     }
     /* 称号阶梯（全站唯一一套，首页与我的战绩共用）：按生涯胜场判定。
-       账号数据存浏览器缓存，阶梯保持简单：0/1/3/6/12/20。 */
+       v7.4.20 适度加挑战：0/2/6/15/35/80（旧 0/1/3/6/12/20 太低）；
+       胜场数据原样保留，按新阶梯重新判定。 */
     const LEVEL_LADDER = [
-      { min:0, name:'新手上路' }, { min:1, name:'初露锋芒' }, { min:3, name:'渐入佳境' },
-      { min:6, name:'牌桌老手' }, { min:12, name:'金花高手' }, { min:20, name:'金花王者' },
+      { min:0, name:'新手上路' }, { min:2, name:'初露锋芒' }, { min:6, name:'渐入佳境' },
+      { min:15, name:'牌桌老手' }, { min:35, name:'金花高手' }, { min:80, name:'金花王者' },
     ];
     function levelForWins(w){
       let cur = LEVEL_LADDER[0], next = null;
@@ -10736,7 +10738,7 @@
     /* v5.9.0 段位边框：生涯胜场 → 头像框档位（纯外观，不影响任何玩法） */
     function careerFrameTier(){
       const w = (typeof Career !== 'undefined' && Career.data) ? Career.data.wins : 0;
-      return w>=20 ? 'blackgold' : (w>=12 ? 'gold' : (w>=6 ? 'silver' : (w>=3 ? 'bronze' : '')));
+      return w>=80 ? 'blackgold' : (w>=35 ? 'gold' : (w>=15 ? 'silver' : (w>=6 ? 'bronze' : '')));
     }
     function applyCareerFrame(){
       const tier = careerFrameTier();
@@ -10780,7 +10782,7 @@
         { transform:'translate(-50%,-160%) scale(1)', opacity:0 }
       ], { duration:1500, easing:'cubic-bezier(.2,.7,.3,1)' }).onfinish = ()=>fl.remove();
     }
-    /* ---------------- 单机生涯（仅单机对局累加，持久化 zjh-career） ----------------
+    /* ---------------- 生涯战绩（单机+联机全模式累加，持久化 zjh-career） ----------------
        net = 生涯累计净胜筹码：每局按真人玩家筹码的实际净变化累加（赢加输减）。
        向后兼容：老存档没有 net 字段时默认 0，hands / wins / 称号进度原样保留、不报错。 */
     const Career = {
@@ -10842,11 +10844,14 @@
     }
     function updateHomeStats(){
       const el = $('#home-stats'); if(el) el.textContent = '';
-      const s = Game.stats;
       const ms = $('#mine-sum');
-      const net = s.hands > 0 ? s.profit : (Career.data.net|0);
-      const hands = s.hands > 0 ? s.hands : Career.data.hands;
-      const wins = s.hands > 0 ? s.wins : Career.data.wins;
+      /* v7.4.20 战绩恒读生涯（旧版本场有局就切本场口径，与称号/生涯
+         混排导致不同步）；每局结束 Career.record 后本函数即刷新 */
+      const net = Career.data.net|0;
+      const hands = Career.data.hands;
+      const wins = Career.data.wins;
+      const ct = $('#id-card-title'); if(ct) ct.textContent = playerLevel();
+      applyCareerFrame();
       if(ms) ms.textContent = hands > 0
         ? `净胜 ${net>=0?'+':''}${net} · 胜率 ${Math.round(wins/Math.max(1,hands)*100)}%`
         : '暂无战绩，来一局吧';
@@ -13620,6 +13625,13 @@
         node.removeAttribute('id');
         node.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
         node.classList.remove('turn-in','win-bounce','fold-slump','prop-hit','swap-pick','swap-hidden');
+        /* v7.4.20 冻结手牌尺寸：克隆挂到 body 后脱离 .table[data-seats]
+           上下文，7–8 人小牌规则失效会放大——逐牌写死计算宽与重叠距 */
+        const srcCards = el.querySelectorAll('.pcard'), dstCards = node.querySelectorAll('.pcard');
+        srcCards.forEach((c,i)=>{ const d = dstCards[i]; if(!d) return;
+          const cs = getComputedStyle(c);
+          d.style.setProperty('--w', cs.width);
+          d.style.marginLeft = cs.marginLeft; });
         node.querySelectorAll('.deal-in,.turn-in,.win-bounce,.fold-slump,.prop-hit')
           .forEach(n=>n.classList.remove('deal-in','turn-in','win-bounce','fold-slump','prop-hit'));
         items.push({ from, to, rect:{ left:r.left, top:r.top, width:r.width, height:r.height },
