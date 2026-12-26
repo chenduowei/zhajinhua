@@ -43,7 +43,7 @@ test('创建房间页同风格卡片页：标题栏+关闭钮，关闭即离房'
   assert.match(html, /disBtn\.textContent='解散房间'/);
 });
 
-test('比牌弹出费用条已删（v7.4.5），只留操作区中央提示', () => {
+test('比牌弹出费用条已删（v7.4.6），只留操作区中央提示', () => {
   assert.doesNotMatch(html, /cmp-cost/);
   assert.match(html, /点对手头像<\/b>比牌/);
 });

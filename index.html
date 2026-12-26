@@ -6356,7 +6356,11 @@
           rgba(0,0,0,.48) 0);
         filter:drop-shadow(0 0 6px rgba(255,215,106,.55));
       }
-    </style>
+    
+      /* v7.4.6 主屏幕 standalone 全弹窗顶部避刘海/灵动岛 */
+      .modal-mask{ padding-top:calc(14px + env(safe-area-inset-top, 0px)); }
+      .modal{ max-height:calc(100dvh - 28px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
+</style>
   </head>
   <body>
     <div id="boot-loading" aria-hidden="true">炸金花 · 正在铺桌…</div>
@@ -6545,7 +6549,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.5</p>
+        <p class="app-version">v7.4.6</p>
       </div>
     </section>
 
@@ -6945,7 +6949,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.5';
+    const APP_VERSION = 'v7.4.6';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -10131,7 +10135,7 @@
       Game.duelPotHold = null;   // 派彩钉住解除，局末总额由 ended 口径同值接管
       if(duel.final && !duel.replay){
         flushPendingResult();
-        clearVerdictPill(); // v6.10.1 判定拍已公布，落定后顶部横幅撤下，结算只留底部条+明细
+        /* v7.4.6 用户定：决胜判定药丸常驻牌桌顶部至下一局开始，不自动消失 */
       }
       showDuelStrip(d);
       /* 落定同拍刷新座位：败方弃牌态（状态签/变暗/蔫一下）此刻才出现（v5.5.1） */
@@ -10268,18 +10272,7 @@
        下一局时旁观/客人端的决胜判定条不再被新局状态直接取消 */
     function hideCompareBannerForNewHand(){
       hideDuelVisuals(true); hideDuelStrip();
-      const vp = Game.verdictPill;
-      if(vp && vp.final){
-        const age = Date.now() - vp.shownAt;
-        if(age < FINAL_PILL_MIN_MS){
-          clearTimeout(Game.pillExpireTimer);
-          Game.pillExpireTimer = setTimeout(()=>{
-            if(Game.verdictPill === vp && !duelActive()) clearVerdictPill();
-          }, FINAL_PILL_MIN_MS - age);
-          return;
-        }
-      }
-      clearVerdictPill();
+      clearVerdictPill(); // v7.4.6 决胜药丸常驻至下一局开始，新局首帧清除
     }
 
     /* ================= 比牌选人（两家直比 / 三家以上武装 → 点头像立即比牌） =================
