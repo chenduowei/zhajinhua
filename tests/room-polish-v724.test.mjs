@@ -16,11 +16,11 @@ test('7-8 人空间重分配：名牌回 max-content 贴合收内空，舱高/�
   assert.match(html, /\.table\[data-seats="8"\] \.seat\.me \.pcard\{ --w:32px; \}/);
 });
 
-test('人数不足不卡死：先判人数再关弹窗，出路弹窗补 AI/座位调整/结束本场', () => {
+test('人数不足不卡死：先判人数再关弹窗，出路弹窗补 AI/回结算页/结束本场', () => {
   assert.match(html, /function eligibleCount\(E\)\{/);
   assert.match(html, /if\(eligibleCount\(E\) < 2\)\{[\s\S]*?transferModal\('人数不足，无法开局'/);
   assert.match(html, /'补 AI 并开局'[\s\S]*?hostAdjustAI\(-1, true\); startNextHand\(\);/);
-  assert.match(html, /'回座位调整'/);
+  assert.match(html, /'回结算页'/);
   assert.match(html, /label:'结束本场'[\s\S]*?settleRoom\(\);/);
   // 预判在 hideModal 之前（根因：先关弹窗失败只剩 toast）
   const fn = html.slice(html.indexOf('function startNextHand(){'));

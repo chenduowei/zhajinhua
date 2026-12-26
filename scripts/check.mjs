@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.4.14';
+const VERSION = 'v7.4.15';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1888,11 +1888,11 @@ else bad('v7.3.9 未落地');
 // v7.4.0 大道至简细节收官（互动盘恢复原样/记录面板菜单实高/结算抽屉不合上/换座两步清晰/首页提示避三牌键盘不上移/加入页自动键盘去重复）
 if (/v7\.4\.0 大道至简细节收官/.test(html) &&
     !/tray\.style\.height = h/.test(html) && !/Game\.panelH = Math\.max/.test(html) &&
-    /wasOpen \? ' open' : ''/.test(html) && /holdMs = \(step1Dur && step2Dur\) \? 150 : 0/.test(html) &&
+    !/modal-seats/.test(html) && /holdMs = \(step1Dur && step2Dur\) \? 150 : 0/.test(html) &&
     /height:100dvh; min-height:100dvh;/.test(html) &&
     !html.includes("toast('没找到这个房间") &&
     readFileSync(new URL('../tests/polish-v740.test.mjs', import.meta.url), 'utf8').includes('大道至简细节收官'))
-  ok('v7.4.0 互动盘恢复原样/记录面板菜单实高/结算抽屉不合上顶部文案/换座两步清晰/首页提示避三牌/加入页自动键盘去红框去重复，单测在仓');
+  ok('v7.4.0 互动盘恢复原样/记录面板菜单实高/结算顶部文案/换座两步清晰/首页提示避三牌/加入页自动键盘去红框去重复，单测在仓');
 else bad('v7.4.0 未落地');
 
 // v7.4.4 主屏幕 standalone 上下边缘根治（安全区变量/首页顶距/坞底收束/边缘同色/桌宽扣安全区）
