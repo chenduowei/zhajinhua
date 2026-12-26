@@ -60,7 +60,7 @@ test('胶囊宽度贴合：max-content 短名更窄，最坏情况装进各档�
   }
   // CSS 封顶与预算表一致
   const caps = [...block.matchAll(/max-width:(\d+)px; height:\d+px;/g)].map(m => +m[1]);
-  assert.deepEqual(caps, [118, 138, 147, 154, 163, 115, 120]);
+  assert.deepEqual(caps, [118, 138, 147, 154, 163, 115, 120, 108]); // 末项 v7.3.0 横屏 7-8 人收窄档
 });
 
 test('判定药丸精简自适应：去底池段、字号按文案与槽位宽真算、房号签让位', () => {
