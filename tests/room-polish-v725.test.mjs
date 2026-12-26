@@ -23,7 +23,7 @@ test('赢家缺席结算呈现兜底：结算条/弹窗照常打开不静默吞'
   assert.match(html, /赢家 AI 已被移除（winner=-1）时结算条照常呈现/);
   assert.match(html, /赢家已被移除时弹窗照常打开/);
   assert.ok(!/if\(!w\)\{ hideResultStrip\(\); return; \}/.test(html));
-  assert.match(html, /' 本局结束'/);
+  assert.match(html, /'本局结束'/);
   // 关弹窗恒回结算条（resultStripHand 被清也不丢入口）
   assert.match(html, /结算期关弹窗恒回结算条/);
   assert.ok(!/resultStripHand===Game\.view\.handId\) showResultStrip/.test(
@@ -46,13 +46,13 @@ test('换座整座轮转：手牌+药丸+名牌整座克隆，节奏统一收敛
   assert.ok(!cap.includes('.plate`'));
   assert.match(cap, /node\.querySelectorAll\('\.bubble, \.follow-tag, \.look-tag'\)/);
   // 统一时长/错峰/微放大上限，未换座者同拍
-  assert.match(html, /单轨迹：p0→p1/); // v7.3.6 单轨迹
-  assert.match(html, /const stagger = 0;/);
+  assert.match(html, /椭圆弧/); // v7.3.6 单轨迹
+  assert.match(html, /不错峰/);
   assert.ok(!html.includes('lift*0.03')); // v7.2.9 删中点放大
   assert.ok(!/duration:mover \? dur : 640/.test(html));
   // 目标整座隐藏 + v7.3.6 零缩放（克隆与真座同尺寸只平移）
   assert.match(html, /\.seat\.swap-hidden > \*/);
-  assert.match(html, /scale\(1,1\)/);
+  assert.match(html, /translate3d/);
   assert.ok(!html.includes('endScX'));
 });
 

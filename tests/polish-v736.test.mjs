@@ -55,14 +55,14 @@ test('加注圆角对称：按可见钮打 rc-first/rc-last，末档隐藏右角
 });
 
 test('换座平滑克制零缩放：scale 恒1、去错峰、单轨迹降速、微弧2、淡化240', () => {
-  assert.match(swapFn, /scale\(1,1\)/);
+  assert.match(swapFn, /translate3d/);
   assert.doesNotMatch(swapFn, /midSc|endSc/);
-  assert.match(swapFn, /const stagger = 0;/);
-  assert.match(swapFn, /单轨迹：p0→p1/);
-  assert.match(swapFn, /Math\.min\(2, f\.pathLen\*\.01\)/);
-  assert.match(swapFn, /const fadeMs = 240;/);
-  assert.match(swapFn, /maxPath\*2\.1/);
-  assert.match(swapFn, /Math\.min\(25, Math\.max\(0, now-lastNow\)\)/);
+  assert.match(swapFn, /不错峰/);
+  assert.match(swapFn, /椭圆弧/);
+  assert.match(swapFn, /径向让行/);
+  assert.match(swapFn, /const fadeMs = 140,/);
+  assert.match(swapFn, /maxTravelDeg\*3/);
+  assert.match(swapFn, /ghost\.animate\(frames/);
   assert.match(html, /Game\.swapRevealSet\.has\(seatIdx\)/); // 淡化抗重渲染
   assert.match(block, /\.swap-ghost \.plate,\.swap-ghost \.bubble\{\s*backdrop-filter:none !important;/);
 });
@@ -118,8 +118,8 @@ test('菜单图标查重：全菜单项图标互不重复且语义贴切', () =>
     assert.match(html, new RegExp(`<symbol id="${id}" viewBox="0 0 24 24">`));
 });
 
-test('版本与协议：APP v7.3.7，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.3\.7'/);
+test('版本与协议：APP v7.3.8，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.3\.8'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
 

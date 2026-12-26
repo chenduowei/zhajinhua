@@ -6007,7 +6007,22 @@
       .seat .bubble.placed{ animation:bubble-pop .18s var(--ease-io) both !important; }
       @keyframes bubble-pop{ from{ opacity:0; scale:.94; } to{ opacity:1; scale:1; } }
       .seat-hand-label{ transition:opacity .14s var(--ease-io), transform .14s var(--ease-io); }
-      .swap-ghost{ will-change:transform,opacity; }
+      .swap-ghost{ will-change:transform,opacity; backface-visibility:hidden; contain:layout paint; }
+      /* v7.3.8 创建抽屉统一 + 设置按钮呼吸感：分段钮与其它选项同档
+         （高 40、内距宽、间距 8、行距 14），不再紧凑挤压 */
+      #create-mask .fold-head{ display:none; }
+      #create-mask .set-group{ margin:6px 0 18px; }
+      #more-mask .set-group, #create-mask .set-group{ gap:14px; }
+      #more-mask .seg, #create-mask .seg{ gap:8px; }
+      #more-mask .seg button, #create-mask .seg button{
+        min-height:40px; padding:.45rem 1rem; }
+      #more-mask .set-row, #create-mask .set-row{ gap:12px; }
+      .interact-tray{ justify-content:space-between; }
+      .rule-rows{ display:grid; gap:10px; margin-top:10px; text-align:left; }
+      .rule-row{ display:grid; grid-template-columns:44px 1fr; gap:10px; align-items:baseline;
+        line-height:1.6; }
+      .rule-row b{ color:var(--gold-bright); white-space:nowrap; }
+      .interact-tray .emoji-bar{ flex:1; align-content:center; }
       .swap-ghost .plate,.swap-ghost .bubble{
         backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
       .toast-item{
@@ -6184,6 +6199,15 @@
       #modal-mask #modal-text{ margin:10px 0 0; font-size:13px; }
       #modal-mask .modal-fair{ margin:4px 0 0; }
       #modal-mask .btn-row{ margin-top:12px; }
+      #modal-mask .result-head{ text-align:center; padding:2px 0 4px; }
+      #modal-mask .result-eyebrow{ margin:0 0 4px; font-size:12px; letter-spacing:.28em;
+        color:var(--ink-dim); text-indent:.28em; }
+      #modal-mask .result-head h2{ display:block; font-size:24px; margin:0; line-height:1.25; }
+      #modal-mask .result-head .win-cards{ margin:12px 0 8px; }
+      #modal-mask .result-head .result-hand{ display:inline-flex; margin:0; font-size:17px;
+        padding:3px 14px; border:1px solid var(--gold-border); border-radius:999px;
+        background:rgba(217,164,65,.12); }
+      #modal-mask .result-head .result-hand:empty{ display:none; }
       .modal.summary-modal{ padding:20px 20px 16px; }
       .sum-sub{ margin:2px 0 10px; }
       .sum-list{ gap:5px; margin-bottom:8px; }
@@ -6394,8 +6418,6 @@
           </button>
           <div class="fold-body" hidden><div class="fold-inner"><div class="fold-pad">
             <div id="home-stats-grid"></div>
-            <div class="career-box" id="career-box"></div>
-            <p class="stats-line" id="home-stats"></p>
           </div></div></div>
         </div>
 
@@ -6426,16 +6448,18 @@
           </button>
           <div class="fold-body" hidden><div class="fold-inner"><div class="fold-pad">
             <div class="btn-row rank-btn-row"><button class="btn ghost small" id="btn-rank">牌型图鉴</button></div>
-            <b>牌型：</b>豹子 ＞ 顺金 ＞ 金花 ＞ 顺子 ＞ 对子 ＞ 散牌；A23 最小顺，杂牌 235 专吃豹子。<br />
-            <b>下注：</b>点手牌看牌。闷牌付单注、看牌付双倍，闷牌不限圈数；单注五档翻倍（底注 10：10→20→40→80→160），加注升一/二/三档。普通回合 20 秒，单挑/高注额 30 秒，超时弃牌。<br />
-            <b>比牌：</b>首圈禁比，第 2 圈起可比，输者弃牌；只有两人互见牌面，平局闷牌发起方胜。比牌费＝跟注价；设置开「决胜双倍」后，双看牌决胜付双倍（闷牌决胜不双倍），付不起可先补码再比。<br />
-            <b>补码：</b>筹码不够可补一份带入继续，每场最多 3 次；达上限可借筹码一次，记负账、总结算扣除。<br />
-            <b>喜钱与 235：</b>豹子/顺金赢家收喜钱（每位发牌玩家付底注×10，设置可关）。235 判定顺序：多家摊牌时 235 与豹子同场则 235 夺池，无豹子时只是散牌。<br />
-            <b>结算：</b>打满封顶圈数全员亮牌摊牌；弃牌独赢不亮牌，赢家可自愿亮。联机由房主浏览器裁决，请与可信朋友同桌。
+            <div class="rule-rows">
+              <div class="rule-row"><b>牌型</b><span>豹子 ＞ 顺金 ＞ 金花 ＞ 顺子 ＞ 对子 ＞ 散牌。杂牌 235，专吃豹子。</span></div>
+              <div class="rule-row"><b>下注</b><span>点手牌看牌。闷牌付单注，看牌付双倍；加注升一、二、三档。</span></div>
+              <div class="rule-row"><b>比牌</b><span>第 2 圈起可比，输者弃牌。比牌费等于跟注价。</span></div>
+              <div class="rule-row"><b>补码</b><span>筹码不够可补一份带入，每场最多 3 次。</span></div>
+              <div class="rule-row"><b>喜钱</b><span>豹子、顺金赢家收喜钱，每人付底注 ×10。</span></div>
+              <div class="rule-row"><b>结算</b><span>打满封顶圈数全员摊牌；弃牌独赢不亮牌。</span></div>
+            </div>
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.3.7</p>
+        <p class="app-version">v7.3.8</p>
       </div>
     </section>
 
@@ -6581,6 +6605,19 @@
          全部收在这里；五个折叠区在构建时由 JS 从首页原位搬入（节点搬家，ID 与行为不变） -->
     <!-- 加入房间 sheet（v7.0.1）：与「更多设置」同形态的底部抽屉——标题栏 + × 关闭，
          点遮罩空白处也关；已填房号/密码在 DOM 里保留，关掉再打开不丢 -->
+    <!-- 创建房间抽屉（v7.3.8）：与加入房间/更多设置同形态底部抽屉统一；
+         房间设置节点搬入此处展开呈现，点「创建房间」才真正建房 -->
+    <div class="modal-mask sheet-mask" id="create-mask" role="dialog" aria-modal="true" aria-label="创建房间">
+      <div class="modal sheet">
+        <div class="room-head">
+          <h2>创建房间</h2>
+          <button class="modal-close" id="create-close" type="button" aria-label="关闭"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+        <div id="create-set-host"></div>
+        <button class="btn room-main-btn" id="btn-create-go" type="button">创建房间</button>
+      </div>
+    </div>
+
     <div class="modal-mask sheet-mask" id="join-mask" role="dialog" aria-modal="true" aria-label="加入房间">
       <div class="modal sheet">
         <div class="room-head">
@@ -6602,12 +6639,7 @@
           <p id="join-full-note" style="display:none">这个房间已满员，8 人都在座，暂时进不了座位。可以先观战本桌，等有人离开后再加入。<button class="btn ghost small" id="btn-spectate2" type="button">观战本桌</button></p>
           <button class="btn room-main-btn join-main" id="btn-join" type="button" disabled>加入房间</button>
           <div class="join-links">
-            <button class="join-link" id="join-pwd-toggle" type="button" aria-expanded="false" aria-controls="join-pwd-wrap">房间有密码？</button>
-            <span class="sep" aria-hidden="true">·</span>
             <button class="join-link" id="btn-spectate" type="button">只看牌？观战本桌</button>
-          </div>
-          <div class="join-pwd-wrap" id="join-pwd-wrap" hidden>
-            <input id="inp-join-pwd" class="pwd-input" type="tel" inputmode="numeric" maxlength="4" placeholder="4 位数字密码" autocomplete="off" aria-label="房间密码，4 位数字" />
           </div>
         </div>
       </div>
@@ -6621,7 +6653,6 @@
           <button class="btn ghost" id="btn-session-history" type="button" style="width:100%">对局历史 · 好友战绩</button>
         </div>
         <div class="panel sheet-fold-wrap" id="sheet-single-set"></div>
-        <div class="panel sheet-fold-wrap" id="sheet-host-set"></div>
         <div id="sheet-rest"></div>
       </div>
     </div>
@@ -6649,9 +6680,12 @@
       <div class="modal">
         <!-- v3.12：结算手动关闭（×，44px 热区）——点后只关弹窗回到牌桌（本局已结束状态），不自动开始下一局；「下一局」仍是开始下一局的唯一入口 -->
         <button class="modal-close" id="modal-close" type="button" aria-label="关闭结算，回到牌桌"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
-        <h2 id="modal-title">你赢了</h2>
-        <div class="result-hand" id="modal-handlabel"></div>
-        <div class="win-cards" id="modal-cards"></div>
+        <div class="result-head">
+          <p class="result-eyebrow" id="modal-eyebrow">本局结算</p>
+          <h2 id="modal-title">你赢了</h2>
+          <div class="win-cards" id="modal-cards"></div>
+          <div class="result-hand" id="modal-handlabel"></div>
+        </div>
         <div class="result-lines" id="modal-lines"></div>
         <div id="modal-showdown"></div>
         <div id="modal-seats"></div>
@@ -6827,7 +6861,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.3.7';
+    const APP_VERSION = 'v7.3.8';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -10386,11 +10420,15 @@
       const tiePot = !!(mainPot && mainPot.tie && Array.isArray(mainPot.winners) && mainPot.winners.length > 1);
       const tieN = tiePot ? mainPot.winners.length : 0;
       const iWin = winnerSeatsOf(view).includes(view.you);
-      $('#modal-title').innerHTML = icon('trophy') + (!view.players[view.winner]
-        ? ' 本局结束'
+      /* v7.3.8 结算顶部文案重设计：眉题（第N局）+ 主标题（谁赢）+
+         赢家牌 + 牌型金签，层级一目了然，不再标题牌型挤一行 */
+      const eb = $('#modal-eyebrow');
+      if(eb) eb.textContent = view.handId ? `第 ${view.handId} 局 · 结算` : '本局结算';
+      $('#modal-title').innerHTML = (!view.players[view.winner]
+        ? '本局结束'
         : tiePot
-        ? (iWin ? ` 恭喜，你和 ${tieN - 1} 家平分！` : ` ${esc(w.name)} 等 ${tieN} 家平分`)
-        : (view.winner===view.you ? ' 恭喜，你赢了！' : ` ${esc(w.name)} 赢了`));
+        ? (iWin ? `你和 ${tieN - 1} 家平分底池` : `${esc(w.name)} 等 ${tieN} 家平分底池`)
+        : (view.winner===view.you ? '你赢下这一局' : `${esc(w.name)} 赢下这一局`));
       // 赢家牌型 = 结算主信息：大字金色紧邻赢家名字，连胜标记同行呈现（连胜为我方现有战绩数据）
       const s0 = Game.stats;
       const hlEl = $('#modal-handlabel');
@@ -10467,7 +10505,7 @@
           const netCls = pNet>0 ? 'pos' : (pNet<0 ? 'neg' : 'zero');
           return `<div class="sd-row ${winSeats.includes(i)?'win':''} ${p.folded?'out':''} ${i===view.you?'me':''}">
             <span class="avatar ${avCls(p.color)}">${esc((p.name||'?').slice(0,1))}</span>
-            <span class="sd-name">${esc(p.name)}${i===view.you?'（你）':''}</span>
+            <span class="sd-name">${esc(p.name)}</span>
             <span class="sd-cards">${cardsHtml}</span>
             ${labelHtml}<span class="sd-tag">${tag}</span><span class="sd-net ${netCls}">${pNet>0?'+':''}${pNet}</span></div>`;
         }).join('');
@@ -10599,37 +10637,26 @@
       },
     };
     function updateCareerUI(){
-      const box = $('#career-box'); if(!box) return;
-      const { cur, next } = Career.level();
-      const w = Career.data.wins;
-      let progHtml, nextHtml;
-      if(next){
-        const span = next.min - cur.min, done = w - cur.min;
-        progHtml = `<div class="prog"><i style="width:${Math.round(done/span*100)}%"></i></div>`;
-        nextHtml = `距下一级「${next.name}」还差 <b class="gt">${next.min - w}</b> 个胜场`;
-      } else {
-        progHtml = `<div class="prog"><i style="width:100%"></i></div>`;
-        nextHtml = '已达最高称号，继续保持';
-      }
-      const cnet = Career.data.net|0;
-      const netHtml = `<div class="career-net"><b class="${cnet>0?'pos':(cnet<0?'neg':'')}">${cnet>=0?'+':''}${cnet}</b><span>生涯累计净胜筹码</span></div>`;
-      const dist = Object.entries(Career.data.byLabel||{}).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${esc(k)}×${v}`).join(' · ') || '暂无';
-      box.innerHTML = `<div class="career-head"><b>${icon('trophy','sm')}单机生涯，${cur.name}</b><span class="career-wins">单机 ${Career.data.hands} 局，${w} 胜</span></div>${netHtml}<div class="career-next">牌型分布：${dist} · 最大赢局 +${Career.data.biggestWin||0} · 豹子 ${Career.data.leopards||0} 次</div>${progHtml}<div class="career-next">${nextHtml}，生涯只统计单机对局</div>`;
+      /* v7.3.8 我的战绩果断简化（大道至简）：只留净胜筹码一个主数字
+         + 对局/胜率/称号三格；牌型分布、最大底池、进度条、重复
+         汇总行全部删掉，数据照常累计只是不再呈现 */
+      const box = $('#career-box'); if(box) box.innerHTML = '';
     }
     function updateHomeStats(){
-      const el = $('#home-stats'); const s = Game.stats;
+      const el = $('#home-stats'); if(el) el.textContent = '';
+      const s = Game.stats;
       const ms = $('#mine-sum');
-      if(ms) ms.textContent = s.hands > 0
-        ? `本场净胜筹码 ${s.profit>=0?'+':''}${s.profit}，胜率 ${Math.round(s.wins/Math.max(1,s.hands)*100)}%`
-        : (Career.data.hands > 0
-          ? `生涯净胜筹码 ${(Career.data.net|0)>=0?'+':''}${Career.data.net|0}，${Career.level().cur.name}，${Career.data.wins} 胜 / ${Career.data.hands} 局`
-          : '暂无战绩，来一局吧');
+      const net = s.hands > 0 ? s.profit : (Career.data.net|0);
+      const hands = s.hands > 0 ? s.hands : Career.data.hands;
+      const wins = s.hands > 0 ? s.wins : Career.data.wins;
+      if(ms) ms.textContent = hands > 0
+        ? `净胜 ${net>=0?'+':''}${net} · 胜率 ${Math.round(wins/Math.max(1,hands)*100)}%`
+        : '暂无战绩，来一局吧';
       const grid = $('#home-stats-grid');
-      if(s.hands>0){
-        el.innerHTML = `本场战绩：净胜筹码 <b>${s.profit>=0?'+':''}${s.profit}</b>，打了 <b>${s.hands}</b> 局，赢了 <b>${s.wins}</b> 局，胜率 ${Math.round(s.wins/s.hands*100)}%`;
-        if(grid) grid.innerHTML = `<div class="stat-hero"><b class="${s.profit>0?'pos':(s.profit<0?'neg':'')}">${s.profit>=0?'+':''}${s.profit}</b><span>净胜筹码</span></div><div class="stats-grid"><div class="stat-box"><b>${s.hands}</b><span>总对局</span></div><div class="stat-box"><b>${s.bestStreak}</b><span>最高连胜</span></div><div class="stat-box"><b>${s.biggestPot||0}</b><span>最大底池</span></div><div class="stat-box"><b>${Object.keys(s.byLabel).length}</b><span>赢牌牌型种数</span></div><div class="stat-box minor"><b>${Math.round(s.wins/Math.max(1,s.hands)*100)}%</b><span>胜率（参考）</span></div></div>`;
-      } else { el.textContent=''; if(grid) grid.innerHTML = `<div class="empty-state">${icon('trophy','sm')}<span><b>暂无战绩。</b>来一局单机，净胜筹码与生涯称号会从这里开始累积。</span></div>`; }
-      updateCareerUI();
+      if(!grid) return;
+      grid.innerHTML = hands > 0
+        ? `<div class="stat-hero"><b class="${net>0?'pos':(net<0?'neg':'')}">${net>=0?'+':''}${net}</b><span>净胜筹码</span></div><div class="stats-grid"><div class="stat-box"><b>${hands}</b><span>对局</span></div><div class="stat-box"><b>${Math.round(wins/Math.max(1,hands)*100)}%</b><span>胜率</span></div><div class="stat-box"><b>${Career.level().cur.name}</b><span>称号</span></div></div>`
+        : `<div class="empty-state">${icon('trophy','sm')}<span><b>暂无战绩。</b>来一局，净胜筹码会从这里开始累积。</span></div>`;
     }
     /* 表情互动：单机本地展示，联机经房主转发 */
     const EMOJIS = ['😀','😎','😭','🔥','👍','😱','🤔','💪']; // v6.7.2 恢复原8表情
@@ -12144,7 +12171,7 @@
       const chip = document.createElement('div');
       chip.className = 'seat-chip' + (entry.spec ? ' spec' : '') + (entry.onRemove ? ' has-remove' : '');
       chip.innerHTML = `<span class="avatar ${entry.color ? avCls(entry.color) : 'avc'+((entry.colorIdx||0)%AVATAR_COLORS.length)}">${esc((entry.name||'?').slice(0,1))}</span>
-        <span class="seat-meta"><span class="seat-name">${esc(entry.name)}${entry.me?'（你）':''}</span><span class="seat-role${entry.roleCls?' '+entry.roleCls:''}">${esc(entry.role)}</span></span>`;
+        <span class="seat-meta"><span class="seat-name">${esc(entry.name)}</span><span class="seat-role${entry.roleCls?' '+entry.roleCls:''}">${esc(entry.role)}</span></span>`;
       if(entry.onRemove){
         const rm = document.createElement('button');
         rm.type = 'button'; rm.className = 'seat-remove';
@@ -12695,7 +12722,7 @@
       const joinBtn = $('#btn-join'); if(joinBtn) joinBtn.disabled = true;
       Game.mode = 'guest'; Game.code = code; Game.myIdx = -1;
       Game.joinDenied = false; Game.spectating = false;
-      Game.joinPwd = ($('#inp-join-pwd').value||'').trim().slice(0,4);
+      Game.joinPwd = (Game.joinPwd||'').trim().slice(0,4); // v7.3.8 加入页删密码 UI，旧密码房底层校验保留
       Game.myName = defaultName();
       Game.rejoining = false; Game.rejoinAttempts = 0; Game.hostGoneAt = 0;
       const fn = $('#join-full-note'); if(fn) fn.style.display = 'none';
@@ -12716,7 +12743,7 @@
       const specBtn = $('#btn-spectate'); if(specBtn) specBtn.disabled = true;
       Game.mode = 'guest'; Game.code = code; Game.myIdx = -1;
       Game.joinDenied = false; Game.spectating = true;
-      Game.joinPwd = ($('#inp-join-pwd').value||'').trim().slice(0,4);
+      Game.joinPwd = (Game.joinPwd||'').trim().slice(0,4); // v7.3.8 加入页删密码 UI，旧密码房底层校验保留
       Game.myName = defaultName();
       Game.rejoining = false; Game.rejoinAttempts = 0; Game.hostGoneAt = 0;
       const fn2 = $('#join-full-note'); if(fn2) fn2.style.display = 'none';
@@ -13433,27 +13460,43 @@
         ? { x:hr.left + hr.width/2, y:hr.top + hr.height/2 }
         : { x:innerWidth/2, y:innerHeight/2 };
       const anchor = Game.view ? viewAnchor(Game.view) : (Game.myIdx||0);
-      return { items, at:Date.now(), center, anchor };
+      return { items, at:Date.now(), center, anchor,
+        radii: hr && hr.width ? { x:hr.width/2, y:hr.height/2 } : null };
     }
     function playSwapAnim(pending){
       if(!pending || Date.now() - pending.at > 4000) return;
       if(Game.swapAnimCleanup) Game.swapAnimCleanup();
       if(reducedMotion()) return;
+      /* v7.3.8 换座动画顶级重设计（rationale）：
+         轨迹——旧版弦线直滑穿桌心、与底池/邻座相撞，改椭圆弧：
+         座位本就在椭圆桌沿，归一化极坐标（角度走最短弧、半径插值）
+         让全员沿桌沿刚性轮转，间距恒定、永不穿心；先过互换槽
+         （p1）再轮转落位（p2），两步语义不变、轨迹一条连续曲线。
+         曲线——五次 smootherstep：起止速度与加速度同为零（正弦缓动
+         起止加速度最大、起步/落位有顿挫），中段匀速感最接近真实
+         物体被轻轻推动后停稳；全员同相位同钟，相对位置刚性不变，
+         不错峰（错峰=间距呼吸=乱）。
+         时长——按最大角行程定（620ms 起、每度 3ms、封顶 1600ms），
+         旧版桌面远座 2.6s 是拖沓不是克制；克制靠低峰值速度与零
+         顿挫，不靠慢。互换两人一外一内径向让行 8px，过槽不相撞。
+         驱动——WAAPI 合成层动画（72 帧采样关键帧）：主线程忙时
+         动画仍由合成器推进，零掉帧；尺寸恒定零缩放（scale 恒 1），
+         落位末 140ms 与真座真交叉淡化，总亮度恒定零闪烁。 */
       const C = pending.center || { x:innerWidth/2, y:innerHeight/2 };
+      const Rx = Math.max(140, (pending.radii && pending.radii.x) || innerWidth*.42);
+      const Ry = Math.max(110, (pending.radii && pending.radii.y) || innerHeight*.34);
       const items = pending.items, n = items.length;
       const anchor = ((pending.anchor||0) % n + n) % n;
       const disp1Of = it => ((it.to - anchor) % n + n) % n;
       const meItem = items.find(it=>it.from===anchor);
-      const k = meItem ? disp1Of(meItem) : 0; // 第二步转 k 格我落底部（方向取最短弧）
-      /* 第一步槽位几何：旧画面各槽 rect 按 disp 索引 */
+      const k = meItem ? disp1Of(meItem) : 0;
       const slotRect = {};
       items.forEach(it=>{ slotRect[((it.from-anchor)%n+n)%n] = it.rect; });
-      const easeInOut = t => -(Math.cos(Math.PI*t)-1)/2; // v7.3.2 正弦缓动：峰值速度 1.57×均速（cubic 为 3×，显跳）
-      /* v7.3.4 更克制平滑：时长拉长降峰值速度（桌面互换距离大，
-         300ms 峰值约 2.6px/ms、单帧跳 80px+ 是闪烁感主源），
-         两步重叠 60ms 衔接（旧版第一步速度归零、停一拍再出发，
-         顿挫即闪烁），错峰收至 6ms、微弧 12→5px */
-      const stagger = 0;                                 // v7.3.6 去错峰：全员同相位平滑轮转
+      const smoother = t => t*t*t*(t*(t*6-15)+10);
+      const unwrap = (a, ref)=>{ while(a-ref > Math.PI) a -= Math.PI*2;
+        while(a-ref < -Math.PI) a += Math.PI*2; return a; };
+      const pol = r => { const u=(r.left+r.width/2-C.x)/Rx, v=(r.top+r.height/2-C.y)/Ry;
+        return { cx:r.left+r.width/2, cy:r.top+r.height/2, a:Math.atan2(v,u), r:Math.hypot(u,v) }; };
       Game.swapAnimTargets = new Set(items.map(it=>it.to));
       Game.swapAnimUntil = Date.now() + 4400;
       const flights = [];
@@ -13472,61 +13515,41 @@
         ghost.setAttribute('aria-hidden','true');
         ghost.style.left = it.rect.left+'px'; ghost.style.top = it.rect.top+'px';
         ghost.style.width = it.rect.width+'px'; ghost.style.height = it.rect.height+'px';
-        ghost.style.transform = 'translate(0px,0px) scale(1,1)';
+        ghost.style.transform = 'translate3d(0px,0px,0)';
         document.body.appendChild(ghost);
-        const pol = r => { const cx=r.left+r.width/2, cy=r.top+r.height/2;
-          return { cx, cy, a:Math.atan2(cy-C.y,cx-C.x), r:Math.hypot(cx-C.x,cy-C.y) }; };
         const p0 = pol(it.rect), p1 = pol(mid), p2 = pol(tr);
-        /* 两步都走最短弧（v7.3.1 怎么近怎么转）：角差归一到 (-π, π]，
-           可顺可逆按角距近者，不强制逆时针 */
-        let a1 = p1.a;
-        while(a1-p0.a > Math.PI) a1 -= Math.PI*2;
-        while(a1-p0.a < -Math.PI) a1 += Math.PI*2;
-        let a2 = p2.a;
-        while(a2-a1 > Math.PI) a2 -= Math.PI*2;
-        while(a2-a1 < -Math.PI) a2 += Math.PI*2;
-        /* v7.3.6 零缩放：手牌/药丸/名牌全程原尺寸只平移旋转。
-           最终槽位与出发同尺寸（我回底部、他人回他人槽），克隆与
-           真座同宽高，落位无尺寸跳变；旧中途尺寸插值收缩正是用户
-           说的「手牌名牌收缩」 */
-        /* v7.3.6 单轨迹：p0→p1（互换槽）→p2（轮转落位）折线圆角化
-           后按弧长参数化、整程一条正弦缓动——旧两步位置混合的导数
-           叠加峰值 1.4px/ms（单帧跳 23px）正是掉帧式闪烁感；单轨迹
-           速度连续、峰值恒定口径。两步逻辑（先互换过槽、再轮转落
-           底部）与最短弧方向不变，只是不再停顿/混合 */
-        const m01 = { cx:(p0.cx+p1.cx)/2, cy:(p0.cy+p1.cy)/2 };
-        const m12 = { cx:(p1.cx+p2.cx)/2, cy:(p1.cy+p2.cy)/2 };
-        const pts = [{ cx:p0.cx, cy:p0.cy }];
-        for(let i=1;i<=8;i++){ const t=i/8;
-          pts.push({ cx:p0.cx+(m01.cx-p0.cx)*t, cy:p0.cy+(m01.cy-p0.cy)*t }); }
-        for(let i=1;i<=16;i++){ const t=i/16, u=1-t;
-          pts.push({ cx:u*u*m01.cx+2*u*t*p1.cx+t*t*m12.cx,
-                     cy:u*u*m01.cy+2*u*t*p1.cy+t*t*m12.cy }); }
-        for(let i=1;i<=8;i++){ const t=i/8;
-          pts.push({ cx:m12.cx+(p2.cx-m12.cx)*t, cy:m12.cy+(p2.cy-m12.cy)*t }); }
-        let pathLen = 0; const cum = [0];
-        for(let i=1;i<pts.length;i++){
-          pathLen += Math.hypot(pts[i].cx-pts[i-1].cx, pts[i].cy-pts[i-1].cy);
-          cum.push(pathLen);
-        }
-        flights.push({ it, ghost, target, done:false, p0, p1, p2, a1, a2,
-          pts, cum, pathLen });
+        const a1 = unwrap(p1.a, p0.a), a2 = unwrap(p2.a, a1);
+        const leg1 = Math.abs(a1-p0.a) + Math.abs(p1.r-p0.r);
+        const leg2 = Math.abs(a2-a1) + Math.abs(p2.r-p1.r);
+        const split = (leg1+leg2) > .001 ? leg1/(leg1+leg2) : 0;
+        /* 互换两人径向让行：我向外、对方向内，过槽时错开不相撞；
+           其余轮转者不让行，保持刚性间距 */
+        const lift = moved1 && k && (it.from===anchor ? 8 : (disp1Of(it)===0 ? -8 : 0));
+        flights.push({ it, ghost, target, p0, p1, p2, a1, a2, split, lift,
+          travel: Math.abs(a1-p0.a)+Math.abs(a2-a1), anims:[] });
       });
       if(!flights.length){ Game.swapAnimTargets = null; Game.swapAnimUntil = 0; return; }
-      /* 时长按实际飞行距离定：峰值速度恒定口径（正弦峰值 1.57×均速，
-         距离/时长≈1 时峰值约 1.57px/ms），桌面远座互换不再鞭打 */
-      const maxPath = Math.max(...flights.map(f=>f.pathLen));
-      /* v7.3.6 降速：整程时长按最长轨迹定（系数 2.1，正弦峰值速度
-         约 0.75px/ms，60fps 单帧步长约 13px 以内），全员同钟等齐 */
-      const moveDur = Math.round(Math.min(3200, Math.max(900, maxPath*2.1)));
-      /* 落位零闪烁：全员同一时钟跑到终点等齐，末 180ms 真交叉淡化
-         ——真座位子元素透明度与克隆互补同步（--swap-reveal），总亮度
-         恒定。v7.3.3 是真座先全显、克隆再淡出，双影叠加后消失，
-         用户仍见一瞬间闪烁，故改真交叉 */
-      const fadeMs = 240; // v7.3.6 落位交叉淡化放缓
-      const total = moveDur + fadeMs;
+      const maxTravelDeg = Math.max(...flights.map(f=>f.travel)) * 180/Math.PI;
+      const moveDur = Math.round(Math.min(1600, Math.max(720, 620 + maxTravelDeg*3)));
+      const fadeMs = 140, total = moveDur + fadeMs;
       Game.swapAnimUntil = Date.now() + total + 2000;
-      let raf = 0, safety = 0, finished = false, revealed = false;
+      const posAt = (f, e)=>{
+        let a, r;
+        if(f.split <= 0 || e >= f.split){
+          const t = f.split >= 1 ? 1 : (e-f.split)/Math.max(.0001, 1-f.split);
+          a = f.a1 + (f.a2-f.a1)*t; r = f.p1.r + (f.p2.r-f.p1.r)*t;
+        } else {
+          const t = e/f.split;
+          a = f.p0.a + (f.a1-f.p0.a)*t; r = f.p0.r + (f.p1.r-f.p0.r)*t;
+        }
+        const liftPx = f.lift ? Math.sin(Math.min(1, e/Math.max(.0001,f.split))*Math.PI)*f.lift : 0;
+        const cx = C.x + Math.cos(a)*r*Rx + Math.cos(a)*liftPx;
+        const cy = C.y + Math.sin(a)*r*Ry + Math.sin(a)*liftPx;
+        /* 终点精确落位：e=1 时直接取真座中心，杜绝极坐标往返误差 */
+        if(e >= 1) return { x:f.p2.cx-f.p0.cx, y:f.p2.cy-f.p0.cy };
+        return { x:cx-f.p0.cx, y:cy-f.p0.cy };
+      };
+      let safety = 0, finished = false, revealed = false, raf = 0;
       const revealTargets = ()=>{
         if(revealed) return; revealed = true;
         Game.swapRevealSet = new Set(flights.map(f=>f.it.to));
@@ -13549,7 +13572,8 @@
         revealTargets();
         Game.swapAnimQuietUntil = Date.now() + 700;
         Game.swapRevealSet = null; Game.swapRevealVal = 0;
-        flights.forEach(f=>{ f.ghost.remove();
+        flights.forEach(f=>{ f.anims.forEach(a=>{ try{ a.cancel(); }catch(e){} });
+          f.ghost.remove();
           [f.target, swapPlateEl(f.it.to)].forEach(el=>{
             if(!el) return;
             el.classList.remove('swap-reveal');
@@ -13560,32 +13584,15 @@
           .forEach(el=>el.classList.remove('swap-hidden'));
       };
       Game.swapAnimCleanup = finishAll;
-      let lastNow = performance.now(), elapsed = 0;
-      const tick = now=>{
-        if(finished) return;
-        elapsed += Math.min(25, Math.max(0, now-lastNow)); // v7.3.6 虚拟时钟单帧上限 25ms：掉帧放慢不跳格
-        lastNow = now;
-        const moveEnd = total - fadeMs;
-        const eAll = easeInOut(Math.min(1, elapsed/moveDur));
-        flights.forEach(f=>{
-          const bow = Math.sin(eAll*Math.PI)*Math.min(2, f.pathLen*.01); // 微弧 2px，近直滑
-          const d = eAll * f.pathLen;
-          let i = 1; while(i < f.cum.length-1 && f.cum[i] < d) i++;
-          const seg = (f.cum[i]-f.cum[i-1]) || 1, t = (d-f.cum[i-1])/seg;
-          const A = f.pts[i-1], B = f.pts[i];
-          const cx = A.cx+(B.cx-A.cx)*t, cy = A.cy+(B.cy-A.cy)*t - bow;
-          const px = cx - f.p0.cx, py = cy - f.p0.cy;
-          f.ghost.style.transform =
-            `translate3d(${px.toFixed(2)}px,${py.toFixed(2)}px,0) scale(1,1)`; // v7.3.6 scale 恒 1
-        });
-        if(elapsed >= moveEnd){
-          revealTargets();
-          const e = easeInOut(Math.min(1, (elapsed-moveEnd)/fadeMs));
+      const startFade = ()=>{
+        revealTargets();
+        const t0 = performance.now();
+        const step = now=>{
+          if(finished) return;
+          const e = smoother(Math.min(1, (now-t0)/fadeMs));
           Game.swapRevealVal = e;
           flights.forEach(f=>{
             f.ghost.style.opacity = (1-e).toFixed(3);
-            /* 缓存真座引用、仅断开时重查：淡化窗逐帧 querySelector
-               是无谓帧预算开销（掉帧式闪烁帮凶） */
             if(!f.target || !f.target.isConnected) f.target = swapPlateEl(f.it.to);
             if(f.target){
               if(!f.target.classList.contains('swap-reveal')){
@@ -13595,12 +13602,43 @@
               f.target.style.setProperty('--swap-reveal', e.toFixed(3));
             }
           });
-        }
-        if(elapsed >= total) finishAll();
-        else raf = requestAnimationFrame(tick);
+          if(now-t0 >= fadeMs) finishAll();
+          else raf = requestAnimationFrame(step);
+        };
+        raf = requestAnimationFrame(step);
       };
-      raf = requestAnimationFrame(tick);
-      safety = setTimeout(finishAll, total + 1500);
+      const useWAAPI = flights.every(f=>typeof f.ghost.animate === 'function');
+      if(useWAAPI){
+        let pendingAnims = flights.length;
+        flights.forEach(f=>{
+          const frames = [];
+          const N = 72;
+          for(let i=0;i<=N;i++){
+            const p = posAt(f, smoother(i/N));
+            frames.push({ transform:`translate3d(${p.x.toFixed(2)}px,${p.y.toFixed(2)}px,0)`,
+              offset:i/N });
+          }
+          const anim = f.ghost.animate(frames,
+            { duration:moveDur, easing:'linear', fill:'forwards' });
+          f.anims.push(anim);
+          const done = ()=>{ if(--pendingAnims <= 0 && !finished) startFade(); };
+          anim.onfinish = done;
+          anim.oncancel = ()=>{};
+        });
+      } else {
+        const t0 = performance.now();
+        const tick = now=>{
+          if(finished) return;
+          const e = smoother(Math.min(1, (now-t0)/moveDur));
+          flights.forEach(f=>{ const p = posAt(f, e);
+            f.ghost.style.transform =
+              `translate3d(${p.x.toFixed(2)}px,${p.y.toFixed(2)}px,0)`; });
+          if(now-t0 >= moveDur) startFade();
+          else raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+      }
+      safety = setTimeout(finishAll, total + 1200);
     }
     function playPendingSwapAnim(){
       const pending = Game.pendingSwapAnim; Game.pendingSwapAnim = null;
@@ -14738,7 +14776,17 @@
       else if(k==='f') doAction({type:'fold'});
       else if(k==='r'){ toggleRaisePanel(); }
     });
-    $('#btn-create').addEventListener('click', ()=>{ if(!identityReady()) return; AudioFX.click(); hostCreate(false); });
+    $('#btn-create').addEventListener('click', ()=>{ if(!identityReady()) return; AudioFX.click();
+      const cm = $('#create-mask'); if(cm){ cm.classList.remove('closing'); cm.classList.add('open'); } });
+    const createGoBtn = $('#btn-create-go');
+    if(createGoBtn) createGoBtn.addEventListener('click', ()=>{ if(!identityReady()) return; AudioFX.click();
+      const cm = $('#create-mask'); if(cm) cm.classList.remove('open','closing'); hostCreate(false); });
+    const createCloseBtn = $('#create-close');
+    if(createCloseBtn) createCloseBtn.addEventListener('click', ()=>{ AudioFX.click();
+      const cm = $('#create-mask'); if(cm) cm.classList.remove('open','closing'); });
+    const createMaskEl = $('#create-mask');
+    if(createMaskEl) createMaskEl.addEventListener('click', e=>{ if(e.target === createMaskEl)
+      createMaskEl.classList.remove('open','closing'); });
     /* 首页主按钮 = 单机对局（1 + 2 结构的主行动）：不再按上次模式跳走 */
     $('#btn-start').addEventListener('click', ()=>{
       if(!identityReady()) return;
@@ -15078,7 +15126,7 @@
       const open = lp.classList.toggle('open');
       if(open) closeGameMenu(); // v7.1.0 顶栏面板互斥，不叠开
       chatTopBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      if(open) selectLogTab(true);
+      if(open){ syncPanelHeights(); selectLogTab(true); }
       AudioFX.click();
     });
     $('#btn-join').addEventListener('click', ()=>{ if(!identityReady()) return; AudioFX.click(); guestJoin(); });
@@ -15177,10 +15225,24 @@
     });
     /* 互动盘：单一入口开 / 合整盘——表情、快捷短语、扔道具、发言输入同盘呈现，
        不再并排两个开关；发送钮与回车同路（见下方 chat-send / chat-input 绑定） */
+    /* v7.3.8 面板高度统一：以菜单面板高度为基准（用户定菜单高度合适），
+       互动盘与记录/聊天面板同高，内容纵向均布不堆顶 */
+    function syncPanelHeights(){
+      const gm = $('#game-menu'); if(!gm) return;
+      if(typeof refreshGameMenuRows === 'function') refreshGameMenuRows();
+      const wasHidden = gm.hidden;
+      if(wasHidden){ gm.style.visibility = 'hidden'; gm.hidden = false; }
+      let h = gm.getBoundingClientRect().height;
+      if(wasHidden){ gm.hidden = true; gm.style.visibility = ''; }
+      Game.panelH = Math.max(Game.panelH || 0, h); h = Game.panelH; if(!h) return;
+      const tray = $('#interact-tray'); if(tray){ tray.style.height = h + 'px'; tray.style.maxHeight = 'none'; }
+      const lp = $('#log-panel'); if(lp){ lp.style.height = h + 'px'; lp.style.maxHeight = 'none'; }
+    }
     const interactBtn = $('#btn-interact');
     if(interactBtn) interactBtn.addEventListener('click', ()=>{
       const tray = $('#interact-tray'); if(!tray) return;
       renderEmojiBar();
+      syncPanelHeights();
       tray.hidden = !tray.hidden;
       interactBtn.setAttribute('aria-expanded', tray.hidden ? 'false' : 'true');
       AudioFX.click();
@@ -15335,7 +15397,7 @@
     applyCareerFrame();
     /* 大道至简重构：把首页五个折叠区搬进「更多」sheet——节点搬家，已绑定的
        折叠 / 分段选择器 / 摘要刷新全部按 ID 与节点引用工作，行为不变 */
-    [['#fold-host-set','#sheet-host-set'],['#fold-single-set','#sheet-single-set']].forEach(pair=>{
+    [['#fold-host-set','#create-set-host'],['#fold-single-set','#sheet-single-set']].forEach(pair=>{
       const el = $(pair[0]), host = $(pair[1]); if(el && host) host.appendChild(el);
     });
     ['#fold-mine','#fold-settings'].forEach(sel=>{
@@ -15344,6 +15406,8 @@
     const rulesEl = $('#fold-rules'), sheetEl = document.querySelector('#more-mask .modal.sheet');
     if(rulesEl && sheetEl) sheetEl.appendChild(rulesEl);
     const foldStore = $('#home-fold-store'); if(foldStore) foldStore.remove();
+    const hostFold = $('#fold-host-set');
+    if(hostFold){ hostFold.classList.add('open'); const b = hostFold.querySelector('.fold-body'); if(b) b.hidden = false; }
     initSettingSegs();
     applyTableTheme(Prefs.data.tableTheme);
     applyCardBack(Prefs.data.cardBack);

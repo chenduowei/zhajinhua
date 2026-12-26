@@ -44,16 +44,16 @@ test('320 档再收一档：舱 88/94、牌 25/28、名牌 30 高、桌心 100 �
 });
 
 test('换座最短弧：两步角差归一 (-π,π]，时长按实际格数 effK', () => {
-  assert.match(fn, /while\(a1-p0\.a > Math\.PI\) a1 -= Math\.PI\*2;/);
-  assert.match(fn, /while\(a2-a1 > Math\.PI\) a2 -= Math\.PI\*2;/);
-  assert.match(fn, /while\(a2-a1 < -Math\.PI\) a2 \+= Math\.PI\*2;/);
+  assert.match(fn, /const a1 = unwrap\(p1\.a, p0\.a\)/);
+  assert.match(fn, /const unwrap = \(a, ref\)/);
+  assert.match(fn, /while\(a-ref < -Math\.PI\) a \+= Math\.PI\*2;/);
   assert.ok(!fn.includes('while(a2 >= a1)')); // 旧恒逆时针已删
   assert.match(fn, /disp1Of\(meItem\)/);
-  assert.match(fn, /maxPath\*2\.1/);
+  assert.match(fn, /maxTravelDeg\*3/);
   // 两步逻辑保留 + 零闪烁口径保留
   assert.match(fn, /const disp1Of = it => \(\(it\.to - anchor\) % n \+ n\) % n;/);
   assert.match(html, /\.swap-ghost, \.swap-ghost \*\{ animation:none !important; transition:none !important; \}/);
-  assert.match(fn, /Math\.min\(25, Math\.max\(0, now-lastNow\)\)/);
+  assert.match(fn, /ghost\.animate\(frames/);
 });
 
 test('首页海报感：三牌+标题分档放大，按钮区不动', () => {
@@ -65,8 +65,8 @@ test('首页海报感：三牌+标题分档放大，按钮区不动', () => {
   assert.ok(!/btn-start|home-alt-row|home-main-row/.test(block.split('4) 首页海报感')[1] || ''));
 });
 
-test('版本与协议：APP v7.3.7，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.3\.7'/);
+test('版本与协议：APP v7.3.8，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.3\.8'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
-  assert.match(html, /class="app-version">v7\.3\.7</);
+  assert.match(html, /class="app-version">v7\.3\.8</);
 });

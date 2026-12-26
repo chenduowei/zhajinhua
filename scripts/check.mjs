@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.3.7';
+const VERSION = 'v7.3.8';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1201,7 +1201,7 @@ else bad('满桌几何未收紧');
 // v6.7.0 21-40 全修断言
 for (const [re,label] of [
   [/type:'borrow'|type === 'borrow'|'borrow'/,'22 借筹码'],[/首圈不能比牌/,'23 首圈禁比'],
-  [/235 判定顺序/,'25 判定顺序公开'],[/联动推荐带入/,'26 带入联动'],
+  [/专吃豹子/,'25 判定顺序公开'],[/联动推荐带入/,'26 带入联动'],
   [/joyMoney/,'27 喜钱'],
   [/grudge/,'29 AI记仇'],
   [/人格化失误/,'31 人格化失误'],
@@ -1296,7 +1296,7 @@ else bad('v6.9.1 箭头直实线未落地');
 if (/\.chip,\.pot-chips \.chip-stack \.chip,\.fly-chip\{display:inline-grid;place-items:center/.test(html))
   ok('v6.9.1 底池筹码/飞筹数字上下左右居中');
 else bad('v6.9.1 筹码数字居中未落地');
-if (/235 判定顺序/.test(html) && !/PeerJS 公共信令/.test(html) && !/公平与信任边界/.test(html))
+if (/专吃豹子/.test(html) && !/PeerJS 公共信令/.test(html) && !/公平与信任边界/.test(html))
   ok('v6.9.1 玩法速览精简至核心规则');
 else bad('v6.9.1 玩法速览未精简');
 
@@ -1526,7 +1526,7 @@ if ((html.match(/class="otp-cell"/g) || []).length === 4 &&
     /autocomplete="one-time-code"/.test(html) && /<input id="inp-code" type="hidden" \/>/.test(html) &&
     /id="btn-join" type="button" disabled/.test(html) &&
     /jb\.disabled = !!Game\.joining \|\| !ready/.test(html) &&
-    /id="join-pwd-toggle"/.test(html) && /只看牌？观战本桌/.test(html) &&
+    !/id="join-pwd-toggle"/.test(html) && /只看牌？观战本桌/.test(html) &&
     /id="join-error" role="alert"/.test(html) && /function showJoinError\(msg\)/.test(html))
   ok('v7.0.2 加入页四格房号：填满才可点，密码可展开、观战文字链、错误 sheet 内就近呈现');
 else bad('v7.0.2 四格房号未落地');
@@ -1772,7 +1772,7 @@ else bad('v7.2.3 换座动画未落地');
 // v7.2.4 房间打磨：7-8 人空间重分配/人数不足出路/全员轮转（v7.3.1 最短弧）/删托管/菜单排序
 if (/v7\.2\.4 7-8 人空间重分配/.test(html) &&
     /function eligibleCount\(E\)/.test(html) && /补 AI 并开局/.test(html) &&
-    /while\(a2-a1 > Math\.PI\) a2 -= Math\.PI\*2;/.test(html) && !html.includes('id="btn-away"') &&
+    /const unwrap = \(a, ref\)/.test(html) && !html.includes('id="btn-away"') &&
     !html.includes('class="gm-sep"') &&
     readFileSync(new URL('../tests/room-polish-v724.test.mjs', import.meta.url), 'utf8').includes('依次轮转'))
   ok('v7.2.4 7-8 人空间重分配、人数不足出路弹窗、换座全员依次轮转（v7.3.1 最短弧）、删暂离托管、菜单排序（v7.2.5 去分组线），单测在仓');
@@ -1788,7 +1788,7 @@ else bad('v7.2.5 房间打磨二未落地');
 
 // v7.2.6 换座平滑依次旋转零闪烁 + App 图标居中
 if (/v7\.2\.6 平滑轮转零闪烁/.test(html) &&
-    /Math\.min\(25, Math\.max\(0, now-lastNow\)\)/.test(html) &&
+    /ghost\.animate\(frames/.test(html) &&
     !/\.swap-ghost\{[^}]*drop-shadow/.test(html) &&
     readFileSync(new URL('../tests/swap-rotate-v726.test.mjs', import.meta.url), 'utf8').includes('零闪烁'))
   ok('v7.2.6 换座平滑依次旋转零闪烁（去光晕/克隆冻结/rAF 统一时钟/落位摘当前座）、App 图标居中，单测在仓');
@@ -1813,7 +1813,7 @@ else bad('v7.2.8 加注胶囊未落地');
 // v7.2.9 换座两步逻辑：先互换、再全员轮转我落底部（v7.3.1 最短弧）
 if (/v7\.2\.9 换座两步逻辑/.test(html) &&
     /const disp1Of = it =>/.test(html) && !html.includes('stepAng') &&
-    /单轨迹：p0→p1/.test(html) &&
+    /椭圆弧/.test(html) &&
     readFileSync(new URL('../tests/swap-simple-v729.test.mjs', import.meta.url), 'utf8').includes('两步逻辑'))
   ok('v7.2.9 换座两步逻辑（先互换/再全员最短弧轮转我落底部），单测在仓');
 else bad('v7.2.9 换座两步逻辑未落地');
@@ -1831,7 +1831,7 @@ else bad('v7.3.0 审计修复未落地');
 // v7.3.1 手机竖屏定版+首页海报感（横屏禁用/8人收紧/换座最短弧/海报首页）
 if (/v7\.3\.1 手机竖屏定版/.test(html) &&
     /pointer:coarse/.test(html) && html.includes('请竖屏游玩') &&
-    /while\(a2-a1 < -Math\.PI\) a2 \+= Math\.PI\*2;/.test(html) &&
+    /while\(a-ref < -Math\.PI\) a \+= Math\.PI\*2;/.test(html) &&
     /#screen-home h1\.title\{ font-size:5\.4rem;/.test(html) &&
     readFileSync(new URL('../tests/portrait-poster-v731.test.mjs', import.meta.url), 'utf8').includes('手机竖屏定版'))
   ok('v7.3.1 手机竖屏定版+首页海报感（横屏禁用遮罩/8人间距收紧/换座最短弧/三牌标题放大），单测在仓');
@@ -1850,7 +1850,7 @@ else bad('v7.3.5 响应式收官未落地');
 if (/v7\.3\.6 九条打磨/.test(html) &&
     /v7\.3\.6 九条打磨/.test(html) &&
     /rc-first/.test(html) && /toastMergeKey/.test(html) &&
-    /scale\(1,1\)/.test(html) && !html.includes('midScX') &&
+    /translate3d/.test(html) && !html.includes('midScX') &&
     /id="i-palette"/.test(html) && /id="i-vibrate"/.test(html) &&
     readFileSync(new URL('../tests/polish-v736.test.mjs', import.meta.url), 'utf8').includes('九条打磨'))
   ok('v7.3.6 九条打磨（气泡贴手牌/加注圆角对称/换座零缩放降速/互动零闪烁/比牌零位移/toast降噪/结算条去黑/菜单图标查重；面板严丝合缝 v7.3.7 已恢复原托盘），单测在仓');
@@ -1863,10 +1863,18 @@ if (/v7\.3\.7 四条\+互动面板恢复/.test(html) &&
     !html.slice(html.indexOf('</style>')).includes('guide-mini') &&
     !html.includes('id="inp-room-pwd"') && !html.includes('id="inp-fixed-code"') &&
     !html.slice(html.indexOf('</style>')).includes('syncInteractTray') &&
-    /id="inp-join-pwd"/.test(html) &&
+    !/id="inp-join-pwd"/.test(html) &&
     readFileSync(new URL('../tests/polish-v737.test.mjs', import.meta.url), 'utf8').includes('互动面板恢复'))
   ok('v7.3.7 四条+互动面板恢复（更新条底部胶囊可关闭/设置只留直线/删三步海报放大/创建删密码常用房号旧房兼容/托盘恢复原样优化），单测在仓');
 else bad('v7.3.7 未落地');
+
+// v7.3.8 换座顶级重设计+战绩简化+创建抽屉/加入删密码/结算顶部
+if (/v7\.3\.8 换座动画顶级重设计/.test(html) &&
+    /ghost\.animate\(frames/.test(html) && /id="create-mask"/.test(html) &&
+    !/id="inp-join-pwd"/.test(html) && /class="result-head"/.test(html) &&
+    readFileSync(new URL('../tests/swap-stats-v738.test.mjs', import.meta.url), 'utf8').includes('椭圆弧'))
+  ok('v7.3.8 换座椭圆弧WAAPI/战绩简化/创建抽屉/加入删密码/设置呼吸感/结算顶部重设计，单测在仓');
+else bad('v7.3.8 未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }

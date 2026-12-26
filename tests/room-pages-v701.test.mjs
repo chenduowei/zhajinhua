@@ -26,7 +26,7 @@ test('加入房间页是可关闭 sheet：标题栏+关闭钮，关闭不丢已�
   assert.match(html, /openJoinSheet\(\);\s*\n\s*toast\('已填入房号 '/);
   assert.match(html, /closeJoinSheet\(true\);/);
   // 加入表单功能齐全：房号/密码/观战/加入按钮
-  for (const id of ['inp-code', 'inp-join-pwd', 'btn-join', 'btn-spectate'])
+  for (const id of ['inp-code', 'btn-join', 'btn-spectate'])
     assert.match(html, new RegExp(`id="${id}"`));
 });
 

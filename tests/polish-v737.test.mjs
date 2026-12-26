@@ -40,7 +40,7 @@ test('创建删密码与常用房号，旧房兼容保留', () => {
   assert.ok(!html.includes("$('#inp-fixed-code')"));
   // 旧版密码房兼容：房主校验与加入密码输入保留
   assert.match(html, /if\(msg\.pwd !== Game\.roomPassword\)/);
-  assert.match(body, /id="inp-join-pwd"/);
+  assert.doesNotMatch(body, /id="inp-join-pwd"/); // v7.3.8 加入页密码 UI 已删
   assert.ok(!body.includes('，无密码</span>'));
 });
 
