@@ -37,8 +37,8 @@ test('减弱动效直接落位不空拍，协议保持 v7.2.0', () => {
 });
 
 test('App 图标居中：各尺寸 alpha 包围盒中心与画布中心偏差 ≤0.5px', () => {
-  for (const [file, size] of [['icon-512-v2.png', 512], ['icon-192-v2.png', 192],
-                              ['icon-180-v2.png', 180], ['icon-maskable-512-v2.png', 512]]) {
+  for (const [file, size] of [['icon-512.png', 512], ['icon-192.png', 192],
+                              ['icon-180.png', 180], ['icon-maskable-512.png', 512]]) {
     const buf = readFileSync(new URL('../' + file, import.meta.url));
     assert.equal(buf.readUInt32BE(16), size, file + ' 宽');
     assert.equal(buf.readUInt32BE(20), size, file + ' 高');

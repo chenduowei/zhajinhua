@@ -1,7 +1,7 @@
 // v7.4.1 Safari 主屏幕图标仍偏左（2026-12-26 用户实测：删掉重加仍偏左）。
 // 根因：v7.2.6 已把图形居中，但文件名/URL 没变，iOS 按 URL 缓存主屏幕
-// 图标，同名换内容删掉重加仍取旧左偏图。修法：全图标改 -v2 新文件名，
-// apple-touch 专用 icon-180-v2.png（180 不透明深绿底），manifest/sw 同步。
+// 图标，同名换内容删掉重加仍取旧左偏图。修法：文件恢复原名，引用带
+// 版本查询参数 ?v=741 破缓存，apple-touch 专用 icon-180.png（180 不透明深绿底）。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -58,24 +58,25 @@ function graphicBBox(file) {
   return { w, h, bbox: [x0, y0, x1 + 1, y1 + 1] };
 }
 
-test('apple-touch-icon 指向 icon-180-v2.png 新文件名（破 iOS 图标缓存）', () => {
-  assert.match(html, /<link rel="apple-touch-icon" sizes="180x180" href="\.\/icon-180-v2\.png" \/>/);
-  assert.doesNotMatch(html, /icon-(180|192|512|maskable-512)\.png/);
+test('apple-touch-icon 指向 icon-180.png?v=741（版本参数破 iOS 图标缓存）', () => {
+  assert.match(html, /<link rel="apple-touch-icon" sizes="180x180" href="\.\/icon-180\.png\?v=741" \/>/);
+  assert.doesNotMatch(html, /icon-[^"']*-v2\.png/);
 });
 
-test('manifest 与 sw 缓存清单同步 v2 图标，旧文件名全仓引用清零', () => {
+test('manifest 与 sw 缓存清单同步 ?v=741 图标，原名文件齐全、-v2 引用清零', () => {
   assert.deepEqual(manifest.icons.map(i => i.src),
-    ['./icon-192-v2.png', './icon-512-v2.png', './icon-maskable-512-v2.png']);
-  for (const f of ['icon-180-v2.png', 'icon-192-v2.png', 'icon-512-v2.png', 'icon-maskable-512-v2.png'])
-    assert.ok(sw.includes(`'./${f}'`), 'sw SHELL 含 ' + f);
-  assert.doesNotMatch(sw, /icon-(180|192|512|maskable-512)\.png/);
-  for (const f of ['icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'])
-    assert.equal(existsSync(new URL('../' + f, import.meta.url)), false, '旧图标已删：' + f);
+    ['./icon-192.png?v=741', './icon-512.png?v=741', './icon-maskable-512.png?v=741']);
+  for (const f of ['icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']) {
+    assert.ok(sw.includes(`'./${f}?v=741'`), 'sw SHELL 含 ' + f + '?v=741');
+    assert.ok(existsSync(new URL('../' + f, import.meta.url)), '原名图标存在：' + f);
+  }
+  assert.doesNotMatch(sw, /icon-[^']*-v2\.png/);
+  assert.doesNotMatch(JSON.stringify(manifest), /-v2\.png/);
 });
 
 test('各尺寸图形包围盒中心与画布中心偏差 ≤0.5px（真解码量测）', () => {
-  for (const [file, size] of [['icon-180-v2.png', 180], ['icon-192-v2.png', 192],
-                              ['icon-512-v2.png', 512], ['icon-maskable-512-v2.png', 512]]) {
+  for (const [file, size] of [['icon-180.png', 180], ['icon-192.png', 192],
+                              ['icon-512.png', 512], ['icon-maskable-512.png', 512]]) {
     const { w, h, bbox } = graphicBBox(file);
     assert.equal(w, size, file + ' 宽'); assert.equal(h, size, file + ' 高');
     const ox = (bbox[0] + bbox[2]) / 2 - w / 2, oy = (bbox[1] + bbox[3]) / 2 - h / 2;

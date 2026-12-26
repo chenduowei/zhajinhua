@@ -1,6 +1,6 @@
 /* 炸金花 · 轻量 Service Worker（v7.4.1）
- * v7.4.1：图标全改 -v2 新文件名破 iOS 主屏幕图标缓存（同 URL 换内容删掉重加仍旧图），
- *         SHELL 清单同步 v2 图标；缓存策略与更新确认逻辑同 v6.9.6，无变化。
+ * v7.4.1：图标保持原名、引用带 ?v=741 版本参数破 iOS 主屏幕图标缓存
+ *         （同 URL 换内容删掉重加仍旧图），SHELL 清单同步 ?v=741；缓存策略与更新确认逻辑同 v6.9.6，无变化。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
  * 双击本地单文件（file://）时根本不会走到这里——单文件离线玩法零影响。
@@ -20,7 +20,7 @@
  */
 const VERSION = 'v7.4.1';
 const CACHE = 'zjh-' + VERSION;
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180-v2.png', './icon-192-v2.png', './icon-512-v2.png', './icon-maskable-512-v2.png'];
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png?v=741', './icon-192.png?v=741', './icon-512.png?v=741', './icon-maskable-512.png?v=741'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(

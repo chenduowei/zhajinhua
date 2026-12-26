@@ -501,7 +501,7 @@ if (manifest) {
   if (icons.every(i => !/^https?:/i.test(String(i.src)))) ok('PWA 图标无外链');
   else bad('PWA 图标含外链（违反单文件零外链）');
 }
-[['icon-180-v2.png', '../icon-180-v2.png'], ['icon-192-v2.png', '../icon-192-v2.png'], ['icon-512-v2.png', '../icon-512-v2.png'], ['icon-maskable-512-v2.png', '../icon-maskable-512-v2.png']].forEach(([name, rel]) => {
+[['icon-180.png', '../icon-180.png'], ['icon-192.png', '../icon-192.png'], ['icon-512.png', '../icon-512.png'], ['icon-maskable-512.png', '../icon-maskable-512.png']].forEach(([name, rel]) => {
   try { if (readFileSync(new URL(rel, import.meta.url)).length > 0) ok(`PWA 图标文件存在：${name}`); }
   catch (e) { bad(`PWA 图标文件缺失：${name}`); }
 });
@@ -520,8 +520,8 @@ else bad('sw.js 拦截范围过宽（跨域请求不应经过缓存）');
   .forEach(m => { if (html.includes(`name="${m}"`)) ok(`index.html 含 ${m}`); else bad(`index.html 缺 ${m}`); });
 if (/<link[^>]+rel="manifest"[^>]+href="\.\/manifest\.webmanifest"/.test(html)) ok('index.html 以相对路径引用 manifest');
 else bad('index.html 未以相对路径引用 ./manifest.webmanifest');
-if (/<link[^>]+rel="apple-touch-icon"[^>]+sizes="180x180"[^>]+href="\.\/icon-180-v2\.png"/.test(html)) ok('apple-touch-icon 指向 icon-180-v2.png（新文件名破 iOS 旧图标缓存）');
-else bad('apple-touch-icon 未指向 icon-180-v2.png（iOS 会按旧 URL 缓存左偏旧图）');
+if (/<link[^>]+rel="apple-touch-icon"[^>]+sizes="180x180"[^>]+href="\.\/icon-180\.png\?v=741"/.test(html)) ok('apple-touch-icon 指向 icon-180.png?v=741（版本参数破 iOS 旧图标缓存）');
+else bad('apple-touch-icon 未指向 icon-180.png?v=741（iOS 会按旧 URL 缓存左偏旧图）');
 if (/if\(\(location\.protocol === 'http:' \|\| location\.protocol === 'https:'\) && 'serviceWorker' in navigator\)/.test(html))
   ok('Service Worker 仅在 http/https 部署环境注册（file:// 双击打开不注册、不报错）');
 else bad('Service Worker 注册缺少协议门卫（单文件 file:// 打开会报错）');

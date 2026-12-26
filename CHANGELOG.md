@@ -3,9 +3,9 @@
 ## v7.4.1（2026-12-26）· 主屏幕图标破 iOS 缓存
 
 - Safari 主屏幕图标仍偏左（用户实测：删掉重加仍偏左）：图形 v7.2.6 已居中——像素量测 icon-180/192/512 包围盒中心偏移均为 0.00px、质心横偏 -0.06/-0.09/-0.24px——真因是 iOS 按 URL 缓存主屏幕图标，同文件名换内容删掉重加仍取旧左偏图；且 apple-touch-icon 此前指向 icon-192.png
-- 全图标改 -v2 新文件名破缓存：`icon-180-v2.png`（apple-touch 专用 180×180、不透明深绿底 #051a0f 与 theme-color 同色，iOS 透明底会填黑）/ `icon-192-v2.png` / `icon-512-v2.png` / `icon-maskable-512-v2.png`，旧名文件删除；index.html apple-touch-icon、manifest icons、sw.js SHELL 缓存清单、`tools/make-icons.py` 同步
-- 新增 `tests/icon-v741.test.mjs` 4 条（真解码 PNG 量各尺寸包围盒偏移 ≤0.5px、旧文件名引用清零），check 新增 apple-touch v2 指向一条；质量门 420 项检查 + 355 条单测，`PROTO_VERSION` 保持 `v7.2.0`
-- 用户侧：发版后删掉旧主屏幕图标重新「添加到主屏幕」，新 URL 强制取居中新图（深绿底即新图标志）
+- 图标文件保持原名 `icon-180.png`（apple-touch 专用 180×180、不透明深绿底 #051a0f 与 theme-color 同色，iOS 透明底会填黑）/ `icon-192.png` / `icon-512.png` / `icon-maskable-512.png`，引用统一带版本查询参数 `?v=741` 破缓存；index.html apple-touch-icon、manifest icons、sw.js SHELL 缓存清单同步，`tools/make-icons.py` 派生原名文件
+- 新增 `tests/icon-v741.test.mjs` 4 条（真解码 PNG 量各尺寸包围盒偏移 ≤0.5px、?v=741 引用守恒），check 新增 apple-touch ?v=741 指向一条；质量门 420 项检查 + 355 条单测，`PROTO_VERSION` 保持 `v7.2.0`
+- 用户侧：发版后删掉旧主屏幕图标重新「添加到主屏幕」，带 ?v=741 的新 URL 强制取居中新图（深绿底即新图标志）
 
 ## v7.4.0（2026-12-26）· 大道至简细节收官
 
