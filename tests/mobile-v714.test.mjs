@@ -37,10 +37,11 @@ test('顶部表情不挤压错位：表情气泡定尺寸居中、永不收缩',
   assert.match(block, /\.seat \.bubble\.emoji\{\s*display:grid; place-items:center; flex:none;\s*min-width:38px; height:28px; padding:0 8px;\s*line-height:1; max-width:none; white-space:nowrap;\s*\}/);
 });
 
-test('发送小飞机已删，发送钮静态图标；其余动态图标保留', () => {
+test('发送小飞机已删，发送钮纯文字（v7.3.9 连静态图标一并删）；其余动态图标保留', () => {
   assert.doesNotMatch(html, /function flySendPlane/);
   assert.doesNotMatch(html, /@keyframes plane-fly/);
-  assert.match(html, /id="chat-send"[^>]*><svg class="ic sm send-ic"/);
+  assert.match(html, /id="chat-send" type="button">发送<\/button>/);
+  assert.doesNotMatch(html, /send-ic/);
   assert.match(html, /\.invite-copy\.copied \.copy-ic \.cp-check\{ stroke-dashoffset:0; \}/);
   assert.match(html, /\[aria-pressed="false"\] \.snd-ic \.snd-slash\{ stroke-dashoffset:0; \}/);
 });

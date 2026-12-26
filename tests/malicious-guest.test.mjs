@@ -225,7 +225,7 @@ test('聊天/道具/表情/语音：未入座丢弃，伪造 seat/name 被房主
   assert.equal(t.calls.chat.length + t.calls.prop.length + t.calls.relay.length, 0, '未入座连接全部丢弃');
   assert.deepEqual(t.Game.voicePeers, {});
   // 超长聊天 / 非法道具丢弃
-  t.api.hostOnData(t.a, { t: t.MSG.CHAT, text: '字'.repeat(31) });
+  t.api.hostOnData(t.a, { t: t.MSG.CHAT, text: '字'.repeat(16) }); // v7.3.9 上限 15 字，16 字即丢弃
   t.api.hostOnData(t.a, { t: t.MSG.CHAT, text: 12345 });
   t.api.hostOnData(t.a, { t: t.MSG.PROP, prop: 'bomb', target: 0 });
   t.api.hostOnData(t.a, { t: t.MSG.PROP, prop: 'egg', target: 99 });

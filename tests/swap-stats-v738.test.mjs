@@ -48,7 +48,7 @@ test('面板高度统一：以菜单高度为基准同步互动盘与记录面�
   assert.match(html, /tray\.style\.height = h \+ 'px'/);
   assert.match(html, /lp\.style\.height = h \+ 'px'/);
 });
-test('版本与协议：APP v7.3.8，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.3\.8'/);
+test('版本与协议：APP v7.3.9，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.3\.9'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
