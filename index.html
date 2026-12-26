@@ -6393,6 +6393,39 @@
         #more-mask .fold-head{ padding-left:13px; padding-right:13px; }
         #more-mask .sheet-fold-wrap .fold-inner{ padding:0 13px 13px; }
       }
+      /* v7.4.17 三条（用户实测）：
+         1) 更多设置选项黑色底纹底框：fold-head 是 button，默认外观
+            （灰底+白边）在部分浏览器盖过 background:none——显式
+            appearance:none + 透明底 + 无边无影，恢复干净，只留直线分隔。
+         2) 联机右上互动面板与单机同大小：高度基准改单机菜单实高
+            （syncPanelHeights 内按单机行集量测），联机多出的菜单行
+            不再把面板撑高。
+         3) 手牌 vs 名牌胶囊比例：桌面手牌组约为胶囊宽 1.2 倍合适不动；
+            手机 2–6 人他人 92/93≈0.99、自己 100/122≈0.82、7–8 人
+            68/79≈0.87、自己 70/107≈0.65，手牌是主角不应小于胶囊——
+            手机牌宽微放大一档 + 扇面重叠收窄展开，手牌组宽回到
+            胶囊宽附近或略超，高度只多约 1–3px 不挤三件套。 */
+      #more-mask .fold-head{
+        -webkit-appearance:none; appearance:none;
+        background:transparent; border:0; box-shadow:none; }
+      /* 单机对局行与下面间隙：sheet-fold-wrap 上下内边距（6/10）让
+         首行与次行多出 10px 间隙（实测 11/1/1）——撤上下内边距，
+         四行间隙统一为一条直线分隔的 1px，严丝合缝。 */
+      #more-mask .sheet-fold-wrap{ padding-top:0; padding-bottom:0; }
+      @media (max-width:640px) and (orientation:portrait){
+        .seat .pcard{ --w:37px; }
+        .seat.me .pcard{ --w:42px; }
+        .seat .cards .pcard + .pcard{ margin-left:-7px; }
+        .seat.me .cards .pcard + .pcard{ margin-left:-6px; }
+        .table[data-seats="7"] .seat .pcard,.table[data-seats="8"] .seat .pcard{ --w:29px; }
+        .table[data-seats="7"] .seat.me .pcard,.table[data-seats="8"] .seat.me .pcard{ --w:32px; }
+        .table[data-seats="7"] .seat .cards .pcard + .pcard,
+        .table[data-seats="8"] .seat .cards .pcard + .pcard{ margin-left:-4px; }
+      }
+      @media (max-width:380px) and (orientation:portrait){
+        .seat .pcard{ --w:34px; }
+        .seat.me .pcard{ --w:39px; }
+      }
 </style>
   </head>
   <body>
@@ -6587,7 +6620,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.16</p>
+        <p class="app-version">v7.4.17</p>
       </div>
     </section>
 
@@ -6981,7 +7014,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.16';
+    const APP_VERSION = 'v7.4.17';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -15381,11 +15414,17 @@
       const tray = $('#interact-tray');
       if(tray){ tray.style.height = ''; tray.style.maxHeight = ''; }
       const gm = $('#game-menu'); if(!gm) return;
+      /* v7.4.17：面板大小单机/联机一致——按单机菜单行集量高作基准，
+         联机多出的换座/踢人等行不再把面板撑高（房主曾 401 vs 单机 246） */
+      const realMode = Game.mode, realSpec = Game.spectating;
+      Game.mode = 'single'; Game.spectating = false;
       if(typeof refreshGameMenuRows === 'function') refreshGameMenuRows();
       const wasHidden = gm.hidden;
       if(wasHidden){ gm.style.visibility = 'hidden'; gm.hidden = false; }
       const h = gm.getBoundingClientRect().height;
       if(wasHidden){ gm.hidden = true; gm.style.visibility = ''; }
+      Game.mode = realMode; Game.spectating = realSpec;
+      if(typeof refreshGameMenuRows === 'function') refreshGameMenuRows();
       if(!h) return;
       const lp = $('#log-panel'); if(lp){ lp.style.height = h + 'px'; lp.style.maxHeight = 'none'; }
     }

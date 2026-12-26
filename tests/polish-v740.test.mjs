@@ -17,7 +17,7 @@ test('记录/聊天面板以菜单当刻实高为基准（无历史最大值）'
   assert.match(html, /lp\.style\.height = h \+ 'px'; lp\.style\.maxHeight = 'none';/);
 });
 
-test('结算座位调整已去掉（v7.4.16，换座走菜单）', () => {
+test('结算座位调整已去掉（v7.4.17，换座走菜单）', () => {
   assert.doesNotMatch(html, /modal-seats|renderModalSeats/);
   assert.match(html, /id="btn-swap"/);
 });
