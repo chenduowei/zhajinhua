@@ -1,6 +1,5 @@
-// v7.3.9 两条打磨（2026-12-26 用户实测）：比牌跳过提示移亮牌提示条
-// 槽位不遮已下药丸；打字互动限 15 字、气泡固定手牌上方不翻下方，
-// 发送钮删小飞机图标纯文字（大道至简）。
+// v7.3.9 两条打磨（2026-12-26 用户实测）：打字互动限 15 字、气泡固定手牌上方不翻下方，
+// 发送钮删小飞机图标纯文字（大道至简）。跳过提示已于 v7.4.9 删除，轻点桌面跳过功能保留。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -14,10 +13,9 @@ function bubblePlaceFn() {
   return vm.runInContext('bubblePlace', ctx);
 }
 
-test('跳过提示移亮牌槽位：fixed 锚定自己手牌，不再桌内 bottom 百分比压药丸', () => {
-  assert.match(html, /\.duel-hint\{[\s\S]{0,220}?position:fixed; left:50%; top:30%;/);
-  assert.doesNotMatch(html, /\.duel-hint\{[^}]*bottom:(12|9)%;/);
-  assert.match(html, /hint\.hidden = false; positionNearHandToast\(hint\); \/\/ v7\.3\.9 与亮牌提示同槽，不遮已下药丸/);
+test('跳过提示已删（v7.4.9）：无提示元素/样式，轻点桌面跳过功能保留', () => {
+  assert.doesNotMatch(html, /duel-hint|duelHint|轻点桌面跳过<\/div>/);
+  assert.match(html, /\$\('#table'\)\.addEventListener\('pointerdown', e=>\{[\s\S]{0,220}?if\(!duelActive\(\)\) return;[\s\S]{0,220}?settleDuel\(\);/);
 });
 
 test('打字互动限 15 字：输入框/发送截断/房主校验/客人接收四层同口径', () => {

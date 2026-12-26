@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.4.8';
+const VERSION = 'v7.4.9';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1876,13 +1876,13 @@ if (/v7\.3\.8 换座动画顶级重设计|v7\.4\.0 换座两步清晰可辨/.tes
   ok('v7.3.8 换座椭圆弧WAAPI/战绩简化/创建抽屉/加入删密码/设置呼吸感/结算顶部重设计，单测在仓');
 else bad('v7.3.8 未落地');
 
-// v7.3.9 跳过提示移亮牌槽位 + 打字限15字气泡固定上方 + 发送纯文字
+// v7.3.9 打字限15字气泡固定上方 + 发送纯文字（跳过提示 v7.4.9 已删）
 if (/v7\.3\.9 两条打磨/.test(html) &&
-    /positionNearHandToast\(hint\)/.test(html) && !/\.duel-hint\{[^}]*bottom:(12|9)%;/.test(html) &&
+    !html.includes('duel-hint') && !html.includes('轻点桌面跳过</div>') &&
     /const CHAT_MAX = 15/.test(html) && /topOnly: bub\.classList\.contains\('chat'\)/.test(html) &&
     /id="chat-send" type="button">发送<\/button>/.test(html) && !html.includes('send-ic') &&
     readFileSync(new URL('../tests/polish-v739.test.mjs', import.meta.url), 'utf8').includes('固定手牌上方'))
-  ok('v7.3.9 跳过提示亮牌槽位不遮药丸/打字限15字气泡固定上方/发送删小飞机，单测在仓');
+  ok('v7.3.9 打字限15字气泡固定上方/发送删小飞机，单测在仓');
 else bad('v7.3.9 未落地');
 
 // v7.4.0 大道至简细节收官（互动盘恢复原样/记录面板菜单实高/结算抽屉不合上/换座两步清晰/首页提示避三牌键盘不上移/加入页自动键盘去重复）
