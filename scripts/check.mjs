@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.3.2';
+const VERSION = 'v7.3.3';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1192,7 +1192,7 @@ if (!/i-globe/.test(html) && /stroke-width="1\.7"/.test(html)
   && (html.match(/viewBox="0 0 24 24"/g) || []).length >= 18)
   ok('图标系统统一：18 个符号图标同 24 viewBox/1.9 描边，动态图标（复制/菜单/音效/发送）改内联部件动画，未用符号已删');
 else bad('图标系统未统一');
-if (/8:\[\[50,84\.5\],\[13,72\.5\],\[13,45\.5\]/.test(html)
+if (/8:\[\[50,84\.5\],\[13,73\.5\],\[13,48\.5\]/.test(html)
   && /\.table\[data-seats="8"\] \.seat\{ height:96px/.test(html)
   && /\.table\[data-seats="8"\] \.seat \.pcard\{ --w:30px; \}/.test(html))
   ok('8 人满桌手机几何：座位舱收紧 + 坐标拉开，360px 相邻座位不再重叠');
@@ -1643,7 +1643,7 @@ else bad('v7.0.9 昵称 5 字未落地');
 
 // v7.1.0 定版：呼吸感/零遮挡/零挤压
 if (/function bubblePlace\(anchor, size, viewport, obstacles, opts\)/.test(html) &&
-    /上方纵向放得下就锚上方/.test(html) &&
+    /默认锚手牌上方居中/.test(html) &&
     readFileSync(new URL('../tests/ui-polish-v710.test.mjs', import.meta.url), 'utf8').includes('手牌上方'))
   ok('v7.1.0 气泡默认锚手牌上方居中，上方溢视口才 flip，下方三座不再翻侧');
 else bad('v7.1.0 气泡锚定未落地');

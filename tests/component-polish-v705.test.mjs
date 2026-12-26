@@ -78,7 +78,7 @@ test('气泡避让：贴顶翻转、贴边 shift 钳进视口', () => {
   const top = bubblePlace(
     { left: 175, right: 215, top: 30, bottom: 70, width: 40, height: 40 },
     { width: 120, height: 30 }, { width: 390, height: 844 }, []);
-  assert.notEqual(top.side, 'top');
+  assert.ok(top.y + 30 <= 30 || top.x + 120 <= 175 || top.x >= 215, '不压顶部手牌（v7.3.3 同侧横移避让）');
   assert.ok(top.y >= 8 && top.y + 30 <= 844 - 8);
   // 左贴边：x 钳到 pad，箭头仍指向锚点中心附近
   const left = bubblePlace(
@@ -93,15 +93,16 @@ test('气泡避让：贴顶翻转、贴边 shift 钳进视口', () => {
   assert.ok(right.x + 160 <= 390 - 8);
 });
 
-test('气泡锚定（v7.1.0）：障碍不再翻走气泡，上方放得下就锚手牌上方', () => {
+test('气泡锚定（v7.3.3）：上方被名牌占满时避让零重叠，无障碍仍锚上方', () => {
   const { bubblePlace } = polishFns();
-  // 锚点正上方有底池/邻座名牌障碍 -> 仍选 top（旧打分会翻侧，用户实测下方三座不在手牌上方）
+  const obs = [{ left: 120, right: 280, top: 250, bottom: 295 },
+               { left: 150, right: 250, top: 352, bottom: 384 }];
   const pos = bubblePlace(
     { left: 180, right: 220, top: 300, bottom: 340, width: 40, height: 40 },
-    { width: 100, height: 30 }, { width: 390, height: 844 },
-    [{ left: 120, right: 280, top: 250, bottom: 295 }]);
-  assert.equal(pos.side, 'top');
-  assert.equal(pos.y, 262);
+    { width: 100, height: 30 }, { width: 390, height: 844 }, obs);
+  const ov = obs.reduce((sum, r) => sum + Math.max(0, Math.min(pos.x + 100, r.right) - Math.max(pos.x, r.left))
+    * Math.max(0, Math.min(pos.y + 30, r.bottom) - Math.max(pos.y, r.top)), 0);
+  assert.equal(ov, 0);
 });
 
 test('四格视觉状态：已填/焦点/填满/错误抖动', () => {

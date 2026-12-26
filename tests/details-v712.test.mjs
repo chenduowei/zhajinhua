@@ -71,7 +71,7 @@ test('主题整页氛围 + 拖拽统一 + 复制战绩同款效果', () => {
   for (const t of ['blue', 'red'])
     assert.match(html, new RegExp(`html\\[data-theme="${t}"\\]\\{[^}]*--panel:`));
   assert.match(html, /:root\{ --felt:#0c5533;[^}]*--panel:/); // 经典绿为默认 :root
-  assert.match(html, /meta\.setAttribute\('content', \{ green:'#0d5c38', blue:'#123a63', red:'#651c22' \}/);
+  assert.match(html, /meta\.setAttribute\('content', \{ green:'#051a0f', blue:'#061626', red:'#1d080a' \}/);
   // 加入页与更多设置同绑拖拽下滑收起
   assert.match(html, /initSheetDrag\('#more-mask', closeMore\);/);
   assert.match(html, /initSheetDrag\('#join-mask', \(\)=>closeJoinSheet\(\)\);/);

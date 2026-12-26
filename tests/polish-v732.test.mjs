@@ -11,7 +11,7 @@ test('竖屏 7-8 人间隙约 5px：舱高 100/104、320 档 92/98', () => {
   assert.match(block, /height:100px; margin-top:-50px; --bet-bottom:37px/);
   assert.match(block, /height:104px; margin-top:-52px; --bet-bottom:38px/);
   assert.match(block, /height:92px; margin-top:-46px; --bet-bottom:35px/);
-  assert.match(html, /8:\[\[50,84\.5\],\[13,72\.5\],\[13,45\.5\],\[16\.5,20\.5\],\[50,12\.5\],\[83\.5,20\.5\],\[87,45\.5\],\[87,72\.5\]\]/);
+  assert.match(html, /8:\[\[50,84\.5\],\[13,73\.5\],\[13,48\.5\],\[16\.5,17\.5\],\[50,11\.5\],\[83\.5,17\.5\],\[87,48\.5\],\[87,73\.5\]\]/);
 });
 test('换座克制：时长 300+≤560、错峰 10、正弦缓动', () => {
   assert.match(fn, /const dur1 = 300;/);
