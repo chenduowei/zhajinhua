@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.3.4';
+const VERSION = 'v7.3.5';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1836,6 +1836,15 @@ if (/v7\.3\.1 手机竖屏定版/.test(html) &&
     readFileSync(new URL('../tests/portrait-poster-v731.test.mjs', import.meta.url), 'utf8').includes('手机竖屏定版'))
   ok('v7.3.1 手机竖屏定版+首页海报感（横屏禁用遮罩/8人间距收紧/换座最短弧/三牌标题放大），单测在仓');
 else bad('v7.3.1 竖屏定版未落地');
+
+// v7.3.5 全面响应式收官+质感（间距体系/iPad横竖补档/数字底纹消失）
+if (/v7\.3\.5 全面响应式收官/.test(html) &&
+    /--sp-5:24px/.test(html) &&
+    /min-width:901px\) and \(max-width:1279px\) and \(orientation:landscape\)/.test(html) &&
+    /数字底纹消失/.test(html) &&
+    readFileSync(new URL('../tests/responsive-v735.test.mjs', import.meta.url), 'utf8').includes('全面响应式收官'))
+  ok('v7.3.5 全面响应式收官（11视口矩阵/iPad补档/间距体系/底纹消失），单测在仓');
+else bad('v7.3.5 响应式收官未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }

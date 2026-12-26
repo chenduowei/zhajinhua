@@ -1,5 +1,5 @@
-/* 炸金花 · 轻量 Service Worker（v7.3.4）
- * v7.3.4：仅版本号随发版更新（本轮改动在 index.html 内：图层秩序/换座丝滑/整体单元布局/加注删取消），
+/* 炸金花 · 轻量 Service Worker（v7.3.5）
+ * v7.3.5：仅版本号随发版更新（本轮改动在 index.html 内：全面响应式收官/间距体系/数字底纹消失），
  *         缓存策略与更新确认逻辑同 v6.9.6，无变化。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
@@ -18,7 +18,7 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.3.4';
+const VERSION = 'v7.3.5';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 

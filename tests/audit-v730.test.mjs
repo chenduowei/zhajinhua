@@ -54,7 +54,7 @@ test('菜单换座位/结束本场图标贴切', () => {
   assert.match(html, /id="btn-settle"[^>]*><svg class="ic" aria-hidden="true"><use href="#i-door"\/>/);
 });
 
-test('版本与协议：APP v7.3.4，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.3\.4'/);
+test('版本与协议：APP v7.3.5，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.3\.5'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
