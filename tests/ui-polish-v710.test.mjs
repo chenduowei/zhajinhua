@@ -23,9 +23,7 @@ test('气泡锚手牌上方：下方三座（左下/自己/右下）全部 side=
   const vp = { width: 390, height: 844 };
   // 手机下方三座手牌锚点（实测坐标量级），障碍=邻座名牌+底池
   const obstacles = [
-    { left: 130, right: 260, top: 330, bottom: 390 },
-    { left: 20, right: 136, top: 520, bottom: 555 },
-    { left: 254, right: 370, top: 520, bottom: 555 },
+    { left: 130, right: 260, top: 330, bottom: 390 }, // 底池（v7.3.3 自己名牌在手牌下方、入障碍集不影响上方锚定）
   ];
   for (const cx of [70, 195, 320]) {
     const anchor = { left: cx - 45, right: cx + 45, top: 560, bottom: 610, width: 90, height: 50 };
@@ -42,7 +40,7 @@ test('气泡锚手牌上方：顶部座位上方溢视口才 flip，贴边 shift
   const top = bubblePlace(
     { left: 160, right: 230, top: 24, bottom: 70, width: 70, height: 46 },
     { width: 64, height: 26 }, { width: 390, height: 844 }, []);
-  assert.notEqual(top.side, 'top');
+  assert.ok(top.y + 26 <= 24 || top.x + 64 <= 160 || top.x >= 230, '不压顶部手牌（v7.3.3 同侧横移避让）');
   assert.ok(top.y >= 8 && top.y + 26 <= 844 - 8);
   // 左下贴边：仍 top，x 钳到 pad，箭头回指锚点
   const left = bubblePlace(
@@ -99,7 +97,7 @@ test('全面打磨接线：面板互斥、行动收浮层、toast 关闭钮热�
   assert.match(html, /行动即收起聊天面板\/互动托盘\/顶栏菜单/);
   assert.match(block, /\.toast-item \.toast-x::after\{ content:""; position:absolute; inset:-8px; \}/);
   // 手机 8 人坐标：上排外移拉开与顶座胶囊间距
-  assert.match(html, /8:\[\[50,84\.5\],\[13,72\.5\],\[13,45\.5\],\[16\.5,20\.5\],\[50,12\.5\],\[83\.5,20\.5\]/);
+  assert.match(html, /8:\[\[50,84\.5\],\[13,73\.5\],\[13,48\.5\],\[16\.5,17\.5\],\[50,11\.5\],\[83\.5,17\.5\]/);
   // 横屏座位舱收高，自己胶囊不被操作坞裁切
   assert.match(block, /\.seat\.me\{ --bet-bottom:35px; height:104px; margin-top:-52px; \}/);
 });

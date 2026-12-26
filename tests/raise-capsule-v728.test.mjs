@@ -11,18 +11,17 @@ const fn = html.slice(html.indexOf('function syncRaiseCapsule'), html.indexOf('/
 
 test('胶囊刚好覆盖四按钮：按按钮并集实测定位，同宽同高同位不外扩', () => {
   assert.match(fn, /const btns = \$\$\('#action-btns \.act-btn'\)/);
-  assert.match(fn, /const width = btns\.reduce\(\(sum,b\)=>sum \+ parseFloat\(getComputedStyle\(b\)\.width\), 0\) \+ gap\*\(btns\.length - 1\);/);
-  assert.match(fn, /rr\.style\.width = width \+ 'px';/);
+  assert.match(fn, /rr\.style\.width = \(last\.right - first\.left\) \+ 'px';/); // v7.3.3 并集分数边界直算
   // 首钮视觉盒定位、计算宽分数值求和：避开加注钮回弹 transform 与 offsetWidth 取整撑宽 1px
-  assert.match(fn, /const first = btns\[0\]\.getBoundingClientRect\(\), d = dock\.getBoundingClientRect\(\);/);
+  assert.match(fn, /const first = btns\[0\]\.getBoundingClientRect\(\);/);
   assert.ok(!fn.includes('.offsetWidth'));
   // 打开前先同步、缩放时开着重对齐
   assert.match(fn, /if\(!rr\.classList\.contains\('open'\)\) syncRaiseCapsule\(\);/);
   assert.match(html, /window\.addEventListener\('resize', \(\)=>\{ const rr = \$\('#raise-row'\); if\(rr && rr\.classList\.contains\('open'\)\) syncRaiseCapsule\(\); \}\);/);
 });
 
-test('内钮自适应等宽铺满：零内边距、间距同操作按钮 6px、热区 44', () => {
-  assert.match(css, /\.raise-row\{\s*padding:0; gap:6px; flex-wrap:nowrap; min-height:0; height:44px;\s*border:0;/);
+test('内钮自适应等宽铺满：零内边距、零缝平铺（v7.3.3）、热区 44', () => {
+  assert.match(css, /\.raise-row\{ gap:0; background:rgba\(6,18,11,\.96\); \}/); // v7.3.3 零缝
   assert.match(css, /\.raise-row \.raise-chip,\.raise-row \.raise-cancel\{\s*flex:1 1 0; width:auto; max-width:none; min-width:0;\s*height:100%; min-height:44px;\s*\}/);
   // 旧定宽 620/档位上限 150 不再作用于胶囊内钮（末块覆盖）
   assert.ok(css.indexOf('max-width:none') > css.indexOf('.raise-row{'));
@@ -41,7 +40,7 @@ test('点空白处/Esc 关闭：胶囊外 pointerdown 与 Escape 收起，档位
   assert.match(html, /if\(e\.key === 'Escape'\) closeRaisePanel\(\);/);
 });
 
-test('版本与协议：APP v7.3.2，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.3\.2'/);
+test('版本与协议：APP v7.3.3，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.3\.3'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
