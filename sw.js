@@ -1,7 +1,6 @@
-/* 炸金花 · 轻量 Service Worker（v7.4.4）
- * v7.4.4：主屏幕 standalone 上下边缘根治（安全区变量统一驱动、首页
- *         顶部加 inset 不被灵动岛压、操作坞底部收束且与屏底同色、
- *         桌宽公式扣安全区）；SHELL 清单与缓存策略同 v7.4.3，无变化。
+/* 炸金花 · 轻量 Service Worker（v7.4.5）
+ * v7.4.5：闷牌倒计时环同等明显（3px/深轨道/提亮）、比牌弹出条
+ *         删除只留中央提示；SHELL 清单与缓存策略无变化。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
  * 双击本地单文件（file://）时根本不会走到这里——单文件离线玩法零影响。
@@ -19,7 +18,7 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.4.4';
+const VERSION = 'v7.4.5';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180-v3.png', './icon-192-v3.png', './icon-512-v3.png', './icon-maskable-512-v3.png'];
 

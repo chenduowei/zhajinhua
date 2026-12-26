@@ -10,17 +10,9 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const block = html.slice(html.indexOf('v7.0.8 比牌提示条零位移'));
 assert.ok(block.length > 1000, '缺 v7.0.8 CSS 块');
 
-test('桌面比牌条悬浮覆盖提示区，不进文档流（推翻 v7.0.1 文档流）', () => {
-  assert.match(block, /@media \(min-width:641px\)\{\s*\.cmp-cost\{\s*position:absolute; left:50%; top:6px; bottom:auto;/);
-  assert.match(block, /\.cmp-cost\{ width:max-content; max-width:calc\(100vw - 24px\); \}/);
-  // 文案合并点头像指令（提示行被条覆盖替换，信息不丢）
-  assert.match(html, /点对手头像比牌 · \$\{me\.seen \? '看牌价' : '闷牌价'\}/);
-});
-
-test('手机比牌条悬浮单行，窄于 360px 才换行', () => {
-  assert.match(block, /@media \(max-width:640px\)\{\s*\.cmp-cost\{ white-space:nowrap; \}/);
-  assert.match(block, /@media \(max-width:359px\)\{\s*\.cmp-cost\{ white-space:normal; \}/);
-  assert.match(html, /\.cmp-cost\{ bottom:calc\(100% \+ 17px\); \}/); // 坞上方悬浮落点保留
+test('比牌弹出费用条已删（v7.4.5 与中央提示重复），只留中央一行含费用', () => {
+  assert.doesNotMatch(html, /cmp-cost/);
+  assert.match(html, /点对手头像<\/b>比牌 · \$\{me\.seen \? '看牌价' : '闷牌价'\} <b>\$\{cost\}<\/b>/);
 });
 
 test('观战视角条悬浮占操作行槽位，单行横滚，结算条呈现时让位', () => {

@@ -1431,17 +1431,6 @@
         box-shadow:0 0 0 3px rgba(255,217,122,1), 0 0 32px rgba(232,193,90,.8), 0 4px 10px rgba(0,0,0,.35);
       }
       /* 比牌费用条（浮在操作坞上沿，坞高不变） */
-      .cmp-cost{
-        position:absolute; left:50%; bottom:calc(100% + 5px); transform:translateX(-50%); z-index:31;
-        white-space:nowrap; max-width:calc(100vw - 16px); overflow:hidden; text-overflow:ellipsis;
-        padding:.3rem .85rem; border-radius:var(--r-pill);
-        background:linear-gradient(180deg, rgba(24,44,30,.97), rgba(6,18,11,.97));
-        border:1px solid var(--gold-border-hi); color:var(--ink);
-        font-size:var(--fs-13); font-weight:800; box-shadow:0 8px 22px rgba(0,0,0,.5);
-        animation:duel-hint-in .25s var(--ease-io) both;
-      }
-      .cmp-cost[hidden]{ display:none !important; }
-      .cmp-cost b{ color:var(--gold-bright); }
       /* 武装选人：可比座位抬起发光 + 48dp 热区，不可比压暗，预选目标金环呼吸 */
       .seat.cmp-eligible{ cursor:pointer; }
       .seat.cmp-eligible .plate{
@@ -1910,10 +1899,6 @@
       .stake-line{ max-width:100%; font-size:clamp(11px,3vw,var(--fs-12)); overflow-wrap:anywhere; }
       .center-msg{ font-size:clamp(11px,3.2vw,var(--fs-13)); overflow-wrap:anywhere; }
       .turn-count{ font-size:clamp(11px,3vw,var(--fs-12)); padding:.24rem .55rem; }
-      .cmp-cost{
-        white-space:normal; text-align:center; line-height:1.45;
-        font-size:clamp(12px,3.4vw,var(--fs-13)); max-width:min(92vw,560px);
-      }
       .duel-pill{ font-size:clamp(12px,3.6vw,15px); padding:.34rem .8rem; }
       .seat .plate{ max-width:min(100%,46vw); }
       .seat-mid{ max-width:46vw; }
@@ -1940,7 +1925,6 @@
         .result-strip{ gap:6px; padding:0 6px; }
         .result-strip .rs-btns{ gap:4px; }
         .result-strip .btn{ padding:.35rem .55rem; }
-        .cmp-cost{ padding:.26rem .7rem; }
         .follow-bar{ gap:4px; }
         .fb-btn{ padding:.18rem .55rem; }
       }
@@ -3974,7 +3958,6 @@
         .seat .cards .pcard + .pcard{ margin-left:-10px; }
         .seat.me .cards .pcard + .pcard{ margin-left:-8px; }
       }
-      .cmp-cost{ bottom:calc(100% + 17px); }
       .seat.me.cmp-ineligible{ opacity:1 !important; filter:none; }
       .seat.prop-pick.prop-ineligible{ cursor:default; opacity:.55; filter:grayscale(.45); }
       .seat.prop-pick.prop-ineligible .plate{ border-color:rgba(255,255,255,.10); box-shadow:0 2px 6px rgba(0,0,0,.26); }
@@ -4084,10 +4067,6 @@
         .lobby-wrap .room-code{ margin:8px auto 6px; }
       }
       @media (min-width:641px){
-        .cmp-cost{
-          position:relative; left:auto; bottom:auto; transform:none;
-          width:fit-content; margin:0 auto 2px;
-        }
       }
 
       /* ---------- v7.0.2 创建/加入房间页重设计 ----------
@@ -4669,21 +4648,13 @@
          呈现时让位隐藏）；手机结算补码条改悬浮向上覆盖提示行（容器
          透明穿透、文案自带药丸底、按钮行自带底座，互动/秒数仍可见
          可点），操作行槽位以 visibility 保留占位，坞高恒定。 */
-      .cmp-cost{ width:max-content; max-width:calc(100vw - 24px); }
       @media (min-width:641px){
-        .cmp-cost{
-          position:absolute; left:50%; top:6px; bottom:auto;
-          transform:translateX(-50%); margin:0; white-space:nowrap;
-        }
       }
       @media (orientation:landscape) and (max-height:520px){
-        .cmp-cost{ top:5px; }
       }
       @media (max-width:640px){
-        .cmp-cost{ white-space:nowrap; }
       }
       @media (max-width:359px){
-        .cmp-cost{ white-space:normal; }
       }
       /* 观战视角条：悬浮占操作行槽位，单行横滚不换行撑高 */
       .follow-bar{
@@ -5013,7 +4984,7 @@
       #screen-home .id-card{
         background:linear-gradient(180deg, color-mix(in srgb, var(--panel) 82%, white 5%), color-mix(in srgb, var(--panel2) 88%, transparent));
       }
-      .toast-item,.duel-pill,.cmp-cost{
+      .toast-item,.duel-pill{
         background:color-mix(in srgb, var(--panel) 94%, black 4%);
       }
       #screen-game{
@@ -6371,6 +6342,20 @@
         .table{ aspect-ratio:1/1.26;
           width:min(94vw, calc((100dvh - var(--sat) - var(--sab) - 204px) * .7937)); }
       }
+
+      /* v7.4.5 闷牌倒计时环同等明显（用户实测：闷牌时不明显、看牌后明显）。
+         根因：2px 淡香槟金环贴自己金线边框，闷牌回合初整圈满格与边框
+         融成一片、轨道 rgba(255,255,255,.13) 几乎不可见；看牌耗时后进度
+         走掉一截、环与边框错开才显形。修法：环带 2→3px、inset -4px 与
+         边框拉开距离、轨道改深色半透明衬底、进度色提亮饱和、辉光加强；
+         闷牌/看牌同一口径，满格也一眼可辨。 */
+      .seat .plate.turn-ring::after{
+        inset:-4px; padding:3px; border-radius:18px;
+        background:conic-gradient(from -90deg,
+          var(--ring-c,#ffd76a) calc(var(--turn-pct,1) * 1turn),
+          rgba(0,0,0,.48) 0);
+        filter:drop-shadow(0 0 6px rgba(255,215,106,.55));
+      }
     </style>
   </head>
   <body>
@@ -6560,7 +6545,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.4</p>
+        <p class="app-version">v7.4.5</p>
       </div>
     </section>
 
@@ -6647,8 +6632,6 @@
         </div>
       </div>
       <div class="actionbar">
-        <!-- v4.0 比牌费用条：武装选人时浮在操作坞上沿（绝对定位覆盖，不改变坞高） -->
-        <div class="cmp-cost" id="cmp-cost" hidden></div>
         <!-- v3.13 观战视角条：仅观战时出现，跟随任一在座玩家把牌桌旋转到以其座位为底部主视角；只换镜头不换数据，底牌照常保密 -->
         <div class="follow-bar" id="follow-bar" hidden>
           <span class="fb-label">观战视角</span>
@@ -6962,7 +6945,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.4';
+    const APP_VERSION = 'v7.4.5';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -8706,7 +8689,7 @@
     /* 回合计时金环配色（v5.8.1 香槟金）：金 → 橙 → 红随剩余秒数渐变，环即计时，
        颜色由 JS 按秒写入 .fg 的 stroke（渲染与轻量 tick 共用同一口径） */
     function ringColor(left){
-      return left > 13 ? '#f6e3ae' : (left > 6 ? '#ffb84d' : '#ff5a4d'); // v5.8.1 香槟金环：常态金、临近转橙、最后 6 秒红
+      return left > 13 ? '#ffd76a' : (left > 6 ? '#ffab2e' : '#ff5a4d'); // v5.8.1 香槟金环：常态金、临近转橙、最后 6 秒红
     }
     /* 全屏金门槛（清单第 1 条）：只有豹子 / 顺金两种稀有牌型够格；判定只读本端 view
        里可见的赢家牌型标签——闷牌独赢未亮牌时他人端标签为空，天然不触发、不泄密 */
@@ -10333,14 +10316,12 @@
     function cancelArmSilent(){
       if(Game.cmpArm){ clearTimeout(Game.cmpArm.timer); }
       Game.cmpArm = null;
-      const cc = $('#cmp-cost'); if(cc) cc.hidden = true;
     }
     /* 点头像即比牌：撤防后走 doAction 唯一入口（引擎校验轮次 / 对象 / 费用） */
     function confirmCompare(seatIdx){
       if(!Game.cmpArm || seatIdx==null || seatIdx<0) return;
       if(Game.cmpArm){ clearTimeout(Game.cmpArm.timer); }
       Game.cmpArm = null;
-      const cc = $('#cmp-cost'); if(cc) cc.hidden = true;
       doAction({ type:'compare', target:seatIdx });
     }
     function cmpEligible(view, i){
@@ -11264,9 +11245,9 @@
          上方，均不进文档流零位移，v7.0.8），文案合并点头像指令；
          操作行照常渲染四钮，「比牌」钮此时点按 = 解除武装，不设可见取消钮 */
       if(Game.cmpArm && !short){
-        const cc = $('#cmp-cost');
-        if(cc){ cc.innerHTML = `点对手头像比牌 · ${me.seen ? '看牌价' : '闷牌价'} <b>${cost}</b> · 平牌（闷牌发起方胜）`; cc.hidden = false; }
-        hint.innerHTML = '<b>点对手头像</b>直接比牌';
+        // v7.4.5 删弹出费用条（与操作区中央提示重复，用户定）：只留中央
+        // 一行，费用并入中央提示，信息不丢、提示不重复。
+        hint.innerHTML = `<b>点对手头像</b>比牌 · ${me.seen ? '看牌价' : '闷牌价'} <b>${cost}</b>`;
       }
       /* 操作行（本轮顺序）：跟注 → 加注 → 比牌（合法时）→ 弃牌，自左向右同排
          44px 等高；看牌就是点手牌本身（点按 / 长按同一慢速翻开），不占按钮位；
