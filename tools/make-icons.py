@@ -1,13 +1,13 @@
 """生成/校正炸金花主屏幕图标（红桃描边 + 茎，透明底，与 icon.svg 同画面）。
 
 用法：python3 tools/make-icons.py
-母版为仓库根目录 icon-512.png。脚本先按 alpha 包围盒把图形居中
+母版为仓库根目录 icon-512-v2.png。脚本先按 alpha 包围盒把图形居中
 （v7.2.6 前母版整体左偏约 25px/512，用户实测「图标好像没有居中」；
-v7.4.1 图标保持原名、引用带 ?v=741 版本参数——iOS 按 URL 缓存主屏幕
-图标，同名换内容删掉重加仍是旧左偏图，用户实测），
-再派生 icon-192.png / icon-180.png（apple-touch-icon，
+v7.4.2 全图标真换新文件名 -v2——iOS 按 URL 缓存主屏幕图标，同名换内容
+删掉重加仍是旧左偏图，v7.4.1 的 ?v=741 版本参数也被 iOS 无视，用户实测），
+再派生 icon-192-v2.png / icon-180-v2.png（apple-touch-icon，
 不透明深绿底 #051a0f，iOS 透明底会填黑）/
-icon-maskable-512.png（图形缩至 76% 留安全边）并同步 index.html 内
+icon-maskable-512-v2.png（图形缩至 76% 留安全边）并同步 index.html 内
 64px favicon 的 base64。只依赖 Pillow，CI 不跑它。
 """
 import base64
@@ -42,23 +42,23 @@ def report(name, img):
 
 
 if __name__ == '__main__':
-    master = centered(Image.open('icon-512.png').convert('RGBA'))
-    master.save('icon-512.png', optimize=True)
-    report('icon-512.png', master)
+    master = centered(Image.open('icon-512-v2.png').convert('RGBA'))
+    master.save('icon-512-v2.png', optimize=True)
+    report('icon-512-v2.png', master)
     img = master.resize((192, 192), Image.LANCZOS)
-    img.save('icon-192.png', optimize=True)
-    report('icon-192.png', img)
+    img.save('icon-192-v2.png', optimize=True)
+    report('icon-192-v2.png', img)
     # apple-touch 180：不透明深绿底（与 theme-color 同色）
     bg = Image.new('RGBA', (180, 180), (5, 26, 15, 255))
     bg.alpha_composite(master.resize((180, 180), Image.LANCZOS))
-    bg.convert('RGB').save('icon-180.png', optimize=True)
-    print('icon-180.png: 180x180 不透明底 #051a0f')
+    bg.convert('RGB').save('icon-180-v2.png', optimize=True)
+    print('icon-180-v2.png: 180x180 不透明底 #051a0f')
     # maskable：图形缩至 76% 居中，四周留安全边，系统裁切不切图形
     inner = master.resize((round(512 * 0.76),) * 2, Image.LANCZOS)
     maskable = Image.new('RGBA', (512, 512), (0, 0, 0, 0))
     maskable.alpha_composite(inner, ((512 - inner.width) // 2, (512 - inner.height) // 2))
-    maskable.save('icon-maskable-512.png', optimize=True)
-    report('icon-maskable-512.png', maskable)
+    maskable.save('icon-maskable-512-v2.png', optimize=True)
+    report('icon-maskable-512-v2.png', maskable)
     # favicon 64px 同步进 index.html
     fav = master.resize((64, 64), Image.LANCZOS)
     buf = io.BytesIO()
