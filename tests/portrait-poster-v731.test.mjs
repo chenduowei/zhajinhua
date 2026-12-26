@@ -28,8 +28,8 @@ test('竖屏 7-8 人间距收紧：舱高 104/112→96/100，间隙约 3.8+3 / 4
   assert.equal((100 - 36 - 18) - 42, 4);
   assert.equal((100 - 33) - (100 - 36), 3);
   // 两侧座位外移 + 桌心收窄，名牌不压底池；≤6 人坐标不动
-  assert.match(html, /8:\[\[50,84\.5\],\[13,73\.5\],\[13,48\.5\],\[16\.5,17\.5\],\[50,11\.5\],\[83\.5,17\.5\],\[87,48\.5\],\[87,73\.5\]\]/);
-  assert.match(html, /6:\[\[50,81\],\[16\.5,63\.5\],\[21,24\],\[50,15\.5\],\[79,24\],\[83\.5,63\.5\]\]/);
+  assert.match(html, /8:\[\[50,84\.5\],\[13,75\],\[13,46\],\[16\.5,17\.5\],\[50,11\.5\],\[83\.5,17\.5\],\[87,46\],\[87,75\]\]/);
+  assert.match(html, /6:\[\[50,84\],\[15,61\.5\],\[18,24\],\[50,15\.5\],\[82,24\],\[85,61\.5\]\]/);
   assert.match(block, /\.table\[data-seats="8"\] \.table-center\{\s*width:min\(36%,132px\); \}/);
 });
 
@@ -49,7 +49,7 @@ test('换座最短弧：两步角差归一 (-π,π]，时长按实际格数 effK
   assert.match(fn, /while\(a2-a1 < -Math\.PI\) a2 \+= Math\.PI\*2;/);
   assert.ok(!fn.includes('while(a2 >= a1)')); // 旧恒逆时针已删
   assert.match(fn, /const effK = k \? Math\.min\(k, n-k\) : 0;/);
-  assert.match(fn, /const dur2 = k \? Math\.min\(560, 300 \+ effK\*65\) : 0;/);
+  assert.match(fn, /let dur2 = k \? Math\.min\(720, 440 \+ effK\*70\) : 0;/);
   // 两步逻辑保留 + 零闪烁口径保留
   assert.match(fn, /const disp1Of = it => \(\(it\.to - anchor\) % n \+ n\) % n;/);
   assert.match(html, /\.swap-ghost, \.swap-ghost \*\{ animation:none !important; transition:none !important; \}/);
@@ -65,8 +65,8 @@ test('首页海报感：三牌+标题分档放大，按钮区不动', () => {
   assert.ok(!/btn-start|home-alt-row|home-main-row/.test(block.split('4) 首页海报感')[1] || ''));
 });
 
-test('版本与协议：APP v7.3.3，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.3\.3'/);
+test('版本与协议：APP v7.3.4，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.3\.4'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
-  assert.match(html, /class="app-version">v7\.3\.3</);
+  assert.match(html, /class="app-version">v7\.3\.4</);
 });
