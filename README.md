@@ -4,7 +4,7 @@
 >
 > 界面按顶级牌室打磨：一盏暖灯、一张毡桌、香槟金线，光跟着行动的人走，底池越堆光越盛。克制，但每一处都讲究——毕竟闷牌可以虚张声势，界面不能。
 
-![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v7.4.1-brightgreen)
+![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v7.4.2-brightgreen)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-%E5%9C%A8%E7%BA%BF%E6%B8%B8%E7%8E%A9-blue)](https://chenduowei.github.io/zhajinhua/)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
@@ -12,7 +12,7 @@
 
 | 入口 | 说明 |
 | --- | --- |
-| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | 最新版 v7.4.1，推荐 |
+| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | 最新版 v7.4.2，推荐 |
 | 🇨🇳 [腾讯云 CloudBase](https://zhajinhua-d9g06qyzda75a60a4-1551875811.tcloudbaseapp.com/) | 国内入口 |
 
 **和朋友开局只要三步**：打开链接写个昵称 → 房主点「创建房间」，点「复制邀请文案」把趣味文案+链接发给大家（直接复制，不弹系统分享页） → 朋友点开自动填好房号，点「加入房间」入座。手机可「添加到主屏幕」装成全屏 App，打开过一次后断网也能秒开。
@@ -57,4 +57,4 @@
 - [CHANGELOG.md](CHANGELOG.md) —— 每个版本的改动清单
 - [ROADMAP.md](ROADMAP.md) —— 升级闭环与后续规划
 
-当前版本 **v7.4.1**（2026-12-26；v7.0.0 定版后小步打磨、v7.1.0 呼吸感/零遮挡/零挤压定版；线协议 `PROTO_VERSION` 为 v7.2.0，旧版客人握手提示刷新、不混桌）。牌桌上见——闷牌的胆量，看牌的底气，235 的奇迹。🃏
+当前版本 **v7.4.2**（2026-12-26；v7.0.0 定版后小步打磨、v7.1.0 呼吸感/零遮挡/零挤压定版；线协议 `PROTO_VERSION` 为 v7.2.0，旧版客人握手提示刷新、不混桌）。牌桌上见——闷牌的胆量，看牌的底气，235 的奇迹。🃏

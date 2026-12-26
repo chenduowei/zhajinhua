@@ -1,5 +1,12 @@
 ## 更新日志 CHANGELOG
 
+## v7.4.2（2026-12-26）· 主屏幕图标根治：真换新文件名
+
+- Safari 主屏幕图标还没好（用户实测：v7.4.1 带 ?v=741 版本参数删掉重加仍偏左，「请你根治」）：?v= 查询参数被 iOS 图标缓存无视，图形本身 v7.2.6 已居中（包围盒中心偏移 0.00px）
+- 根治：全图标真换新文件名 `icon-180-v2.png`（apple-touch 专用 180×180、不透明深绿底 #051a0f 与 theme-color 同色）/ `icon-192-v2.png` / `icon-512-v2.png` / `icon-maskable-512-v2.png`，旧名文件删除；index.html apple-touch-icon、manifest icons、sw.js SHELL 缓存清单、`tools/make-icons.py` 全引用新名
+- `tests/icon-v741.test.mjs` 改 `tests/icon-v742.test.mjs` 4 条（真解码 PNG 量各尺寸包围盒偏移 ≤0.5px、-v2 新名引用守恒、旧名文件与引用清零），check 的 apple-touch 指向一条同步新名；质量门 420 项检查 + 355 条单测，`PROTO_VERSION` 保持 `v7.2.0`
+- 用户侧：发版后删掉旧主屏幕图标重新「添加到主屏幕」，全新文件名 iOS 无旧缓存可取，必得居中新图（深绿底即新图标志）
+
 ## v7.4.1（2026-12-26）· 主屏幕图标破 iOS 缓存
 
 - Safari 主屏幕图标仍偏左（用户实测：删掉重加仍偏左）：图形 v7.2.6 已居中——像素量测 icon-180/192/512 包围盒中心偏移均为 0.00px、质心横偏 -0.06/-0.09/-0.24px——真因是 iOS 按 URL 缓存主屏幕图标，同文件名换内容删掉重加仍取旧左偏图；且 apple-touch-icon 此前指向 icon-192.png
