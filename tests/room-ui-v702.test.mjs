@@ -127,8 +127,8 @@ test('加入页四格结构：填满才可点，密码展开/观战文字链/错
   assert.match(html, /<input id="inp-code" type="hidden" \/>/);
   assert.match(html, /id="btn-join" type="button" disabled/);
   assert.match(html, /jb\.disabled = !!Game\.joining \|\| !ready/);
-  assert.match(html, /id="join-pwd-toggle"[^>]*aria-expanded="false"/);
-  assert.match(html, /id="join-pwd-wrap" hidden/);
+  assert.doesNotMatch(html, /id="join-pwd-toggle"/); // v7.3.8 加入页删密码
+  assert.doesNotMatch(html, /id="join-pwd-wrap"/);
   assert.match(html, /id="btn-spectate" type="button">只看牌？观战本桌</);
   assert.match(html, /id="join-error" role="alert" hidden/);
   // 满员/密码错/找不到房间都进 sheet 内错误行
