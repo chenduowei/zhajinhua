@@ -19,7 +19,7 @@ test('无顶部药丸的局保留全文，信息不丢', () => {
 test('决胜药丸落点同步刷新已出现的结算条', () => {
   assert.match(html, /if\(final && Game\.view && Game\.view\.phase==='ended' && Game\.resultStripHand===Game\.view\.handId\)\s*\n\s*showResultStrip\(Game\.view\);/);
 });
-test('版本与协议：APP v7.4.11，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.11'/);
+test('版本与协议：APP v7.4.12，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.12'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

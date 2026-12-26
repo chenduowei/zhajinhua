@@ -95,7 +95,7 @@ test('v7.1.2 防抖：数字列常驻+宽度过渡、气泡锁定无过渡、底
 test('v7.1.2 桌面结算条补信息、结算页提示去重复', () => {
   assert.match(html, /rs-extra/);
   assert.match(html, /\.result-strip\{ width:min\(620px, 100%\); \}/); // v7.1.5 以托盘 620 为准
-  assert.match(html, /本场 \$\{s\.hands\} 局 · 净/);
+  assert.doesNotMatch(html, /id="modal-text"/); // v7.4.12 结算页底部只留发牌承诺
   assert.ok(!html.includes('最大底池 '+'' ) || !/modal-text[\s\S]{0,200}最大底池/.test(html));
   assert.ok(!html.includes('已自动保存，可在首页回看'));
   assert.match(html, /发牌承诺已验证 ✓/);

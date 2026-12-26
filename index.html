@@ -768,7 +768,7 @@
       /* log drawer：挂在顶栏下方，不再与底部操作坞重叠 */
       .log-panel{
         position:fixed; right:10px; top:70px; z-index:90;
-        width:min(300px,86vw); max-height:38dvh; overflow:auto; padding:10px 12px;
+        width:min(280px,82vw); max-height:38dvh; overflow:auto; padding:10px 12px;
         background:rgba(6,18,11,.93); border:1px solid var(--gold-border); border-radius:var(--r-card);
         font-size:var(--fs-13); line-height:1.65; color:var(--ink-dim); display:none; box-shadow:var(--shadow);
       }
@@ -3761,7 +3761,7 @@
       .modal{max-width:calc(100vw - 24px)}
       .modal.sheet{max-width:calc(100vw - 16px)}
       .game-menu{width:min(216px,calc(100vw - 24px))}
-      .log-panel{width:min(320px,calc(100vw - 20px));max-height:min(44dvh,420px)}
+      .log-panel{width:min(288px,calc(100vw - 32px));max-height:min(44dvh,420px)}
       .interact-tray{width:min(620px,calc(100vw - 16px));max-height:52dvh;overflow-y:auto}
       /* 6) 首页/设置:小屏呼吸距,分段选择器不挤压文字 */
       .seg button{min-width:0;overflow-wrap:anywhere}
@@ -5877,7 +5877,7 @@
         #screen-home{ --home-col:440px; --home-gap:18px; }
         .table-center{ width:min(42%,300px); padding:12px 14px 11px; }
         .pot-amount{ font-size:2.7rem; }
-        .log-panel{ width:min(360px,calc(100vw - 24px)); }
+        .log-panel{ width:min(320px,calc(100vw - 24px)); }
         .lobby-wrap{ width:min(620px,100%); }
       }
       /* iPad 横屏 / 小桌面（901-1279 横屏）：牌桌按高度预算放宽至 1.62 宽高比，
@@ -5888,14 +5888,14 @@
         .table{ width:min(94vw,calc((100dvh - 186px) * 1.62)); aspect-ratio:1.62/1; }
         .table-center{ width:min(38%,340px); }
         .pot-amount{ font-size:2.9rem; }
-        .log-panel{ width:min(360px,calc(100vw - 24px)); }
+        .log-panel{ width:min(320px,calc(100vw - 24px)); }
         #screen-home{ --home-col:420px; }
       }
       /* 大桌面（≥1600）：首页列/等候列同步放宽一档，与海报标题比例协调 */
       @media (min-width:1600px){
         #screen-home{ --home-col:440px; }
         .lobby-wrap{ width:min(680px,100%); }
-        .log-panel{ width:min(380px,calc(100vw - 24px)); }
+        .log-panel{ width:min(340px,calc(100vw - 24px)); }
       }
 
       /* v7.3.5 质感收官（用户追加：清晰度/细腻质感/数字底纹消失/精美绝伦）：
@@ -6153,7 +6153,6 @@
       #modal-showdown{ gap:4px; margin:8px 0 0; }
       .sd-row{ grid-template-columns:26px minmax(76px,1fr) 103px 46px minmax(0,auto) 54px;
         column-gap:7px; padding:3px 10px; }
-      #modal-mask #modal-text{ margin:10px 0 0; font-size:13px; }
       #modal-mask .modal-fair{ margin:4px 0 0; }
       #modal-mask .btn-row{ margin-top:12px; }
       #modal-mask .result-head{ text-align:center; padding:2px 0 4px; }
@@ -6389,6 +6388,10 @@
       .pref-group:first-child{ margin-top:2px; }
       #session-history-wrap{ margin-top:14px; }
       .more-sub-btn{ width:100%; min-height:48px; }
+      /* v7.4.12 右上角记录/聊天面板宽度收窄（用户定：打开后宽度过大）：
+         手机 320→288px、iPad/小桌面 360→320px、大桌面 380→340px，
+         右侧留白与牌桌呼吸感回来，内容仍单列可读不挤压。 */
+      .log-panel{ right:12px; }
 </style>
   </head>
   <body>
@@ -6583,7 +6586,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.11</p>
+        <p class="app-version">v7.4.12</p>
       </div>
     </section>
 
@@ -6807,7 +6810,6 @@
         <div class="result-lines" id="modal-lines"></div>
         <div id="modal-showdown"></div>
         <div id="modal-seats"></div>
-        <p id="modal-text"></p>
         <p id="modal-fair" class="modal-fair"></p>
         <div class="btn-row">
           <button class="btn" id="modal-show" type="button" hidden>亮牌</button>
@@ -6979,7 +6981,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.11';
+    const APP_VERSION = 'v7.4.12';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -10500,13 +10502,13 @@
       const myNetRs = meRs && meRs.inHand ? (meRs.potWon||0) - (meRs.totalBet||0) : null;
       const extraRs = `<span class="rs-extra">${w.handLabel ? ' · ' + esc(w.handLabel) : ''} · 第 ${view.handId} 局${myNetRs != null && view.winner !== view.you ? ' · 你 ' + (myNetRs>0?'+':'') + myNetRs : ''}</span>`;
       /* v7.4.8 顶部决胜药丸常驻至下一局（v7.4.6）后，赢家名/牌型/赢家
-         净额顶部已有，结算条不再重复，只留不重复的：第 N 局、我的净额
+         净额顶部已有，结算条不再重复，只留不重复的：第 N 局、我的余筹（v7.4.12 用户定条内容稍增，顶部不报）、我的净额
          （本人非赢家时顶部没有）与按钮；平分家数顶部不报，一并保留。
          无顶部药丸的局（弃牌独赢等）保留全文，信息不丢。 */
       const pillEl = $('#duel-pill');
       const pillResident = !!(Game.verdictPill && Game.verdictPill.final && pillEl && !pillEl.hidden);
       $('#rs-text').innerHTML = (pillResident && view.players[view.winner])
-        ? `<span class="rs-extra">${tiePot ? `<b>${mainPot.winners.length}</b> 家平分 · ` : ''}第 ${view.handId} 局${myNetRs != null && view.winner !== view.you ? ' · 你 ' + (myNetRs>0?'+':'') + myNetRs : ''}</span>`
+        ? `<span class="rs-extra">${tiePot ? `<b>${mainPot.winners.length}</b> 家平分 · ` : ''}第 ${view.handId} 局${meRs ? ' · 余 ' + meRs.chips : ''}${myNetRs != null && view.winner !== view.you ? ' · 你 ' + (myNetRs>0?'+':'') + myNetRs : ''}</span>`
         : (!view.players[view.winner]
         ? `<b>本局结束</b>`
         : tiePot
@@ -10656,16 +10658,11 @@
             ${labelHtml}<span class="sd-tag">${tag}</span><span class="sd-net ${netCls}">${pNet>0?'+':''}${pNet}</span></div>`;
         }).join('');
       }
-      const s = Game.stats;
-      const rate = s.hands ? Math.round(s.wins/s.hands*100) : 0;
-      const meT = view.players[view.you];
-      /* 下方提示只留本场进度一行（筹码名牌已有、底池/净额上方已有，不重复） */
-      $('#modal-text').innerHTML = meT
-        ? `本场 ${s.hands} 局 · 净 ${s.profit>=0?'+':''}${s.profit} · 胜率 ${rate}%`
-        : '观战中';
+      /* v7.4.12 结算页最下方只保留发牌承诺一句（用户定）：删本场
+         进度行（本场局数/净额/胜率在战绩与名牌可查），底部信息
+         只剩 #modal-fair 一行，按钮在其下。 */
       $('#modal-next').style.display = Game.mode==='guest' ? 'none' : '';
       $('#modal-next').textContent = Game.mode==='guest' ? '' : '下一局';
-      if(Game.mode==='guest') $('#modal-text').innerHTML += ' · 等待房主开始下一局…';
       $('#modal-mask').classList.add('open');
       if(modalEl) modalEl.scrollTop = wasOpen ? keepScroll : 0;
     }
