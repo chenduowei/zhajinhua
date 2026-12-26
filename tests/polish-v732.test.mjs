@@ -14,7 +14,7 @@ test('竖屏 7-8 人间隙约 5px：舱高 100/104、320 档 92/98', () => {
   assert.match(html, /8:\[\[50,84\.5\],\[13,75\],\[13,46\],\[16\.5,17\.5\],\[50,11\.5\],\[83\.5,17\.5\],\[87,46\],\[87,75\]\]/);
 });
 test('换座克制：降速时长、零错峰、正弦缓动（v7.3.6）', () => {
-  assert.match(fn, /const moveDur = Math\.round\(Math\.min\(1600, Math\.max\(720, 620 \+ maxTravelDeg\*3\)\)\);/);
+  assert.match(fn, /const step1Dur =/); assert.match(fn, /const step2Dur =/);
   assert.match(fn, /椭圆弧/);
   assert.match(fn, /不错峰/);
   assert.match(fn, /smoother/);

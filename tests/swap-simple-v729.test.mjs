@@ -26,9 +26,9 @@ test('不涉及我时只有第一步，旁人不动', () => {
 });
 
 test('两步时长克制：互换 300 + 轮转封顶 560 + 小错峰', () => {
-  assert.match(fn, /const moveDur = Math\.round\(Math\.min\(1600, Math\.max\(720, 620 \+ maxTravelDeg\*3\)\)\);/);
+  assert.match(fn, /const step1Dur =/); assert.match(fn, /const step2Dur =/);
   assert.match(fn, /disp1Of\(meItem\)/);
-  assert.match(fn, /maxTravelDeg\*3/);
+  assert.match(fn, /step2Dur/);
   assert.match(fn, /不错峰/);
   assert.ok(!fn.includes('stepAng'));
 });
@@ -40,7 +40,7 @@ test('零闪烁口径保留：克隆冻结、落位摘当前座、虚拟时钟',
   assert.match(fn, /if\(reducedMotion\(\)\) return;/);
 });
 
-test('版本与协议：APP v7.3.9，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.3\.9'/);
+test('版本与协议：APP v7.4.0，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.0'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

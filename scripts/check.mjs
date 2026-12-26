@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.3.9';
+const VERSION = 'v7.4.0';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1869,7 +1869,7 @@ if (/v7\.3\.7 四条\+互动面板恢复/.test(html) &&
 else bad('v7.3.7 未落地');
 
 // v7.3.8 换座顶级重设计+战绩简化+创建抽屉/加入删密码/结算顶部
-if (/v7\.3\.8 换座动画顶级重设计/.test(html) &&
+if (/v7\.3\.8 换座动画顶级重设计|v7\.4\.0 换座两步清晰可辨/.test(html) &&
     /ghost\.animate\(frames/.test(html) && /id="create-mask"/.test(html) &&
     !/id="inp-join-pwd"/.test(html) && /class="result-head"/.test(html) &&
     readFileSync(new URL('../tests/swap-stats-v738.test.mjs', import.meta.url), 'utf8').includes('椭圆弧'))
@@ -1884,6 +1884,16 @@ if (/v7\.3\.9 两条打磨/.test(html) &&
     readFileSync(new URL('../tests/polish-v739.test.mjs', import.meta.url), 'utf8').includes('固定手牌上方'))
   ok('v7.3.9 跳过提示亮牌槽位不遮药丸/打字限15字气泡固定上方/发送删小飞机，单测在仓');
 else bad('v7.3.9 未落地');
+
+// v7.4.0 大道至简细节收官（互动盘恢复原样/记录面板菜单实高/结算抽屉不合上/换座两步清晰/首页提示避三牌键盘不上移/加入页自动键盘去重复）
+if (/v7\.4\.0 大道至简细节收官/.test(html) &&
+    !/tray\.style\.height = h/.test(html) && !/Game\.panelH = Math\.max/.test(html) &&
+    /wasOpen \? ' open' : ''/.test(html) && /holdMs = \(step1Dur && step2Dur\) \? 150 : 0/.test(html) &&
+    /#screen-home\{ min-height:100svh; \}/.test(html) &&
+    !html.includes("toast('没找到这个房间") &&
+    readFileSync(new URL('../tests/polish-v740.test.mjs', import.meta.url), 'utf8').includes('大道至简细节收官'))
+  ok('v7.4.0 互动盘恢复原样/记录面板菜单实高/结算抽屉不合上顶部文案/换座两步清晰/首页提示避三牌/加入页自动键盘去红框去重复，单测在仓');
+else bad('v7.4.0 未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
