@@ -4,7 +4,7 @@
 >
 > 界面按顶级牌室打磨：一盏暖灯、一张毡桌、香槟金线，光跟着行动的人走，底池越堆光越盛。克制，但每一处都讲究——毕竟闷牌可以虚张声势，界面不能。
 
-![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v7.4.7-brightgreen)
+![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v7.4.8-brightgreen)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-%E5%9C%A8%E7%BA%BF%E6%B8%B8%E7%8E%A9-blue)](https://chenduowei.github.io/zhajinhua/)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
@@ -12,7 +12,7 @@
 
 | 入口 | 说明 |
 | --- | --- |
-| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | 最新版 v7.4.7，推荐 |
+| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | 最新版 v7.4.8，推荐 |
 | 🇨🇳 [腾讯云 CloudBase](https://zhajinhua-d9g06qyzda75a60a4-1551875811.tcloudbaseapp.com/) | 国内入口 |
 
 **和朋友开局只要三步**：打开链接写个昵称 → 房主点「创建房间」，点「复制邀请文案」把趣味文案+链接发给大家（直接复制，不弹系统分享页） → 朋友点开自动填好房号，点「加入房间」入座。手机可「添加到主屏幕」装成全屏 App，打开过一次后断网也能秒开。
@@ -49,7 +49,7 @@
 - **单文件**：整个游戏一个 `index.html`（约 920KB，含内联 PeerJS），无构建、零外部依赖；`manifest.webmanifest` / `sw.js` / 图标仅供装主屏幕，离线文件不依赖它们
 - **本地运行**：克隆仓库后双击 `index.html` 即可单机；联机需把文件部署到任意静态托管（或直接用上面的双渠道链接）
 - **跨网兜底**：内置国内可达 STUN 优先、PeerJS 公共 TURN 仅作最后兜底，不内置任何私有凭证；要自带国内中继时，部署方可运行时注入 `window.ZJH_TURN`（或本地配置 `localStorage['zjh-turn']`，数组元素 `{ urls, username?, credential? }`，仅接受 `turn:`/`turns:` 地址），默认不启用
-- **质量门**：发布前过 `node scripts/check.mjs` 与 `node --test tests/*.test.mjs`（422 项检查 + 370 条单测），CI 同步把关
+- **质量门**：发布前过 `node scripts/check.mjs` 与 `node --test tests/*.test.mjs`（422 项检查 + 374 条单测），CI 同步把关
 - **开源**：[MIT License](LICENSE)，欢迎 fork 一桌自己的
 
 ## 🗂️ 文档
@@ -57,4 +57,4 @@
 - [CHANGELOG.md](CHANGELOG.md) —— 每个版本的改动清单
 - [ROADMAP.md](ROADMAP.md) —— 升级闭环与后续规划
 
-当前版本 **v7.4.7**（2026-12-26；v7.0.0 定版后小步打磨、v7.1.0 呼吸感/零遮挡/零挤压定版；线协议 `PROTO_VERSION` 为 v7.2.0，旧版客人握手提示刷新、不混桌）。牌桌上见——闷牌的胆量，看牌的底气，235 的奇迹。🃏
+当前版本 **v7.4.8**（2026-12-26；v7.0.0 定版后小步打磨、v7.1.0 呼吸感/零遮挡/零挤压定版；线协议 `PROTO_VERSION` 为 v7.2.0，旧版客人握手提示刷新、不混桌）。牌桌上见——闷牌的胆量，看牌的底气，235 的奇迹。🃏

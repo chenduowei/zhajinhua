@@ -19,8 +19,8 @@ test('居中占槽：水平对齐手牌中心、垂直对齐胶囊槽，不走�
   assert.match(html, /a\.top \+ \(a\.height - t\.offsetHeight\) \/ 2/);
   assert.match(html, /positionNearHandToast\(t, true\)/);
 });
-test('版本与协议：APP v7.4.7，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.7'/);
+test('版本与协议：APP v7.4.8，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.8'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
 test('全桌倒计时环统一：自己闷牌/看牌/他人同粗细同色同轨道无专属差异', () => {
