@@ -6586,7 +6586,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.12</p>
+        <p class="app-version">v7.4.13</p>
       </div>
     </section>
 
@@ -6981,7 +6981,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.12';
+    const APP_VERSION = 'v7.4.13';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -9915,6 +9915,18 @@
       }
       return `<b>${esc(wName)}</b> 胜 ${esc(lName)}` + winTxt;
     }
+    /* v7.4.13 非决胜结束（弃牌独赢/封顶摊牌/平分）谁胜也上顶部常驻：
+       与决胜判定同一药丸、同一常驻口径（下一局首帧清除）；牌型只取
+       view 已裁剪的本端可见 handLabel，闷牌未亮赢家不泄牌型。 */
+    function endPillHTML(view){
+      const w = view.players[view.winner];
+      if(!w) return '<b>本局结束</b>';
+      const net = (w.potWon||0) - (w.totalBet||0);
+      const mainPot = view.potResults && view.potResults[0];
+      const tiePot = !!(mainPot && mainPot.tie && Array.isArray(mainPot.winners) && mainPot.winners.length > 1);
+      if(tiePot) return `<b>${esc(w.name)}</b> 等 <b>${mainPot.winners.length}</b> 家平分 · 净 ${net>=0?'+':''}${net}`;
+      return `<b>${esc(w.name)}</b>${w.handLabel ? ' ' + esc(w.handLabel) : ''} 胜 · 净 ${net>=0?'+':''}${net}`;
+    }
     /* 构建并启动一场对决呈现。data 字段：a/b/loser/final/cost/pot/winAmount/
        aName/bName/aCards/bCards（非本端可见的牌面为 null）/party/reveal/maskA/maskB/replay。
        maskA / maskB：该侧手牌在本端只摆牌背（闷牌参战者本人一手，或本端无此侧牌面）。 */
@@ -10288,7 +10300,7 @@
       data.winnerLabel = rec.winnerLabel; data.loserLabel = rec.loserLabel;
       /* 迟到/重连/时钟偏差拿到过期 at：不重播仪式，但判定药丸必须直显——
          旧逻辑只记记录不显示，决胜判定条在这一端永远缺席（v5.4.15） */
-      if(ci.at && Date.now() - ci.at > 8000){ if(!data.final) showVerdictPill(verdictPillHTML(data), data.final, key); return; } // v6.10.1 迟到决胜不再补顶部横幅，结算条已呈现
+      if(ci.at && Date.now() - ci.at > 8000){ showVerdictPill(verdictPillHTML(data), data.final, key); return; } // v7.4.13 迟到决胜也补顶部常驻（结算条只报局数/我的净额）
       startDuel(data);
     }
     function clearDuelSeatFx(keepPill){
@@ -10421,9 +10433,9 @@
         presentResult(view);
       }
       if(!finalCompare){
-        // v6.10.1 结算去重：删顶部结算横幅，赢家/净额只在底部结算条与明细弹窗出现；
-        // 同时清掉上一条中途判定，避免旧判定冒充本局结果
-        clearVerdictPill();
+        // v7.4.13 谁胜统一顶部常驻（弃牌独赢/摊牌/平分同决胜口径，覆盖
+        // 上一条中途判定），结算条只留第几局与我的净额
+        showVerdictPill(endPillHTML(view), true, 'end:' + view.handId);
       }
       if(finalCompare && duel && Game.duelKey === view.handId + ':' + view.lastCompare.seq){
         /* 决胜比牌且对决正在本端播：庆祝/收池/滚数全部挂在桌上对决的派彩拍
@@ -10487,33 +10499,12 @@
       const strip = $('#result-strip'); if(!strip) return;
       /* v7.2.5 赢家 AI 已被移除（winner=-1）时结算条照常呈现「本局结束」，
          下一局/查看结算入口不消失（此前整条隐藏，牌桌无出路） */
-      const w = view.players[view.winner] || { name:'本局结束', handLabel:'', potWon:0, totalBet:0, cards:null };
-      const potAmt = parseInt(view.winAmount,10) || 0;
-      const net = (w.potWon||0) - (w.totalBet||0); // 赢家净胜 = 实际赢得（分池时为其赢得的各池之和）− 本局总下注
-      /* 平局平分：结算条不再给单人算「净胜」，直接说清几家平分（完整净胜在结算页）；
-         单赢家文案与旧版逐字一致 */
-      const mainPot = view.potResults && view.potResults[0];
-      const tiePot = !!(mainPot && mainPot.tie && Array.isArray(mainPot.winners) && mainPot.winners.length > 1);
-      /* 条文案把净胜放最前：净胜是当家指标，单行放不下时先被省略的只能是
-         末尾的底池尾数；奖杯图标撤掉给文字让宽（探针实测旧文案在 390px
-         两钮时溢出 22px、净胜尾数被截） */
-      /* v7.1.1：底池数桌心已显示，结算条不再重复占空间，只留赢家与净胜 */
+      /* v7.4.13 结算条只显示第几局和我净胜/净额多少：谁胜、比牌谁胜、
+         牌型、平分家数全在顶部常驻药丸（决胜判定/非决胜 endPillHTML），
+         余筹（v7.4.12）一并撤下；观战/未入局只报局数。按钮不变。 */
       const meRs = view.players[view.you];
       const myNetRs = meRs && meRs.inHand ? (meRs.potWon||0) - (meRs.totalBet||0) : null;
-      const extraRs = `<span class="rs-extra">${w.handLabel ? ' · ' + esc(w.handLabel) : ''} · 第 ${view.handId} 局${myNetRs != null && view.winner !== view.you ? ' · 你 ' + (myNetRs>0?'+':'') + myNetRs : ''}</span>`;
-      /* v7.4.8 顶部决胜药丸常驻至下一局（v7.4.6）后，赢家名/牌型/赢家
-         净额顶部已有，结算条不再重复，只留不重复的：第 N 局、我的余筹（v7.4.12 用户定条内容稍增，顶部不报）、我的净额
-         （本人非赢家时顶部没有）与按钮；平分家数顶部不报，一并保留。
-         无顶部药丸的局（弃牌独赢等）保留全文，信息不丢。 */
-      const pillEl = $('#duel-pill');
-      const pillResident = !!(Game.verdictPill && Game.verdictPill.final && pillEl && !pillEl.hidden);
-      $('#rs-text').innerHTML = (pillResident && view.players[view.winner])
-        ? `<span class="rs-extra">${tiePot ? `<b>${mainPot.winners.length}</b> 家平分 · ` : ''}第 ${view.handId} 局${meRs ? ' · 余 ' + meRs.chips : ''}${myNetRs != null && view.winner !== view.you ? ' · 你 ' + (myNetRs>0?'+':'') + myNetRs : ''}</span>`
-        : (!view.players[view.winner]
-        ? `<b>本局结束</b>`
-        : tiePot
-        ? `<b>${esc(w.name)}</b> 等 <b>${mainPot.winners.length}</b> 家平分`
-        : `<b>${esc(w.name)}</b> 净胜 <b>${net>=0?'+':''}${net}</b>`) + extraRs;
+      $('#rs-text').innerHTML = `<span class="rs-extra">第 ${view.handId} 局${myNetRs != null ? ' · 你 ' + (myNetRs>0?'+':'') + myNetRs : ''}</span>`;
       const showBtn = $('#rs-show');
       if(showBtn) showBtn.hidden = !viewCanShowHand(view);
       /* 补码随条同行（v5.1.0）：本人筹码不够下一局底注时，结算条上直接给「补码 +带入」，
