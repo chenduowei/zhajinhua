@@ -15,7 +15,7 @@ test('无决胜药丸的局谁胜也上顶部常驻，信息不丢', () => {
 test('决胜药丸落点同步刷新已出现的结算条', () => {
   assert.match(html, /if\(final && Game\.view && Game\.view\.phase==='ended' && Game\.resultStripHand===Game\.view\.handId\)\s*\n\s*showResultStrip\(Game\.view\);/);
 });
-test('版本与协议：APP v7.4.19，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.19'/);
+test('版本与协议：APP v7.4.20，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.20'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

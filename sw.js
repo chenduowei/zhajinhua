@@ -1,5 +1,5 @@
-/* 炸金花 · 轻量 Service Worker（v7.4.19）
- * v7.4.19：称号统一生涯口径/阶梯拉长加挑战；
+/* 炸金花 · 轻量 Service Worker（v7.4.20）
+ * v7.4.20：战绩同步/阶梯适度加挑战/换座手牌零缩放；
  *         SHELL 清单与缓存策略无变化。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
@@ -18,7 +18,7 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.4.19';
+const VERSION = 'v7.4.20';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180-v3.png', './icon-192-v3.png', './icon-512-v3.png', './icon-maskable-512-v3.png'];
 
