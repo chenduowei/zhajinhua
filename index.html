@@ -6367,6 +6367,28 @@
           var(--ring-c,#ffd76a) calc(var(--turn-pct,1) * 1turn),
           rgba(0,0,0,.48) 0);
         filter:drop-shadow(0 0 6px rgba(255,215,106,.55)); }
+      /* v7.4.10 两条根治（用户实测：结算页顶部仍被遮一部分；右上角
+         记录/聊天面板与菜单面板距顶部边缘间隙不统一）。
+         1) 结算顶部仍遮根因：v7.4.6 只给遮罩加了 padding-top 安全区，
+            但手机端遮罩底部还有 88px+sab 预留，.modal 限高公式
+            (100dvh-28-sat-sab) 没扣这 88px——8 人高弹窗比遮罩内容盒
+            还高，grid 居中上下溢出，顶部顶进灵动岛区。修：手机端
+            限高按内容盒实扣 (100dvh-sat-sab-102px)，弹窗永远完整
+            落在 padding 盒内、顶部 ≥ sat+14px；#modal-mask 小屏
+            padding:12px 的 ID 特异性压过类 padding-top，一并同值覆盖。
+         2) 右上角两面板间隙统一：记录/聊天面板旧 top:70px 固定值
+            不含安全区，菜单 top:calc(100%+6px) 随顶栏（含 sat）走，
+            standalone 下一低一高。修：共用 --top-panel-top
+            = sat+54px，菜单（绝对定位、顶栏贴屏顶）与记录面板
+            （fixed）同锚同值，距顶部边缘间隙恒等。 */
+      :root{ --top-panel-top:calc(var(--sat) + 54px); }
+      .game-menu{ top:var(--top-panel-top); }
+      .log-panel{ top:var(--top-panel-top); }
+      .modal-mask,#modal-mask{ padding-top:calc(var(--sat) + 14px); }
+      .modal{ max-height:calc(100dvh - var(--sat) - var(--sab) - 32px); }
+      @media (max-width:640px){
+        .modal{ max-height:calc(100dvh - var(--sat) - var(--sab) - 102px); }
+      }
 </style>
   </head>
   <body>
@@ -6556,7 +6578,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.9</p>
+        <p class="app-version">v7.4.10</p>
       </div>
     </section>
 
@@ -6955,7 +6977,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.9';
+    const APP_VERSION = 'v7.4.10';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
