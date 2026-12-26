@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.4.6';
+const VERSION = 'v7.4.7';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1289,7 +1289,7 @@ if (/\.toast\{top:calc\(env\(safe-area-inset-top,0px\) \+ 54px\);bottom:auto/.te
 else bad('v6.9.0 toast/筹码打磨未落地');
 
 // v6.9.1 速览精简/亮牌提示贴手牌/箭头直实线/筹码居中
-if (/toast-near-hand/.test(html) && /toast\('已亮牌，全桌可见', 2600, true\)/.test(html) && /function positionNearHandToast\(t\)/.test(html))
+if (/toast-near-hand/.test(html) && /toast\('已亮牌', 2600, true\)/.test(html) && /function positionNearHandToast\(t, inSlot\)/.test(html))
   ok('v6.9.1/v6.10.2 已亮牌提示锚定手牌正上方,不盖牌面,其余toast仍挂顶栏下');
 else bad('v6.9.1 亮牌提示位置未落地');
 if (/M \$\{sx\} \$\{sy\} L \$\{ex\} \$\{ey\}/.test(html) && /\.duel-arrow\{z-index:2\}/.test(html) && /\.duel-arrow path\{stroke-dasharray:none;animation:none\}/.test(html) && !/Q \$\{cx\}/.test(html))
@@ -1472,7 +1472,7 @@ if (!/function nmTierCls/.test(html) && !/\.(nm|sd-name|cmp-name)\.n[57]\{/.test
     /grid-template-areas:"av nm st" "av ch st";/.test(html))
   ok('昵称字号按字数自动收放（v7.1.0 nameFontScale 阶梯），全桌等宽胶囊完整显示');
 else bad('v7.1.0 昵称字号阶梯未落地');
-if (/function positionNearHandToast\(t\)/.test(html) && /a\.top - h - 10/.test(html) &&
+if (/function positionNearHandToast\(t, inSlot\)/.test(html) && /a\.top - h - 10/.test(html) &&
     !/toast-near-hand\{top:(30|34)%/.test(html))
   ok('v6.10.2 已亮牌提示 JS 锚定手牌正上方，不盖牌面/名牌/底池/操作坞');
 else bad('v6.10.2 已亮牌提示未锚定手牌');

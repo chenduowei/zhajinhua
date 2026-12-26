@@ -45,12 +45,12 @@ test('名牌宽度预算：全桌等宽胶囊，6 字昵称+大筹码+已下在�
 });
 
 test('已亮牌提示贴手牌正上方（JS 锚定），不盖牌面', () => {
-  assert.match(html, /function positionNearHandToast\(t\)/);
+  assert.match(html, /function positionNearHandToast\(t, inSlot\)/);
   assert.match(html, /a\.top - h - 10/);
   assert.match(html, /\.toast\.toast-near-hand\{top:auto;bottom:auto;/);
   assert.doesNotMatch(html, /toast-near-hand\{top:(30|34)%/);
   // 两处亮牌调用仍走 near-hand 通道，toast 本身不挡点击
-  assert.equal((html.match(/toast\('已亮牌[^']*', 2600, true\)/g) || []).length, 2);
+  assert.equal((html.match(/toast\('已亮牌', 2600, true\)/g) || []).length, 2);
   assert.match(html, /\.toast\{[^}]*pointer-events:none;/);
 });
 
