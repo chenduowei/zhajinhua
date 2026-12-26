@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.3.8';
+const VERSION = 'v7.3.9';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -938,8 +938,8 @@ if (!/duel-hand|duel-layer/.test(html) && /duel-arrow/.test(html) && /\.table\.d
 else bad('手牌直比未落地或幽灵残留');
 
 // 33) v5.4.11 聊天口径
-if (/CHAT_MAX = 30/.test(html) && /maxlength="30"/.test(html) && /max-width:calc\(10em/.test(html))
-  ok('互动文字最多 30 字，气泡每行 10 字最多三行');
+if (/CHAT_MAX = 15/.test(html) && /maxlength="15"/.test(html) && /max-width:calc\(10em/.test(html))
+  ok('互动文字最多 15 字（v7.3.9），气泡限宽换行');
 else bad('聊天口径未更新');
 
 // 34) v5.4.14 旁观判定条完整 + 保存钮小巧
@@ -1875,6 +1875,15 @@ if (/v7\.3\.8 换座动画顶级重设计/.test(html) &&
     readFileSync(new URL('../tests/swap-stats-v738.test.mjs', import.meta.url), 'utf8').includes('椭圆弧'))
   ok('v7.3.8 换座椭圆弧WAAPI/战绩简化/创建抽屉/加入删密码/设置呼吸感/结算顶部重设计，单测在仓');
 else bad('v7.3.8 未落地');
+
+// v7.3.9 跳过提示移亮牌槽位 + 打字限15字气泡固定上方 + 发送纯文字
+if (/v7\.3\.9 两条打磨/.test(html) &&
+    /positionNearHandToast\(hint\)/.test(html) && !/\.duel-hint\{[^}]*bottom:(12|9)%;/.test(html) &&
+    /const CHAT_MAX = 15/.test(html) && /topOnly: bub\.classList\.contains\('chat'\)/.test(html) &&
+    /id="chat-send" type="button">发送<\/button>/.test(html) && !html.includes('send-ic') &&
+    readFileSync(new URL('../tests/polish-v739.test.mjs', import.meta.url), 'utf8').includes('固定手牌上方'))
+  ok('v7.3.9 跳过提示亮牌槽位不遮药丸/打字限15字气泡固定上方/发送删小飞机，单测在仓');
+else bad('v7.3.9 未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
