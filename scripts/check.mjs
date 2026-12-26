@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.3.6';
+const VERSION = 'v7.3.7';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -711,9 +711,9 @@ else bad('个人名片行缺失（欢迎行仍是左对齐 + 居中下划线链�
 if (html.includes('>单机对局</button>') && html.includes('id="btn-start"') && !html.includes('id="btn-single"'))
   ok('1 + 2 主次按钮：主按钮定死「单机对局」，重复的单机胶囊已删');
 else bad('主次按钮仍有重复的单机入口（#btn-single）或主按钮文案不一致');
-if (!/id="guide-card"/.test(html) && !/\.guide-card\{/.test(html) && /<details class="guide-mini"/.test(html))
-  ok('「新手三步」大黄框已删，换成一行折叠提示（details.guide-mini）');
-else bad('新手三步仍是占面积的大金框（guide-card）');
+if (!/id="guide-card"/.test(html) && !html.slice(html.indexOf('</style>')).includes('guide-mini'))
+  ok('「新手三步」已删（v7.3.7 大道至简，首页只剩海报与行动）');
+else bad('新手三步仍在首页');
 if (/@media \(min-width:900px\)\{[\s\S]{0,400}?#screen-home \.home-card\{[\s\S]{0,260}?border-radius:30px/.test(html)
   && /\.btn-start\{ max-width:430px/.test(html))
   ok('桌面宽屏聚拢容器 + 主按钮收窄（430 / 桌面 380px，不再拉得过长）');
@@ -1164,10 +1164,7 @@ if (/#screen-lobby\{ padding-bottom:calc\(34px \+ max\(env\(safe-area-inset-bott
   ok('等候区同口径：底部安全距 + 矮窗紧凑座位行，满员才内部滚动');
 else bad('等候区纵向节奏未落地');
 
-// v5.9.5 说明文字左对齐：新手三步 / 玩法速览正文左排，中轴只管标题与行动
-if (/#screen-home details\.guide-mini\{ text-align:left; \}/.test(html) && !/#screen-home details\.guide-mini,[^}]*text-align:center/.test(html))
-  ok('新手三步正文左对齐（未被首页中轴居中覆盖）');
-else bad('新手三步仍被居中');
+// v5.9.5 说明文字左对齐：玩法速览正文左排，中轴只管标题与行动（新手三步 v7.3.7 已删）
 if (/\.rules\{[^}]*text-align:left;/.test(html))
   ok('玩法速览正文左对齐');
 else bad('玩法速览正文未左对齐');
@@ -1210,7 +1207,7 @@ for (const [re,label] of [
   [/人格化失误/,'31 人格化失误'],
   [/牌型分布/,'33 战绩分布'],[/错过期间/,'34 重连摘要'],
   [/forAmount/,'35 金额分级'],[/SLOT_POS_L/,'36 横屏坐标'],
-  [/fixedCode/,'37 常用房号'],
+  [/genCode\(\)/,'37 房号随机生成（常用房号 v7.3.7 已删）'],
   [/PEER_HOSTS/,'40 信令备用'],
 ]) { if (re.test(html)) ok(label); else bad(label+' 缺失'); }
 
@@ -1321,7 +1318,7 @@ else bad('v6.9.5 手机平板适配未落地');
 // v6.9.6 稳健性加固六项断言
 // 1) 协议版本解耦 + PWA 更新提示（不强刷：waiting → 点击 SKIP_WAITING → controllerchange）
 if (/id="sw-update"/.test(html) && /\.sw-update\[hidden\]\{display:none !important\}/.test(html) && /updatefound/.test(html) && /SKIP_WAITING/.test(html) && /controllerchange/.test(html))
-  ok('v6.9.6 PWA 更新提示条：顶部细条 + 点击 SKIP_WAITING + controllerchange 刷新');
+  ok('v6.9.6 PWA 更新提示条：悬浮胶囊（v7.3.7 重设计）+ 点击 SKIP_WAITING + controllerchange 刷新');
 else bad('v6.9.6 PWA 更新提示未落地');
 if (/self\.addEventListener\('message'/.test(swSource) && /SKIP_WAITING/.test(swSource) && !/addAll\(SHELL\)[\s\S]{0,80}skipWaiting/.test(swSource))
   ok('v6.9.6 sw.js 安装不自动 skipWaiting（由页面确认后才接管）');
@@ -1851,13 +1848,25 @@ else bad('v7.3.5 响应式收官未落地');
 
 // v7.3.6 九条打磨（气泡贴手牌/加注圆角/换座零缩放降速/互动零闪烁/比牌零位移/toast降噪/结算去黑/面板严丝合缝/菜单图标查重）
 if (/v7\.3\.6 九条打磨/.test(html) &&
-    /function syncInteractTray\(\)/.test(html) &&
+    /v7\.3\.6 九条打磨/.test(html) &&
     /rc-first/.test(html) && /toastMergeKey/.test(html) &&
     /scale\(1,1\)/.test(html) && !html.includes('midScX') &&
     /id="i-palette"/.test(html) && /id="i-vibrate"/.test(html) &&
     readFileSync(new URL('../tests/polish-v736.test.mjs', import.meta.url), 'utf8').includes('九条打磨'))
-  ok('v7.3.6 九条打磨（气泡贴手牌/加注圆角对称/换座零缩放降速/互动零闪烁/比牌零位移/toast降噪/结算条去黑/面板严丝合缝/菜单图标查重），单测在仓');
+  ok('v7.3.6 九条打磨（气泡贴手牌/加注圆角对称/换座零缩放降速/互动零闪烁/比牌零位移/toast降噪/结算条去黑/菜单图标查重；面板严丝合缝 v7.3.7 已恢复原托盘），单测在仓');
 else bad('v7.3.6 九条打磨未落地');
+
+// v7.3.7 四条+互动面板恢复（更新条重设计/设置直线分隔/删新手三步海报放大/创建删密码常用房号/托盘恢复）
+if (/v7\.3\.7 四条\+互动面板恢复/.test(html) &&
+    /id="sw-update-x"/.test(html) &&
+    /#more-mask \.fold-head\{\s*border-radius:0; margin:0; width:100%; border-bottom:0; \}/.test(html) &&
+    !html.slice(html.indexOf('</style>')).includes('guide-mini') &&
+    !html.includes('id="inp-room-pwd"') && !html.includes('id="inp-fixed-code"') &&
+    !html.slice(html.indexOf('</style>')).includes('syncInteractTray') &&
+    /id="inp-join-pwd"/.test(html) &&
+    readFileSync(new URL('../tests/polish-v737.test.mjs', import.meta.url), 'utf8').includes('互动面板恢复'))
+  ok('v7.3.7 四条+互动面板恢复（更新条底部胶囊可关闭/设置只留直线/删三步海报放大/创建删密码常用房号旧房兼容/托盘恢复原样优化），单测在仓');
+else bad('v7.3.7 未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }
