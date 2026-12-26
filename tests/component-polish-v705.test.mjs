@@ -131,7 +131,7 @@ test('接线：普通 toast 进堆叠，特殊条保持原落点', () => {
   assert.match(html, /id="toast-stack"/);
   assert.match(html, /if\(nearHand !== true\)\{ pushToastStack\(msg, ms\); return; \}/);
   assert.doesNotMatch(html, /toast-dock/); // v7.1.5 投掷提示改顶部堆叠
-  assert.match(html, /toast\('已亮牌，全桌可见', 2600, true\)/);
+  assert.match(html, /toast\('已亮牌', 2600, true\)/);
   assert.match(html, /function layoutToasts\(\)/);
   assert.match(html, /setToastsExpanded\(true\)/);
 });

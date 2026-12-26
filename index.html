@@ -3800,6 +3800,12 @@
          原 bottom:196px 固定贴法盖住刚亮出的牌面下沿与下注药丸，已弃。 */
       .toast.toast-near-hand{top:auto;bottom:auto;transition:opacity var(--dur-fast) var(--ease-io),transform var(--dur-fast) var(--ease-io);
         transform:translateX(-50%) translateY(-8px);max-width:min(80vw,320px)}
+      /* v7.4.7 已亮牌三字与牌型胶囊共用槽位：同胶囊形制、居中占槽，
+         牌型胶囊 swapped-out 暂退，两者不同时显示（轮换同气泡口径） */
+      .toast.toast-near-hand{ padding:.16rem .72rem; border-radius:999px; font-size:13.5px;
+        line-height:1.15; font-weight:700; letter-spacing:.06em; white-space:nowrap;
+        background:linear-gradient(180deg,#a87c22,#6f4f10); color:#fff3d6;
+        border:1px solid rgba(255,217,122,.55); }
       .toast.toast-near-hand.show{transform:translateX(-50%) translateY(0)}
       .duel-arrow{z-index:2} /* 直线穿底池时在托盘(z3)与座位(z5)之下,不压底池数字与牌面 */
       .duel-arrow path{stroke-dasharray:none;animation:none}
@@ -6360,6 +6366,19 @@
       /* v7.4.6 主屏幕 standalone 全弹窗顶部避刘海/灵动岛 */
       .modal-mask{ padding-top:calc(14px + env(safe-area-inset-top, 0px)); }
       .modal{ max-height:calc(100dvh - 28px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
+
+      /* v7.4.7 全桌倒计时环统一口径（用户定）：自己闷牌/看牌与其他
+         玩家同粗细（3px）同色（ringColor 同函数）同轨道（深色 .48），
+         简洁明显；.seat.me 不再有任何专属边框/阴影差异，一条规则全桌 */
+      .seat .plate.turn-ring,.seat.me .plate.turn-ring{
+        border-color:rgba(255,217,122,.16);
+        box-shadow:0 0 18px rgba(232,193,90,.34), 0 6px 14px rgba(0,0,0,.42); }
+      .seat .plate.turn-ring::after,.seat.me .plate.turn-ring::after{
+        inset:-4px; padding:3px; border-radius:18px;
+        background:conic-gradient(from -90deg,
+          var(--ring-c,#ffd76a) calc(var(--turn-pct,1) * 1turn),
+          rgba(0,0,0,.48) 0);
+        filter:drop-shadow(0 0 6px rgba(255,215,106,.55)); }
 </style>
   </head>
   <body>
@@ -6549,7 +6568,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.6</p>
+        <p class="app-version">v7.4.7</p>
       </div>
     </section>
 
@@ -6949,7 +6968,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.6';
+    const APP_VERSION = 'v7.4.7';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -7140,7 +7159,7 @@
        对齐手牌；有牌型标签时锚到标签上方（不盖标签）。手机端标签与底池
        间距不够放条时，改贴自己名牌下方空区（仍居中对齐手牌、零遮挡）。
        无手牌时回退桌心上方（top:30%）。 */
-    function positionNearHandToast(t){
+    function positionNearHandToast(t, inSlot){
       const cards = document.querySelector('.seat.me .cards');
       if(!cards || !cards.getClientRects().length){
         t.style.left = '50%'; t.style.top = '30%'; return;
@@ -7148,6 +7167,16 @@
       const r = cards.getBoundingClientRect();
       const label = document.querySelector('.seat.me .seat-hand-label');
       const a = label ? label.getBoundingClientRect() : r;
+      if(inSlot){
+        /* v7.4.7 占牌型胶囊槽位：水平居中对齐手牌中心、垂直居中对齐
+           胶囊槽（无胶囊时贴手牌顶边上方 5px 同槽位），不走侧移回退，
+           杜绝弹出不居中 */
+        const cx = r.left + r.width / 2;
+        const top = label ? a.top + (a.height - t.offsetHeight) / 2 : r.top - t.offsetHeight - 5;
+        t.style.left = cx + 'px';
+        t.style.top = Math.max(8, top) + 'px';
+        return;
+      }
       const half = t.offsetWidth / 2, h = t.offsetHeight;
       let cx = r.left + r.width / 2;
       let top = a.top - h - 10;
@@ -7505,11 +7534,23 @@
     function toast(msg, ms, nearHand){
       if(nearHand !== true){ pushToastStack(msg, ms); return; }
       const t = $('#toast'); t.textContent = msg;
-      t.classList.add('toast-near-hand'); // 已亮牌提示贴自己手牌正上方
+      t.classList.add('toast-near-hand'); // 已亮牌三字占牌型胶囊槽位
       t.style.left = ''; t.style.top = '';
+      /* v7.4.7 同槽轮换：牌型胶囊暂退（swapped-out），已亮牌居中占槽；
+         Game.shownSlotUntil 守重渲染，期间新渲染的胶囊同样暂退，
+         两者不同时显示；到期胶囊淡回（气泡在场时由气泡逻辑接管） */
+      Game.shownSlotUntil = Date.now() + (ms || 2600);
+      const lab = document.querySelector('.seat.me .seat-hand-label');
+      if(lab) lab.classList.add('swapped-out');
       t.classList.add('show');
-      positionNearHandToast(t);
-      clearTimeout(toastTimer); toastTimer = setTimeout(()=>{ t.classList.remove('show'); t.classList.remove('toast-near-hand'); t.style.left = ''; t.style.top = ''; }, ms||2600);
+      positionNearHandToast(t, true);
+      clearTimeout(toastTimer); toastTimer = setTimeout(()=>{
+        t.classList.remove('show'); t.classList.remove('toast-near-hand');
+        t.style.left = ''; t.style.top = '';
+        Game.shownSlotUntil = 0;
+        const l2 = document.querySelector('.seat.me .seat-hand-label.swapped-out');
+        if(l2 && !(Game.bubbles && Game.bubbles[Game.myIdx])) l2.classList.remove('swapped-out');
+      }, ms || 2600);
     }
     /* 堆叠展开：桌面 hover 展开看全部并暂停计时，移开折叠续计时；
        手机靠点按条身切换（pushToastStack 内 pointer 逻辑） */
@@ -9084,7 +9125,7 @@
         const myHideOwn = isMeSeat && view.phase==='ended' && view.wonByFolds && !view.winnerShown && view.winner===view.you && !p.seen && !myStayUp;
         const labelHtml = (p.inHand && p.handLabel && !myHideOwn && (!faceBlocked || myStayUp) && !(srSeat && Game.seatReveal && !Game.seatReveal.verdict && !Game.seatReveal.late) && (view.phase==='ended'
           || (isMeSeat ? (((p.seen && !Game.coverMine) || mySeatConfirmWin || myStayUp)) : p.revealed)))
-          ? `<div class="seat-hand-label${(Game.bubbles && Game.bubbles[seatIdx]) ? ' swapped-out' : ''}" aria-hidden="true"><span class="hand-label sm ${handLabelTier(p.handLabel)}">${esc(p.handLabel)}</span></div>` : '';
+          ? `<div class="seat-hand-label${((Game.bubbles && Game.bubbles[seatIdx]) || (isMeSeat && Game.shownSlotUntil > Date.now())) ? ' swapped-out' : ''}" aria-hidden="true"><span class="hand-label sm ${handLabelTier(p.handLabel)}">${esc(p.handLabel)}</span></div>` : '';
         if(labelHtml) seat.classList.add('has-hlabel');
         /* 看牌气泡遮挡修复：定位结论——行动气泡 .bubble 与（旧）自己的牌型
            标签同挂在手牌上方同一带，气泡 z 9 压标签 z 7，看牌后 lastAction
@@ -10889,7 +10930,7 @@
               const cur = seatEl && seatEl.querySelector(`.bubble[data-bid="${entry.id}"]`);
               if(cur) cur.remove();
               const lab = seatEl && seatEl.querySelector('.seat-hand-label.swapped-out');
-              if(lab) lab.classList.remove('swapped-out');
+              if(lab && !(Game.shownSlotUntil > Date.now())) lab.classList.remove('swapped-out'); // v7.4.7 已亮牌占槽时不提前淡回
             }
           }, 210);
         }
@@ -11397,7 +11438,7 @@
         /* 客人点按即给反馈：消息发出当刻先 toast 确认，不等房主广播回来
            才有反应；广播到达后本端牌面随 STATE 翻开（renderGame 既有路径，
            winnerShown 转真即翻牌 + 金辉）。连接已断则明说未发出，不假装成功 */
-        if(Game.hostConn && Game.hostConn.open){ Game.hostConn.send({t:MSG.SHOWHAND}); toast('已亮牌，正在同步全桌', 2600, true); }
+        if(Game.hostConn && Game.hostConn.open){ Game.hostConn.send({t:MSG.SHOWHAND}); toast('已亮牌', 2600, true); }
         else toast('连接已断开，亮牌未发出');
         return;
       }
@@ -11410,7 +11451,7 @@
          牌面本就翻开，改由 .hand-shown 金辉标记）+ 亮牌钮随 winnerShown
          转真在条/弹窗刷新时真实消失（.btn[hidden] 守卫已修）+ 本 toast。
          房主端 afterChange 已含 broadcastState，亮牌随 STATE 同步全桌 */
-      toast('已亮牌，全桌可见', 2600, true);
+      toast('已亮牌', 2600, true);
     }
     /* ---------------- 房主局间座位调整（v3.8，仅结算期、仅房主） ----------------
        在结算弹窗内逐个移除 AI / 给空位加 AI，下一局生效；真人座位不动。

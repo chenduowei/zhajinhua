@@ -15,7 +15,7 @@ test('同槽轮换：胶囊淡出下沉退出、气泡延迟淡入，两元素�
   assert.match(html, /\.seat \.bubble\.swap-in\{ animation-delay:0s; \}/); // v7.3.6 取消延迟空窗
   // attach 时胶囊退出；座位重建时按 Game.bubbles 贴 swapped-out 不闪现
   assert.match(html, /const lab = seatEl\.querySelector\('\.seat-hand-label'\);\s*\n\s*if\(lab\) lab\.classList\.add\('swapped-out'\);/);
-  assert.match(html, /seat-hand-label\$\{\(Game\.bubbles && Game\.bubbles\[seatIdx\]\) \? ' swapped-out' : ''\}/);
+  assert.match(html, /seat-hand-label\$\{\(\(Game\.bubbles && Game\.bubbles\[seatIdx\]\) \|\| \(isMeSeat && Game\.shownSlotUntil > Date\.now\(\)\)\) \? ' swapped-out' : ''\}/);
 });
 
 test('同槽轮换时序：首发延迟、连续发送不延迟、过期气泡先淡出胶囊再淡回', () => {
