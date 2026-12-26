@@ -1929,7 +1929,7 @@
       @media (max-width:380px){
         .table-center{ padding:8px 6px 7px; }
         .pot-chips{ min-height:20px; }
-        .pot-chips .chip{ width:22px; height:22px; }
+        .pot-chips .chip{ width:21px; height:21px; }
         .duel-hint{ font-size:11px; bottom:9%; }
         .seat .plate{ padding:2px 7px 2px 2px; gap:4px; }
         .seat .bet-chip{ padding:1px 6px; }
@@ -5669,6 +5669,91 @@
       @media (prefers-reduced-motion: reduce){
         .table-wrap{ transition:none !important; }
       }
+      /* v7.3.1 手机竖屏定版 + 首页海报感（2026-12-26 用户四条）：
+         1) 手机禁用横屏：复活 rotate-lock 遮罩，判定口径 = landscape
+            + 高 ≤520px（手机横屏矮高）+ 宽 ≤1024px + 粗指针（触屏）。
+            桌面窄窗是细指针不误伤，平板横屏高 >520px 不触发；
+            manifest orientation 本就是 portrait（PWA 装机锁竖屏）。
+         2) 手机竖屏 7-8 人遮挡：根因是手牌/药丸/名牌间距过大撑高
+            座位舱（他人 104 / 自己 112，间隙 6.8+8 / 8+8px）。收紧到
+            刚好不挤：他人舱高 96、自己 100，间隙约 3.8+3 / 4+3px；
+            名牌再收一档（字号/头像/间隙），两侧座位外移（SLOT_POS_M
+            x 15→13.5）、桌心托盘收窄，名牌不压底池。320 档再收一档
+            （舱 88/94、牌 26/28、名牌约 98 宽、桌心 100 宽）。
+            ≤6 人一字不动。
+         3) 换座最短弧见 playSwapAnim（怎么近怎么转）。
+         4) 首页海报感：三张牌 +「炸金花」占比放大（牌宽/标题字号
+            分档提升、间距收紧留白），按钮区尺寸行距一字不动。 */
+      @media (orientation:landscape) and (max-height:520px) and (max-width:1024px) and (pointer:coarse){
+        .rotate-lock{ display:grid !important; }
+      }
+      @media (max-width:640px) and (orientation:portrait){
+        .table[data-seats="7"] .seat,.table[data-seats="8"] .seat{
+          height:96px; margin-top:-48px; --bet-bottom:35px; }
+        .table[data-seats="7"] .seat.me,.table[data-seats="8"] .seat.me{
+          height:100px; margin-top:-50px; --bet-bottom:36px; }
+        .table[data-seats="7"] .seat .plate,.table[data-seats="8"] .seat .plate,
+        .table[data-seats="7"] .seat.me .plate,.table[data-seats="8"] .seat.me .plate{
+          --nm-base:11.2px; column-gap:2px; padding:2px 4px 2px 2px; }
+        .table[data-seats="7"] .seat .plate .avatar-wrap,.table[data-seats="8"] .seat .plate .avatar-wrap{
+          width:23px; height:23px; }
+        .table[data-seats="7"] .table-center,.table[data-seats="8"] .table-center{
+          width:min(36%,132px); }
+      }
+      @media (max-width:380px) and (orientation:portrait){
+        .table[data-seats="7"] .table-center,.table[data-seats="8"] .table-center{
+          width:min(34%,112px); }
+      }
+      @media (max-width:340px) and (orientation:portrait){
+        .table[data-seats="7"] .seat,.table[data-seats="8"] .seat{
+          width:82px; height:88px; margin-left:-41px; margin-top:-44px; --bet-bottom:33px; }
+        .table[data-seats="7"] .seat.me,.table[data-seats="8"] .seat.me{
+          width:112px; height:94px; margin-left:-56px; margin-top:-47px; --bet-bottom:34px; }
+        .table[data-seats="7"] .seat .pcard,.table[data-seats="8"] .seat .pcard{ --w:25px; }
+        .table[data-seats="7"] .seat.me .pcard,.table[data-seats="8"] .seat.me .pcard{ --w:28px; }
+        .table[data-seats="7"] .seat .plate,.table[data-seats="8"] .seat .plate,
+        .table[data-seats="7"] .seat.me .plate,.table[data-seats="8"] .seat.me .plate{
+          height:30px; --nm-base:9.8px; }
+        .table[data-seats="7"] .seat.me .plate,.table[data-seats="8"] .seat.me .plate{ height:31px; }
+        .table[data-seats="7"] .seat .plate .avatar-wrap,.table[data-seats="8"] .seat .plate .avatar-wrap{
+          width:22px; height:22px; }
+        .table[data-seats="7"] .seat .bet-pill,.table[data-seats="8"] .seat .bet-pill{ height:17px; font-size:10.5px; }
+        .table[data-seats="7"] .seat.pos-edge-l .plate,.table[data-seats="8"] .seat.pos-edge-l .plate{
+          transform:translateX(-40%); }
+        .table[data-seats="7"] .seat.pos-edge-r .plate,.table[data-seats="8"] .seat.pos-edge-r .plate{
+          transform:translateX(-60%); }
+        .table[data-seats="7"] .table-center,.table[data-seats="8"] .table-center{
+          width:min(34%,100px); }
+        .table[data-seats="7"] .stake-line,.table[data-seats="8"] .stake-line{ font-size:9px; padding:.1rem .3rem; white-space:nowrap; width:max-content; max-width:100%; margin-inline:auto; }
+      }
+      /* 4) 首页海报感：牌与标题放大、留白收紧，按钮区不动 */
+      #screen-home .logo-cards{ height:124px; margin-top:14px; margin-bottom:18px; }
+      #screen-home .logo-cards .pcard{ --w:76px; }
+      #screen-home h1.title{ font-size:5.4rem; letter-spacing:.3em; text-indent:.3em; margin:0 0 12px; }
+      #screen-home .subtitle{ margin-bottom:26px; }
+      @media (max-height:940px){
+        #screen-home .logo-cards{ height:108px; margin-bottom:14px; }
+        #screen-home .logo-cards .pcard{ --w:66px; }
+        #screen-home h1.title{ font-size:4.6rem; }
+        #screen-home .subtitle{ margin-bottom:18px; }
+      }
+      @media (min-width:641px) and (max-height:780px){
+        #screen-home .logo-cards{ height:92px; margin-top:6px; margin-bottom:10px; }
+        #screen-home .logo-cards .pcard{ --w:56px; }
+        #screen-home h1.title{ font-size:4rem; }
+      }
+      @media (max-width:640px) and (orientation:portrait){
+        #screen-home .logo-cards{ height:112px; margin-top:10px; margin-bottom:16px; }
+        #screen-home .logo-cards .pcard{ --w:68px; }
+        #screen-home h1.title{ font-size:4.4rem; }
+        #screen-home .subtitle{ margin-bottom:22px; }
+      }
+      @media (max-width:640px) and (orientation:portrait) and (max-height:780px){
+        #screen-home .logo-cards{ height:84px; margin-top:6px; margin-bottom:12px; }
+        #screen-home .logo-cards .pcard{ --w:50px; }
+        #screen-home h1.title{ font-size:3.4rem; }
+        #screen-home .subtitle{ margin-bottom:16px; }
+      }
     </style>
   </head>
   <body>
@@ -5866,7 +5951,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.3.0</p>
+        <p class="app-version">v7.3.1</p>
       </div>
     </section>
 
@@ -6113,12 +6198,12 @@
       </div>
     </div>
 
-    <!-- 手机横屏提示层（v3.9）：仅手机量级横屏（高 ≤520px）由 CSS 媒体查询显示，桌面/平板大屏横屏不触发；转回竖屏自动消失 -->
+    <!-- 手机横屏禁用（v7.3.1 用户定：手机直接禁用横屏）：仅手机量级横屏（landscape + 高 ≤520px + 宽 ≤1024px + 粗指针）全屏遮罩，桌面窄窗（细指针）/平板宽屏（高 >520px）不触发；转回竖屏自动消失 -->
     <div class="rotate-lock" id="rotate-lock" role="alert">
       <div>
         <div class="rl-ic"><svg class="ic" aria-hidden="true"><use href="#i-rotate"/></svg></div>
-        <h2>请旋转设备</h2>
-        <p>竖屏游玩体验最佳<br />转回竖屏即可继续对局</p>
+        <h2>请竖屏游玩</h2>
+        <p>手机横屏太挤，已禁用<br />转回竖屏即可继续对局</p>
       </div>
     </div>
 
@@ -6258,7 +6343,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.3.0';
+    const APP_VERSION = 'v7.3.1';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -8011,8 +8096,8 @@
       4:[[50,81],[18.5,58],[50,17],[81.5,58]],
       5:[[50,81],[18.5,62],[24.5,23],[75.5,23],[81.5,62]],
       6:[[50,81],[16.5,63.5],[21,24],[50,15.5],[79,24],[83.5,63.5]],
-      7:[[50,84],[15.5,69],[15,43],[28,18.5],[72,18.5],[85,43],[84.5,69]],
-      8:[[50,84],[15,72],[15,46],[20,22],[50,13],[80,22],[85,46],[85,72]],
+      7:[[50,84],[13.5,69],[13.5,43],[28,18.5],[72,18.5],[86.5,43],[86.5,69]],
+      8:[[50,84],[13.5,72],[13.5,46],[18,21.5],[50,13],[82,21.5],[86.5,46],[86.5,72]], // v7.3.1 两侧外移+上排内座外移，名牌不压底池
     };
     const SLOT_POS_L = { // v6.9.5 横屏座位坐标均匀化(左右镜像对称,纵向内收防裁切)
       2:[[50,78],[50,22]],3:[[50,78],[13,45],[87,45]],4:[[50,78],[11,54],[50,22],[89,54]],
@@ -12756,11 +12841,13 @@
     }
     /* ---- v7.2.9 换座两步逻辑（用户定版）----
        第一步：我与目标玩家整座互换（换空位：我移到空位、中间玩家
-       顺势填格）；第二步：全部玩家整座依次平滑逆时针旋转，直到我
-       落到最下方、其余依次落位。这正是锚点视角的真实过程：
+       顺势填格）；第二步：全部玩家整座依次平滑轮转，直到我落到
+       最下方、其余依次落位（v7.3.1 用户定：怎么近怎么转，两步都
+       走最短弧，不强制逆时针）。这正是锚点视角的真实过程：
        第一步后每人的屏幕槽位 = 新座位相对旧锚点的 disp1；
-       第二步全员 disp 同减 k（k = 我第一步的 disp1，逆时针转 k 格）
-       即最终槽位。换座不涉及我时 k=0，只有第一步、其余不动。
+       第二步全员 disp 同减 k（k = 我第一步的 disp1）即最终槽位，
+       方向按角距取近者（k > n/2 时反向转 n-k 格）。换座不涉及
+       我时 k=0，只有第一步、其余不动。
        两步同一 rAF 时钟连续求值、衔接无跳变；整座克隆（手牌+
        药丸+名牌+牌型签），零闪烁口径同 v7.2.6（克隆冻结、落位
        摘当前座、虚拟时钟防跳格）；总时长克制，减弱动效直接落位。
@@ -12794,7 +12881,7 @@
           node });
       });
       if(!items.length) return null;
-      /* v7.2.4 轮转圆心：牌桌中心（等候区用座位网格中心），全员绕它逆时针轮转 */
+      /* 轮转圆心：牌桌中心（等候区用座位网格中心），全员绕它走最短弧轮转 */
       const table = document.querySelector('#screen-game .table');
       const lobby = document.querySelector('#lobby-seats');
       const host = (table && table.getBoundingClientRect().width) ? table : lobby;
@@ -12814,13 +12901,14 @@
       const anchor = ((pending.anchor||0) % n + n) % n;
       const disp1Of = it => ((it.to - anchor) % n + n) % n;
       const meItem = items.find(it=>it.from===anchor);
-      const k = meItem ? disp1Of(meItem) : 0; // 第二步逆时针转 k 格，我落底部
+      const k = meItem ? disp1Of(meItem) : 0; // 第二步转 k 格我落底部（方向取最短弧）
       /* 第一步槽位几何：旧画面各槽 rect 按 disp 索引 */
       const slotRect = {};
       items.forEach(it=>{ slotRect[((it.from-anchor)%n+n)%n] = it.rect; });
       const easeInOut = t => t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
       const dur1 = 480;                                  // 第一步互换
-      const dur2 = k ? Math.min(700, 340 + k*80) : 0;   // 第二步全员轮转
+      const effK = k ? Math.min(k, n-k) : 0;             // 最短弧实际格数
+      const dur2 = k ? Math.min(700, 340 + effK*80) : 0; // 第二步全员轮转
       const stagger = 25;                                // 第二步依次出发
       Game.swapAnimTargets = new Set(items.map(it=>it.to));
       Game.swapAnimUntil = Date.now() + dur1 + dur2 + n*stagger + 2000;
@@ -12845,12 +12933,14 @@
         const pol = r => { const cx=r.left+r.width/2, cy=r.top+r.height/2;
           return { cx, cy, a:Math.atan2(cy-C.y,cx-C.x), r:Math.hypot(cx-C.x,cy-C.y) }; };
         const p0 = pol(it.rect), p1 = pol(mid), p2 = pol(tr);
-        /* 第一步最短弧互换；第二步恒逆时针（屏幕角递减）转 k 格 */
+        /* 两步都走最短弧（v7.3.1 怎么近怎么转）：角差归一到 (-π, π]，
+           可顺可逆按角距近者，不强制逆时针 */
         let a1 = p1.a;
         while(a1-p0.a > Math.PI) a1 -= Math.PI*2;
         while(a1-p0.a < -Math.PI) a1 += Math.PI*2;
         let a2 = p2.a;
-        while(a2 >= a1) a2 -= Math.PI*2;
+        while(a2-a1 > Math.PI) a2 -= Math.PI*2;
+        while(a2-a1 < -Math.PI) a2 += Math.PI*2;
         flights.push({ it, ghost, target, done:false, p0, p1, p2, a1, a2,
           delay2: disp1Of(it)*stagger,
           midScX: mid.width/it.rect.width, midScY: mid.height/it.rect.height,
@@ -12897,7 +12987,7 @@
             scX = 1 + (f.midScX-1)*e; scY = 1 + (f.midScY-1)*e;
           } else if(!k || elapsed >= dur1 + f.delay2 + dur2){
             finishOne(f); return;
-          } else {                                  // 第二步：全员逆时针轮转
+          } else {                                  // 第二步：全员最短弧轮转
             allDone = false;
             const t = Math.max(0, (elapsed-dur1-f.delay2)/dur2);
             const e = easeInOut(t);
