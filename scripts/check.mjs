@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.4.0';
+const VERSION = 'v7.4.1';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -520,6 +520,8 @@ else bad('sw.js 拦截范围过宽（跨域请求不应经过缓存）');
   .forEach(m => { if (html.includes(`name="${m}"`)) ok(`index.html 含 ${m}`); else bad(`index.html 缺 ${m}`); });
 if (/<link[^>]+rel="manifest"[^>]+href="\.\/manifest\.webmanifest"/.test(html)) ok('index.html 以相对路径引用 manifest');
 else bad('index.html 未以相对路径引用 ./manifest.webmanifest');
+if (/<link[^>]+rel="apple-touch-icon"[^>]+sizes="180x180"[^>]+href="\.\/icon-180\.png\?v=741"/.test(html)) ok('apple-touch-icon 指向 icon-180.png?v=741（版本参数破 iOS 旧图标缓存）');
+else bad('apple-touch-icon 未指向 icon-180.png?v=741（iOS 会按旧 URL 缓存左偏旧图）');
 if (/if\(\(location\.protocol === 'http:' \|\| location\.protocol === 'https:'\) && 'serviceWorker' in navigator\)/.test(html))
   ok('Service Worker 仅在 http/https 部署环境注册（file:// 双击打开不注册、不报错）');
 else bad('Service Worker 注册缺少协议门卫（单文件 file:// 打开会报错）');
