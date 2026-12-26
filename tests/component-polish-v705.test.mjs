@@ -50,10 +50,10 @@ test('条带位置：增向续滚进位、减向续滚借位，不走回头路',
   assert.deepEqual({ ...digitRollPos('', '5', 1) }, { fromPos: 15, toPos: 15 });
 });
 
-test('toast 堆叠布局：折叠露 3 条压缩分层，展开全部等大', () => {
+test('toast 堆叠布局：折叠露 2 条压缩分层，展开全部等大（v7.3.6 降噪）', () => {
   const { toastStackLayout } = polishFns();
   const folded = toastStackLayout(5, false);
-  assert.equal(folded.filter(l => l.visible).length, 3);
+  assert.equal(folded.filter(l => l.visible).length, 2);
   assert.equal(folded[0].scale, 1);
   assert.ok(folded[1].scale < 1 && folded[2].scale < folded[1].scale);
   assert.ok(folded[1].opacity > folded[2].opacity);
@@ -68,7 +68,7 @@ test('气泡避让：常规在锚点上方居中，箭头回指锚点中心', ()
     { width: 100, height: 30 }, { width: 390, height: 844 }, []);
   assert.equal(pos.side, 'top');
   assert.equal(pos.x, 150);
-  assert.equal(pos.y, 262);
+  assert.equal(pos.y, 266); // v7.3.6 gap 4 贴手牌
   assert.equal(pos.arrowX, 50);
 });
 

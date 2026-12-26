@@ -30,7 +30,7 @@ test('气泡锚手牌上方：下方三座（左下/自己/右下）全部 side=
     const pos = bubblePlace(anchor, { width: 64, height: 26 }, vp, obstacles);
     assert.equal(pos.side, 'top', `cx=${cx} 应锚上方`);
     assert.ok(Math.abs(pos.x + 32 - cx) <= 1, `cx=${cx} 横向居中对齐手牌`);
-    assert.equal(pos.y + 26, anchor.top - 8, '气泡底边在手牌上沿之上 8px');
+    assert.equal(pos.y + 26, anchor.top - 4, '气泡底边在手牌上沿之上 4px（v7.3.6 贴近）');
     assert.ok(pos.x >= 8 && pos.x + 64 <= 390 - 8, '零出屏');
   }
 });

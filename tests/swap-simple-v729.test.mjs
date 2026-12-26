@@ -26,21 +26,21 @@ test('不涉及我时只有第一步，旁人不动', () => {
 });
 
 test('两步时长克制：互换 300 + 轮转封顶 560 + 小错峰', () => {
-  assert.match(fn, /let dur1 = 460;/);
-  assert.match(fn, /const effK = k \? Math\.min\(k, n-k\) : 0;/);
-  assert.match(fn, /let dur2 = k \? Math\.min\(720, 440 \+ effK\*70\) : 0;/);
-  assert.match(fn, /delay2: disp1Of\(it\)\*stagger/);
+  assert.match(fn, /const moveDur = Math\.round\(Math\.min\(3200, Math\.max\(900, maxPath\*2\.1\)\)\);/);
+  assert.match(fn, /disp1Of\(meItem\)/);
+  assert.match(fn, /maxPath\*2\.1/);
+  assert.match(fn, /const stagger = 0;/);
   assert.ok(!fn.includes('stepAng') && !fn.includes('lift'));
 });
 
 test('零闪烁口径保留：克隆冻结、落位摘当前座、虚拟时钟', () => {
   assert.match(html, /\.swap-ghost, \.swap-ghost \*\{ animation:none !important; transition:none !important; \}/);
   assert.match(fn, /\[f\.target, swapPlateEl\(f\.it\.to\)\]/);
-  assert.match(fn, /Math\.min\(34, Math\.max\(0, now-lastNow\)\)/);
+  assert.match(fn, /Math\.min\(25, Math\.max\(0, now-lastNow\)\)/);
   assert.match(fn, /if\(reducedMotion\(\)\) return;/);
 });
 
-test('版本与协议：APP v7.3.5，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.3\.5'/);
+test('版本与协议：APP v7.3.6，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.3\.6'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

@@ -48,12 +48,12 @@ test('换座最短弧：两步角差归一 (-π,π]，时长按实际格数 effK
   assert.match(fn, /while\(a2-a1 > Math\.PI\) a2 -= Math\.PI\*2;/);
   assert.match(fn, /while\(a2-a1 < -Math\.PI\) a2 \+= Math\.PI\*2;/);
   assert.ok(!fn.includes('while(a2 >= a1)')); // 旧恒逆时针已删
-  assert.match(fn, /const effK = k \? Math\.min\(k, n-k\) : 0;/);
-  assert.match(fn, /let dur2 = k \? Math\.min\(720, 440 \+ effK\*70\) : 0;/);
+  assert.match(fn, /disp1Of\(meItem\)/);
+  assert.match(fn, /maxPath\*2\.1/);
   // 两步逻辑保留 + 零闪烁口径保留
   assert.match(fn, /const disp1Of = it => \(\(it\.to - anchor\) % n \+ n\) % n;/);
   assert.match(html, /\.swap-ghost, \.swap-ghost \*\{ animation:none !important; transition:none !important; \}/);
-  assert.match(fn, /Math\.min\(34, Math\.max\(0, now-lastNow\)\)/);
+  assert.match(fn, /Math\.min\(25, Math\.max\(0, now-lastNow\)\)/);
 });
 
 test('首页海报感：三牌+标题分档放大，按钮区不动', () => {
@@ -65,8 +65,8 @@ test('首页海报感：三牌+标题分档放大，按钮区不动', () => {
   assert.ok(!/btn-start|home-alt-row|home-main-row/.test(block.split('4) 首页海报感')[1] || ''));
 });
 
-test('版本与协议：APP v7.3.5，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.3\.5'/);
+test('版本与协议：APP v7.3.6，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.3\.6'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
-  assert.match(html, /class="app-version">v7\.3\.5</);
+  assert.match(html, /class="app-version">v7\.3\.6</);
 });

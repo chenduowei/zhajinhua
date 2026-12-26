@@ -51,10 +51,11 @@ test('菜单换座位/结束本场图标贴切', () => {
   assert.match(html, /<symbol id="i-swap"/);
   assert.match(html, /<symbol id="i-door"/);
   assert.match(html, /id="btn-swap"[^>]*><svg class="ic" aria-hidden="true"><use href="#i-swap"\/>/);
-  assert.match(html, /id="btn-settle"[^>]*><svg class="ic" aria-hidden="true"><use href="#i-door"\/>/);
+  assert.match(html, /id="btn-settle"[^>]*><svg class="ic" aria-hidden="true"><use href="#i-flag"\/>/); // v7.3.6 结束=旗帜、离开=门
+  assert.match(html, /id="btn-exit"[^>]*><svg class="ic" aria-hidden="true"><use href="#i-door"\/>/);
 });
 
-test('版本与协议：APP v7.3.5，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.3\.5'/);
+test('版本与协议：APP v7.3.6，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.3\.6'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

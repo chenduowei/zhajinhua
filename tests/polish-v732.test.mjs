@@ -13,15 +13,15 @@ test('竖屏 7-8 人间隙约 5px：舱高 100/104、320 档 92/98', () => {
   assert.match(block, /height:92px; margin-top:-46px; --bet-bottom:35px/);
   assert.match(html, /8:\[\[50,84\.5\],\[13,75\],\[13,46\],\[16\.5,17\.5\],\[50,11\.5\],\[83\.5,17\.5\],\[87,46\],\[87,75\]\]/);
 });
-test('换座克制：时长 300+≤560、错峰 10、正弦缓动', () => {
-  assert.match(fn, /let dur1 = 460;/);
-  assert.match(fn, /Math\.min\(720, 440 \+ effK\*70\)/);
-  assert.match(fn, /const stagger = 6;/);
+test('换座克制：降速时长、零错峰、正弦缓动（v7.3.6）', () => {
+  assert.match(fn, /const moveDur = Math\.round\(Math\.min\(3200, Math\.max\(900, maxPath\*2\.1\)\)\);/);
+  assert.match(fn, /单轨迹：p0→p1/);
+  assert.match(fn, /const stagger = 0;/);
   assert.match(fn, /Math\.cos\(Math\.PI\*t\)/);
 });
 test('换座弦线微弧：路径短、峰值速度低', () => {
-  assert.match(fn, /const arc=\(A,B,e\)=>/);
-  assert.match(fn, /Math\.min\(5,len\*\.02\)/);
+  assert.match(fn, /单轨迹：p0→p1/);
+  assert.match(fn, /Math\.min\(2, f\.pathLen\*\.01\)/);
 });
 test('互动面板悬浮不挤桌：牌桌 transform none、贴坞底毛玻璃', () => {
   assert.match(block, /#screen-game:has\(#interact-tray:not\(\[hidden\]\)\) \.table-wrap\{ transform:none; \}/);

@@ -5970,6 +5970,114 @@
       }
       .pot-amount,.seat .plate .chips,.bet-amt,.roll-num{
         font-variant-numeric:tabular-nums; background:none; }
+
+      /* v7.3.6 九条打磨（2026-12-26 用户实测）：
+         1) 气泡贴手牌见 bubblePlace（侵入深度打分替面积打分，1px 擦边
+            不再把气泡吓退 100px+；gap 8→4）；
+         2) 加注圆角对称：旧 :first/:last-child 按 DOM 算，末档隐藏时
+            可见末钮是直角——改 JS 按可见钮打 .rc-first/.rc-last；
+         3) 换座零缩放/降速见 playSwapAnim；克隆去毛玻璃降合成成本；
+         4) 互动气泡闪烁根因：.placed 入场动画 !important 压过 .no-anim，
+            每次重渲染重播 opacity 0→1——no-anim 明确压回；同槽轮换
+            取消 140ms 延迟空窗，胶囊与气泡同帧交叉淡化；
+         5) 比牌手牌上跳根因：.seat.cmp-eligible 整座 translateY(-5px)，
+            改只亮名牌、手牌零位移；
+         6) toast 降噪：同屏折叠只露 2 条、总量上限 3、同类合并、
+            时长收敛、弱阴影无弹簧缩放，顶部居中不变；
+         7) 结算条去黑底：主题面板渐变 + 金色柔光 + 金线，三主题协调；
+         8) 互动面板严丝合缝见 syncInteractTray（外框=提示行+操作区/
+            结算条并集），入场只淡入不缩放位移，首帧即对齐；
+         9) 菜单图标查重：主题改调色盘、震动改振动波、踢出改人形×、
+            结束改旗帜、离开用门，全菜单互不重复。 */
+      .raise-row{ overflow:hidden; border-radius:14px; }
+      .raise-row > .raise-chip{ border-radius:0; box-shadow:none; }
+      .raise-row > .raise-chip.rc-first{ border-radius:14px 0 0 14px; }
+      .raise-row > .raise-chip.rc-last{ border-radius:0 14px 14px 0; }
+      .raise-row > .raise-chip.rc-first.rc-last{ border-radius:14px; }
+      .raise-row > .raise-chip:not(.rc-last){ box-shadow:inset -1px 0 0 rgba(255,255,255,.18); }
+      .seat.cmp-eligible{ transform:none; transition:none; }
+      .seat.cmp-eligible .plate{
+        border-color:rgba(255,217,122,.95);
+        box-shadow:0 0 0 2px rgba(255,217,122,.55), 0 0 18px rgba(232,193,90,.45), 0 4px 10px rgba(0,0,0,.35);
+      }
+      .seat .bubble.no-anim.placed,.seat.pos-tl .bubble.no-anim.placed,
+      .seat.pos-tr .bubble.no-anim.placed,.seat.pos-tc .bubble.no-anim.placed,
+      .seat.has-hlabel .bubble.no-anim.placed{ animation:none !important; }
+      .seat .bubble.swap-in{ animation-delay:0s; }
+      .seat .bubble.placed{ animation:bubble-pop .18s var(--ease-io) both !important; }
+      @keyframes bubble-pop{ from{ opacity:0; scale:.94; } to{ opacity:1; scale:1; } }
+      .seat-hand-label{ transition:opacity .14s var(--ease-io), transform .14s var(--ease-io); }
+      .swap-ghost{ will-change:transform,opacity; }
+      .swap-ghost .plate,.swap-ghost .bubble{
+        backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+      .toast-item{
+        background:color-mix(in srgb, var(--panel) 90%, transparent);
+        border-color:rgba(255,252,240,.10); border-radius:999px;
+        padding:.34rem .42rem .34rem .8rem; font-size:12.5px; line-height:1.4;
+        box-shadow:0 10px 26px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,252,240,.07);
+        transition:transform .24s var(--ease-io), opacity .2s var(--ease-io), margin .24s var(--ease-io);
+        animation:toast-in-top .24s var(--ease-io) both; }
+      @keyframes toast-in-top{ from{ opacity:0; transform:translateY(-6px); } to{ opacity:1; transform:translateY(0); } }
+      .toast-item.leaving{ transform:translateY(-4px) !important; }
+      .toast-item .toast-x{ background:transparent; opacity:.55; }
+      .result-strip{
+        background:
+          radial-gradient(120% 190% at 50% -60%, rgba(246,227,174,.20) 0%, rgba(246,227,174,0) 55%),
+          linear-gradient(180deg, color-mix(in srgb, var(--panel) 88%, white 7%), color-mix(in srgb, var(--panel2) 94%, var(--felt-deep) 6%));
+        border:1px solid var(--gold-border-hi); border-top:1px solid rgba(246,227,174,.42);
+        box-shadow:0 10px 26px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,252,240,.14),
+          inset 0 -1px 0 rgba(246,227,174,.10);
+        color:var(--ink); }
+      @media (max-width:640px){
+        .result-strip.has-rebuy .rs-text,.result-strip.has-rebuy .rs-btns{
+          background:
+            radial-gradient(120% 190% at 50% -60%, rgba(246,227,174,.18) 0%, rgba(246,227,174,0) 55%),
+            linear-gradient(180deg, color-mix(in srgb, var(--panel) 90%, white 6%), var(--panel2));
+          border:1px solid var(--gold-border-hi);
+          box-shadow:0 10px 24px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,252,240,.12); }
+      }
+      .interact-tray{
+        transform:none; box-sizing:border-box; justify-content:center;
+        animation:tray-fade .18s var(--ease-io) both; overflow:hidden; }
+      @keyframes tray-fade{ from{ opacity:0; } to{ opacity:1; } }
+      .interact-tray .emoji-bar{
+        flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden;
+        justify-content:flex-start; scrollbar-width:none; padding:2px; }
+      .interact-tray .emoji-bar::-webkit-scrollbar{ display:none; }
+      .interact-tray .emoji-btn,.interact-tray .phrase-btn{ flex:none; }
+      /* 10) 倒计时环绕名牌胶囊（用户批准）：头像光环去掉，细环贴胶囊
+         外沿（inset -3px、2px 带宽、conic 遮罩只留环带）走进度；
+         自己回合金线边框让位（border 透明+去内金线），不叠两圈；
+         他人回合旧 2px 外圈阴影同步撤掉，只留柔光。环是伪元素浮层，
+         零布局位移，不遮昵称/筹码/徽章（徽章 z 更高）。 */
+      @property --turn-pct{ syntax:'<number>'; inherits:true; initial-value:1; }
+      .seat .plate.turn-ring{ transition:--turn-pct 1s linear; border-color:rgba(255,217,122,.16); }
+      .seat.me .plate.turn-ring{ border-color:transparent;
+        box-shadow:0 2px 8px rgba(0,0,0,.3); }
+      .seat.turn .plate{ box-shadow:0 0 18px rgba(232,193,90,.34), 0 6px 14px rgba(0,0,0,.42); }
+      .seat .plate.turn-ring::after{
+        content:''; position:absolute; inset:-3px; border-radius:17px; padding:2px;
+        background:conic-gradient(from -90deg,
+          var(--ring-c,#f6e3ae) calc(var(--turn-pct,1) * 1turn),
+          rgba(255,255,255,.13) 0);
+        -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        -webkit-mask-composite:xor;
+        mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        mask-composite:exclude;
+        pointer-events:none; z-index:2;
+        filter:drop-shadow(0 0 4px rgba(246,227,174,.35));
+      }
+      .seat .plate.turn-ring.urgent::after{ animation:plate-ring-urgent 1s var(--ease-io) infinite; }
+      @keyframes plate-ring-urgent{ 0%,100%{ opacity:1; } 50%{ opacity:.55; } }
+      /* 11) 结算弹窗顶部赢家手牌与下方明细手牌严格同尺寸（用户定）：
+         旧手机档继承小牌 24–27px、桌面 46px，与明细 33/29px 都不齐——
+         统一跟 .sd-cards .pcard 同档 33px（明细 ≤380px 的 29px 旧规被后置 33px 覆盖，实测恒 33） */
+      .modal .win-cards{ gap:6px; margin:12px 0; }
+      .modal .win-cards .pcard{ --w:33px; }
+      @media (prefers-reduced-motion: reduce){
+        .interact-tray,.toast-item,.seat .plate.turn-ring.urgent::after{ animation:none !important; }
+        .seat .plate.turn-ring{ transition:none; }
+      }
     </style>
   </head>
   <body>
@@ -5995,6 +6103,10 @@
         <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 7h13"/><path d="M14 3.5 17.5 7 14 10.5"/><path d="M20 17H7"/><path d="M10 13.5 6.5 17 10 20.5"/></symbol>
         <symbol id="i-door" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h8"/><path d="M10 12h11"/><path d="M17.5 8 21 12l-3.5 4"/></symbol>
         <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 4.5H4v11h4.5V20l4.8-4.5H20z"/><path d="M7.5 8.5h9M7.5 11.8h6"/></symbol>
+        <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.9 1.8-1.8 0-.7-.4-1.1-.4-1.8 0-.8.7-1.4 1.6-1.4h1.7A4.3 4.3 0 0 0 21 11.2C20.8 6.9 16.9 3.5 12 3.5z"/><circle cx="7.6" cy="10.2" r="1.15" fill="currentColor" stroke="none"/><circle cx="11.2" cy="7.2" r="1.15" fill="currentColor" stroke="none"/><circle cx="15.4" cy="9" r="1.15" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="i-vibrate" viewBox="0 0 24 24"><rect x="9" y="5" width="6" height="14" rx="1.8"/><path d="M5.8 8.5a5 5 0 0 0 0 7M18.2 8.5a5 5 0 0 1 0 7M3.2 6a8.6 8.6 0 0 0 0 12M20.8 6a8.6 8.6 0 0 1 0 12"/></symbol>
+        <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.5 21.5v-18"/><path d="M5.5 4.2c3.2-1.7 6 .9 9.2-.6 1.3-.6 2.6-.7 3.8-.3v8.2c-1.2-.4-2.5-.3-3.8.3-3.2 1.5-6-1.1-9.2.6"/></symbol>
+        <symbol id="i-user-x" viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.6"/><path d="M3.8 20.2c.8-3.2 3.2-4.9 6.2-4.9 1.5 0 2.9.4 4 1.3"/><path d="M16.2 15.8l4.6 4.6M20.8 15.8l-4.6 4.6"/></symbol>
       </defs>
     </svg>
     <!-- ================= HOME（欢迎页已合一：进应用即此页） ================= -->
@@ -6167,7 +6279,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.3.5</p>
+        <p class="app-version">v7.3.6</p>
       </div>
     </section>
 
@@ -6219,14 +6331,14 @@
           <button class="gm-row" id="btn-spec-join" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-cards"/></svg><span class="gm-label">申请入座</span></button>
           <button class="gm-row" id="btn-to-spec" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg><span class="gm-label">转观战</span></button>
           <button class="gm-row" id="btn-summary-peek" type="button"><svg class="ic" aria-hidden="true"><use href="#i-ledger"/></svg><span class="gm-label">查看总结算</span></button>
-          <button class="gm-row" id="btn-theme-menu" type="button"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg><span class="gm-label">牌桌主题</span><span class="gm-state" id="theme-state">经典绿</span></button>
+          <button class="gm-row" id="btn-theme-menu" type="button"><svg class="ic" aria-hidden="true"><use href="#i-palette"/></svg><span class="gm-label">牌桌主题</span><span class="gm-state" id="theme-state">经典绿</span></button>
           <button class="gm-row" id="btn-sound-menu" type="button" aria-pressed="true"><svg class="ic snd-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z"/><path class="snd-arc a1" d="M16.2 9a4.4 4.4 0 0 1 0 6"/><path class="snd-arc a2" d="M18.6 6.4a8 8 0 0 1 0 11.2"/><path class="snd-slash" d="M4.5 4.5l15 15"/></svg><span class="gm-label">音效</span><span class="gm-state" id="sound-state">开</span></button>
-          <button class="gm-row" id="btn-haptics-menu" type="button" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-flame"/></svg><span class="gm-label">震动</span><span class="gm-state" id="haptics-state">开</span></button>
+          <button class="gm-row" id="btn-haptics-menu" type="button" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-vibrate"/></svg><span class="gm-label">震动</span><span class="gm-state" id="haptics-state">开</span></button>
           <button class="gm-row" id="btn-voice" type="button"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span class="gm-label">语音</span><span class="gm-state" id="voice-state">关</span></button>
           <button class="gm-row" id="btn-transfer" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg><span class="gm-label">转让房主</span></button>
-          <button class="gm-row danger" id="btn-kick" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span class="gm-label">踢出玩家</span></button>
-          <button class="gm-row danger" id="btn-settle" type="button"><svg class="ic" aria-hidden="true"><use href="#i-door"/></svg><span class="gm-label">结束本场</span></button>
-          <button class="gm-row danger" id="btn-exit" type="button"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span class="gm-label">离开牌桌</span></button>
+          <button class="gm-row danger" id="btn-kick" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-user-x"/></svg><span class="gm-label">踢出玩家</span></button>
+          <button class="gm-row danger" id="btn-settle" type="button"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span class="gm-label">结束本场</span></button>
+          <button class="gm-row danger" id="btn-exit" type="button"><svg class="ic" aria-hidden="true"><use href="#i-door"/></svg><span class="gm-label">离开牌桌</span></button>
         </div>
       </div>
       <!-- 全部记录入口已并入顶栏聊天面板（面板内「对局记录 / 聊天」双页签）：
@@ -6558,7 +6670,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.3.5';
+    const APP_VERSION = 'v7.3.6';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -6820,16 +6932,28 @@
     }
     /* toast 堆叠布局：depth 0 为最新（最前）；折叠时旧条缩放下沉露边，
        最多露 3 条（depth>=3 隐藏）；展开时全部等大纵列 */
+    /* v7.3.6 降噪：折叠只露 2 条（最新全显 + 一条露边），展开全显 */
     function toastStackLayout(count, expanded){
       const out = [];
       for(let d = 0; d < count; d++){
-        if(expanded) out.push({ depth:d, scale:1, opacity:1, shiftY:0, marginTop:d ? 8 : 0, visible:true });
+        if(expanded) out.push({ depth:d, scale:1, opacity:1, shiftY:0, marginTop:d ? 6 : 0, visible:true });
         else if(d === 0) out.push({ depth:d, scale:1, opacity:1, shiftY:0, marginTop:0, visible:true });
-        else if(d === 1) out.push({ depth:d, scale:.96, opacity:.85, shiftY:-3, marginTop:-37, visible:true });
-        else if(d === 2) out.push({ depth:d, scale:.92, opacity:.6, shiftY:-6, marginTop:-41, visible:true });
-        else out.push({ depth:d, scale:.9, opacity:0, shiftY:-10, marginTop:-40, visible:false });
+        else if(d === 1) out.push({ depth:d, scale:.97, opacity:.5, shiftY:-2, marginTop:-37, visible:true });
+        else out.push({ depth:d, scale:.95, opacity:0, shiftY:-4, marginTop:-40, visible:false });
       }
       return out;
+    }
+    /* v7.3.6 同类合并键：进出/掉线/重连/换座/语音等同类动态只留最新一条，
+       不再一人一条刷屏；其余文案以全文为键（同文案刷新计时，旧口径） */
+    function toastMergeKey(msg){
+      const t = String(msg || '');
+      if(/加入了|开始观战/.test(t)) return 'join';
+      if(/离开了|已掉线|连接已断开/.test(t)) return 'leave';
+      if(/重新连接|已重新连接|重连成功/.test(t)) return 'reconnect';
+      if(/换了座位|换到了空位/.test(t)) return 'swap';
+      if(/^语音/.test(t)) return 'voice';
+      if(/信令通道异常|联机服务暂时异常|连接超时|跨网连接受阻/.test(t)) return 'net';
+      return t;
     }
     /* 气泡锚定（v7.3.3 八人零遮挡）：默认锚手牌上方居中（v7.1.0 口径
        不变），但上方候选与邻座名牌/底池真重叠时不再硬压——先在上方
@@ -6839,24 +6963,33 @@
        下方三座口径与 v7.1.0 一致；箭头回指锚点中心并钳在气泡边内 */
     function bubblePlace(anchor, size, viewport, obstacles, opts){
       const pad = (opts && opts.pad != null) ? opts.pad : 8;
-      const gap = (opts && opts.gap != null) ? opts.gap : 8;
+      const gap = (opts && opts.gap != null) ? opts.gap : 4; // v7.3.6 贴手牌 gap 8→4
       const cx = anchor.left + anchor.width / 2, cy = anchor.top + anchor.height / 2;
       const cand = [];
-      [0, -0.28, 0.28, -0.55, 0.55, -0.83, 0.83, -1.1, 1.1, -1.38, 1.38, -1.65, 1.65].forEach(fx=>{
-        [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 28].forEach(dy=>{
-          cand.push({ side:'top', pref:Math.abs(fx)*160 + dy*6,
+      /* v7.3.6 候选加密（横移步长 .14 宽）+ 距离按像素计价：
+         旧 pref 与面积重叠罚分量纲失衡——气泡底边与邻座名牌擦边
+         1-3px（面积罚分上千）就把气泡横移 83-118px 远离手牌，
+         正是用户说的「离手牌太远」。新罚分按侵入深度 min(ox,oy)
+         平方计：擦边只需下贴 2-4px（更贴手牌）即可避开，深压
+         名牌/底池仍重罚横移/翻侧，零遮挡口径不变 */
+      [0, -0.14, 0.14, -0.28, 0.28, -0.42, 0.42, -0.56, 0.56, -0.7, 0.7,
+       -0.84, 0.84, -0.98, 0.98, -1.12, 1.12, -1.26, 1.26, -1.4, 1.4].forEach(fx=>{
+        [0, 2, 4, 6, 8, 10, 12, 16, 20, 24].forEach(dy=>{
+          cand.push({ side:'top', pref:Math.abs(fx)*size.width*2.2 + dy*4 + Math.max(0, dy-gap)*18,
             x:cx - size.width / 2 + fx*size.width, y:anchor.top - gap - size.height + dy });
         });
       });
       cand.push(
-        { side:'left',   pref:300, x:anchor.left - gap - size.width, y:cy - size.height / 2 },
-        { side:'right',  pref:300, x:anchor.right + gap, y:cy - size.height / 2 },
-        { side:'bottom', pref:600, x:cx - size.width / 2, y:anchor.bottom + gap }
+        { side:'left',   pref:260, x:anchor.left - gap - size.width, y:cy - size.height / 2 },
+        { side:'right',  pref:260, x:anchor.right + gap, y:cy - size.height / 2 },
+        { side:'bottom', pref:520, x:cx - size.width / 2, y:anchor.bottom + gap }
       );
-      const overlap = (x, y, r) => {
+      const overlapPen = (x, y, r) => {
         const ox = Math.max(0, Math.min(x + size.width, r.right) - Math.max(x, r.left));
         const oy = Math.max(0, Math.min(y + size.height, r.bottom) - Math.max(y, r.top));
-        return ox * oy;
+        if(!ox || !oy) return 0;
+        const pen = Math.min(ox, oy);
+        return pen * pen * 10 + ox * oy * 0.5;
       };
       let best = null;
       cand.forEach(c=>{
@@ -6867,8 +7000,8 @@
           overflow:Math.max(0, pad - c.x) * size.height + Math.max(0, c.x + size.width - (viewport.width - pad)) * size.height
             + Math.max(0, pad - c.y) * size.width + Math.max(0, c.y + size.height - (viewport.height - pad)) * size.width
         };
-        let score = pl.overflow * 0.1 + c.pref + overlap(pl.x, pl.y, anchor) * 4; // shift 钳位优先于横移；下贴不压手牌
-        (obstacles || []).forEach(r=>{ score += overlap(pl.x, pl.y, r) * 6; });
+        let score = pl.overflow * 0.1 + c.pref + overlapPen(pl.x, pl.y, anchor) * 0.5; // 下贴轻吻手牌上沿可接受，深压才罚
+        (obstacles || []).forEach(r=>{ score += overlapPen(pl.x, pl.y, r); });
         if(!best || score < best.score) best = { ...pl, score };
       });
       const arrowX = Math.min(Math.max(cx - best.x, 14), Math.max(14, size.width - 14));
@@ -6993,7 +7126,7 @@
         // v7.0.6 折叠露边按本条实际高度算（底边只比上一条多露 5px）：两行长提示在
         // 后层也不把堆叠撑高，顶部居中时底边不压顶部座位手牌
         it.el.style.marginTop = (!ToastStack.expanded && i > 0)
-          ? (5 - it.el.offsetHeight) + 'px'
+          ? (4 - it.el.offsetHeight) + 'px' // v7.3.6 露边 5→4px，更安静
           : L.marginTop + 'px';
         it.el.style.opacity = L.opacity;
         it.el.style.zIndex = String(100 - i);
@@ -7026,12 +7159,19 @@
     }
     function pushToastStack(msg, ms){
       const box = $('#toast-stack'); if(!box) return;
-      const dup = ToastStack.items.find(it=>it.msg === msg);
+      /* v7.3.6 降噪：默认 2200ms、长提示封顶 3200ms（展开暂停计时
+         仍可细读）；同类动态合并为最新一条文案，不叠条刷屏 */
+      const dur = Math.min(ms || 2200, 3200);
+      const key = toastMergeKey(msg);
+      const dup = ToastStack.items.find(it=>it.key === key);
       if(dup){
         ToastStack.items.splice(ToastStack.items.indexOf(dup), 1);
         ToastStack.items.unshift(dup);
         box.prepend(dup.el);
-        dup.remaining = ms || 2600;
+        dup.msg = msg;
+        const txtEl = dup.el.querySelector('span');
+        if(txtEl) txtEl.textContent = msg;
+        dup.remaining = dur;
         if(!ToastStack.expanded) toastArmTimer(dup);
         layoutToasts();
         return;
@@ -7043,7 +7183,7 @@
       x.type = 'button'; x.className = 'toast-x'; x.textContent = '×';
       x.setAttribute('aria-label', '关闭提示');
       el.append(txt, x);
-      const it = { msg, el, remaining: ms || 2600, expires: 0, timer: 0, dragging:false };
+      const it = { msg, key, el, remaining: dur, expires: 0, timer: 0, dragging:false };
       x.addEventListener('click', e=>{ e.stopPropagation(); dismissToast(it); });
       /* 横滑关闭（sonner swipe）：拖动跟手，超 60px 甩出关闭，否则回弹；
          轻点（位移小）切换展开/折叠（手机无 hover） */
@@ -7072,7 +7212,7 @@
       el.addEventListener('pointercancel', endDrag);
       box.prepend(el);
       ToastStack.items.unshift(it);
-      while(ToastStack.items.length > 5) dismissToast(ToastStack.items[ToastStack.items.length - 1]);
+      while(ToastStack.items.length > 3) dismissToast(ToastStack.items[ToastStack.items.length - 1]); // v7.3.6 总量上限 5→3
       if(!ToastStack.expanded) toastArmTimer(it);
       else { it.expires = Date.now() + it.remaining; }
       layoutToasts();
@@ -8575,6 +8715,12 @@
           ((Game.swapAnimTargets && Game.swapAnimTargets.has(seatIdx) && Date.now() < Game.swapAnimUntil) ? ' swap-hidden' : '');
         seat.style.left = x+'%'; seat.style.top = y+'%';
         seat.dataset.seat = seatIdx;
+        /* v7.3.6 换座落位交叉淡化抗重渲染：淡化窗内座位被重建时
+           新座位直接带当前 --swap-reveal 透明度，不全显与克隆叠亮闪烁 */
+        if(Game.swapRevealSet && Game.swapRevealSet.has(seatIdx)){
+          seat.classList.add('swap-reveal');
+          seat.style.setProperty('--swap-reveal', String(Game.swapRevealVal || 0));
+        }
         if(Game.swapMode && seatIdx!==view.you){ seat.classList.add('swap-pick');
           seat.addEventListener('click', ()=>{ onSwapPick(seatIdx); }); }
         let cards = '';
@@ -8680,9 +8826,11 @@
         const bubble = (actBubState && actBubState.show && !(isMeSeat && labelHtml) && !(foldHold && p.lastAction==='比牌落败')) ? `<div class="bubble${actBubState.fresh?'':' no-anim'}" data-act-bub="${actBubKey}" aria-hidden="true">${esc(p.lastAction)}</div>` : '';
         const isTurn = view.phase==='playing' && view.turn===seatIdx;
         const pctLeft = view.turnLeft!=null ? Math.max(0,Math.min(1, view.turnLeft/(view.turnSecs||20))) : 1;
-        const circ = 2*Math.PI*21;
-        const ring = isTurn && view.turnLeft!=null ? `<svg class="timer-ring ${view.turnLeft<=10?'urgent':''}" width="46" height="46" viewBox="0 0 46 46"><circle class="bg" cx="23" cy="23" r="21"></circle><circle class="fg" cx="23" cy="23" r="21" style="stroke:${ringColor(view.turnLeft)}" stroke-dasharray="${circ}" stroke-dashoffset="${circ*(1-pctLeft)}"></circle></svg>` : '';
-        // v6.10.1 倒计时只留头像环+底部秒数药丸，删头像秒徽（头像只剩庄家徽）
+        // v7.3.6 倒计时环绕整个名牌胶囊（头像光环去掉）：进度/颜色走
+        // plate 上的 CSS 变量，轻量 tick 原地改变量，不重建 DOM
+        const ringCls = isTurn && view.turnLeft!=null ? ' turn-ring' + (view.turnLeft<=10 ? ' urgent' : '') : '';
+        const ringStyle = ringCls ? ` style="--turn-pct:${pctLeft.toFixed(3)};--ring-c:${ringColor(view.turnLeft)}"` : '';
+        // v6.10.1 倒计时只留胶囊环+底部秒数药丸，删头像秒徽（头像只剩庄家徽）
         const secBadge = '';
         const dealerBadge = (view.dealer===seatIdx) ? '<span class="dealer-badge">庄</span>' : '';
         // 筹码字号按位数阶梯（v3.12）：≤4 位全尺寸 / 5–6 位 .d5 / ≥7 位 .d7，金额一位不截断；
@@ -8729,7 +8877,7 @@
         if(bubble && p.lastAction) ariaParts.push('刚刚' + p.lastAction);
         seat.setAttribute('aria-label', ariaParts.join('，'));
         seat.innerHTML = `${bubble}${isFollowed && !labelHtml ? '<span class="follow-tag" aria-hidden="true">正在关注</span>' : ''}<div class="cards" aria-hidden="true">${cards}</div>${betPill}
-          <div class="plate ${nmCls.split(' ')[1]}" aria-hidden="true"><span class="avatar-wrap">${ring}${secBadge}<span class="avatar ${avCls(p.color)}${isMeSeat && careerFrameTier() ? ' frame-'+careerFrameTier() : '' }">${esc((p.name||'?').slice(0,1))}</span>${dealerBadge}</span>
+          <div class="plate ${nmCls.split(' ')[1]}${ringCls}"${ringStyle} aria-hidden="true"><span class="avatar-wrap">${secBadge}<span class="avatar ${avCls(p.color)}${isMeSeat && careerFrameTier() ? ' frame-'+careerFrameTier() : '' }">${esc((p.name||'?').slice(0,1))}</span>${dealerBadge}</span>
           <span class="nm">${esc(p.name)}</span><span class="${chipsCls}"><span class="static-num">${esc(fmtPlateChips(dispChips))}</span></span>${stateDot}</div>
           ${labelHtml}`;
         if(Game.cmpArm && cmpEligible(view, seatIdx)){
@@ -8938,6 +9086,7 @@
       $('#center-msg').textContent = (duelPending || view.phase==='ended') ? '' : (view.centerMsg || '');
       $('#pill-room').textContent = Game.mode==='single' ? '单机练习' : ('房号 ' + Game.code);
       renderActions(view);
+      syncInteractTray(); // v7.3.6 面板开着时随操作区/结算条几何重对齐
       if(!outcomeHold(view)) renderLog(view.log); // 决胜仪式未落定：记录胜负行扣留
       restoreBubbles();   // 座位重建后贴回未到期的互动气泡（固定 3 秒）
       placeAllBubbles();  // v7.0.5 行动/聊天/表情气泡 flip/shift 避让
@@ -9050,13 +9199,12 @@
       setTurnCount(view);
       if(view.phase==='playing' && view.turn!=null && view.turnLeft!=null){
         const seatEl = document.querySelector(`.seat[data-seat="${view.turn}"]`);
-        const ring = seatEl ? seatEl.querySelector('.timer-ring') : null;
-        if(ring){
+        const plate = seatEl ? seatEl.querySelector('.plate.turn-ring') : null;
+        if(plate){
           const pctLeft = Math.max(0, Math.min(1, view.turnLeft/(view.turnSecs||20)));
-          const circ = 2*Math.PI*21;
-          const fg = ring.querySelector('.fg');
-          if(fg){ fg.setAttribute('stroke-dashoffset', String(circ*(1-pctLeft))); fg.style.stroke = ringColor(view.turnLeft); }
-          ring.classList.toggle('urgent', view.turnLeft<=10);
+          plate.style.setProperty('--turn-pct', pctLeft.toFixed(3));
+          plate.style.setProperty('--ring-c', ringColor(view.turnLeft));
+          plate.classList.toggle('urgent', view.turnLeft<=10);
         }
         // v6.10.1 头像秒徽已删：轻量 tick 只更新倒计时环，秒数看底部药丸
       }
@@ -10400,19 +10548,19 @@
         sels.forEach(sel=>{
           const el = se.querySelector(sel); if(!el) return;
           const r = el.getBoundingClientRect();
-          if(r.width && r.height) obstacles.push({ left:r.left-3, right:r.right+3, top:r.top-3, bottom:r.bottom+3 }); // 3px 安全边防贴边
+          if(r.width && r.height) obstacles.push({ left:r.left-1, right:r.right+1, top:r.top-1, bottom:r.bottom+1 }); // v7.3.6 安全边 3→1px：3px 把擦边放大成深压、气泡被吓退
         });
       });
       const potEl = document.querySelector('.table-center');
       if(potEl){ const r = potEl.getBoundingClientRect();
         if(r.width) obstacles.push({ left:r.left + r.width*.28, right:r.right - r.width*.28,
-          top:r.top-3, bottom:r.bottom+3 }); }
+          top:r.top-1, bottom:r.bottom+1 }); }
       /* v7.3.5 单注行比底池内容列宽，320 档气泡曾盖住「单注」二字：
          单注行实测矩形单独入障碍集 */
       const stakeEl = document.querySelector('.stake-line');
       if(stakeEl && stakeEl.textContent){ const r = stakeEl.getBoundingClientRect();
-        if(r.width) obstacles.push({ left:r.left-3, right:r.right+3, top:r.top-3, bottom:r.bottom+3 }); }
-      const size = { width:bub.offsetWidth, height:Math.max(bub.offsetHeight, 28) }; // 表情字形落位后可能长高 2px，按最小高算防贴边
+        if(r.width) obstacles.push({ left:r.left-3, right:r.right+3, top:r.top-1, bottom:r.bottom+1 }); }
+      const size = { width:bub.offsetWidth, height:bub.offsetHeight }; // v7.3.6 按实高落位：旧 min 28 把气泡顶离手牌 4-6px
       if(!size.width) return;
       const pos = bubblePlace(anchor, size, { width:window.innerWidth, height:window.innerHeight }, obstacles);
       const sr = seatEl.getBoundingClientRect();
@@ -10527,6 +10675,32 @@
       const tray = $('#interact-tray'); if(tray) tray.hidden = true;
       const btn = $('#btn-interact'); if(btn) btn.setAttribute('aria-expanded','false');
     }
+    /* v7.3.6 互动面板严丝合缝：外框对齐操作坞内容并集——提示行
+       （互动/回合提示/秒数）+ 操作区按钮行，结算条呈现时并集含
+       结算条（补码条更高时以其为准）；四边偏差 0，打开不挤牌桌、
+       不压自己名牌（面板顶=提示行顶，名牌在坞上方）。状态变化
+       （renderActions）与视口缩放时开着就重对齐 */
+    function syncInteractTray(){
+      const tray = $('#interact-tray'), dock = document.querySelector('.actionbar');
+      if(!tray || !dock || tray.hidden) return false;
+      const parts = ['.dock-top', '#action-btns', '#result-strip']
+        .map(sel=>document.querySelector(sel))
+        .filter(el=>el && !el.hidden && el.getClientRects().length);
+      if(!parts.length) return false;
+      const rs = parts.map(el=>el.getBoundingClientRect());
+      const left = Math.min(...rs.map(r=>r.left)), right = Math.max(...rs.map(r=>r.right));
+      const top = Math.min(...rs.map(r=>r.top)), bottom = Math.max(...rs.map(r=>r.bottom));
+      const d = dock.getBoundingClientRect();
+      tray.style.left = (left - d.left - dock.clientLeft) + 'px';
+      tray.style.top = (top - d.top - dock.clientTop) + 'px';
+      tray.style.width = (right - left) + 'px';
+      tray.style.height = (bottom - top) + 'px';
+      tray.style.bottom = 'auto';
+      tray.style.transform = 'none';
+      return true;
+    }
+    window.addEventListener('resize', ()=>syncInteractTray());
+    if(window.visualViewport) window.visualViewport.addEventListener('resize', ()=>syncInteractTray());
     function closeChatPanel(){ closeEmojiPanel(); }
 
     /* ---------------- 局内文字聊天（v3.13） ----------------
@@ -10687,7 +10861,8 @@
       const meR = view.players[view.you];
       const seenR = !!(meR && meR.seen);
       const targets = raiseTargets(view.stake, view.ante, seenR, view.pot);
-      $$('#raise-row [data-jump]').forEach(b=>{
+      const chips = $$('#raise-row [data-jump]');
+      chips.forEach(b=>{
         const t = targets[parseInt(b.dataset.jump,10)];
         if(t == null){ b.hidden = true; return; }
         b.hidden = false;
@@ -10697,6 +10872,11 @@
         b.classList.remove('c10','c20','c30','c40','c50','c100','c500'); b.classList.add(chipFor(t)[0]);
         b.disabled = view.phase!=='playing' || !meR || !raiseTargetOk(view.stake, t, view.ante, seenR, meR.chips);
       });
+      /* v7.3.6 圆角按可见钮打标：末档隐藏时可见末钮也要右圆角
+         （旧 :last-child 按 DOM 算，隐藏末档占位致右直角） */
+      const vis = chips.filter(b=>!b.hidden);
+      chips.forEach(b=>b.classList.remove('rc-first','rc-last'));
+      if(vis.length){ vis[0].classList.add('rc-first'); vis[vis.length-1].classList.add('rc-last'); }
     }
     /* v7.2.8 加注胶囊几何同步：按操作区按钮 boundingBox 并集实测定位，
        胶囊同宽同高同位刚好覆盖四按钮（3 钮时覆盖三钮并集），不外扩；
@@ -13139,13 +13319,9 @@
          300ms 峰值约 2.6px/ms、单帧跳 80px+ 是闪烁感主源），
          两步重叠 60ms 衔接（旧版第一步速度归零、停一拍再出发，
          顿挫即闪烁），错峰收至 6ms、微弧 12→5px */
-      let dur1 = 460;                                    // 第一步互换（下方按实际距离再定）
-      const effK = k ? Math.min(k, n-k) : 0;             // 最短弧实际格数
-      let dur2 = k ? Math.min(720, 440 + effK*70) : 0;   // 第二步全员轮转
-      const stagger = 6;                                 // 第二步依次出发
-      const overlap = k ? 60 : 0;                       // 两步重叠衔接窗
+      const stagger = 0;                                 // v7.3.6 去错峰：全员同相位平滑轮转
       Game.swapAnimTargets = new Set(items.map(it=>it.to));
-      Game.swapAnimUntil = Date.now() + dur1 + dur2 + n*stagger + 2000;
+      Game.swapAnimUntil = Date.now() + 4400;
       const flights = [];
       items.forEach(it=>{
         const target = swapPlateEl(it.to);
@@ -13175,28 +13351,52 @@
         let a2 = p2.a;
         while(a2-a1 > Math.PI) a2 -= Math.PI*2;
         while(a2-a1 < -Math.PI) a2 += Math.PI*2;
+        /* v7.3.6 零缩放：手牌/药丸/名牌全程原尺寸只平移旋转。
+           最终槽位与出发同尺寸（我回底部、他人回他人槽），克隆与
+           真座同宽高，落位无尺寸跳变；旧中途尺寸插值收缩正是用户
+           说的「手牌名牌收缩」 */
+        /* v7.3.6 单轨迹：p0→p1（互换槽）→p2（轮转落位）折线圆角化
+           后按弧长参数化、整程一条正弦缓动——旧两步位置混合的导数
+           叠加峰值 1.4px/ms（单帧跳 23px）正是掉帧式闪烁感；单轨迹
+           速度连续、峰值恒定口径。两步逻辑（先互换过槽、再轮转落
+           底部）与最短弧方向不变，只是不再停顿/混合 */
+        const m01 = { cx:(p0.cx+p1.cx)/2, cy:(p0.cy+p1.cy)/2 };
+        const m12 = { cx:(p1.cx+p2.cx)/2, cy:(p1.cy+p2.cy)/2 };
+        const pts = [{ cx:p0.cx, cy:p0.cy }];
+        for(let i=1;i<=8;i++){ const t=i/8;
+          pts.push({ cx:p0.cx+(m01.cx-p0.cx)*t, cy:p0.cy+(m01.cy-p0.cy)*t }); }
+        for(let i=1;i<=16;i++){ const t=i/16, u=1-t;
+          pts.push({ cx:u*u*m01.cx+2*u*t*p1.cx+t*t*m12.cx,
+                     cy:u*u*m01.cy+2*u*t*p1.cy+t*t*m12.cy }); }
+        for(let i=1;i<=8;i++){ const t=i/8;
+          pts.push({ cx:m12.cx+(p2.cx-m12.cx)*t, cy:m12.cy+(p2.cy-m12.cy)*t }); }
+        let pathLen = 0; const cum = [0];
+        for(let i=1;i<pts.length;i++){
+          pathLen += Math.hypot(pts[i].cx-pts[i-1].cx, pts[i].cy-pts[i-1].cy);
+          cum.push(pathLen);
+        }
         flights.push({ it, ghost, target, done:false, p0, p1, p2, a1, a2,
-          delay2: disp1Of(it)*stagger,
-          midScX: mid.width/it.rect.width, midScY: mid.height/it.rect.height,
-          endScX: tr.width/it.rect.width, endScY: tr.height/it.rect.height });
+          pts, cum, pathLen });
       });
       if(!flights.length){ Game.swapAnimTargets = null; Game.swapAnimUntil = 0; return; }
       /* 时长按实际飞行距离定：峰值速度恒定口径（正弦峰值 1.57×均速，
          距离/时长≈1 时峰值约 1.57px/ms），桌面远座互换不再鞭打 */
-      const maxD1 = Math.max(...flights.map(f=>Math.hypot(f.p1.cx-f.p0.cx,f.p1.cy-f.p0.cy)));
-      const maxD2 = k ? Math.max(...flights.map(f=>Math.hypot(f.p2.cx-f.p1.cx,f.p2.cy-f.p1.cy))) : 0;
-      dur1 = Math.round(Math.min(900, Math.max(460, maxD1*1.15)));
-      if(k) dur2 = Math.round(Math.min(900, Math.max(460, maxD2*1.15)));
+      const maxPath = Math.max(...flights.map(f=>f.pathLen));
+      /* v7.3.6 降速：整程时长按最长轨迹定（系数 2.1，正弦峰值速度
+         约 0.75px/ms，60fps 单帧步长约 13px 以内），全员同钟等齐 */
+      const moveDur = Math.round(Math.min(3200, Math.max(900, maxPath*2.1)));
       /* 落位零闪烁：全员同一时钟跑到终点等齐，末 180ms 真交叉淡化
          ——真座位子元素透明度与克隆互补同步（--swap-reveal），总亮度
          恒定。v7.3.3 是真座先全显、克隆再淡出，双影叠加后消失，
          用户仍见一瞬间闪烁，故改真交叉 */
-      const fadeMs = 180;
-      const total = dur1 + dur2 - overlap + (k ? (n-1)*stagger : 0) + fadeMs;
+      const fadeMs = 240; // v7.3.6 落位交叉淡化放缓
+      const total = moveDur + fadeMs;
       Game.swapAnimUntil = Date.now() + total + 2000;
       let raf = 0, safety = 0, finished = false, revealed = false;
       const revealTargets = ()=>{
         if(revealed) return; revealed = true;
+        Game.swapRevealSet = new Set(flights.map(f=>f.it.to));
+        Game.swapRevealVal = 0;
         flights.forEach(f=>{
           [f.target, swapPlateEl(f.it.to)].forEach(el=>{
             if(!el) return;
@@ -13214,6 +13414,7 @@
         cancelAnimationFrame(raf); clearTimeout(safety);
         revealTargets();
         Game.swapAnimQuietUntil = Date.now() + 700;
+        Game.swapRevealSet = null; Game.swapRevealVal = 0;
         flights.forEach(f=>{ f.ghost.remove();
           [f.target, swapPlateEl(f.it.to)].forEach(el=>{
             if(!el) return;
@@ -13228,50 +13429,37 @@
       let lastNow = performance.now(), elapsed = 0;
       const tick = now=>{
         if(finished) return;
-        elapsed += Math.min(34, Math.max(0, now-lastNow)); // 虚拟时钟单帧上限 34ms：掉帧略放慢不跳格
+        elapsed += Math.min(25, Math.max(0, now-lastNow)); // v7.3.6 虚拟时钟单帧上限 25ms：掉帧放慢不跳格
         lastNow = now;
         const moveEnd = total - fadeMs;
+        const eAll = easeInOut(Math.min(1, elapsed/moveDur));
         flights.forEach(f=>{
-          let cx, cy, scX, scY;
-          /* v7.3.2 克制：弦线平滑移动 + 12px 微弧抬升，替代绕桌心大弧
-             （路径更短、峰值速度更低，两步衔接速度连续零闪烁） */
-          const arc=(A,B,e)=>{
-            const mx=(A.cx+B.cx)/2, my=(A.cy+B.cy)/2;
-            const dx=B.cx-A.cx, dy=B.cy-A.cy, len=Math.hypot(dx,dy)||1;
-            const bow=Math.sin(e*Math.PI)*Math.min(5,len*.02); // v7.3.4 微弧再收
-            return [A.cx+dx*e-dy/len*bow, A.cy+dy*e+dx/len*bow];
-          };
-          const step1 = ()=>{
-            const e = easeInOut(Math.min(1, elapsed/dur1));
-            const [x,y] = arc(f.p0,f.p1,e);
-            return [x,y,1+(f.midScX-1)*e,1+(f.midScY-1)*e];
-          };
-          const step2 = ()=>{
-            const t = Math.min(1, Math.max(0, (elapsed-(dur1-overlap)-f.delay2)/dur2));
-            const e = easeInOut(t);
-            const [x,y] = arc(f.p1,f.p2,e);
-            return [x,y,f.midScX+(f.endScX-f.midScX)*e,f.midScY+(f.endScY-f.midScY)*e];
-          };
-          if(!k || elapsed < dur1-overlap){ [cx,cy,scX,scY] = step1(); }
-          else if(elapsed >= dur1){ [cx,cy,scX,scY] = step2(); }
-          else { // 重叠窗：两步位置正弦混合，速度连续无顿挫
-            const w = easeInOut((elapsed-(dur1-overlap))/overlap);
-            const A = step1(), B = step2();
-            cx = A[0]+(B[0]-A[0])*w; cy = A[1]+(B[1]-A[1])*w;
-            scX = A[2]+(B[2]-A[2])*w; scY = A[3]+(B[3]-A[3])*w;
-          }
+          const bow = Math.sin(eAll*Math.PI)*Math.min(2, f.pathLen*.01); // 微弧 2px，近直滑
+          const d = eAll * f.pathLen;
+          let i = 1; while(i < f.cum.length-1 && f.cum[i] < d) i++;
+          const seg = (f.cum[i]-f.cum[i-1]) || 1, t = (d-f.cum[i-1])/seg;
+          const A = f.pts[i-1], B = f.pts[i];
+          const cx = A.cx+(B.cx-A.cx)*t, cy = A.cy+(B.cy-A.cy)*t - bow;
           const px = cx - f.p0.cx, py = cy - f.p0.cy;
           f.ghost.style.transform =
-            `translate3d(${px.toFixed(2)}px,${py.toFixed(2)}px,0) scale(${scX.toFixed(4)},${scY.toFixed(4)})`;
+            `translate3d(${px.toFixed(2)}px,${py.toFixed(2)}px,0) scale(1,1)`; // v7.3.6 scale 恒 1
         });
         if(elapsed >= moveEnd){
           revealTargets();
           const e = easeInOut(Math.min(1, (elapsed-moveEnd)/fadeMs));
+          Game.swapRevealVal = e;
           flights.forEach(f=>{
             f.ghost.style.opacity = (1-e).toFixed(3);
-            [f.target, swapPlateEl(f.it.to)].forEach(el=>{
-              if(el) el.style.setProperty('--swap-reveal', e.toFixed(3));
-            });
+            /* 缓存真座引用、仅断开时重查：淡化窗逐帧 querySelector
+               是无谓帧预算开销（掉帧式闪烁帮凶） */
+            if(!f.target || !f.target.isConnected) f.target = swapPlateEl(f.it.to);
+            if(f.target){
+              if(!f.target.classList.contains('swap-reveal')){
+                f.target.classList.remove('swap-hidden');
+                f.target.classList.add('swap-reveal');
+              }
+              f.target.style.setProperty('--swap-reveal', e.toFixed(3));
+            }
           });
         }
         if(elapsed >= total) finishAll();
@@ -14865,6 +15053,7 @@
       const tray = $('#interact-tray'); if(!tray) return;
       renderEmojiBar();
       tray.hidden = !tray.hidden;
+      if(!tray.hidden) syncInteractTray(); // v7.3.6 打开即严丝合缝覆盖操作区/结算条
       interactBtn.setAttribute('aria-expanded', tray.hidden ? 'false' : 'true');
       AudioFX.click();
     });

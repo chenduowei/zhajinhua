@@ -17,19 +17,18 @@ test('图层秩序：动画层 z34-36 < 操作坞55 < 顶栏60 < 记录90 < 弹�
   assert.match(block, /\.topbar\{ z-index:60; \}/);
 });
 
-test('换座克制：时长拉长降峰速、错峰6、微弧5、两步重叠60衔接', () => {
-  assert.match(swapFn, /let dur1 = 460;/);
-  assert.match(swapFn, /let dur2 = k \? Math\.min\(720, 440 \+ effK\*70\) : 0;/);
-  assert.match(swapFn, /const stagger = 6;/);
-  assert.match(swapFn, /const overlap = k \? 60 : 0;/);
-  assert.match(swapFn, /Math\.min\(5,len\*\.02\)/);
-  assert.match(swapFn, /重叠窗：两步位置正弦混合/);
+test('换座克制：单轨迹弧长参数化、零错峰、微弧2、整程一条缓动（v7.3.6）', () => {
+  assert.match(swapFn, /const stagger = 0;/);
+  assert.match(swapFn, /单轨迹：p0→p1/);
+  assert.match(swapFn, /maxPath\*2\.1/);
+  assert.match(swapFn, /Math\.min\(2, f\.pathLen\*\.01\)/);
+  assert.doesNotMatch(swapFn, /两步位置正弦混合/);
 });
 
-test('换座落位真交叉：180ms 真座透明度与克隆互补、总亮度恒定', () => {
-  assert.match(swapFn, /const fadeMs = 180;/);
+test('换座落位真交叉：240ms 真座透明度与克隆互补、总亮度恒定（v7.3.6）', () => {
+  assert.match(swapFn, /const fadeMs = 240;/);
   assert.match(swapFn, /f\.ghost\.style\.opacity = \(1-e\)\.toFixed\(3\);/);
-  assert.match(swapFn, /el\.style\.setProperty\('--swap-reveal', e\.toFixed\(3\)\)/);
+  assert.match(swapFn, /f\.target\.style\.setProperty\('--swap-reveal', e\.toFixed\(3\)\)/);
   assert.match(block, /\.seat\.swap-reveal > \*\{ opacity:var\(--swap-reveal,1\) !important;/);
   assert.match(swapFn, /translate3d\(/);
 });
@@ -70,7 +69,7 @@ test('加注删取消钮：档位铺满，点空白/Esc 关闭保留', () => {
   assert.match(html, /e\.target\.closest\('#raise-row'\)/);
 });
 
-test('版本与协议：APP v7.3.5，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.3\.5'/);
+test('版本与协议：APP v7.3.6，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.3\.6'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
