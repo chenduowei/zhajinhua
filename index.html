@@ -6389,6 +6389,16 @@
       @media (max-width:640px){
         .modal{ max-height:calc(100dvh - var(--sat) - var(--sab) - 102px); }
       }
+      /* v7.4.11 桌面底部操作区收紧（用户实测：空间变大了）。
+         根因：桌面按钮本体 44px，按钮行却被 min-height:56px 撑高，
+         上下各空 6px；v7.4.4 安全区改造又把坞底内距 7→8px。
+         修：桌面按钮行回到 44px 与按钮严丝合缝、坞底内距回 7px，
+         坞高 107→94px；手机两行 94px 槽位与安全区口径不动，
+         加注/互动浮层仍 56px 悬浮覆盖、不占坞高。 */
+      @media (min-width:641px){
+        #action-btns{ min-height:44px; }
+        .actionbar{ padding-bottom:calc(7px + var(--sab) * .55); }
+      }
 </style>
   </head>
   <body>
@@ -6578,7 +6588,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.10</p>
+        <p class="app-version">v7.4.11</p>
       </div>
     </section>
 
@@ -6977,7 +6987,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.10';
+    const APP_VERSION = 'v7.4.11';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
