@@ -27,11 +27,11 @@ test('人数不足不卡死：先判人数再关弹窗，出路弹窗补 AI/座�
   assert.ok(fn.indexOf('eligibleCount(E) < 2') < fn.indexOf('hideModal()'));
 });
 
-test('换座动画重设计：全员逆时针依次轮转，换空位中间玩家顺移同播', () => {
-  assert.match(html, /v7\.2\.9 换座两步逻辑/); // 两步：互换+全员逆时针轮转
-  assert.match(html, /while\(a2 >= a1\) a2 -= Math\.PI\*2;/); // 恒逆时针
+test('换座动画重设计：全员依次轮转（v7.3.1 最短弧），换空位中间玩家顺移同播', () => {
+  assert.match(html, /v7\.2\.9 换座两步逻辑/); // 两步：互换+全员轮转
+  assert.match(html, /while\(a2-a1 > Math\.PI\) a2 -= Math\.PI\*2;/); // 最短弧（v7.3.1）
   assert.match(html, /delay2: disp1Of\(it\)\*stagger/); // 第二步依次错峰
-  assert.match(html, /第二步：全员逆时针轮转/); // v7.2.9 两步
+  assert.match(html, /第二步：全员最短弧轮转/); // v7.2.9 两步 + v7.3.1 最短弧
   assert.match(html, /const center = hr && hr\.width/); // 绕桌心轮转
   // capture 不再跳过未换座者（全员入镜）
   assert.ok(!/from===to\) return/.test(html.slice(html.indexOf('function captureSwapAnim'), html.indexOf('function playSwapAnim'))));
