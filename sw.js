@@ -1,6 +1,7 @@
-/* 炸金花 · 轻量 Service Worker（v7.4.2）
- * v7.4.2：全图标真换新文件名 -v2 根治 iOS 主屏幕图标缓存（版本查询参数
- *         被 iOS 图标缓存无视，用户实测仍偏左），SHELL 清单同步新名；缓存策略与更新确认逻辑同 v6.9.6，无变化。
+/* 炸金花 · 轻量 Service Worker（v7.4.3）
+ * v7.4.3：主屏幕图标改全透明底（用户定「我想要透明的」），全图标再真换
+ *         新文件名 -v3（iOS 按 URL 缓存图标，同名换内容删掉重加仍取旧图），
+ *         SHELL 清单同步新名；缓存策略与更新确认逻辑同 v6.9.6，无变化。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
  * 双击本地单文件（file://）时根本不会走到这里——单文件离线玩法零影响。
@@ -18,9 +19,9 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.4.2';
+const VERSION = 'v7.4.3';
 const CACHE = 'zjh-' + VERSION;
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180-v2.png', './icon-192-v2.png', './icon-512-v2.png', './icon-maskable-512-v2.png'];
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180-v3.png', './icon-192-v3.png', './icon-512-v3.png', './icon-maskable-512-v3.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
