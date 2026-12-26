@@ -1,4 +1,4 @@
-// v7.4.13：结算条只报第几局与我净胜/净额，谁胜/比牌谁胜统一顶部常驻
+// v7.4.14：结算条只报第几局与我净胜/净额，谁胜/比牌谁胜统一顶部常驻
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -20,7 +20,7 @@ test('决胜比牌谁胜顶部判定常驻，迟到也补', () => {
   assert.match(html, /if\(ci\.at && Date\.now\(\) - ci\.at > 8000\)\{ showVerdictPill\(verdictPillHTML\(data\), data\.final, key\); return; \}/);
   assert.match(html, /hideCompareBannerForNewHand\(\)\{\s*\n\s*hideDuelVisuals\(true\); hideDuelStrip\(\);\s*\n\s*clearVerdictPill\(\);/);
 });
-test('版本与协议：APP v7.4.13，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.13'/);
+test('版本与协议：APP v7.4.14，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.14'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
