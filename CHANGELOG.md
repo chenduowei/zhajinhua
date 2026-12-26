@@ -1,5 +1,11 @@
 ## 更新日志 CHANGELOG
 
+## v7.4.4（2026-12-26）· 主屏幕 standalone 上下边缘根治
+
+- 用户实测添加到主屏幕后首页上边缘截断、牌桌下边缘过大且颜色截断：根因 black-translucent + viewport-fit=cover 内容铺满含灵动岛/Home 指示条区，但首页顶部只有固定 10-12px 没加 safe-area-inset-top；操作坞底部 7px + 全额 inset-bottom 叠出 41px 空带，坞底色 --panel2 与屏底 --bg-bottom 不同色、屏渐变 72% 收平成异色硬带
+- 安全区收成 --sat/--sab/--sal/--sar 四变量统一驱动：首页/等候顶部 inset+12px、底部 inset+14px，顶栏 inset+7px，操作坞底部 8px+inset×0.55（34px 指示条区收束到 26.7px，按钮仍在指示条上方）；屏渐变 100% 收束、坞背景末端收束到 --bg-bottom，上下边缘与状态栏/Home 区同色连续；手机竖屏桌宽公式扣上下安全区
+- 新增 `tests/standalone-v744.test.mjs` 5 条 + check 新增一条；模拟 standalone 安全区（390/430 刘海档，inset 59/34）探针 8/8：三牌顶 117/161px 在岛下方、版本号在指示条上方、顶栏内距 66px、坞底内距 26.7px；质量门 421 项检查 + 360 条单测，`PROTO_VERSION` 保持 `v7.2.0`
+
 ## v7.4.3（2026-12-26）· 主屏幕图标透明底
 
 - 用户定「我想要透明的」：全图标改全透明底（RGBA、四角 alpha=0），apple-touch 180 不再是不透明深绿底；maskable 同样透明底（规范允许透明，系统裁切区外由系统填充）。注：iOS 主屏幕对透明底可能自行填色，文件本身 alpha 全透明

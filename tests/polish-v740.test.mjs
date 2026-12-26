@@ -34,9 +34,9 @@ test('换座两步清晰：第一步互换、停 150ms、第二步就近轮转',
   assert.doesNotMatch(html, /轨迹一条连续曲线/);
 });
 
-test('首页提示条落底部避开三张牌；首页 svh 键盘不上移', () => {
+test('首页提示条落底部避开三张牌；首页 dvh 安全区口径键盘不上移', () => {
   assert.match(html, /body:has\(#screen-home\.active\) \.toast-stack\{\s*\n?\s*top:auto; bottom:calc\(env\(safe-area-inset-bottom,0px\) \+ 18px\); \}/);
-  assert.match(html, /#screen-home\{ min-height:100svh; \}/);
+  assert.match(html, /#screen-home,#screen-lobby\{\s*\n\s*height:100dvh; min-height:100dvh;/);
   assert.match(html, /inp\.focus\(\{ preventScroll:true \}\); inp\.select\(\);/);
 });
 
