@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.3.5';
+const VERSION = 'v7.3.6';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1016,11 +1016,14 @@ else bad('注额阶梯未落地');
 // v5.6.4 AI 档位合并为单点 tiers，判定面不减、调用点减少
 if ((html.match(/raiseTargetOk\(/g) || []).length >= 5) ok('加注目标合法性同一谓词（引擎口径/UI置灰/AI选档）');
 else bad('raiseTargetOk 未覆盖全部加注判定面');
-// v5.6.2 菜单图标：查看总结算（账本）与结束本场（旗）不再同图，六行互不相同
+// v5.6.2 菜单图标（v7.3.6 全菜单查重：主题调色盘/震动波/踢出人形×/结束旗帜/离开门）
 if (/id="btn-summary-peek"[^>]*><svg class="ic"[^>]*><use href="#i-ledger"\/>/.test(html)
-  && /id="btn-settle"[^>]*><svg class="ic"[^>]*><use href="#i-door"\/>/.test(html)
+  && /id="btn-settle"[^>]*><svg class="ic"[^>]*><use href="#i-flag"\/>/.test(html)
+  && /id="btn-exit"[^>]*><svg class="ic"[^>]*><use href="#i-door"\/>/.test(html)
+  && /id="btn-theme-menu"[^>]*><svg class="ic"[^>]*><use href="#i-palette"\/>/.test(html)
+  && /id="btn-to-spec"[^>]*><svg class="ic"[^>]*><use href="#i-eye"\/>/.test(html)
   && /id="i-ledger"/.test(html) && /id="i-door"/.test(html) && /id="i-swap"/.test(html))
-  ok('菜单图标：查看总结算账本 / 结束本场出口门 / 换座双向箭头，各行贴切互不相同');
+  ok('菜单图标：账本/旗帜/门/调色盘/眼睛/双向箭头，全菜单贴切互不相同');
 else bad('菜单图标仍重复');
 
 // v5.6.4 AI 结构性决策：赔率/范围胜率/防守/建模助手齐备，且 AI 不读他人牌面
@@ -1188,9 +1191,9 @@ if (/\.empty-state\{/.test(html) && /还没有记录/.test(html) && /还没有�
   ok('空/异常态统一质感：空状态有下一步，房主离开等待恢复有持续状态');
 else bad('空/异常态未落地');
 if (!/i-globe/.test(html) && /stroke-width="1\.7"/.test(html)
-  && (html.match(/<symbol id="i-/g) || []).length === 18
-  && (html.match(/viewBox="0 0 24 24"/g) || []).length >= 18)
-  ok('图标系统统一：18 个符号图标同 24 viewBox/1.9 描边，动态图标（复制/菜单/音效/发送）改内联部件动画，未用符号已删');
+  && (html.match(/<symbol id="i-/g) || []).length === 22
+  && (html.match(/viewBox="0 0 24 24"/g) || []).length >= 22)
+  ok('图标系统统一：22 个符号图标同 24 viewBox/1.9 描边，动态图标（复制/菜单/音效/发送）改内联部件动画，未用符号已删');
 else bad('图标系统未统一');
 if (/8:\[\[50,84\.5\],\[13,75\],\[13,46\]/.test(html)
   && /\.table\[data-seats="8"\] \.seat\{ height:96px/.test(html)
@@ -1788,7 +1791,7 @@ else bad('v7.2.5 房间打磨二未落地');
 
 // v7.2.6 换座平滑依次旋转零闪烁 + App 图标居中
 if (/v7\.2\.6 平滑轮转零闪烁/.test(html) &&
-    /Math\.min\(34, Math\.max\(0, now-lastNow\)\)/.test(html) &&
+    /Math\.min\(25, Math\.max\(0, now-lastNow\)\)/.test(html) &&
     !/\.swap-ghost\{[^}]*drop-shadow/.test(html) &&
     readFileSync(new URL('../tests/swap-rotate-v726.test.mjs', import.meta.url), 'utf8').includes('零闪烁'))
   ok('v7.2.6 换座平滑依次旋转零闪烁（去光晕/克隆冻结/rAF 统一时钟/落位摘当前座）、App 图标居中，单测在仓');
@@ -1813,7 +1816,7 @@ else bad('v7.2.8 加注胶囊未落地');
 // v7.2.9 换座两步逻辑：先互换、再全员轮转我落底部（v7.3.1 最短弧）
 if (/v7\.2\.9 换座两步逻辑/.test(html) &&
     /const disp1Of = it =>/.test(html) && !html.includes('stepAng') &&
-    /Math\.min\(720, 440 \+ effK\*70\)/.test(html) &&
+    /单轨迹：p0→p1/.test(html) &&
     readFileSync(new URL('../tests/swap-simple-v729.test.mjs', import.meta.url), 'utf8').includes('两步逻辑'))
   ok('v7.2.9 换座两步逻辑（先互换/再全员最短弧轮转我落底部），单测在仓');
 else bad('v7.2.9 换座两步逻辑未落地');
@@ -1845,6 +1848,16 @@ if (/v7\.3\.5 全面响应式收官/.test(html) &&
     readFileSync(new URL('../tests/responsive-v735.test.mjs', import.meta.url), 'utf8').includes('全面响应式收官'))
   ok('v7.3.5 全面响应式收官（11视口矩阵/iPad补档/间距体系/底纹消失），单测在仓');
 else bad('v7.3.5 响应式收官未落地');
+
+// v7.3.6 九条打磨（气泡贴手牌/加注圆角/换座零缩放降速/互动零闪烁/比牌零位移/toast降噪/结算去黑/面板严丝合缝/菜单图标查重）
+if (/v7\.3\.6 九条打磨/.test(html) &&
+    /function syncInteractTray\(\)/.test(html) &&
+    /rc-first/.test(html) && /toastMergeKey/.test(html) &&
+    /scale\(1,1\)/.test(html) && !html.includes('midScX') &&
+    /id="i-palette"/.test(html) && /id="i-vibrate"/.test(html) &&
+    readFileSync(new URL('../tests/polish-v736.test.mjs', import.meta.url), 'utf8').includes('九条打磨'))
+  ok('v7.3.6 九条打磨（气泡贴手牌/加注圆角对称/换座零缩放降速/互动零闪烁/比牌零位移/toast降噪/结算条去黑/面板严丝合缝/菜单图标查重），单测在仓');
+else bad('v7.3.6 九条打磨未落地');
 
 // v6.9.8 汇总必须位于全部检查之后（此前两项尾部检查在汇总后执行，失败也不让 CI 红）
 if (failed) { console.error(`\n检查未通过：${failed} 项`); process.exit(1); }

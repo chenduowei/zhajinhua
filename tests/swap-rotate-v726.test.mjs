@@ -17,10 +17,10 @@ test('闪烁源一：克隆体无光晕滤镜、子树动画过渡全冻结', ()
 
 test('闪烁源二：rAF 统一时钟连续求值，虚拟时钟防掉帧瞬移', () => {
   assert.match(fn, /const easeInOut = t => -\(Math\.cos\(Math\.PI\*t\)-1\)\/2/);
-  assert.match(fn, /elapsed \+= Math\.min\(34, Math\.max\(0, now-lastNow\)\);/);
+  assert.match(fn, /elapsed \+= Math\.min\(25, Math\.max\(0, now-lastNow\)\);/);
   assert.ok(!fn.includes('.animate(')); // 不再 WAAPI 分段线性关键帧
-  assert.match(fn, /const stagger = 6;/); // 第二步依次错峰
-  assert.match(fn, /Math\.min\(720, 440 \+ effK\*70\)/); // v7.2.9 两步时长（v7.3.1 按最短弧 effK）克制（v7.3.1 按最短弧 effK）
+  assert.match(fn, /const stagger = 0;/); // 第二步依次错峰
+  assert.match(fn, /单轨迹：p0→p1/); // v7.3.6 单轨迹
 });
 
 test('闪烁源三：落位摘当前 DOM 座位隐藏、移出隐藏集合防重渲染再隐藏', () => {
@@ -33,7 +33,7 @@ test('闪烁源三：落位摘当前 DOM 座位隐藏、移出隐藏集合防重
 test('减弱动效直接落位不空拍，协议保持 v7.2.0', () => {
   assert.match(fn, /if\(reducedMotion\(\)\) return;/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
-  assert.match(html, /const APP_VERSION = 'v7\.3\.5'/);
+  assert.match(html, /const APP_VERSION = 'v7\.3\.6'/);
 });
 
 test('App 图标居中：各尺寸 alpha 包围盒中心与画布中心偏差 ≤0.5px', () => {

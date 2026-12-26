@@ -8,8 +8,8 @@ const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const block = html.slice(html.indexOf('v7.3.3 四条打磨'));
 const swapFn = html.slice(html.indexOf('function playSwapAnim'), html.indexOf('function playPendingSwapAnim'));
 
-test('换座完成零闪烁：全员等齐、末 180ms 真交叉淡化（v7.3.4）', () => {
-  assert.match(swapFn, /const fadeMs = 180;/);
+test('换座完成零闪烁：全员等齐、末 240ms 真交叉淡化（v7.3.6）', () => {
+  assert.match(swapFn, /const fadeMs = 240;/);
   assert.match(swapFn, /f\.ghost\.style\.opacity = \(1-e\)\.toFixed\(3\);/);
   assert.match(swapFn, /--swap-reveal/);
   assert.doesNotMatch(swapFn, /finishOne/);
@@ -41,7 +41,7 @@ test('气泡落位障碍感知：上方重叠时同侧微调/翻侧，不硬压�
   // 无障碍恒锚上方居中（v7.1.0 口径不变）
   const top = bubblePlace({ left: 180, right: 220, top: 300, bottom: 340, width: 40, height: 40 },
     { width: 100, height: 30 }, { width: 390, height: 844 }, []);
-  assert.equal(top.side, 'top'); assert.equal(top.x, 150); assert.equal(top.y, 262);
+  assert.equal(top.side, 'top'); assert.equal(top.x, 150); assert.equal(top.y, 266); // v7.3.6 gap 4
   // 上方整片被名牌占满 -> 不再选重叠的 top 居中位
   const obs = [{ left: 120, right: 280, top: 250, bottom: 295 },
                { left: 150, right: 250, top: 352, bottom: 384 }]; // 自己名牌在下方
@@ -62,7 +62,7 @@ test('首页上下边缘连续：theme-color 与背景顶色同值、氛围层�
   assert.match(manifest, /"background_color": "#03130b"/);
 });
 
-test('版本与协议：APP v7.3.5，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.3\.5'/);
+test('版本与协议：APP v7.3.6，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.3\.6'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

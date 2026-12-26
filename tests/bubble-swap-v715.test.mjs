@@ -12,7 +12,7 @@ assert.ok(block.length > 500, '缺 v7.1.5 CSS 块');
 test('同槽轮换：胶囊淡出下沉退出、气泡延迟淡入，两元素不同时可见', () => {
   assert.match(block, /\.seat-hand-label\{ transition:opacity \.18s var\(--ease-io\), transform \.18s var\(--ease-io\); \}/);
   assert.match(block, /\.seat-hand-label\.swapped-out\{ opacity:0; transform:translateX\(-50%\) translateY\(4px\) scale\(\.9\); \}/);
-  assert.match(block, /\.seat \.bubble\.swap-in\{ animation-delay:\.14s; \}/);
+  assert.match(html, /\.seat \.bubble\.swap-in\{ animation-delay:0s; \}/); // v7.3.6 取消延迟空窗
   // attach 时胶囊退出；座位重建时按 Game.bubbles 贴 swapped-out 不闪现
   assert.match(html, /const lab = seatEl\.querySelector\('\.seat-hand-label'\);\s*\n\s*if\(lab\) lab\.classList\.add\('swapped-out'\);/);
   assert.match(html, /seat-hand-label\$\{\(Game\.bubbles && Game\.bubbles\[seatIdx\]\) \? ' swapped-out' : ''\}/);

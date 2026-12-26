@@ -18,10 +18,10 @@ test('真人互换与换空位都走动画（performSwap / moveToEmptySeat）', 
 });
 
 test('弧线飞行（v7.2.6 平滑轮转）：时长随弧长、依次错峰、克隆体无光晕不挡操作', () => {
-  assert.match(html, /Math\.min\(720, 440 \+ effK\*70\)/); // v7.2.9 两步时长（v7.3.1 按最短弧 effK）
+  assert.match(html, /单轨迹：p0→p1/); // v7.3.6 单轨迹
   assert.match(html, /while\(a2-a1 > Math\.PI\) a2 -= Math\.PI\*2;/);
-  assert.match(html, /const stagger = 6;/); // 第二步依次错峰
-  assert.match(html, /重叠窗：两步位置正弦混合/); // v7.2.9 两步 + v7.3.1 最短弧
+  assert.match(html, /const stagger = 0;/); // 第二步依次错峰
+  assert.doesNotMatch(html, /两步位置正弦混合/); // v7.3.6 单轨迹替混合
   assert.ok(!/\.swap-ghost\{[^}]*drop-shadow/.test(html)); // v7.2.6 去光晕滤镜防闪烁
 });
 

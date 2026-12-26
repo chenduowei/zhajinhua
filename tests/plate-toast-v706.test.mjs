@@ -20,7 +20,7 @@ test('toast 全场景统一顶部居中，右下角落点退役', () => {
   // 比牌判定药丸占顶栏中央时 toast 下移避让
   assert.match(block, /body:has\(#duel-pill:not\(\[hidden\]\)\) \.toast-stack\{/);
   // 折叠露边按本条实际高度算，堆叠底边不撑高
-  assert.match(html, /\(5 - it\.el\.offsetHeight\) \+ 'px'/);
+  assert.match(html, /\(4 - it\.el\.offsetHeight\) \+ 'px'/); // v7.3.6 露边 4px
 });
 
 test('等候座位网格禁横滚：overflow-x 明示、列宽防撑、细滚动条预留槽位', () => {

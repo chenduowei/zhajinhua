@@ -65,6 +65,6 @@ test('出现淡入 + 关闭平滑收起（WAAPI），减弱动效直接清除，
   assert.match(html, /card\.animate\(\[\s*\{ height:card\.offsetHeight \+ 'px'/);
   assert.match(html, /anim\.onfinish = done; anim\.oncancel = done;/);
   assert.match(html, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches/);
-  assert.match(html, /const APP_VERSION = 'v7\.3\.5';/);
+  assert.match(html, /const APP_VERSION = 'v7\.3\.6';/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/);
 });

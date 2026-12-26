@@ -20,7 +20,7 @@ test('全员真实位移：按屏幕位移判定移动，锚点轮转波及者�
 test('v7.2.9 两步：不涉及我旁人不动，第二步依次错峰', () => {
   assert.ok(!fn.includes('stepAng'));
   assert.match(fn, /不涉及我：旁人不动/);
-  assert.match(fn, /delay2: disp1Of\(it\)\*stagger/);
+  assert.match(fn, /const stagger = 0;/);
 });
 
 test('首页胶囊实际放大：高主档+4px、宽与单机一致、内元素 44', () => {
@@ -32,7 +32,7 @@ test('首页胶囊实际放大：高主档+4px、宽与单机一致、内元素 
   assert.match(html, /#screen-home \.home-main-row \.btn-start\{\s*height:var\(--home-main-h\);/);
 });
 
-test('版本与协议：APP v7.3.5，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.3\.5'/);
+test('版本与协议：APP v7.3.6，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.3\.6'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
