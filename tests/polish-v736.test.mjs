@@ -118,8 +118,8 @@ test('菜单图标查重：全菜单项图标互不重复且语义贴切', () =>
     assert.match(html, new RegExp(`<symbol id="${id}" viewBox="0 0 24 24">`));
 });
 
-test('版本与协议：APP v7.4.2，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.2'/);
+test('版本与协议：APP v7.4.3，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.3'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
 

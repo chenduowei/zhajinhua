@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="炸金花">
   <title>炸金花</title>
-  <!-- 与 icon-512-v2.png 同画面：红桃描边 + 茎，图形包围盒居中于画布中心 (256,256) -->
+  <!-- 与 icon-512-v3.png 同画面：红桃描边 + 茎，图形包围盒居中于画布中心 (256,256) -->
   <path d="M256 63 C 200 128, 88 205, 88 292 C 88 356, 138 402, 196 402 C 226 402, 246 386, 256 368 C 266 386, 286 402, 316 402 C 374 402, 424 356, 424 292 C 424 205, 312 128, 256 63 Z"
         fill="none" stroke="#ff7171" stroke-width="44" stroke-linejoin="round"/>
   <path d="M256 318 L176 470 L336 470 Z" fill="#ff5a5a"/>

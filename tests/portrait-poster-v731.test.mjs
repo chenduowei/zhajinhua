@@ -65,8 +65,8 @@ test('首页海报感：三牌+标题分档放大，按钮区不动', () => {
   assert.ok(!/btn-start|home-alt-row|home-main-row/.test(block.split('4) 首页海报感')[1] || ''));
 });
 
-test('版本与协议：APP v7.4.2，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.2'/);
+test('版本与协议：APP v7.4.3，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.3'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
-  assert.match(html, /class="app-version">v7\.4\.2</);
+  assert.match(html, /class="app-version">v7\.4\.3</);
 });
