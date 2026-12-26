@@ -1,4 +1,4 @@
-// v7.4.15：右上互动面板收窄/结算条补余筹/结算页底部只留发牌承诺
+// v7.4.16：右上互动面板收窄/结算条补余筹/结算页底部只留发牌承诺
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ test('右上角记录/聊天面板宽度收窄', () => {
   assert.doesNotMatch(html, /\.log-panel\{ width:min\(360px/);
   assert.match(html, /\.log-panel\{ width:min\(340px,calc\(100vw - 24px\)\); \}/);
 });
-test('结算条撤余筹只报局数与我的净额（v7.4.15）', () => {
+test('结算条撤余筹只报局数与我的净额（v7.4.16）', () => {
   const block = html.slice(html.indexOf('v7.4.13 结算条只显示'), html.indexOf("const showBtn = $('#rs-show');"));
   assert.match(block, /第 \$\{view\.handId\} 局/);
   assert.doesNotMatch(block, /' · 余 ' \+ meRs\.chips|w\.name/);
@@ -17,7 +17,7 @@ test('结算页底部只留发牌承诺一句', () => {
   assert.doesNotMatch(html, /id="modal-text"/);
   assert.match(html, /<p id="modal-fair" class="modal-fair"><\/p>\s*<div class="btn-row">/);
 });
-test('版本与协议：APP v7.4.15，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.15'/);
+test('版本与协议：APP v7.4.16，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.16'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

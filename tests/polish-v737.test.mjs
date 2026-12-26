@@ -52,7 +52,7 @@ test('互动面板恢复原悬浮托盘：无严丝合缝对齐逻辑', () => {
   assert.match(html, /#screen-game:has\(#interact-tray:not\(\[hidden\]\)\) \.table-wrap\{ transform:none; \}/);
 });
 
-test('结算页重设计：头部并行/明细收高（v7.4.15 座位调整已去掉）', () => {
+test('结算页重设计：头部并行/明细收高（v7.4.16 座位调整已去掉）', () => {
   assert.match(block, /#modal-mask h2\{ display:inline-block;/);
   assert.match(block, /#modal-mask \.result-hand\{ display:inline-flex;/);
   assert.match(block, /\.sd-row\{ grid-template-columns:26px minmax\(76px,1fr\) 103px 46px/);

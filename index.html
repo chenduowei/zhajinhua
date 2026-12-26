@@ -5322,11 +5322,16 @@
         box-shadow:inset 0 1px 0 rgba(255,252,240,.22),
           inset 0 -1px 0 rgba(0,0,0,.35), 0 12px 28px rgba(0,0,0,.38);
       }
+      /* v7.4.16 首页头像去光圈：撤金边与暗环，只留内高光与柔影 */
       #screen-home .home-main-row .id-card .avatar{
         width:var(--home-inner-h); height:var(--home-inner-h); font-size:17px;
+        border:none;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.35), inset 0 -6px 10px rgba(0,0,0,.28), 0 5px 12px rgba(0,0,0,.36);
       }
+      /* v7.4.16 编辑胶囊收窄：左右内边距 16→12（宽约 61→53），高仍 44 触控达标，
+         与左侧 44 头像更对称；名片整宽仍与单机按钮同宽同中心 */
       #screen-home .home-main-row .id-edit{
-        height:var(--home-inner-h); min-height:var(--home-inner-h); padding:0 16px;
+        height:var(--home-inner-h); min-height:var(--home-inner-h); padding:0 12px;
         border-color:rgba(246,227,174,.32); background:rgba(255,255,255,.07);
         color:var(--ink);
       }
@@ -6582,7 +6587,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.15</p>
+        <p class="app-version">v7.4.16</p>
       </div>
     </section>
 
@@ -6976,7 +6981,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.15';
+    const APP_VERSION = 'v7.4.16';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
