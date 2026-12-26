@@ -33,7 +33,7 @@ test('赢家缺席结算呈现兜底：结算条/弹窗照常打开不静默吞'
 test('人数不足出路动态：筹码不足补码、座位满禁用、单机回结算页', () => {
   assert.match(html, /label: canAdd \? '补码并补 AI 开局' : '补码并开局'/);
   assert.match(html, /label: canAdd \? '补 AI 并开局' : '座位已满，无法补 AI', disabled: !canAdd/);
-  assert.match(html, /Game\.mode==='host' \? '回座位调整' : '回结算页'/);
+  assert.match(html, /label: '回结算页'/);
   // AI 补码次数用完不再计入可入局人数
   assert.match(html, /p\.isAI && \(p\.rebuyCount\|\|0\) < 3/);
 });

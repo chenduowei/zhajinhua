@@ -17,9 +17,9 @@ test('记录/聊天面板以菜单当刻实高为基准（无历史最大值）'
   assert.match(html, /lp\.style\.height = h \+ 'px'; lp\.style\.maxHeight = 'none';/);
 });
 
-test('结算座位调整抽屉增删后保持展开', () => {
-  assert.match(html, /const wasOpen = !!ms\.querySelector\('\.modal-seats\[open\]'\);/);
-  assert.match(html, /'<details class="modal-seats"' \+ \(wasOpen \? ' open' : ''\)/);
+test('结算座位调整已去掉（v7.4.15，换座走菜单）', () => {
+  assert.doesNotMatch(html, /modal-seats|renderModalSeats/);
+  assert.match(html, /id="btn-swap"/);
 });
 
 test('结算顶部文案：新开回顶、刷新保位，不被滚出屏外', () => {
