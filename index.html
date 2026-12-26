@@ -6568,7 +6568,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.7</p>
+        <p class="app-version">v7.4.8</p>
       </div>
     </section>
 
@@ -6968,7 +6968,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.7';
+    const APP_VERSION = 'v7.4.8';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -9871,6 +9871,10 @@
         }
         pill.classList.remove('pop'); void pill.offsetWidth; pill.classList.add('pop');
       }
+      /* v7.4.8 决胜药丸落点时结算条多已先出现（局末立即呈现），同步刷新
+         一次删掉与顶部重复的赢家/牌型/净胜，只留局数/我的净额/按钮 */
+      if(final && Game.view && Game.view.phase==='ended' && Game.resultStripHand===Game.view.handId)
+        showResultStrip(Game.view);
     }
     /* 判定文案单点计算（仪式判定拍与迟到状态直显共用同一口径）：
        谁赢、什么牌型、赢多少（决胜时）；闷牌一方不点牌型——胜方恰是被
@@ -10491,7 +10495,15 @@
       const meRs = view.players[view.you];
       const myNetRs = meRs && meRs.inHand ? (meRs.potWon||0) - (meRs.totalBet||0) : null;
       const extraRs = `<span class="rs-extra">${w.handLabel ? ' · ' + esc(w.handLabel) : ''} · 第 ${view.handId} 局${myNetRs != null && view.winner !== view.you ? ' · 你 ' + (myNetRs>0?'+':'') + myNetRs : ''}</span>`;
-      $('#rs-text').innerHTML = (!view.players[view.winner]
+      /* v7.4.8 顶部决胜药丸常驻至下一局（v7.4.6）后，赢家名/牌型/赢家
+         净额顶部已有，结算条不再重复，只留不重复的：第 N 局、我的净额
+         （本人非赢家时顶部没有）与按钮；平分家数顶部不报，一并保留。
+         无顶部药丸的局（弃牌独赢等）保留全文，信息不丢。 */
+      const pillEl = $('#duel-pill');
+      const pillResident = !!(Game.verdictPill && Game.verdictPill.final && pillEl && !pillEl.hidden);
+      $('#rs-text').innerHTML = (pillResident && view.players[view.winner])
+        ? `<span class="rs-extra">${tiePot ? `<b>${mainPot.winners.length}</b> 家平分 · ` : ''}第 ${view.handId} 局${myNetRs != null && view.winner !== view.you ? ' · 你 ' + (myNetRs>0?'+':'') + myNetRs : ''}</span>`
+        : (!view.players[view.winner]
         ? `<b>本局结束</b>`
         : tiePot
         ? `<b>${esc(w.name)}</b> 等 <b>${mainPot.winners.length}</b> 家平分`

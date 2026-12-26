@@ -33,7 +33,7 @@ test('闪烁源三：落位摘当前 DOM 座位隐藏、移出隐藏集合防重
 test('减弱动效直接落位不空拍，协议保持 v7.2.0', () => {
   assert.match(fn, /if\(reducedMotion\(\)\) return;/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
-  assert.match(html, /const APP_VERSION = 'v7\.4\.7'/);
+  assert.match(html, /const APP_VERSION = 'v7\.4\.8'/);
 });
 
 test('App 图标居中：各尺寸 alpha 包围盒中心与画布中心偏差 ≤0.5px', () => {
