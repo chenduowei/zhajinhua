@@ -43,10 +43,7 @@ test('创建房间页同风格卡片页：标题栏+关闭钮，关闭即离房'
   assert.match(html, /disBtn\.textContent='解散房间'/);
 });
 
-test('桌面比牌提示条悬浮覆盖提示区零位移（v7.0.8 推翻 v7.0.1 文档流），手机浮动落点不变', () => {
-  const block = html.slice(html.indexOf('v7.0.8 比牌提示条零位移'));
-  assert.match(block, /@media \(min-width:641px\)\{\s*\.cmp-cost\{\s*position:absolute; left:50%; top:6px; bottom:auto;/);
-  // 手机（≤640）仍是原浮动定位：基础规则 bottom 上浮保留
-  assert.match(html, /\.cmp-cost\{ bottom:calc\(100% \+ 17px\); \}/);
-  assert.match(html, /\.cmp-cost\{\s*position:absolute; left:50%;/);
+test('比牌弹出费用条已删（v7.4.5），只留操作区中央提示', () => {
+  assert.doesNotMatch(html, /cmp-cost/);
+  assert.match(html, /点对手头像<\/b>比牌/);
 });
