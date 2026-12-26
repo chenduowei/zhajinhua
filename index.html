@@ -1411,16 +1411,6 @@
       .duel-pill b{ color:var(--gold-bright); }
       .duel-pill.pop{ animation:duel-pill-pop .28s var(--ease-spring) both; }
       @keyframes duel-pill-pop{ 0%{ transform:scale(1.18); } 100%{ transform:scale(1); } }
-      .duel-hint{
-        /* v7.3.9 跳过提示移亮牌提示条槽位：fixed + JS 按自己手牌实测锚定
-           （positionNearHandToast 同槽），旧桌内底部百分比正压自己已下药丸 */
-        position:fixed; left:50%; top:30%; transform:translateX(-50%); z-index:47; white-space:nowrap; pointer-events:none;
-        font-size:var(--fs-12); font-weight:700; color:rgba(245,239,224,.85);
-        background:rgba(2,10,6,.66); border-radius:var(--r-pill); padding:.18rem .7rem;
-        animation:duel-hint-in .4s var(--ease-io) both;
-      }
-      .duel-hint[hidden]{ display:none !important; }
-      @keyframes duel-hint-in{ from{ opacity:0; } to{ opacity:1; } }
       /* 对决期间聚光（本轮对比再拉开一档）：非参战座位压暗至 50% 并降饱和/亮度，
          双方名牌金环加粗加亮——醒目靠对比，不堆新元素；双方座位手牌原地放大翻开（v6.8.0） */
       .table.dueling .seat{ transition:opacity var(--dur-med) var(--ease-io), filter var(--dur-med) var(--ease-io); }
@@ -1917,7 +1907,6 @@
         .table-center{ padding:8px 6px 7px; }
         .pot-chips{ min-height:20px; }
         .pot-chips .chip{ width:21px; height:21px; }
-        .duel-hint{ font-size:11px; } /* v7.3.9 落点由 JS 锚定亮牌槽位，不再 bottom 百分比 */
         .seat .plate{ padding:2px 7px 2px 2px; gap:4px; }
         .seat .bet-chip{ padding:1px 6px; }
         .turn-hint{ font-size:12px; }
@@ -6249,10 +6238,9 @@
       @media (prefers-reduced-motion: reduce){
         .sw-update,.interact-tray{ animation:none !important; }
       }
-      /* v7.3.9 两条打磨（2026-12-26 用户实测）：比牌跳过提示移亮牌
-         提示条槽位（.duel-hint fixed + positionNearHandToast 锚定，
-         不再桌内 bottom 百分比压已下药丸）；打字互动限 15 字、
-         气泡 topOnly 固定手牌上方不翻下方，发送钮删小飞机纯文字。 */
+      /* v7.3.9 两条打磨（2026-12-26 用户实测）：打字互动限 15 字、
+         气泡 topOnly 固定手牌上方不翻下方，发送钮删小飞机纯文字。
+         v7.4.9 删「轻点桌面跳过」提示文案，轻点桌面跳过功能保留。 */
       #chat-send{ padding-inline:1.1rem; }
 
       /* v7.4.0 大道至简细节收官（2026-12-26 用户实测）：
@@ -6568,7 +6556,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.8</p>
+        <p class="app-version">v7.4.9</p>
       </div>
     </section>
 
@@ -6638,7 +6626,6 @@
           <div class="swap-banner" id="swap-banner" hidden>点一个座位换过去 · 点空处取消</div>
           <!-- v6.8.0 手牌直比：无幽灵层，双方座位手牌原地放大翻开；判定药丸在顶栏 -->
           <svg class="duel-arrow" id="duel-arrow" aria-hidden="true"><path id="duel-arrow-path" d=""/><polygon id="duel-arrow-head" points=""/></svg>
-          <div class="duel-hint" id="duel-hint" hidden>轻点桌面跳过</div>
           <div class="turn-glow" id="turn-glow" aria-hidden="true"></div>
           <div class="deck-visual" id="deck-visual" aria-hidden="true"></div>
           <!-- 牌堆已删除：底池上方不再有常驻牌堆，发牌弧线改从桌心托盘中心出发；
@@ -6968,7 +6955,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.8';
+    const APP_VERSION = 'v7.4.9';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -8694,7 +8681,7 @@
          房主恢复（preHandChips 本局开局前筹码表 / hostGoneAt 客人等待恢复起点）、亮牌弹窗刷新守卫 */
       spectators:{}, spectating:false, preHandChips:null, hostGoneAt:0, lastJoinCode:'', modalRevealHand:0, restoredNotice:false,
       hostOpened:false,
-      cmpArm:null, duelKey:'', cmpRecords:[], lastDuelRec:null, pendingResult:null, duelPotHold:null, potCollectUntil:0, potSettleTimer:null, duelStripTimer:null, duelHintCount:0, duel:null, aiTimer:null, tickTimer:null, rafTimer:null,
+      cmpArm:null, duelKey:'', cmpRecords:[], lastDuelRec:null, pendingResult:null, duelPotHold:null, potCollectUntil:0, potSettleTimer:null, duelStripTimer:null, duel:null, aiTimer:null, tickTimer:null, rafTimer:null,
       stats:{hands:0, wins:0, biggestPot:0, streak:0, bestStreak:0, profit:0, startChips:1000, byLabel:{}},
       countedHand:0,
       prevMySeen:false, lastHandRendered:0, pendingFly:null, prevPot:0, lastTickSec:-1,
@@ -10027,14 +10014,6 @@
         duel.flipPlan.forEach((wf, k)=>{ if(wf) duel.lastFlipK = k; });
         duel.flipQueue.forEach((f, k)=>duelAt(Math.round(k*prof.stagger), ()=>duelFlip(f, k)));
       });
-      // 跳过提示：仅本端前三次比牌、判定前显示
-      Game.duelHintCount = Game.duelHintCount || 0;
-      if(Game.duelHintCount < 3 && prof.mode!=='off' && prof.mode!=='reduced'){
-        const hint = $('#duel-hint');
-        if(hint){ hint.hidden = false; positionNearHandToast(hint); // v7.3.9 与亮牌提示同槽，不遮已下药丸
-          duelAt(prof.verdict, ()=>{ hint.hidden = true; }); }
-        Game.duelHintCount++;
-      }
       if(prof.verdict > 60) duelAt(prof.verdict - 60, ()=>Haptics.play('duelVerdict'));
       duelAt(prof.verdict, duelVerdictShow);
       duelAt(prof.payoff, duelPayoff);
@@ -10172,7 +10151,7 @@
       const d = duel.data;
       const table = $('#table');
       if(table){ table.classList.remove('dueling','duel-final'); table.querySelectorAll('.seat.duel-seat,.seat.duel-winner,.seat.duel-loser').forEach(el=>el.classList.remove('duel-seat','duel-winner','duel-loser')); }
-      const hint = $('#duel-hint'); if(hint) hint.hidden = true; hideDuelArrow();
+      hideDuelArrow();
       /* 顶栏判定药丸口径（v5.4.15）：中途比牌结果常显，至下一次比牌开始
          消失；决胜比牌结果覆盖上一条显示，停留至下一局开局清除——但被
          抢开下一局/查看结算打断时补显示并保证至少停留 4.5 秒（跨局保留
@@ -10289,7 +10268,7 @@
       const table = $('#table');
       if(table){ table.classList.remove('dueling','duel-final'); table.querySelectorAll('.seat.duel-seat,.seat.duel-winner,.seat.duel-loser').forEach(el=>el.classList.remove('duel-seat','duel-winner','duel-loser')); }
       if(!keepPill) clearVerdictPill();
-      const hint = $('#duel-hint'); if(hint) hint.hidden = true; hideDuelArrow();
+      hideDuelArrow();
     }
     function hideDuelVisuals(keepPill){
       // 决胜仪式被下一局/结算页/下一场比牌打断时，先把决胜判定条补显示
@@ -10304,7 +10283,7 @@
       const table = $('#table');
       if(table){ table.classList.remove('dueling','duel-final'); table.querySelectorAll('.seat.duel-seat').forEach(el=>el.classList.remove('duel-seat')); }
       clearDuelSeatFx(keepPill);
-      const hint = $('#duel-hint'); if(hint) hint.hidden = true; hideDuelArrow();
+      hideDuelArrow();
       hideDuelDetail();
     }
     /* 兼容旧调用名：撤下对决呈现与细条。keepPill=true 表示判定药丸保留
