@@ -36,7 +36,7 @@ test('更多设置重设计：四行命名简单合理、历史并入战绩、�
   assert.match(html, /<p class="pref-group">外观<\/p>/);
 });
 
-test('版本 v7.4.11 / 协议 v7.2.0 不动', () => {
-  assert.match(html, /class="app-version">v7\.4\.11</);
+test('版本 v7.4.12 / 协议 v7.2.0 不动', () => {
+  assert.match(html, /class="app-version">v7\.4\.12</);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
