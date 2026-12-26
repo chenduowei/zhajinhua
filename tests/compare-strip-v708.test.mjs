@@ -10,7 +10,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const block = html.slice(html.indexOf('v7.0.8 比牌提示条零位移'));
 assert.ok(block.length > 1000, '缺 v7.0.8 CSS 块');
 
-test('比牌弹出费用条已删（v7.4.5 与中央提示重复），只留中央一行含费用', () => {
+test('比牌弹出费用条已删（v7.4.6 与中央提示重复），只留中央一行含费用', () => {
   assert.doesNotMatch(html, /cmp-cost/);
   assert.match(html, /点对手头像<\/b>比牌 · \$\{me\.seen \? '看牌价' : '闷牌价'\} <b>\$\{cost\}<\/b>/);
 });

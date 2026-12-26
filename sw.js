@@ -1,6 +1,6 @@
-/* 炸金花 · 轻量 Service Worker（v7.4.5）
- * v7.4.5：闷牌倒计时环同等明显（3px/深轨道/提亮）、比牌弹出条
- *         删除只留中央提示；SHELL 清单与缓存策略无变化。
+/* 炸金花 · 轻量 Service Worker（v7.4.6）
+ * v7.4.6：决胜判定药丸常驻至下一局开始、全弹窗顶部安全区避刘海；
+ *         SHELL 清单与缓存策略无变化。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
  * 双击本地单文件（file://）时根本不会走到这里——单文件离线玩法零影响。
@@ -18,7 +18,7 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.4.5';
+const VERSION = 'v7.4.6';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180-v3.png', './icon-192-v3.png', './icon-512-v3.png', './icon-maskable-512-v3.png'];
 
