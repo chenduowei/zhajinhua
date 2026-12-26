@@ -58,7 +58,7 @@ test('手机结算条与桌面同内容绝不截断：extra 全端显示、文�
   assert.match(block, /\.result-strip \.rs-text\{\s*white-space:normal; overflow:visible; text-overflow:clip; line-height:1\.3;\s*\}/);
   assert.match(block, /@media \(max-width:640px\)\{\s*\.result-strip \.rs-text\{ font-size:clamp\(10\.5px,3\.2vw,12\.5px\); \}/);
   assert.match(block, /@media \(max-width:340px\)\{\s*\.result-strip \.rs-text\{ font-size:10px; \}/);
-  // v7.4.13 文案只含局数/我的净额（全端同一 rs-extra）
+  // v7.4.14 文案只含局数/我的净额（全端同一 rs-extra）
   assert.match(html, /rs-extra">第 \$\{view\.handId\} 局/);
 });
 

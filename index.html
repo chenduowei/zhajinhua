@@ -6392,6 +6392,19 @@
          手机 320→288px、iPad/小桌面 360→320px、大桌面 380→340px，
          右侧留白与牌桌呼吸感回来，内容仍单列可读不挤压。 */
       .log-panel{ right:12px; }
+      /* v7.4.14 更多设置四行对齐（用户定：单机对局没有与其他选项对齐）：
+         单机对局经 .sheet-fold-wrap（.panel）搬入，多吃一层面板左右
+         内边距（桌面 16/手机 13），整行左缩右缩；其余三行是
+         .fold-panel（padding:0）。撤 wrap 左右内边距、四行标题行
+         内边距统一（桌面 16/手机 13），展开区内边距同口径补回，
+         四行左边缘/行高/右箭头严丝合缝。 */
+      #more-mask .sheet-fold-wrap{ padding-left:0; padding-right:0; }
+      #more-mask .fold-head{ padding-left:16px; padding-right:16px; }
+      #more-mask .sheet-fold-wrap .fold-inner{ padding:0 16px 16px; }
+      @media (max-width:640px){
+        #more-mask .fold-head{ padding-left:13px; padding-right:13px; }
+        #more-mask .sheet-fold-wrap .fold-inner{ padding:0 13px 13px; }
+      }
 </style>
   </head>
   <body>
@@ -6586,7 +6599,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.13</p>
+        <p class="app-version">v7.4.14</p>
       </div>
     </section>
 
@@ -6981,7 +6994,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.13';
+    const APP_VERSION = 'v7.4.14';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
