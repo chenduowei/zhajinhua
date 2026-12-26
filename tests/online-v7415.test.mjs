@@ -22,7 +22,7 @@ test('展开堆叠 4 秒自动收起续计时，不常驻', () => {
   assert.match(html, /expandTimer/);
   assert.match(html, /setTimeout\(\(\)=>setToastsExpanded\(false\), 4000\)/);
 });
-test('版本与协议：APP v7.4.17，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.17'/);
+test('版本与协议：APP v7.4.18，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.18'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
