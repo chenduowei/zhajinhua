@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **81 个文件 / 470 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **81 个文件 / 473 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 422 项静态检查
-node --test tests/*.test.mjs     # 470 条单测
+node --test tests/*.test.mjs     # 473 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -139,3 +139,4 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | [`polish-v7428.test.mjs`](polish-v7428.test.mjs) | 3 | v7.4.28 房主站起转观战只提示一条/按钮文案 |
 | [`polish-v7429.test.mjs`](polish-v7429.test.mjs) | 5 | v7.4.29 观战禁用投掷防署名误认房主/已弃牌玩家可被投掷 |
 | [`polish-v7430.test.mjs`](polish-v7430.test.mjs) | 6 | v7.4.30 局中站起排队不弃牌/房主局末转让后转观战/换到空位保留末座拦截 |
+| [`polish-v7431.test.mjs`](polish-v7431.test.mjs) | 3 | v7.4.31 申请入座成功提示精简 |

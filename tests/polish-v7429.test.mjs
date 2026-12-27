@@ -38,7 +38,7 @@ test('已弃牌玩家仍是投掷可选目标', () => {
 });
 
 test('版本同步，协议不变', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.30'/);
-  assert.match(sw, /const VERSION = 'v7\.4\.30'/);
+  assert.match(html, /const APP_VERSION = 'v7\.4\.31'/);
+  assert.match(sw, /const VERSION = 'v7\.4\.31'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

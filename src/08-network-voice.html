@@ -174,7 +174,7 @@
         hostSendWelcome(conn, E.players.length-1, {seatNext:true}); // v7.4.27 局中/局间入座都是下一局发牌
         conn.send({t:MSG.GAMESTART});
         conn.send({t:MSG.STATE, view:buildView(E, E.players.length-1)});
-        engLog(E, name + ' 加入牌桌'); roomToastAll(name + ' 已入座，下一局发牌', conn); afterChange();
+        engLog(E, name + ' 加入牌桌'); roomToastAll(name + ' 已入座', conn); afterChange(); // v7.4.31 入座提示精简
       } else {
         Game.roster.push({ id:conn.peer, name, isAI:false, persona:null, chips:normSettings(Game.settings).buyIn, color:avatar });
         hostSendWelcome(conn, Game.roster.length-1);
@@ -1329,12 +1329,12 @@
           // v7.2.0 观战入座批准：切回在座身份，不进等候屏，STATE/GAMESTART 随即到达
           Game.spectating = false; Game.joining = false;
           clearTimeout(Game.joinTimer); Game.joinTimer = null;
-          toast(msg.seatNext ? '已入座，下一局开始发牌' : '已入座，等房主开始'); // v7.4.27 入座提示说清何时发牌，不再笼统报批准
+          toast('已入座'); // v7.4.31 入座提示精简，一句说完
           if(Game.view) showScreen('screen-game');
           return;
         }
         if(Game.joining){
-          if(!isSpec && !Game.specAfterTransfer) toast(msg.seatNext ? '已入座，下一局开始发牌' : '已入座，等房主开始'); // v7.4.27；v7.4.30 转让后自动转观战时不报入座
+          if(!isSpec && !Game.specAfterTransfer) toast('已入座'); // v7.4.31 精简；v7.4.30 转让后自动转观战时不报入座
           Game.joining = false;
           clearTimeout(Game.joinTimer); Game.joinTimer = null;
           refreshJoinState();
@@ -2189,7 +2189,7 @@
       const sp = Game.spectators && Game.spectators[peerId];
       if(!sp) return;
       const deny = text => { if(sp.conn && sp.conn.open){ try{ sp.conn.send({t:MSG.TOAST, msg:text}); }catch(e){} } };
-      if(sp.pendingSeat){ deny('已批准，下一局自动入座'); return; }
+      if(sp.pendingSeat){ deny('下一局入座'); return; } // v7.4.31 提示精简
       /* v7.4.27 牌局中也可申请入座：批准后排队，本局结束自动入座、下一局发牌，
          不再要求等到局间才申请。满员判定含已批准待入座者，防超卖座位。 */
       if(roomList().length + pendingSeatCount() >= MAX_SEATS){ deny('座位已满，暂时不能入座'); return; }
@@ -2216,8 +2216,8 @@
       }
       if(Game.E && Game.E.phase==='playing'){
         sp.pendingSeat = true; // v7.4.27 局中批准先排队，processPendingRoom 局末自动入座
-        if(sp.conn && sp.conn.open){ try{ sp.conn.send({t:MSG.TOAST, msg:'房主已批准，下一局自动入座'}); }catch(e){} }
-        roomToastAll(sp.name + ' 已获批准，下一局入座', sp.conn);
+        if(sp.conn && sp.conn.open){ try{ sp.conn.send({t:MSG.TOAST, msg:'下一局入座'}); }catch(e){} }
+        roomToastAll(sp.name + ' 下一局入座', sp.conn); // v7.4.31 提示精简
         return;
       }
       seatSpectator(peerId, sp);
@@ -2236,7 +2236,7 @@
         });
         hostSendWelcome(sp.conn, Game.E.players.length-1, {seatNext:true});
         try{ sp.conn.send({t:MSG.GAMESTART}); }catch(e){}
-        roomToastAll(sp.name + ' 已入座，下一局发牌', sp.conn); // v7.4.27 本人提示走 welcome，不重复第三人称
+        roomToastAll(sp.name + ' 已入座', sp.conn); // v7.4.31 精简；本人提示走 welcome，不重复第三人称
         afterChange();
       } else {
         Game.roster.push({ id:peerId, name:sp.name, isAI:false, persona:null,
