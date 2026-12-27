@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.4.23';
+const VERSION = 'v7.4.24';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1437,9 +1437,10 @@ else bad('v6.10.0 改动 PROTO_VERSION（不应踢掉老页面玩家）');
 // v6.10.1 牌桌设计十项
 if (/\.interact-tray\{ bottom:calc\(100% \+ 8px\)/.test(html)) ok('v6.10.1 互动托盘移到操作坞上方，不遮按钮行');
 else bad('v6.10.1 互动托盘仍遮操作坞');
-if (/function actBubbleState\(prev, key, now\)/.test(html) && /until:Infinity/.test(html) && /data-act-bub/.test(html))
-  ok('v7.4.22 行动气泡常驻最近一次动作到下一次行动/局末');
-else bad('v7.4.22 行动气泡未常驻');
+if (/function actBubbleState\(prev, key, now\)/.test(html) && /until:Infinity/.test(html) && /data-act-bub/.test(html) &&
+    /const mergedLabel = handLabelShow && actBubShow;/.test(html) && /seat-hand-label\.merged/.test(html))
+  ok('v7.4.22 行动常驻 + v7.4.24 牌型·动作合并胶囊零新增高度');
+else bad('v7.4.22/v7.4.24 行动常驻或合并胶囊未落地');
 if (/\$\{dealerBadge\}<\/span>/.test(html) && /fmtPlateChips\(dispChips\)\)\}<\/span><\/span>\$\{stateDot\}/.test(html) && !/const secBadge = isTurn/.test(html) && !/createElement\('span'\); sec\.className = 'turn-sec'/.test(html))
   ok('状态徽章胶囊右侧居中（v7.0.7 用户定版），头像秒徽已删');
 else bad('状态角标/秒徽未去重');
