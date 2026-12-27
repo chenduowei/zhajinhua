@@ -509,8 +509,11 @@ if (swSource.includes(`const VERSION = '${VERSION}'`)) ok(`sw.js 版本与 VERSI
 else bad(`sw.js 版本未同步为 ${VERSION}（离线缓存不会随发版刷新）`);
 if (/caches\.open\(CACHE\)[\s\S]{0,120}addAll\(SHELL\)/.test(swSource)) ok('sw.js 安装时缓存 app shell');
 else bad('sw.js 未缓存 app shell（断网无法秒开）');
-if (/SHELL = \[[^\]]*'\.\/'[^\]]*'\.\/index\.html'[^\]]*'\.\/manifest\.webmanifest'/.test(swSource)) ok('sw.js 缓存清单含 ./ 与 ./index.html 与 manifest');
-else bad('sw.js 缓存清单不完整');
+const shellLine = (swSource.match(/const SHELL = \[[^\]]*\];/) || [''])[0];
+if (shellLine.includes("'./index.html'") && shellLine.includes("'./manifest.webmanifest'") && !shellLine.includes("'./'")
+    && !/cache\.put\(/.test(swSource.slice(swSource.indexOf("self.addEventListener('fetch'"))))
+  ok('sw.js 缓存清单只留 ./index.html 一份首页（不再重复缓存 ./，与 manifest 同列），命中缓存不回源覆盖版本缓存');
+else bad('sw.js 缓存清单应只含 ./index.html 与 manifest（不得重复列 ./），且 fetch 命中缓存不得 cache.put 覆盖版本缓存');
 if (/caches\.keys\(\)[\s\S]{0,200}startsWith\('zjh-'\)[\s\S]{0,80}caches\.delete/.test(swSource)) ok('sw.js 版本更新时清掉旧缓存');
 else bad('sw.js 未清理旧版本缓存');
 if (/if \(req\.method !== 'GET'\) return;/.test(swSource) && /url\.origin !== self\.location\.origin/.test(swSource))
