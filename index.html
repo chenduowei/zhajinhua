@@ -6755,7 +6755,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.31</p>
+        <p class="app-version">v7.4.32</p>
       </div>
     </section>
 
@@ -7150,7 +7150,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.31';
+    const APP_VERSION = 'v7.4.32';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -14268,7 +14268,7 @@
         try{ conn.send(lobbyPayload()); }catch(e){}
         if(Game.E){ try{ conn.send({t:MSG.STATE, view:buildView(Game.E, -1)}); }catch(e){} }
       }
-      roomToastAll(p.name + ' 已转观战（筹码 ' + bank.chips + ' 保留）');
+      roomToastAll(p.name + ' 已转观战（筹码 ' + bank.chips + ' 保留）', conn); // v7.4.32 本人只收 ROOM_EVT 一条，不再收第三人称重复
       roomSyncAfter();
     }
     function requestToSpec(){
@@ -14294,7 +14294,7 @@
       if(!Game.spectating){ toast('你已在座'); return; }
       if(Game.hostConn && Game.hostConn.open){
         Game.hostConn.send({t:MSG.ROOM_REQ, kind:'spec-join'});
-        toast('已申请入座，等房主批准');
+        toast('已申请'); // v7.4.32 站起后再入座：本人视角只留短句，成功时同槽换「已入座」/「下一局入座」
       }
       closeGameMenu();
     }
@@ -14463,7 +14463,7 @@
       }
       if(msg.kind==='to-spec-done'){
         Game.spectating = true; Game.myIdx = -1; Game.followSeat = -1;
-        toast('已转观战，筹码 ' + (Number(msg.chips)||0) + ' 保留，再入座恢复');
+        toast('已转观战'); // v7.4.32 本人视角精简，筹码保留由座位/账本呈现，不再缀长说明
         refreshGameMenuRows();
         return;
       }
