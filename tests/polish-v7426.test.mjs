@@ -6,9 +6,9 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 test('手机结算条补余筹、结算手牌居中、比牌胶囊自适应', () => {
   assert.match(html, /\.result-strip \.rs-remain\{ display:inline; \}/);
-  assert.match(html, /grid-template-areas:"av name label net" "cards cards cards cards"/);
-  assert.match(html, /\.sd-row \.sd-cards\{ grid-area:cards; gap:2px; justify-content:center; \}/);
-  assert.match(html, /\.sd-row \.sd-net\{ grid-area:net; justify-self:end; \}\s*\.duel-pill\{ flex:0 1 auto; width:fit-content; \}/);
+  assert.match(html, /grid-template-columns:24px minmax\(0,1fr\) 103px 38px 46px/); // v7.4.27 单行收高
+  assert.match(html, /\.sd-row \.sd-cards\{ gap:2px; justify-content:center; \}/);
+  assert.match(html, /\.sd-row \.sd-net\{ justify-self:end; \}\s*\.duel-pill\{ flex:0 1 auto; width:fit-content; \}/);
 });
 test('主动退出下一局自动移出不发牌，掉线保留重连', () => {
   assert.match(html, /kind:'leave'/);
@@ -33,7 +33,7 @@ test('自己退出不误报房主掉线', () => {
 });
 test('回房胶囊入座即存+重设计，加入自动保存上次房号', () => {
   assert.match(html, /saveRoomCard\(\); saveLastJoinCode\(Game\.code\)/);
-  assert.match(html, /class="rc-icon"/);
+  assert.match(html, /class="rc-dot"/);
   assert.match(html, /zjh-last-join-code/);
   assert.match(html, /const last = loadLastJoinCode\(\); if\(last\) syncJoinCode\(last\)/);
 });
@@ -45,7 +45,7 @@ test('入座需房主同意，观战免批准，拒绝/超时提示客人', () =
   assert.match(html, /观战免批准/);
 });
 test('版本同步，协议不变（leave 为兼容追加）', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.26'/);
-  assert.match(sw, /const VERSION = 'v7\.4\.26'/);
+  assert.match(html, /const APP_VERSION = 'v7\.4\.27'/);
+  assert.match(sw, /const VERSION = 'v7\.4\.27'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
