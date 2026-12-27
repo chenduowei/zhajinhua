@@ -42,11 +42,25 @@
 
 ## 技术与本地运行
 
-- **单文件**：一个 `index.html`（约 1.1MB，含内联 PeerJS），无构建、零外部依赖；manifest / sw / 图标仅供装主屏幕
+- **单文件交付**：一个 `index.html`（约 1.1MB，含内联 PeerJS），部署零构建、零外部依赖；manifest / sw / 图标仅供装主屏幕
+- **源分片与合成**：源码按功能域拆在 `src/`（10 个连续字节分片，说明见 [src/README.md](src/README.md)）；改 `src/` 后运行 `node scripts/build.mjs` 重新合成 `index.html`，`node scripts/build.mjs --check`（CI 已接入）校验逐字节一致
 - **本地运行**：克隆后双击 `index.html` 即可单机；联机部署到任意静态托管即可
 - **跨网兜底**：国内可达 STUN 优先、PeerJS 公共 TURN 最后兜底，不内置私有凭证；部署方可运行时注入 `window.ZJH_TURN` 自带中继
 - **质量门**：`node scripts/check.mjs` + `node --test tests/*.test.mjs`（422 项检查 + 420 条单测），CI 同步把关
+- **CSS 审计**：重复规则与 `!important` 的审计记录见 [docs/css-audit.md](docs/css-audit.md)
 - **开源**：[MIT License](LICENSE)
+
+### 腾讯云 CloudBase 自动同步（可选）
+
+工作流模板见 [`docs/deploy-cloudbase.workflow.yml`](docs/deploy-cloudbase.workflow.yml)：复制为 `.github/workflows/deploy-cloudbase.yml` 提交后，会在 push 到 `main` 或手动 `workflow_dispatch` 时把静态站点（`index.html`、`sw.js`、`manifest.webmanifest` 与 4 个图标）同步到 CloudBase 静态托管。再在 GitHub 仓库 `Settings → Secrets and variables → Actions → New repository secret` 配好 3 个 Secrets：
+
+| Secret | 说明 |
+| --- | --- |
+| `TCB_ENV_ID` | CloudBase 环境 ID（控制台环境概览里查看；对应上方国内入口的环境） |
+| `TCB_SECRET_ID` | 腾讯云访问管理 CAM 的 SecretId |
+| `TCB_SECRET_KEY` | 对应 SecretKey |
+
+未配置这 3 个 Secrets 时工作流会输出一条 notice 并**安全跳过**部署步骤，不报错、不影响 CI 与 GitHub Pages。启用前请确认 CloudBase 控制台已开启「静态网站托管」；部署前工作流会先跑 `node scripts/build.mjs --check`，`src/` 与 `index.html` 不一致时不会上线。
 
 ## 文档
 
