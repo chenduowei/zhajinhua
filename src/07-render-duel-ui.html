@@ -355,7 +355,7 @@
           (view.phase==='ended' && !outcomeHold(view) && winnerSeatsOf(view).includes(seatIdx) ? ' winner':'') +
           (view.phase==='ended' && view.winnerShown && seatIdx===view.winner ? ' hand-shown':'') + armCls +
           (Game.speakingSeats && Game.speakingSeats.has(seatIdx) ? ' speaking':'') +
-          (Game.propArm ? (' prop-pick ' + ((p.inHand && !p.folded) ? 'prop-eligible' : 'prop-ineligible')) : '') +
+          (Game.propArm ? (' prop-pick ' + (p.inHand ? 'prop-eligible' : 'prop-ineligible')) : '') +
           /* v7.2.5 整座轮转飞行期间目标座整座隐藏（重渲染同口径，防重影） */
           ((Game.swapAnimTargets && Game.swapAnimTargets.has(seatIdx) && Date.now() < Game.swapAnimUntil) ? ' swap-hidden' : '');
         seat.style.left = x+'%'; seat.style.top = y+'%';
@@ -529,7 +529,7 @@
           seat.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); confirmCompare(seatIdx); } });
         }
         // 扔道具待选目标态：点任意座位即扔出（与武装比牌互斥，比牌只在自己回合出现）
-        if(Game.propArm && !Game.cmpArm && p.inHand && !p.folded){
+        if(Game.propArm && !Game.cmpArm && p.inHand){
           seat.setAttribute('role','button'); seat.tabIndex = 0;
           seat.setAttribute('aria-label', '把道具扔给' + p.name + '。' + ariaParts.join('，'));
           seat.addEventListener('click', ev=>{ ev.stopPropagation(); doThrowProp(seatIdx); });
@@ -2108,8 +2108,22 @@
     const EMOJIS = ['😀','😎','😭','🔥','👍','😱','🤔','💪']; // v6.7.2 恢复原8表情
     /* 预设快捷短语（清单第 3 条）：与表情同盘一键发送，走聊天同一通道（见 sendQuickPhrase） */
     const QUICK_PHRASES = ['打得不错', '承让了', '再来一局'];
+    function syncPropAvailability(){
+      const bar = $('#emoji-bar'); if(!bar) return;
+      /* v7.4.29 观战禁用投掷：观战者无座位，旧版道具从屏幕下方中央飞出，
+         正落在房主座位上，视觉署名像房主发送。观战只保留表情/短语浮泡；
+         分隔线与三枚道具一并隐藏并 disabled，入座后恢复。 */
+      const off = !!Game.spectating;
+      bar.querySelectorAll('.emoji-sep,.prop-btn').forEach(el=>{
+        el.hidden = off;
+        if('disabled' in el) el.disabled = off;
+      });
+      if(off && Game.propArm) Game.propArm = null;
+    }
     function renderEmojiBar(){
-      const bar = $('#emoji-bar'); if(!bar || bar.dataset.done) return; bar.dataset.done='1';
+      const bar = $('#emoji-bar'); if(!bar) return;
+      if(bar.dataset.done){ syncPropAvailability(); return; }
+      bar.dataset.done='1';
       EMOJIS.forEach(e=>{
         const b=document.createElement('button'); b.className='emoji-btn'; b.textContent=e; b.setAttribute('aria-label','发送表情 '+e);
         b.addEventListener('click', ()=>sendEmoji(e)); bar.appendChild(b);
@@ -2132,6 +2146,7 @@
         b.addEventListener('click', ()=>sendQuickPhrase(p));
         bar.appendChild(b);
       });
+      syncPropAvailability();
     }
     /* 互动气泡固定停留 3 秒（v5.4.0）：登记在 Game.bubbles，座位每帧重建后
        由 restoreBubbles 贴回——此前任何一次行动重绘都会把气泡冲掉，看着像
@@ -2402,16 +2417,18 @@
        飞向目标头像处淡出 + 小音效 + 目标座位命中轻晃；反应只贴座位短暂显示，
        不进聊天记录、不盖牌桌。联机走 MSG.PROP 轻量通道：客人→房主校验
        （白名单 + 目标合法 + 每连接 800ms 限流，与聊天同一套防护）→中转全桌；
-       消息只含道具种类与座位下标，绝不携带任何牌面信息，观战者可扔（起点为
-       屏幕下方中央）也可被扔。单机本地直接飞。 */
+       消息只含道具种类与座位下标，绝不携带任何牌面信息。v7.4.29 起观战者
+       禁用投掷（无座位起点会落在房主座位上造成署名误认），只发表情/短语；
+       已弃牌玩家仍可作为目标。单机本地直接飞。 */
     const PROPS = { egg:{ emoji:'🥚', name:'鸡蛋' }, flower:{ emoji:'🌸', name:'花' }, kiss:{ emoji:'💋', name:'飞吻' } }; // v6.7.2 恢复原3道具
     const PROP_MIN_INTERVAL = 800;
     function armProp(kind){
+      if(Game.spectating){ toast('观战不能扔道具，可以发表情和短语'); syncPropAvailability(); return; }
       AudioFX.click();
       if(Game.propArm === kind){ cancelPropArm(); return; }
       Game.propArm = kind;
       closeEmojiPanel(); closeChatPanel();
-      toast(`点一位在局玩家的座位，把${PROPS[kind].name}扔过去（点空桌取消）`, 2200); // v7.1.5 顶部堆叠，不遮底池
+      toast(`点一位玩家的座位，把${PROPS[kind].name}扔过去（点空桌取消）`, 2200); // v7.1.5 顶部堆叠，不遮底池
       if(Game.view) renderGame(Game.view);
     }
     function cancelPropArm(){
@@ -2422,11 +2439,12 @@
     function doThrowProp(target){
       const kind = Game.propArm;
       if(!kind) return;
+      if(Game.spectating){ Game.propArm = null; toast('观战不能扔道具，可以发表情和短语'); if(Game.view) renderGame(Game.view); return; }
       Game.propArm = null;
       const now = Date.now();
       if(now - (Game.lastPropAt || 0) < PROP_MIN_INTERVAL){ toast('扔得太快了，歇一下'); if(Game.view) renderGame(Game.view); return; }
       Game.lastPropAt = now;
-      const fromSeat = Game.spectating ? -1 : Game.myIdx;
+      const fromSeat = Game.myIdx;
       flyProp(fromSeat, target, kind);
       if(Game.mode === 'guest'){
         if(Game.hostConn && Game.hostConn.open) Game.hostConn.send({ t:MSG.PROP, prop:kind, target });

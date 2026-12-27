@@ -243,6 +243,19 @@ test('聊天/道具/表情/语音：未入座丢弃，伪造 seat/name 被房主
   // 语音登记伪造 seat 同理
   t.api.hostOnData(t.a, { t: t.MSG.VOICE, on: true, seat: 0 });
   assert.equal(t.Game.voicePeers['peer-a'], 1);
+  // v7.4.29 观战投掷房主权威丢弃：不本地飞、不中转（防底部起点署名误认房主）
+  const spec = conn('peer-spec');
+  t.Game.spectators['peer-spec'] = { conn: spec, name: '看客', color: null };
+  const propBefore = t.calls.prop.length, relayBefore = t.calls.relay.length;
+  t.api.hostOnData(spec, { t: t.MSG.PROP, prop: 'kiss', target: 0 });
+  assert.equal(t.calls.prop.length, propBefore);
+  assert.equal(t.calls.relay.length, relayBefore);
+  // 已弃牌玩家仍可被投掷：在座发送者照常飞向弃牌座位并中转
+  t.E.players[2].folded = true;
+  t.api.hostOnData(t.a, { t: t.MSG.PROP, prop: 'kiss', target: 2 });
+  assert.deepEqual(t.calls.prop.at(-1), { from: 1, target: 2, prop: 'kiss' });
+  assert.equal(t.calls.relay.at(-1).payload.seat, 1);
+  assert.equal(t.calls.relay.at(-1).payload.target, 2);
 });
 
 test('HELLO 滥用：超长昵称截到协议上限、非法头像回落、版本不对拒绝入座', () => {
