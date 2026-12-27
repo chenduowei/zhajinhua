@@ -6545,7 +6545,7 @@
             <button class="btn ghost" id="btn-more" type="button">更多设置</button>
           </div>
         </div>
-        <p class="hint-note" id="peer-missing" style="display:none;margin-top:12px">联机组件未能初始化：请刷新页面重试；单机练习不受影响。</p>
+        <p class="hint-note" id="peer-missing" style="display:none;margin-top:12px">联机组件没能加载：请刷新页面重试；不刷新也可以先玩单机练习。</p>
 
 
         <!-- 房间设置 / 单机设置两个折叠区的暂存位：构建时由 JS 原样搬进「更多」sheet（ID 与行为不变） -->
@@ -7331,7 +7331,7 @@
       if(/移出房间|踢出/.test(t)) return 'kick';
       if(/转让|新房主|新房号/.test(t)) return 'transfer';
       if(/^语音/.test(t)) return 'voice';
-      if(/信令通道异常|联机服务暂时异常|连接超时|跨网连接受阻/.test(t)) return 'net';
+      if(/信令通道异常|联机服务连接异常|联机服务暂时|联机服务已断开|连接超时|跨网连接受阻/.test(t)) return 'net';
       return t;
     }
     /* 气泡锚定（v7.3.3 八人零遮挡）：默认锚手牌上方居中（v7.1.0 口径
@@ -11764,7 +11764,7 @@
         const gm = $('#game-menu'); if(gm) gm.hidden = true;
         const mb = $('#btn-menu'); if(mb) mb.setAttribute('aria-expanded','false'); }
       if(Game.mode==='guest'){
-        if(Game.rejoining || !(Game.hostConn && Game.hostConn.open)){ toast('正在重连，请稍候'); return; }
+        if(Game.rejoining || !(Game.hostConn && Game.hostConn.open)){ toast('正在重连房间，请稍候几秒…'); return; }
         Game.hostConn.send({t:MSG.ACTION, act});
         Haptics.forAmount(act.type==='raise'?(act.amount||0)*2:(Game.view?Game.view.stake*2:0)); // v6.7.0 按金额三级震动
         return;
@@ -11844,7 +11844,7 @@
       return Prefs.data.name ? Prefs.data.name : ('玩家' + (10 + ((Math.random()*89)|0)));
     }
     function peerAvailable(){
-      if(typeof Peer === 'undefined'){ toast('联机服务暂时异常，请稍后重试'); return false; }
+      if(typeof Peer === 'undefined'){ toast('联机组件还没准备好，请刷新页面后重试；单机练习不受影响'); return false; }
       return true;
     }
 
@@ -11878,9 +11878,9 @@
       Game.joinTimer = setTimeout(()=>{        // 创建超时 8 秒
         if(opened || Game.peer!==peer) return;
         hostCreateCleanup(peer);
-        if(peerHostIdx < PEER_HOSTS.length-1){ peerHostIdx++; toast('信令通道异常，切换备用通道重试…'); hostCreate(true); return; }
+        if(peerHostIdx < PEER_HOSTS.length-1){ peerHostIdx++; toast('联机服务连接异常，正在自动切换备用通道重试…'); hostCreate(true); return; }
         Game.mode = 'single';
-        toast('创建房间超时：请检查网络，或换 4G/5G 后重试');
+        toast('创建房间超时：请检查网络是否正常，可切换 Wi-Fi/4G/5G 后再试，或稍等片刻重试');
       }, 8000);
       peer.on('open', ()=>{
         opened = true;
@@ -11913,9 +11913,9 @@
         if(err.type==='unavailable-id' && !retry){ hostCreateCleanup(peer); hostCreate(true); return; }
         if(!opened){
           hostCreateCleanup(peer);
-          if(peerHostIdx < PEER_HOSTS.length-1){ peerHostIdx++; toast('信令通道异常，切换备用通道重试…'); hostCreate(true); return; }
+          if(peerHostIdx < PEER_HOSTS.length-1){ peerHostIdx++; toast('联机服务连接异常，正在自动切换备用通道重试…'); hostCreate(true); return; }
           Game.mode = 'single';
-          toast('联机服务暂时异常，请稍后重试；也可换 4G/5G 再试');
+          toast('联机服务暂时连不上：请检查网络后重试，可切换 Wi-Fi/4G/5G，或稍等片刻再创建房间');
         } else if(err.type==='network' || err.type==='server-error'){
           // 已打开后的信令错误只更新状态文案，不重复 toast（重连流程会接管提示）
           const dot = $('#conn-dot'); if(dot) dot.classList.add('bad');
@@ -11929,8 +11929,8 @@
       if(Game.hostSigFailShown) return;
       if(peer && (Game.mode!=='host' || Game.peer!==peer)) return;
       Game.hostSigFailShown = true;
-      const ct2 = $('#conn-text'); if(ct2) ct2.textContent = '联机服务已断开：桌上对局不受影响，新朋友暂时无法加入';
-      toast('联机服务已断开：桌上对局不受影响，新朋友暂时无法加入');
+      const ct2 = $('#conn-text'); if(ct2) ct2.textContent = '联机服务已断开：桌上对局不受影响，新朋友暂时进不来；请保持本页打开，恢复后会自动续上';
+      toast('联机服务已断开：桌上对局不受影响，新朋友暂时进不来；请保持本页打开，恢复后会自动续上');
     }
     /* 房主信令有界重连：最多 5 次，退避 1s/2s/4s/4s/4s。信令断开不影响已建立的 WebRTC 直连对局。
        第 5 次 reconnect 发出后不立即判失败：等 open 恢复，或再次 disconnected / 4 秒宽限到期才判失败。 */
@@ -11945,13 +11945,13 @@
       if(Game.hostSigRetries >= 5) return;
       if(Game.hostSigTimer) return;           // 已在重连流程中
       const dot = $('#conn-dot'); if(dot){ dot.classList.remove('bad','wait'); dot.classList.add('wait'); }
-      const ct = $('#conn-text'); if(ct) ct.textContent = '联机服务断开，正在重连…（桌上对局不受影响）';
+      const ct = $('#conn-text'); if(ct) ct.textContent = '联机服务暂时断开，正在自动重连…（桌上对局不受影响）';
       const delays = [1000, 2000, 4000, 4000, 4000];
       const attempt = ()=>{
         Game.hostSigTimer = null;
         if(Game.mode!=='host' || Game.peer!==peer || peer.destroyed) return;
         Game.hostSigRetries++;
-        const ctN = $('#conn-text'); if(ctN) ctN.textContent = `联机服务断开，正在重连（第 ${Game.hostSigRetries}/5 次）…桌上对局不受影响`;
+        const ctN = $('#conn-text'); if(ctN) ctN.textContent = `联机服务暂时断开，正在自动重连（第 ${Game.hostSigRetries}/5 次）…桌上对局不受影响`;
         try{ peer.reconnect(); }catch(e){}
         if(Game.hostSigRetries >= 5){
           // 不再同步判失败：给第 5 次一个 4 秒宽限等结果，open 会清掉此定时器与失败守卫
@@ -12571,7 +12571,7 @@
         if(Game.peer === peer){ try{ peer.destroy(); }catch(e){} Game.peer = null; }
         if(att >= 5){
           Game._snapPending = null; Game.mode = 'single';
-          toast('房号仍被占用，请稍后再点恢复', 3600);
+          toast('原房号仍被占用（可能上一位还没退出），请稍等几秒后再点「恢复房间」', 3600);
           refreshRestorePanel();
           return;
         }
@@ -12617,7 +12617,7 @@
           clearTimeout(Game.joinTimer); Game.joinTimer = null;
           if(Game.peer === peer){ try{ peer.destroy(); }catch(e){} Game.peer = null; }
           Game._snapPending = null; Game.mode = 'single';
-          toast('联机服务暂时异常，恢复失败，请稍后重试');
+          toast('联机服务暂时连不上，房间恢复失败；请检查网络后，稍等片刻再点「恢复房间」重试');
           refreshRestorePanel();
         }
       });
@@ -12639,7 +12639,7 @@
       async toggle(){
         if(this.on){ this.off(); return; }
         if(Game.mode === 'single'){ toast('单机没有对端，语音不可用'); return; }
-        if(typeof Peer === 'undefined' || !Game.peer || Game.peer.destroyed || !this.myPeerId()){ toast('联机还没连上，稍后再开语音'); return; }
+        if(typeof Peer === 'undefined' || !Game.peer || Game.peer.destroyed || !this.myPeerId()){ toast('还没连进房间，等入座后再开语音'); return; }
         if(Game.spectating){
           this.stream = null; // 观战者只收听：不请求麦克风
         } else {
@@ -12951,7 +12951,7 @@
           refreshJoinState();
           const sb2 = $('#btn-spectate'); if(sb2) sb2.disabled = false;
           Game.mode = 'single';
-          showJoinError('连接超时：请确认房号与网络；跨网可换 4G/5G 再试，或换对方当房主');
+          showJoinError('连接超时：请核对房号并检查网络（可切换 Wi-Fi/4G/5G）；跨网可换 4G/5G 再试，或换对方当房主');
         } else if(Game.rejoining){
           guestRejoinFailed();
         }
@@ -12976,8 +12976,8 @@
         }
         if(Game.joining){
           if(err.type==='peer-unavailable'){ if(Game.fromRoomCard){ clearRoomCard(); Game.fromRoomCard=false; toast('房间已解散，入口已清除'); } else { showJoinError('没找到这个房间，请核对房号后重试'); } guestFailJoin(peer); }
-          else if(err.type==='network' || err.type==='server-error'){ showJoinError('联机服务暂时异常，请稍后重试'); guestFailJoin(peer); }
-          else if(err.type==='webrtc' || err.type==='ice' || err.type==='negotiation-failed'){ showJoinError('跨网连接受阻：可换 4G/5G 再试，或换对方当房主开房'); guestFailJoin(peer); }
+          else if(err.type==='network' || err.type==='server-error'){ showJoinError('联机服务暂时连不上，请检查网络后稍等几秒重试'); guestFailJoin(peer); }
+          else if(err.type==='webrtc' || err.type==='ice' || err.type==='negotiation-failed'){ showJoinError('跨网连接受阻：可切换 Wi-Fi/4G/5G 后再试，或请对方当房主重新开房'); guestFailJoin(peer); }
         } else if(Game.rejoining){
           if(err.type==='peer-unavailable' || err.type==='network' || err.type==='server-error'){
             clearTimeout(Game.joinTimer); Game.joinTimer = null;
@@ -13030,10 +13030,10 @@
       Game.rejoining = true; Game.rejoinAttempts = 0;
       // 房主可能只是误关页面：先进入「等待恢复」而不是立即判散桌（恢复窗口约 3 分钟，见 guestRejoinFailed）
       Game.hostGoneAt = Date.now();
-      toast('房主暂时离开，等待恢复中…房主在约 3 分钟内重开页面，房间即可恢复', 4200);
+      toast('房主暂时掉线了，正在等房主回来…房主在约 3 分钟内重开页面即可恢复，请留在本页不要刷新', 4200);
       const pill0 = $('#pill-room'); if(pill0) pill0.textContent = '房主离开 · 等待恢复';
       const dot0 = $('#conn-dot'); if(dot0){ dot0.classList.remove('bad'); dot0.classList.add('wait'); }
-      const ct0 = $('#conn-text'); if(ct0) ct0.textContent = '房主暂时离开，等待恢复中…（约 3 分钟内房主重开页面即可恢复，你的座位与筹码都保留）';
+      const ct0 = $('#conn-text'); if(ct0) ct0.textContent = '房主暂时掉线，正在等待恢复…请留在本页不要刷新（约 3 分钟内房主重开页面即可恢复，你的座位与筹码都保留）';
       const ls0 = $('#lobby-status'); if(ls0) ls0.textContent = '等待房主恢复…请留在此页，不要刷新';
       scheduleGuestRejoin();
     }
@@ -13056,7 +13056,7 @@
       if(!Game.hostGoneAt) Game.hostGoneAt = Date.now();
       if(Date.now() - Game.hostGoneAt >= 180000){
         Game.rejoining = false; Game.rejoinAttempts = 0; Game.hostGoneAt = 0;
-        toast('房主长时间未恢复，房间已散场，已回到首页', 3600);
+        toast('等了约 3 分钟房主还没回来，房间已散场并回到首页；可以重新建房再开一局', 3600);
         leaveToHome({ noCard:true });
         return;
       }
@@ -13093,7 +13093,7 @@
         const sb3 = $('#btn-spectate'); if(sb3) sb3.disabled = false;
         Game.mode = 'single'; Game.hostConn = null;
         if(Game.peer){ try{ Game.peer.destroy(); }catch(e){} Game.peer = null; }
-        const deniedMsg = msg.reason==='spec-full' ? '观战席也已满（10 人），请稍后再试'
+        const deniedMsg = msg.reason==='spec-full' ? '观战席也已满（10 人），请稍后再试或换一个房间'
           : msg.reason==='version' ? '与房主版本不一致，请刷新页面后重新加入'
           : '密码不正确，请核对后重试';
         toast(deniedMsg);
