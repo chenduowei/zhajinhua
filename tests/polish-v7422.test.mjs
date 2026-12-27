@@ -35,15 +35,16 @@ test('图标槽恒 20px 且光学尺寸统一', () => {
     assert.match(html, new RegExp(`\\.gm-row\\[data-icon="${icon}"\\] > \\.ic\\{ transform:scale\\(`));
 });
 
-test('版本与协议：APP v7.4.23，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.23'/);
+test('版本与协议：APP v7.4.24，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.24'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
 
-test('下注气泡常驻最近一次动作含自己，牌型胶囊同槽暂退，互动消失后回来', () => {
+test('下注气泡常驻最近一次动作含自己，牌型与动作合并，互动消失后回来', () => {
   assert.doesNotMatch(html, /actBubState\.show && !\(isMeSeat && labelHtml\)/);
   assert.match(html, /const actBubShow = !!\(actBubState && actBubState\.show/);
-  assert.match(html, /Game\.bubbles\[seatIdx\]\) \|\| actBubShow \|\|/);
+  assert.match(html, /const mergedLabel = handLabelShow && actBubShow;/);
+  assert.match(html, /hand-action[^\n]*esc\(p\.lastAction\)/);
   assert.match(html, /until:Infinity, fresh:false, show:true/); // 常驻不过期
   assert.doesNotMatch(html, /\.seat\.folded \.bubble:not\(\.emoji\):not\(\.chat\)\{ display:none; \}/); // 弃牌气泡也常驻
   assert.match(html, /互动气泡消失，常驻下注气泡回来/);

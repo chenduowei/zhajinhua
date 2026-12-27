@@ -6453,6 +6453,19 @@
       .game-menu .gm-row[data-icon="crown"] > .ic{ transform:scale(.96); }
       .game-menu .gm-row[data-icon="flag"] > .ic{ transform:scale(1.08); }
       .game-menu .gm-row[data-icon="door"] > .ic{ transform:scale(1.02); }
+      /* v7.4.24 牌型·动作合并胶囊：自己看牌后最近动作不再把牌型
+         挤出槽位。320 八人手牌顶到桌心仅 28.9px，上下双槽会压
+         底池；合并只横向变宽，沿用牌型胶囊原高度与原落点，
+         零新增高度。动作段略降字重/透明度，牌型仍是主信息。 */
+      .seat:has(.seat-hand-label.merged){ z-index:21; }
+      .seat-hand-label.merged{ max-width:calc(100vw - 16px); }
+      .seat-hand-label.merged .hand-label{ display:inline-block; max-width:100%;
+        overflow:hidden; text-overflow:ellipsis; vertical-align:top; }
+      .seat-hand-label.merged .hand-action{ font-weight:700; opacity:.88;
+        letter-spacing:0; font-variant-numeric:tabular-nums; }
+      @media (max-width:340px){
+        .seat-hand-label.merged .hand-label{ font-size:11.5px; padding:.12rem .55rem; }
+      }
 </style>
   </head>
   <body>
@@ -6647,7 +6660,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.23</p>
+        <p class="app-version">v7.4.24</p>
       </div>
     </section>
 
@@ -7042,7 +7055,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.23';
+    const APP_VERSION = 'v7.4.24';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -9210,10 +9223,11 @@
         const myStayUp = isMeSeat && myCardsStayUp({ revealedHand:Game.myRevealedHand, handId:view.handId, coverMine:Game.coverMine });
         const myHideOwn = isMeSeat && view.phase==='ended' && view.wonByFolds && !view.winnerShown && view.winner===view.you && !p.seen && !myStayUp;
         /* v7.4.22 下注气泡常驻（用户纠正评估）：3 秒消失会错过上家动作与
-           金额，故改为常驻最近一次动作到下一次行动/局末，全桌含自己；
-           此前自己看牌后牌型标签在场时自己气泡被抑制，现一并补齐。
-           同槽轮换不叠加：牌型胶囊暂退（swapped-out），互动/已亮牌短暂
-           盖过下注气泡，消失后下注气泡回来。 */
+           金额，故改为常驻最近一次动作到下一次行动/局末，全桌含自己。
+           v7.4.24 牌型与动作合并成一枚胶囊（「同花 · 跟注 40」）：
+           320×568 八人实测手牌顶到桌心底边仅 28.9px，只容一枚约
+           21px 胶囊，上下双槽必压底池；合并只横向变宽、零新增高度。
+           互动/已亮牌仍短暂占槽，消失后合并胶囊回来。 */
         /* v6.9.2 行动气泡防闪烁:座位每帧innerHTML重建,同一行动气泡只首帧播入场动画,
            其后重建带no-anim静默贴回,不再随每次render闪烁重播 */
         Game._actBub = Game._actBub || {};
@@ -9224,10 +9238,12 @@
           Game._actBub[seatIdx] = actBubState;
         }
         const actBubShow = !!(actBubState && actBubState.show && !(foldHold && p.lastAction==='比牌落败') && !(isMeSeat && Game.shownSlotUntil > Date.now()));
-        const bubble = actBubShow ? `<div class="bubble${actBubState.fresh?'':' no-anim'}" data-act-bub="${actBubKey}" aria-hidden="true">${esc(p.lastAction)}</div>` : '';
-        const labelHtml = (p.inHand && p.handLabel && !myHideOwn && (!faceBlocked || myStayUp) && !(srSeat && Game.seatReveal && !Game.seatReveal.verdict && !Game.seatReveal.late) && (view.phase==='ended'
-          || (isMeSeat ? (((p.seen && !Game.coverMine) || mySeatConfirmWin || myStayUp)) : p.revealed)))
-          ? `<div class="seat-hand-label${((Game.bubbles && Game.bubbles[seatIdx]) || actBubShow || (isMeSeat && Game.shownSlotUntil > Date.now())) ? ' swapped-out' : ''}" aria-hidden="true"><span class="hand-label sm ${handLabelTier(p.handLabel)}">${esc(p.handLabel)}</span></div>` : '';
+        const handLabelShow = !!(p.inHand && p.handLabel && !myHideOwn && (!faceBlocked || myStayUp) && !(srSeat && Game.seatReveal && !Game.seatReveal.verdict && !Game.seatReveal.late) && (view.phase==='ended'
+          || (isMeSeat ? (((p.seen && !Game.coverMine) || mySeatConfirmWin || myStayUp)) : p.revealed)));
+        const mergedLabel = handLabelShow && actBubShow;
+        const bubble = (actBubShow && !mergedLabel) ? `<div class="bubble${actBubState.fresh?'':' no-anim'}" data-act-bub="${actBubKey}" aria-hidden="true">${esc(p.lastAction)}</div>` : '';
+        const labelHtml = handLabelShow
+          ? `<div class="seat-hand-label${mergedLabel ? ' merged' : ''}${((Game.bubbles && Game.bubbles[seatIdx]) || (isMeSeat && Game.shownSlotUntil > Date.now())) ? ' swapped-out' : ''}" aria-hidden="true"><span class="hand-label sm ${handLabelTier(p.handLabel)}">${esc(p.handLabel)}${mergedLabel ? `<span class="hand-action" data-act-bub="${actBubKey}"> · ${esc(p.lastAction)}</span>` : ''}</span></div>` : '';
         if(labelHtml) seat.classList.add('has-hlabel');
         const isTurn = view.phase==='playing' && view.turn===seatIdx;
         const pctLeft = view.turnLeft!=null ? Math.max(0,Math.min(1, view.turnLeft/(view.turnSecs||20))) : 1;
@@ -9279,7 +9295,7 @@
         if(faceShown) ariaParts.push('手牌 ' + p.cards.map(cardName).join('、'));
         else if(p.inHand && p.cardCount>0) ariaParts.push('手牌未公开');
         if(labelHtml && p.handLabel) ariaParts.push('牌型 ' + p.handLabel);
-        if(bubble && p.lastAction) ariaParts.push('刚刚' + p.lastAction);
+        if(actBubShow && p.lastAction) ariaParts.push('最近动作' + p.lastAction);
         seat.setAttribute('aria-label', ariaParts.join('，'));
         seat.innerHTML = `${bubble}${isFollowed && !labelHtml ? '<span class="follow-tag" aria-hidden="true">正在关注</span>' : ''}<div class="cards" aria-hidden="true">${cards}</div>${betPill}
           <div class="plate ${nmCls.split(' ')[1]}${ringCls}"${ringStyle} aria-hidden="true"><span class="avatar-wrap">${secBadge}<span class="avatar ${avCls(p.color)}${isMeSeat && careerFrameTier() ? ' frame-'+careerFrameTier() : '' }">${esc((p.name||'?').slice(0,1))}</span>${dealerBadge}</span>
@@ -10934,7 +10950,7 @@
          自己只算名牌（下方候选压自己名牌天然垫底）；底池只算
          金额/单注内容，托盘椭圆空边不算障碍 */
       document.querySelectorAll('.seat[data-seat]').forEach(se=>{
-        const sels = se === seatEl ? ['.plate'] : ['.cards','.bet-pill','.plate'];
+        const sels = se === seatEl ? ['.plate'] : ['.cards','.bet-pill','.plate','.seat-hand-label:not(.swapped-out)']; // v7.4.24 合并胶囊也是障碍，邻座气泡不压牌型·动作
         sels.forEach(sel=>{
           const el = se.querySelector(sel); if(!el) return;
           const r = el.getBoundingClientRect();
