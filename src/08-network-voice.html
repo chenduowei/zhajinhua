@@ -371,13 +371,12 @@
         return;
       }
       if(msg.t===MSG.PROP){
-        // v4.0 第二步 扔道具中转：与聊天同一套防护——发送者必须在座或已登记观战、
-        // 道具种类走白名单 + 目标座位合法（Protocol.isProp）、每连接 800ms 限流；
-        // 通过后房主本地飞一次 + 中转给其余全部连接。载荷只有种类与座位下标，
-        // 不含任何牌面，观战者扔/被扔都不改变其公开视角的裁剪口径。
-        const spec = !!(Game.spectators && Game.spectators[conn.peer]);
+        // v4.0 第二步 扔道具中转；v7.4.29 观战禁用投掷——发送者必须在座，
+        // 观战连接（含旧版客户端/伪造消息）一律丢弃，不本地飞、不中转。
+        // 旧版观战道具以 seat=-1 从屏幕下方中央飞出，正落在房主座位上，
+        // 视觉署名像房主发送；房主权威层在此根治。目标含已弃牌座位。
         const seat = hostSeatOf(conn.peer);
-        if(seat<0 && !spec) return;
+        if(seat<0) return;
         const seatCount = Game.E ? Game.E.players.length : (Game.roster ? Game.roster.length : 0);
         if(!Protocol.isProp(msg.prop, msg.target, seatCount)) return;
         if(!Game.propAt) Game.propAt = {};
@@ -1452,9 +1451,11 @@
         }
       }
       if(msg.t===MSG.PROP){
-        // v4.0 第二步 扔道具到达：只含座位与种类，本地飞一次；白名单外一律忽略
-        if(Protocol.PROP_KINDS.has(msg.prop) && Number.isInteger(msg.target)){
-          flyProp(Number.isInteger(msg.seat) ? msg.seat : -1, msg.target, msg.prop);
+        // v4.0 第二步 扔道具到达；v7.4.29 只认在座发送者（seat>=0），
+        // 旧房主中转的观战道具 seat=-1 直接忽略，不再从底部冒充房主飞出。
+        if(Protocol.PROP_KINDS.has(msg.prop) && Number.isInteger(msg.target)
+          && Number.isInteger(msg.seat) && msg.seat >= 0){
+          flyProp(msg.seat, msg.target, msg.prop);
         }
       }
       if(msg.t===MSG.VOICE){
@@ -3521,6 +3522,7 @@
         hm.setAttribute('aria-pressed', String(Haptics.enabled)); }
       const sw = $('#btn-swap .gm-label');
       if(sw) sw.textContent = Game.swapMode ? '换到空位' : '换座位';
+      syncPropAvailability(); // v7.4.29 入座/转观战后互动盘投掷入口同步显隐
     }
     const menuBtn = $('#btn-menu');
     if(menuBtn) menuBtn.addEventListener('click', e=>{

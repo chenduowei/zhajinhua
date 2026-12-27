@@ -6755,7 +6755,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.28</p>
+        <p class="app-version">v7.4.29</p>
       </div>
     </section>
 
@@ -7150,7 +7150,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.28';
+    const APP_VERSION = 'v7.4.29';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -9230,7 +9230,7 @@
           (view.phase==='ended' && !outcomeHold(view) && winnerSeatsOf(view).includes(seatIdx) ? ' winner':'') +
           (view.phase==='ended' && view.winnerShown && seatIdx===view.winner ? ' hand-shown':'') + armCls +
           (Game.speakingSeats && Game.speakingSeats.has(seatIdx) ? ' speaking':'') +
-          (Game.propArm ? (' prop-pick ' + ((p.inHand && !p.folded) ? 'prop-eligible' : 'prop-ineligible')) : '') +
+          (Game.propArm ? (' prop-pick ' + (p.inHand ? 'prop-eligible' : 'prop-ineligible')) : '') +
           /* v7.2.5 整座轮转飞行期间目标座整座隐藏（重渲染同口径，防重影） */
           ((Game.swapAnimTargets && Game.swapAnimTargets.has(seatIdx) && Date.now() < Game.swapAnimUntil) ? ' swap-hidden' : '');
         seat.style.left = x+'%'; seat.style.top = y+'%';
@@ -9404,7 +9404,7 @@
           seat.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); confirmCompare(seatIdx); } });
         }
         // 扔道具待选目标态：点任意座位即扔出（与武装比牌互斥，比牌只在自己回合出现）
-        if(Game.propArm && !Game.cmpArm && p.inHand && !p.folded){
+        if(Game.propArm && !Game.cmpArm && p.inHand){
           seat.setAttribute('role','button'); seat.tabIndex = 0;
           seat.setAttribute('aria-label', '把道具扔给' + p.name + '。' + ariaParts.join('，'));
           seat.addEventListener('click', ev=>{ ev.stopPropagation(); doThrowProp(seatIdx); });
@@ -10983,8 +10983,22 @@
     const EMOJIS = ['😀','😎','😭','🔥','👍','😱','🤔','💪']; // v6.7.2 恢复原8表情
     /* 预设快捷短语（清单第 3 条）：与表情同盘一键发送，走聊天同一通道（见 sendQuickPhrase） */
     const QUICK_PHRASES = ['打得不错', '承让了', '再来一局'];
+    function syncPropAvailability(){
+      const bar = $('#emoji-bar'); if(!bar) return;
+      /* v7.4.29 观战禁用投掷：观战者无座位，旧版道具从屏幕下方中央飞出，
+         正落在房主座位上，视觉署名像房主发送。观战只保留表情/短语浮泡；
+         分隔线与三枚道具一并隐藏并 disabled，入座后恢复。 */
+      const off = !!Game.spectating;
+      bar.querySelectorAll('.emoji-sep,.prop-btn').forEach(el=>{
+        el.hidden = off;
+        if('disabled' in el) el.disabled = off;
+      });
+      if(off && Game.propArm) Game.propArm = null;
+    }
     function renderEmojiBar(){
-      const bar = $('#emoji-bar'); if(!bar || bar.dataset.done) return; bar.dataset.done='1';
+      const bar = $('#emoji-bar'); if(!bar) return;
+      if(bar.dataset.done){ syncPropAvailability(); return; }
+      bar.dataset.done='1';
       EMOJIS.forEach(e=>{
         const b=document.createElement('button'); b.className='emoji-btn'; b.textContent=e; b.setAttribute('aria-label','发送表情 '+e);
         b.addEventListener('click', ()=>sendEmoji(e)); bar.appendChild(b);
@@ -11007,6 +11021,7 @@
         b.addEventListener('click', ()=>sendQuickPhrase(p));
         bar.appendChild(b);
       });
+      syncPropAvailability();
     }
     /* 互动气泡固定停留 3 秒（v5.4.0）：登记在 Game.bubbles，座位每帧重建后
        由 restoreBubbles 贴回——此前任何一次行动重绘都会把气泡冲掉，看着像
@@ -11277,16 +11292,18 @@
        飞向目标头像处淡出 + 小音效 + 目标座位命中轻晃；反应只贴座位短暂显示，
        不进聊天记录、不盖牌桌。联机走 MSG.PROP 轻量通道：客人→房主校验
        （白名单 + 目标合法 + 每连接 800ms 限流，与聊天同一套防护）→中转全桌；
-       消息只含道具种类与座位下标，绝不携带任何牌面信息，观战者可扔（起点为
-       屏幕下方中央）也可被扔。单机本地直接飞。 */
+       消息只含道具种类与座位下标，绝不携带任何牌面信息。v7.4.29 起观战者
+       禁用投掷（无座位起点会落在房主座位上造成署名误认），只发表情/短语；
+       已弃牌玩家仍可作为目标。单机本地直接飞。 */
     const PROPS = { egg:{ emoji:'🥚', name:'鸡蛋' }, flower:{ emoji:'🌸', name:'花' }, kiss:{ emoji:'💋', name:'飞吻' } }; // v6.7.2 恢复原3道具
     const PROP_MIN_INTERVAL = 800;
     function armProp(kind){
+      if(Game.spectating){ toast('观战不能扔道具，可以发表情和短语'); syncPropAvailability(); return; }
       AudioFX.click();
       if(Game.propArm === kind){ cancelPropArm(); return; }
       Game.propArm = kind;
       closeEmojiPanel(); closeChatPanel();
-      toast(`点一位在局玩家的座位，把${PROPS[kind].name}扔过去（点空桌取消）`, 2200); // v7.1.5 顶部堆叠，不遮底池
+      toast(`点一位玩家的座位，把${PROPS[kind].name}扔过去（点空桌取消）`, 2200); // v7.1.5 顶部堆叠，不遮底池
       if(Game.view) renderGame(Game.view);
     }
     function cancelPropArm(){
@@ -11297,11 +11314,12 @@
     function doThrowProp(target){
       const kind = Game.propArm;
       if(!kind) return;
+      if(Game.spectating){ Game.propArm = null; toast('观战不能扔道具，可以发表情和短语'); if(Game.view) renderGame(Game.view); return; }
       Game.propArm = null;
       const now = Date.now();
       if(now - (Game.lastPropAt || 0) < PROP_MIN_INTERVAL){ toast('扔得太快了，歇一下'); if(Game.view) renderGame(Game.view); return; }
       Game.lastPropAt = now;
-      const fromSeat = Game.spectating ? -1 : Game.myIdx;
+      const fromSeat = Game.myIdx;
       flyProp(fromSeat, target, kind);
       if(Game.mode === 'guest'){
         if(Game.hostConn && Game.hostConn.open) Game.hostConn.send({ t:MSG.PROP, prop:kind, target });
@@ -12338,13 +12356,12 @@
         return;
       }
       if(msg.t===MSG.PROP){
-        // v4.0 第二步 扔道具中转：与聊天同一套防护——发送者必须在座或已登记观战、
-        // 道具种类走白名单 + 目标座位合法（Protocol.isProp）、每连接 800ms 限流；
-        // 通过后房主本地飞一次 + 中转给其余全部连接。载荷只有种类与座位下标，
-        // 不含任何牌面，观战者扔/被扔都不改变其公开视角的裁剪口径。
-        const spec = !!(Game.spectators && Game.spectators[conn.peer]);
+        // v4.0 第二步 扔道具中转；v7.4.29 观战禁用投掷——发送者必须在座，
+        // 观战连接（含旧版客户端/伪造消息）一律丢弃，不本地飞、不中转。
+        // 旧版观战道具以 seat=-1 从屏幕下方中央飞出，正落在房主座位上，
+        // 视觉署名像房主发送；房主权威层在此根治。目标含已弃牌座位。
         const seat = hostSeatOf(conn.peer);
-        if(seat<0 && !spec) return;
+        if(seat<0) return;
         const seatCount = Game.E ? Game.E.players.length : (Game.roster ? Game.roster.length : 0);
         if(!Protocol.isProp(msg.prop, msg.target, seatCount)) return;
         if(!Game.propAt) Game.propAt = {};
@@ -13419,9 +13436,11 @@
         }
       }
       if(msg.t===MSG.PROP){
-        // v4.0 第二步 扔道具到达：只含座位与种类，本地飞一次；白名单外一律忽略
-        if(Protocol.PROP_KINDS.has(msg.prop) && Number.isInteger(msg.target)){
-          flyProp(Number.isInteger(msg.seat) ? msg.seat : -1, msg.target, msg.prop);
+        // v4.0 第二步 扔道具到达；v7.4.29 只认在座发送者（seat>=0），
+        // 旧房主中转的观战道具 seat=-1 直接忽略，不再从底部冒充房主飞出。
+        if(Protocol.PROP_KINDS.has(msg.prop) && Number.isInteger(msg.target)
+          && Number.isInteger(msg.seat) && msg.seat >= 0){
+          flyProp(msg.seat, msg.target, msg.prop);
         }
       }
       if(msg.t===MSG.VOICE){
@@ -15488,6 +15507,7 @@
         hm.setAttribute('aria-pressed', String(Haptics.enabled)); }
       const sw = $('#btn-swap .gm-label');
       if(sw) sw.textContent = Game.swapMode ? '换到空位' : '换座位';
+      syncPropAvailability(); // v7.4.29 入座/转观战后互动盘投掷入口同步显隐
     }
     const menuBtn = $('#btn-menu');
     if(menuBtn) menuBtn.addEventListener('click', e=>{

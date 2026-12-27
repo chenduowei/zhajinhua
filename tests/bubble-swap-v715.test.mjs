@@ -73,7 +73,7 @@ test('决胜后底池不变小且常显（v7.1.6）：金光收束定格，不�
 
 test('追加：投掷选人提示走顶部 toast 堆叠，不再贴牌桌中部遮底池', () => {
   // armProp 提示无 dock 特殊落点，与普通 toast 同进顶部堆叠
-  assert.match(html, /toast\(`点一位在局玩家的座位，把\$\{PROPS\[kind\]\.name\}扔过去（点空桌取消）`, 2200\);/);
+  assert.match(html, /toast\(`点一位玩家的座位，把\$\{PROPS\[kind\]\.name\}扔过去（点空桌取消）`, 2200\);/);
   assert.doesNotMatch(html, /toast-dock/);
   assert.doesNotMatch(html, /'dock'/);
   assert.match(html, /if\(nearHand !== true\)\{ pushToastStack\(msg, ms\); return; \}/);

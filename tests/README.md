@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **79 个文件 / 459 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **80 个文件 / 464 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 422 项静态检查
-node --test tests/*.test.mjs     # 459 条单测
+node --test tests/*.test.mjs     # 464 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -137,3 +137,4 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | [`polish-v7426.test.mjs`](polish-v7426.test.mjs) | 8 | v7.4.26 手机三项/退出自动移出/观战全桌可见/局间踢人/回房卡房号保存 |
 | [`polish-v7427.test.mjs`](polish-v7427.test.mjs) | 7 | v7.4.27 客人换座/局中申请入座排队/入座提示/更新条局中暂缓/手机结算行高收回 |
 | [`polish-v7428.test.mjs`](polish-v7428.test.mjs) | 3 | v7.4.28 房主站起转观战只提示一条/按钮文案 |
+| [`polish-v7429.test.mjs`](polish-v7429.test.mjs) | 5 | v7.4.29 观战禁用投掷防署名误认房主/已弃牌玩家可被投掷 |
