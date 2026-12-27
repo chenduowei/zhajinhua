@@ -12,15 +12,14 @@ test('客人可请求与房主/其他真人换座：选座态重渲染不依赖 
 test('牌局中可申请入座，批准排队、局末自动入座下一局发牌', () => {
   assert.doesNotMatch(html, /本局进行中，局间再申请入座/);
   assert.match(html, /sp\.pendingSeat = true/);
-  assert.match(html, /房主已批准，下一局自动入座/);
+  assert.match(html, /msg:'下一局入座'/); // v7.4.31 提示精简
   assert.match(html, /seatSpectator\(pend\[0\], pend\[1\]\)/);
   assert.match(html, /pendingSeatCount\(\) >= MAX_SEATS/);
 });
-test('入座成功提示说清何时发牌，本人不收第三人称重复', () => {
-  assert.match(html, /已入座，下一局开始发牌/);
-  assert.match(html, /已入座，等房主开始/);
-  assert.doesNotMatch(html, /房主已批准，你已入座/);
-  assert.match(html, /roomToastAll\(sp\.name \+ ' 已入座，下一局发牌', sp\.conn\)/);
+test('入座成功提示精简一句，本人不收第三人称重复', () => {
+  assert.match(html, /toast\('已入座'\)/); // v7.4.31 大道至简
+  assert.doesNotMatch(html, /已入座，下一局开始发牌|已入座，等房主开始|房主已批准，你已入座/);
+  assert.match(html, /roomToastAll\(sp\.name \+ ' 已入座', sp\.conn\)/);
 });
 test('新版更新条联机牌桌中暂缓，局中不自动刷新不打断', () => {
   assert.match(html, /function inOnlineGame\(\)/);
@@ -39,7 +38,7 @@ test('回房胶囊顶级重设计：活点+房号金字+实心回去，无图标
   assert.match(html, /\.room-card \.rc-go\{[^}]*linear-gradient\(160deg,#f6e3ae,#d9a441\)/);
 });
 test('版本同步，协议不变', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.30'/);
-  assert.match(sw, /const VERSION = 'v7\.4\.30'/);
+  assert.match(html, /const APP_VERSION = 'v7\.4\.31'/);
+  assert.match(sw, /const VERSION = 'v7\.4\.31'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
