@@ -18,8 +18,8 @@ test('页面注册 SW 带 updateViaCache:none，更新检查不吃 HTTP 缓存',
   assert.match(html, /serviceWorker\.register\('\.\/sw\.js', \{ scope:'\.\/', updateViaCache:'none' \}\)/);
 });
 
-test('版本同步 v7.4.29，协议仍 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.29'/);
-  assert.match(sw, /const VERSION = 'v7\.4\.29'/);
+test('版本同步 v7.4.30，协议仍 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.30'/);
+  assert.match(sw, /const VERSION = 'v7\.4\.30'/);
   assert.match(html, /PROTO_VERSION = 'v7\.2\.0'/);
 });

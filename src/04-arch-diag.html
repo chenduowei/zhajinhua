@@ -90,7 +90,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.29';
+    const APP_VERSION = 'v7.4.30';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -116,7 +116,8 @@
         if(phase==='lobby') return '等候区不能换座，开局后局间再换';
         if(phase==='playing') return '局中不能换座，打完这局再换';
         if(!Number.isInteger(from) || from<0 || from>=count) return '你不在座位上';
-        if(target===-1) return count<maxSeats ? '' : '座位已满，没有空位';
+        if(target===-1) return count>=maxSeats ? '座位已满，没有空位'
+          : (from===count-1 ? '你已经在最后一个座位，不用换到空位' : ''); // v7.4.30 末座去空位是恒等轮转，不空转
         if(!Number.isInteger(target) || target<0 || target>=count) return '目标座位不存在';
         if(target===from) return '已经在这个座位了';
         return '';

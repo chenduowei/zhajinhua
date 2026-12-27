@@ -2918,6 +2918,7 @@
             cardCount: p.inHand ? p.cards.length : 0,
             seen:p.seen, folded:p.folded, outByCompare:!!p.outByCompare, inHand:p.inHand, spectator:p.spectator,
             connected: p.connected !== false,
+            pendingSpec: i===youIdx && !!p.pendingSpec, // v7.4.30 只下发本人待转观战态，菜单文案据此切取消
             totalBet:p.totalBet, potWon:p.potWon||0, lastAction:p.lastAction,
             totalBuyIn:p.totalBuyIn, rebuyCount:p.rebuyCount||0, debt:p.debt||0, borrowed:!!p.borrowed,
             revealed: i!==youIdx && reveal && !ended,

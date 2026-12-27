@@ -6755,7 +6755,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.29</p>
+        <p class="app-version">v7.4.30</p>
       </div>
     </section>
 
@@ -7150,7 +7150,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.29';
+    const APP_VERSION = 'v7.4.30';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -7176,7 +7176,8 @@
         if(phase==='lobby') return '等候区不能换座，开局后局间再换';
         if(phase==='playing') return '局中不能换座，打完这局再换';
         if(!Number.isInteger(from) || from<0 || from>=count) return '你不在座位上';
-        if(target===-1) return count<maxSeats ? '' : '座位已满，没有空位';
+        if(target===-1) return count>=maxSeats ? '座位已满，没有空位'
+          : (from===count-1 ? '你已经在最后一个座位，不用换到空位' : ''); // v7.4.30 末座去空位是恒等轮转，不空转
         if(!Number.isInteger(target) || target<0 || target>=count) return '目标座位不存在';
         if(target===from) return '已经在这个座位了';
         return '';
@@ -11793,6 +11794,7 @@
             cardCount: p.inHand ? p.cards.length : 0,
             seen:p.seen, folded:p.folded, outByCompare:!!p.outByCompare, inHand:p.inHand, spectator:p.spectator,
             connected: p.connected !== false,
+            pendingSpec: i===youIdx && !!p.pendingSpec, // v7.4.30 只下发本人待转观战态，菜单文案据此切取消
             totalBet:p.totalBet, potWon:p.potWon||0, lastAction:p.lastAction,
             totalBuyIn:p.totalBuyIn, rebuyCount:p.rebuyCount||0, debt:p.debt||0, borrowed:!!p.borrowed,
             revealed: i!==youIdx && reveal && !ended,
@@ -13319,7 +13321,7 @@
           return;
         }
         if(Game.joining){
-          if(!isSpec) toast(msg.seatNext ? '已入座，下一局开始发牌' : '已入座，等房主开始'); // v7.4.27
+          if(!isSpec && !Game.specAfterTransfer) toast(msg.seatNext ? '已入座，下一局开始发牌' : '已入座，等房主开始'); // v7.4.27；v7.4.30 转让后自动转观战时不报入座
           Game.joining = false;
           clearTimeout(Game.joinTimer); Game.joinTimer = null;
           refreshJoinState();
@@ -13356,6 +13358,11 @@
         $('#lobby-links').innerHTML = '';
         $('#lobby-status').textContent = Game.spectating ? '观战中 · 等待房主开始…' : '等待房主开始…';
         AudioFX.turn();
+        /* v7.4.30 为转观战而转让的旧房主：回座确认后立即申请转观战（新房局间，立即生效） */
+        if(Game.specAfterTransfer && !isSpec && Game.hostConn && Game.hostConn.open){
+          Game.specAfterTransfer = false;
+          Game.hostConn.send({t:MSG.ROOM_REQ, kind:'to-spec'});
+        }
       }
       if(msg.t===MSG.ROOMFULL){
         // 满员明确提示（与密码错误、房间不存在分开）：不走重连、不报连接失败，
@@ -13562,17 +13569,21 @@
     function closeTransferModal(){ const m = $('#transfer-mask'); if(m) m.classList.remove('open'); }
     function openTransferPicker(context){
       const forSpec = context==='to-spec';
+      Game.specAfterTransfer = forSpec; // v7.4.30 为转观战而转让：转让后自动转观战，不必再点一次
       if(Game.mode!=='host'){ toast('只有房主能转让房间'); return; }
       if(Game.E && Game.E.phase==='playing'){
+        Game.specAfterTransfer = false;
         toast(forSpec ? '房主转观战需先转让房主，局中不能转让，打完这局再说' : '局中不能转让，打完这局再说');
         return;
       }
       if(Game.transferPending){
+        Game.specAfterTransfer = false;
         toast(forSpec ? '房主转观战需先转让房主，已有一份转让邀请在等待对方确认' : '已有一份转让邀请在等待对方确认');
         return;
       }
       const cands = transferCandidates();
       if(!cands.length){
+        Game.specAfterTransfer = false;
         toast(forSpec ? '房主转观战需先转让房主，但没有在线真人可接任' : '没有在线的真人客人可以接任');
         return;
       }
@@ -13580,7 +13591,7 @@
         '选一位在线朋友接任房主。对方接受后房号会变，全员自动重连，筹码与账本原样保留。',
         cands.map(c=>'<button type="button" class="seat-row transfer-pick" data-tid="' + esc(c.id) + '" style="width:100%;text-align:left;cursor:pointer">' +
           '<span class="avatar ' + (c.color ? avCls(c.color) : 'avc0') + '">' + esc((c.name||'?').slice(0,1)) + '</span><span>' + esc(c.name) + '</span><span class="tag">在线</span></button>').join(''),
-        [{ label:'取消', ghost:true, fn:closeTransferModal }]);
+        [{ label:'取消', ghost:true, fn:()=>{ Game.specAfterTransfer = false; closeTransferModal(); } }]);
       $$('#transfer-list .transfer-pick').forEach(b=>b.addEventListener('click', ()=>{
         const c = cands.find(x=>x.id===b.dataset.tid); if(c) sendTransferOffer(c);
       }));
@@ -13592,12 +13603,13 @@
       const state = transferStateBuild(cand.id);
       Game.transferPending = { offerId, targetId:cand.id, targetName:cand.name, timer:null, claim:state.claim };
       try{ conn.send({ t:MSG.TRANSFER_OFFER, offerId, fromName:defaultName(), state }); }
-      catch(e){ reportErr('transfer', e); Game.transferPending = null; toast('邀请发送失败'); closeTransferModal(); return; }
+      catch(e){ reportErr('transfer', e); Game.transferPending = null; Game.specAfterTransfer = false; toast('邀请发送失败'); closeTransferModal(); return; }
       Game.transferPending.timer = setTimeout(()=>cancelTransferOffer('对方长时间未确认，转让已取消'), 60000);
       transferModal('等待确认', '已邀请 ' + cand.name + ' 接任房主，等待对方接受…',
         '', [{ label:'取消转让', ghost:true, fn:()=>cancelTransferOffer('已取消转让') }]);
     }
     function cancelTransferOffer(msg){
+      Game.specAfterTransfer = false;
       const p = Game.transferPending; if(!p) { closeTransferModal(); return; }
       Game.transferPending = null; clearTimeout(p.timer);
       const conn = Game.conns[p.targetId];
@@ -13610,7 +13622,7 @@
       const p = Game.transferPending;
       if(!p || conn.peer !== p.targetId || msg.offerId !== p.offerId) return;
       if(msg.accept !== true){
-        Game.transferPending = null; clearTimeout(p.timer); closeTransferModal();
+        Game.transferPending = null; Game.specAfterTransfer = false; clearTimeout(p.timer); closeTransferModal();
         toast(msg.reason==='create-failed' ? (p.targetName + ' 建房失败，转让取消，你仍是房主') : (p.targetName + ' 拒绝了转让'));
         return;
       }
@@ -14226,11 +14238,18 @@
       if(!p || p.isAI) return;
       if(p.id==='host'){ openTransferPicker('to-spec'); return; } // v7.4.28 原因并入转让提示，只提示一条
       if(Game.E && Game.E.phase==='playing'){
-        if(p.inHand && !p.folded) applyAction(Game.E, seat, {type:'fold'});
-        p.pendingSpec = true;
+        /* v7.4.30 局中不能当场站起：只登记申请，本局照常打完（不自动弃牌），
+           局末 processPendingRoom 自动转观战、下一局不发牌；再点一次取消申请 */
         const c = Game.conns[p.id];
-        if(c && c.open){ try{ c.send({t:MSG.TOAST, msg:'已弃牌，本局结束转观战，筹码保留'}); }catch(e){} }
-        toast(p.name + ' 将在本局结束转观战');
+        if(p.pendingSpec){
+          p.pendingSpec = false;
+          if(c && c.open){ try{ c.send({t:MSG.TOAST, msg:'已取消转观战，继续在座'}); }catch(e){} }
+          toast(p.name + ' 取消了转观战');
+        } else {
+          p.pendingSpec = true;
+          if(c && c.open){ try{ c.send({t:MSG.TOAST, msg:'已申请站起，本局照常打完，下一局自动转观战'}); }catch(e){} }
+          toast(p.name + ' 已申请站起，下一局转观战');
+        }
         afterChange();
         return;
       }
@@ -14256,12 +14275,18 @@
       if(Game.mode==='single'){ toast('单机没有观战席'); return; }
       if(Game.spectating){ toast('你已经在观战了'); return; }
       if(Game.mode==='host'){
-        openTransferPicker('to-spec'); // v7.4.28 不再预弹 toast，转让流程内只提示一条
+        if(Game.E && Game.E.phase==='playing'){
+          /* v7.4.30 房主局中同样只登记：本局打完自动进转让流程，转让后自动转观战 */
+          Game.hostPendingSpec = !Game.hostPendingSpec;
+          toast(Game.hostPendingSpec ? '已申请站起，本局打完先转让房主，再自动转观战' : '已取消转观战，继续当房主');
+          refreshGameMenuRows();
+        } else {
+          openTransferPicker('to-spec'); // v7.4.28 不再预弹 toast，转让流程内只提示一条
+        }
         closeGameMenu(); return;
       }
       if(Game.hostConn && Game.hostConn.open){
-        Game.hostConn.send({t:MSG.ROOM_REQ, kind:'to-spec'});
-        toast('已申请转观战');
+        Game.hostConn.send({t:MSG.ROOM_REQ, kind:'to-spec'}); // 结果提示只认房主回执一条，本端不预弹
       }
       closeGameMenu();
     }
@@ -14365,6 +14390,11 @@
         while(pend && Game.E.players.length < MAX_SEATS){
           seatSpectator(pend[0], pend[1]);
           pend = Object.entries(Game.spectators||{}).find(([,x])=>x.pendingSeat);
+        }
+        // v7.4.30 房主局中申请站起：局末自动进转让流程（无接任者时合并提示一条，申请作废可局间重试）
+        if(Game.hostPendingSpec){
+          Game.hostPendingSpec = false;
+          openTransferPicker('to-spec');
         }
       } finally { _pendingRoomBusy = false; }
     }
@@ -14472,6 +14502,10 @@
         (card.host ? '房主 ' + card.host : '朋友的房间') +
         (card.count ? ' · ' + card.count + ' 人在座' : '') +
         (card.spectate ? ' · 观战席' : ''); // v7.4.27 「回去」按钮已说明动作，副文案不重复
+      /* v7.4.30 关闭收起动画 fill:forwards 会把 opacity/height 钉死在 0：
+         上次关过胶囊、这次再显示就不可见但可点。显示前取消残留动画并摘 closing */
+      el.classList.remove('closing');
+      if(el.getAnimations) el.getAnimations().forEach(a=>a.cancel());
       el.hidden = false;
     }
     function rejoinFromCard(){
@@ -14515,6 +14549,7 @@
         else saveRoomCard();
       }
       Game.swapMode = false; Game.swapPending = null; Game.specJoinPending = null;
+      Game.hostPendingSpec = false; Game.specAfterTransfer = false;
       clearTimeout(Game.aiTimer); clearInterval(Game.tickTimer); clearInterval(Game.rafTimer); clearTimeout(Game.resultTimer); Game.resultTimer = null;
       clearTimeout(Game.joinTimer); Game.joinTimer = null;
       clearTimeout(Game.rejoinTimer); Game.rejoinTimer = null;
@@ -15507,6 +15542,10 @@
         hm.setAttribute('aria-pressed', String(Haptics.enabled)); }
       const sw = $('#btn-swap .gm-label');
       if(sw) sw.textContent = Game.swapMode ? '换到空位' : '换座位';
+      const tsl = $('#btn-to-spec .gm-label');
+      if(tsl) tsl.textContent = (Game.hostPendingSpec ||
+        (Game.view && Game.view.players[Game.myIdx] && Game.view.players[Game.myIdx].pendingSpec))
+        ? '取消转观战' : '站起转观战'; // v7.4.30 局中已申请站起时菜单可取消
       syncPropAvailability(); // v7.4.29 入座/转观战后互动盘投掷入口同步显隐
     }
     const menuBtn = $('#btn-menu');
@@ -15579,13 +15618,16 @@
           clearRoomCard(); toast('回房入口已关闭'); return;
         }
         card.classList.add('closing');
-        const done = ()=>{ card.classList.remove('closing'); clearRoomCard(); toast('回房入口已关闭'); };
+        let doneOnce = false;
+        const done = ()=>{ if(doneOnce) return; doneOnce = true;
+          card.classList.remove('closing'); clearRoomCard(); toast('回房入口已关闭'); };
         if(!card.animate){ done(); return; }
         const anim = card.animate([
           { height:card.offsetHeight + 'px', marginTop:getComputedStyle(card).marginTop, opacity:1, borderWidth:'1px' },
           { height:'0px', marginTop:'0px', opacity:0, borderWidth:'0px' },
         ], { duration:240, easing:'cubic-bezier(.32,.72,0,1)', fill:'forwards' });
-        anim.onfinish = done; anim.oncancel = done;
+        anim.onfinish = ()=>{ anim.cancel(); done(); }; // v7.4.30 不留 fill 残留钉死下次显示
+        anim.oncancel = done;
       });
     }
     refreshRoomCard();
