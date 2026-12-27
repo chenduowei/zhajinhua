@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **77 个文件 / 441 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **77 个文件 / 449 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 422 项静态检查
-node --test tests/*.test.mjs     # 441 条单测
+node --test tests/*.test.mjs     # 449 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -111,7 +111,7 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | 文件 | 用例 | 覆盖内容 |
 | --- | ---: | --- |
 | [`polish-v7424.test.mjs`](polish-v7424.test.mjs) | 4 | v7.4.24 牌型与最近动作合并胶囊同时显示、零新增高度，320 八人不压底池 |
-| [`polish-v7425.test.mjs`](polish-v7425.test.mjs) | 6 | v7.4.25 桌面六条：结算手牌对齐居中、结算条补余筹、打字气泡一行、短语钮居中、顶部药丸自适应宽、7-8 人三件套收紧 |
+| [`polish-v7425.test.mjs`](polish-v7425.test.mjs) | 6 | v7.4.26 桌面六条：结算手牌对齐居中、结算条补余筹、打字气泡一行、短语钮居中、顶部药丸自适应宽、7-8 人三件套收紧 |
 | [`polish-v7421.test.mjs`](polish-v7421.test.mjs) | 3 | v7.4.21 牌桌菜单分隔线改挂后续可见行顶部，可见末行下方不再与面板底边成双线 |
 | [`polish-v732.test.mjs`](polish-v732.test.mjs) | 5 | v7.3.2 竖屏 7-8 人呼吸再分配、换座克制零闪烁、互动面板悬浮不挤桌、320 桌心收窄 |
 | [`polish-v733.test.mjs`](polish-v733.test.mjs) | 6 | v7.3.3 换座完成交叉淡化、加注零缝平铺、八人气泡零遮挡、首页上下边缘连续 |
@@ -133,3 +133,5 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 - **安全与防作弊**：`malicious-guest.test.mjs`、`blind-privacy.test.mjs`、`commit-reveal.test.mjs`；`reliability-v696.test.mjs` 覆盖客人身份 token 与 TURN 凭证最小化。
 - **协议与联机**：`game-protocol.test.mjs`、`room-features-v720.test.mjs` 之外，换座动画几何在 `seat-swap-anim-v723` / `swap-rotate-v726` / `swap-rotate-all-v727` / `swap-simple-v729`，换座战绩在 `swap-stats-v738`。
 - **共享测试工具**：多数文件直接从 `index.html`（或 `src/` 合成产物）抽取函数/标记块到 `node:vm` 沙盒真跑；`scripts/check.mjs` 的标记段（`@engine-core-begin/end`、`@diag-begin/end` 等）为抽取锚点，改版勿删。
+
+| [`polish-v7426.test.mjs`](polish-v7426.test.mjs) | 8 | v7.4.26 手机三项/退出自动移出/观战全桌可见/局间踢人/回房卡房号保存 |

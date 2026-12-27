@@ -1,4 +1,4 @@
-// v7.4.25：牌型与最近动作合并胶囊——同时显示、零新增高度
+// v7.4.26：牌型与最近动作合并胶囊——同时显示、零新增高度
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -28,7 +28,7 @@ test('合并胶囊沿用原槽位只横向变宽，320 八人不新增高度压�
 test('互动/已亮牌仍短暂占槽，消失后合并胶囊回来；版本协议同步', () => {
   assert.match(html, /Game\.bubbles && Game\.bubbles\[seatIdx\]\) \|\| \(isMeSeat && Game\.shownSlotUntil > Date\.now\(\)\)\) \? ' swapped-out'/);
   assert.match(html, /互动气泡消失，常驻下注气泡回来/);
-  assert.match(html, /const APP_VERSION = 'v7\.4\.25'/);
-  assert.match(sw, /const VERSION = 'v7\.4\.25'/);
+  assert.match(html, /const APP_VERSION = 'v7\.4\.26'/);
+  assert.match(sw, /const VERSION = 'v7\.4\.26'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

@@ -6474,4 +6474,37 @@
         .table[data-seats="7"] .seat.me,.table[data-seats="8"] .seat.me{
           height:158px; margin-top:-79px; --bet-bottom:51px; }
       }
+
+      /* v7.4.26 手机三项与桌面同口径：结算条补余筹、结算手牌居中、比牌药丸自适应 */
+      @media (max-width:640px){
+        .result-strip .rs-remain{ display:inline; }
+        .sd-row{ grid-template-columns:26px minmax(0,1fr) auto auto; column-gap:8px; row-gap:4px;
+          grid-template-areas:"av name label net" "cards cards cards cards"; position:relative; }
+        .sd-row .avatar{ grid-area:av; align-self:center; }
+        .sd-row .sd-name{ grid-area:name; max-width:none; }
+        .sd-row .sd-cards{ grid-area:cards; gap:2px; justify-content:center; }
+        .sd-row .sd-label{ grid-area:label; }
+        .sd-row .sd-tag{ position:absolute; right:9px; bottom:7px; }
+        .sd-row .sd-net{ grid-area:net; justify-self:end; }
+        .duel-pill{ flex:0 1 auto; width:fit-content; }
+      }
+      @media (max-width:380px){
+        .sd-row{ grid-template-columns:24px minmax(0,1fr) auto auto; column-gap:6px; }
+      }
+      /* v7.4.26 观战互动全桌可见：顶部居中浮泡，不必开互动面板 */
+      .spec-bubble{ position:fixed; left:50%; top:calc(var(--sat,0px) + 58px); transform:translateX(-50%);
+        z-index:190; max-width:min(86vw,420px); padding:8px 14px; border-radius:999px;
+        background:rgba(10,20,14,.92); color:#f6e3ae; border:1px solid rgba(246,227,174,.55);
+        font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+        pointer-events:none; animation:spec-bubble-in .25s ease-out both; }
+      @keyframes spec-bubble-in{ from{ opacity:0; transform:translate(-50%,-6px); } to{ opacity:1; transform:translate(-50%,0); } }
+      .spec-bubble .spec-tag{ margin-right:6px; }
+      /* v7.4.26 回房胶囊重设计：金色图标徽 + 房号大字 + 回去箭头胶囊 */
+      #screen-home .room-card{ background:linear-gradient(135deg,rgba(246,227,174,.22),rgba(246,227,174,.06) 55%,rgba(0,0,0,.22));
+        border-color:rgba(246,227,174,.65); box-shadow:0 10px 26px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,252,240,.28); padding-left:10px; }
+      .room-card .rc-icon{ flex:none; width:38px; height:38px; border-radius:50%; display:grid; place-items:center;
+        background:linear-gradient(160deg,#f6e3ae,#d9a441); color:#3a2a08; }
+      .room-card .rc-icon svg{ width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+      .room-card .rc-go{ padding:7px 12px; border-radius:999px; background:rgba(246,227,174,.16);
+        border:1px solid rgba(246,227,174,.5); }
 </style>

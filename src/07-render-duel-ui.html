@@ -2279,6 +2279,15 @@
         attachBubble(parseInt(k,10), entry);
       });
     }
+    let _specBubbleTimer = null;
+    function showSpecBubble(name, text){
+      let el = document.querySelector('.spec-bubble');
+      if(!el){ el = document.createElement('div'); el.className = 'spec-bubble'; document.body.appendChild(el); }
+      el.innerHTML = '<span class="spec-tag">观战</span>' + esc(name || '观战者') + '：' + esc(text || '');
+      el.hidden = false;
+      clearTimeout(_specBubbleTimer);
+      _specBubbleTimer = setTimeout(()=>{ el.hidden = true; }, 3200);
+    }
     function showEmojiBubble(seatIdx, emoji){
       if(seatIdx !== Game.myIdx) AudioFX.tone(1200,0,0.05,'sine',0.035,null,'ui',AudioFX.seatPan(seatIdx));
       showSeatBubble(seatIdx, 'emoji', emoji);
@@ -2289,7 +2298,7 @@
       if(Game.mode==='guest'){
         if(Game.hostConn && Game.hostConn.open) Game.hostConn.send({t:MSG.EMOJI, emoji:e});
         // v3.13：观战者可发表情——观战者没有座位，表情进聊天记录呈现（带「观战」标识），房主中转给全桌
-        if(Game.spectating){ pushChat({ seat:-1, name:myName(), text:e, spec:true, self:true }); toast('表情已发送'); }
+        if(Game.spectating){ pushChat({ seat:-1, name:myName(), text:e, spec:true, self:true }); showSpecBubble(myName(), e); }
         else showEmojiBubble(Game.myIdx, e);
         return;
       }
@@ -2367,7 +2376,7 @@
       if(Game.mode === 'guest'){
         if(Game.hostConn && Game.hostConn.open) Game.hostConn.send({ t:MSG.CHAT, text:t });
         // 本端即时呈现（房主不回发给发送者本人，与表情同一口径）
-        if(Game.spectating) pushChat({ seat:-1, name:myName(), text:t, spec:true, self:true });
+        if(Game.spectating){ pushChat({ seat:-1, name:myName(), text:t, spec:true, self:true }); showSpecBubble(myName(), t); }
         else { pushChat({ seat:Game.myIdx, name:myName(), text:t, spec:false, self:true }); showChatBubble(Game.myIdx, t); }
         return;
       }
