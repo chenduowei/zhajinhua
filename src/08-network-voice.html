@@ -1,0 +1,3818 @@
+    <script>
+    /* ================= 联机（PeerJS / WebRTC P2P） ================= */
+    function genCode(){ return String(1000 + Math.floor(Math.random()*9000)); }
+    function defaultName(){
+      return Prefs.data.name ? Prefs.data.name : ('玩家' + (10 + ((Math.random()*89)|0)));
+    }
+    function peerAvailable(){
+      if(typeof Peer === 'undefined'){ toast('联机组件还没准备好，请刷新页面后重试；单机练习不受影响'); return false; }
+      return true;
+    }
+
+    /* ---------- 房主 ---------- */
+    function hostCreateCleanup(peer){
+      clearTimeout(Game.joinTimer); Game.joinTimer = null;
+      if(peer){ try{ peer.destroy(); }catch(e){} if(Game.peer===peer) Game.peer = null; }
+      Game.creating = false;
+      const cb = $('#btn-create'); if(cb) cb.disabled = false;
+    }
+    function hostCreate(retry){
+      if(!peerAvailable()) return;
+      if(Game.creating) return;               // 进行中守卫：重复点击直接忽略
+      if(!retry){
+        // v7.3.7 大道至简：创建不再设密码/常用房号，新房无密码、房号随机；
+        // 旧版恢复/转让带入的密码校验与加入密码输入保留兼容，不崩旧房
+        Game.roomPassword = '';
+        Game.settings = settingsFromUI(uiSettings.host, true);
+      }
+      Game.creating = true;
+      const createBtn = $('#btn-create'); if(createBtn) createBtn.disabled = true;
+      Game.code = genCode(); // v7.3.7 常用房号已删，房号一律随机
+      Game.mode = 'host';
+      Game.hostOpened = false;
+      Game.hostSigRetries = 0;
+      clearTimeout(Game.hostSigGraceTimer); Game.hostSigGraceTimer = null; Game.hostSigFailShown = false;
+      const peer = new Peer(PEER_PREFIX + Game.code, peerConfig());
+      Game.peer = peer;
+      let opened = false;
+      clearTimeout(Game.joinTimer);
+      Game.joinTimer = setTimeout(()=>{        // 创建超时 8 秒
+        if(opened || Game.peer!==peer) return;
+        hostCreateCleanup(peer);
+        if(peerHostIdx < PEER_HOSTS.length-1){ peerHostIdx++; toast('联机服务连接异常，正在自动切换备用通道重试…'); hostCreate(true); return; }
+        Game.mode = 'single';
+        toast('创建房间超时：请检查网络是否正常，可切换 Wi-Fi/4G/5G 后再试，或稍等片刻重试');
+      }, 8000);
+      peer.on('open', ()=>{
+        opened = true;
+        if(Game.hostOpened){
+          // 信令重连成功会再次触发 open：只恢复状态文案与绿灯，不动 roster 与当前画面
+          Game.hostSigRetries = 0;
+          clearTimeout(Game.hostSigTimer); Game.hostSigTimer = null;
+          clearTimeout(Game.hostSigGraceTimer); Game.hostSigGraceTimer = null; Game.hostSigFailShown = false;
+          const dot = $('#conn-dot'); if(dot) dot.classList.remove('bad','wait');
+          const ct = $('#conn-text'); if(ct) ct.textContent = '联机服务已恢复，新朋友可以加入';
+          return;
+        }
+        Game.hostOpened = true;
+        clearTimeout(Game.joinTimer); Game.joinTimer = null;
+        Game.creating = false;
+        if(createBtn) createBtn.disabled = false;
+        Game.roster = [{ id:'host', name:defaultName(), isAI:false, persona:null, chips:normSettings(Game.settings).buyIn, color:Prefs.data.avatarColor }];
+        Game.E = null; Game.myIdx = 0;
+        clearInviteParam();
+        showScreen('screen-lobby');
+        renderHostLobby();
+        $('#conn-text').textContent = '已就绪，等朋友加入';
+        // v7.0.1：不再弹「房间已创建」提示条——它正压在房号上方遮挡信息，
+        // 页面本身（标题/房号/状态行）已把状态说清
+      });
+      peer.on('connection', conn=>hostOnConn(conn));
+      peer.on('call', call=>Voice.onCall(call));
+      peer.on('error', err=>{
+        if(err.type!=='network' && err.type!=='server-error' && err.type!=='unavailable-id') reportErr('peer-host', err);
+        if(err.type==='unavailable-id' && !retry){ hostCreateCleanup(peer); hostCreate(true); return; }
+        if(!opened){
+          hostCreateCleanup(peer);
+          if(peerHostIdx < PEER_HOSTS.length-1){ peerHostIdx++; toast('联机服务连接异常，正在自动切换备用通道重试…'); hostCreate(true); return; }
+          Game.mode = 'single';
+          toast('联机服务暂时连不上：请检查网络后重试，可切换 Wi-Fi/4G/5G，或稍等片刻再创建房间');
+        } else if(err.type==='network' || err.type==='server-error'){
+          // 已打开后的信令错误只更新状态文案，不重复 toast（重连流程会接管提示）
+          const dot = $('#conn-dot'); if(dot) dot.classList.add('bad');
+          const ct = $('#conn-text'); if(ct) ct.textContent = '联机服务暂时异常，正在尝试恢复…';
+        }
+      });
+      peer.on('disconnected', ()=>scheduleHostSigReconnect(peer));
+    }
+    /* 房主信令失败提示：守卫保证同一次断开只提示一次，open 恢复时清掉守卫 */
+    function showHostSigFailure(peer){
+      if(Game.hostSigFailShown) return;
+      if(peer && (Game.mode!=='host' || Game.peer!==peer)) return;
+      Game.hostSigFailShown = true;
+      const ct2 = $('#conn-text'); if(ct2) ct2.textContent = '联机服务已断开：桌上对局不受影响，新朋友暂时进不来；请保持本页打开，恢复后会自动续上';
+      toast('联机服务已断开：桌上对局不受影响，新朋友暂时进不来；请保持本页打开，恢复后会自动续上');
+    }
+    /* 房主信令有界重连：最多 5 次，退避 1s/2s/4s/4s/4s。信令断开不影响已建立的 WebRTC 直连对局。
+       第 5 次 reconnect 发出后不立即判失败：等 open 恢复，或再次 disconnected / 4 秒宽限到期才判失败。 */
+    function scheduleHostSigReconnect(peer){
+      if(Game.mode!=='host' || Game.peer!==peer || !peer || peer.destroyed) return;
+      if(Game.hostSigGraceTimer){
+        // 第 5 次重连的宽限期内又收到 disconnected：第 5 次已失败，立即一次性判失败
+        clearTimeout(Game.hostSigGraceTimer); Game.hostSigGraceTimer = null;
+        showHostSigFailure(peer);
+        return;
+      }
+      if(Game.hostSigRetries >= 5) return;
+      if(Game.hostSigTimer) return;           // 已在重连流程中
+      const dot = $('#conn-dot'); if(dot){ dot.classList.remove('bad','wait'); dot.classList.add('wait'); }
+      const ct = $('#conn-text'); if(ct) ct.textContent = '联机服务暂时断开，正在自动重连…（桌上对局不受影响）';
+      const delays = [1000, 2000, 4000, 4000, 4000];
+      const attempt = ()=>{
+        Game.hostSigTimer = null;
+        if(Game.mode!=='host' || Game.peer!==peer || peer.destroyed) return;
+        Game.hostSigRetries++;
+        const ctN = $('#conn-text'); if(ctN) ctN.textContent = `联机服务暂时断开，正在自动重连（第 ${Game.hostSigRetries}/5 次）…桌上对局不受影响`;
+        try{ peer.reconnect(); }catch(e){}
+        if(Game.hostSigRetries >= 5){
+          // 不再同步判失败：给第 5 次一个 4 秒宽限等结果，open 会清掉此定时器与失败守卫
+          Game.hostSigGraceTimer = setTimeout(()=>{
+            Game.hostSigGraceTimer = null;
+            if(Game.mode!=='host' || Game.peer!==peer || peer.destroyed) return;
+            showHostSigFailure(peer);
+          }, 4000);
+          return;
+        }
+        // reconnect 成功会触发 open 并清掉定时器；未成功则由本定时器链继续下一轮
+        Game.hostSigTimer = setTimeout(attempt, delays[Math.min(Game.hostSigRetries, delays.length-1)]);
+      };
+      Game.hostSigTimer = setTimeout(attempt, delays[0]);
+    }
+    function hostOnConn(conn){
+      conn.on('data', msg=>hostOnData(conn, msg));
+      conn.on('close', ()=>hostOnGuestLeft(conn));
+      conn.on('error', ()=>hostOnGuestLeft(conn));
+    }
+    function hostSeatOf(peerId){
+      if(!Game.E) return -1;
+      return Game.E.players.findIndex(p=>p.id===peerId);
+    }
+    function hostSendWelcome(conn, seat){
+      try{ conn.send({t:MSG.WELCOME, ver:PROTO_VERSION, code:Game.code, seat, settings:Game.settings, hasPwd: !!Game.roomPassword}); }catch(e){}
+    }
+    function hostSendSpectWelcome(conn){
+      try{ conn.send({t:MSG.WELCOME, ver:PROTO_VERSION, code:Game.code, seat:-1, spectate:true, settings:Game.settings, hasPwd: !!Game.roomPassword}); }catch(e){}
+    }
+    /* 观战者名单（公开信息：昵称 + 头像色），随 LOBBY 广播给全桌 */
+    function spectatorList(){
+      return Object.values(Game.spectators || {}).map(s=>({ name:s.name, color:s.color || null }));
+    }
+    const SPECTATOR_MAX = 10;
+    /* 入房密码节流：按客人稳定连接 id 计数，连续错 5 次冷却 15 秒（正常输错一两次不受影响）。
+       轮换连接 id 的爆破在无账号 P2P 体系下无法根除，属已记录的残余风险。 */
+    function pwdGuardFor(peerId){
+      // 全局计数（v5.4.3）：按连接计数可换 peer id 绕过冷却爆破 4 位密码；
+      // 改为全房共享一份失败计数与冷却，朋友输错几次的体验不变
+      if(!Game.pwdGuard) Game.pwdGuard = { fails:0, until:0, ts:0 };
+      Game.pwdGuard.ts = Date.now();
+      return Game.pwdGuard;
+    }
+    function hostOnData(conn, msg){
+      // 入站防护：非对象 / 超大消息直接丢弃；处理全程兜底，任何畸形消息都不得打断连接处理
+      if(!msg || typeof msg !== 'object') return;
+      try{ if(JSON.stringify(msg).length > 8192) return; }catch(e){ reportErr('msg-size', e); return; }
+      try{ hostOnDataInner(conn, msg); }catch(e){ reportErr('host-data', e); }
+    }
+    function hostOnDataInner(conn, msg){
+      if(!Protocol.isClientMessage(msg)) return;
+      if(msg.t===MSG.HELLO){
+        // 版本握手（v5.2.0）：新旧版本不混桌。先发 TOAST 让老客人也看得懂原因，
+        // 再 JOIN_DENIED/version 断开（老客人会把原因显示成密码错误，但 TOAST 已先到）。
+        if(!protoVersionOk(msg.ver)){
+          try{ conn.send({t:MSG.TOAST, msg:'与房主版本不一致，请刷新页面后重新加入'}); }catch(e){}
+          try{ conn.send({t:MSG.JOIN_DENIED, reason:'version'}); }catch(e){}
+          setTimeout(()=>{ try{ conn.close(); }catch(e){} }, 300);
+          return;
+        }
+        // 入站昵称只留 16 字协议安全上限（防滥用载荷，非显示截断）：v7.0.9 起本地输入限 5 字，
+        // 但接收端不收紧——旧版客人 6 字昵称、旧存档最长 8 字照常入座，胶囊微缩字号完整显示
+        const name = (typeof msg.name==='string' && msg.name.trim() ? msg.name : '玩家').slice(0,16);
+        // 头像色为向后兼容追加字段：老版本客人没有该字段时给默认头像色，不报错不丢人
+        const avatar = AVATAR_COLORS.includes(msg.avatar) ? msg.avatar : AVATAR_COLORS[0];
+        // 观战重连识别：已登记的观战者换连接回来 → 复用观战身份，补发当前公开视角
+        if(Game.spectators && Game.spectators[conn.peer]){
+          const sp = Game.spectators[conn.peer];
+          sp.conn = conn; sp.name = name; sp.color = avatar;
+          hostSendSpectWelcome(conn);
+          try{ conn.send(lobbyPayload()); }catch(e){}
+          if(Game.E){
+            try{ conn.send({t:MSG.GAMESTART}); }catch(e){}
+            try{ conn.send({t:MSG.STATE, view:buildView(Game.E, -1)}); }catch(e){}
+          }
+          renderHostLobby();
+          return;
+        }
+        // 重连识别：相同稳定 id 已在桌上/名单里 → 复用原座位，不重复入座。
+        // 房主转让后房号变化、客人 peer id 随之变化，靠 id 尾部的稳定 token 认座；
+        // 旧房主凭一次性 claim 码认回自己的座位（用后即焚，见 transferStateBuild）
+        const tokM = /-g-([0-9a-f]{32})$/.exec(conn.peer || '');
+        // v7.2.0 被踢封禁：按稳定 token 封禁，换连接也回不来（本房有效）
+        if(tokM && Game.bannedTokens && Game.bannedTokens[tokM[1]]){
+          try{ conn.send({t:MSG.ROOM_EVT, kind:'kicked'}); }catch(e){}
+          setTimeout(()=>{ try{ conn.close(); }catch(e){} }, 300);
+          return;
+        }
+        const idMatch = id => id===conn.peer || (tokM && typeof id==='string' && id.endsWith('-g-' + tokM[1]));
+        const claimMatch = r => !!(r && r.claim && typeof msg.claim==='string' && msg.claim.length===32 && r.claim===msg.claim);
+        const exSeat = Game.E ? Game.E.players.findIndex(p=>idMatch(p.id) || claimMatch(p)) : -1;
+        const exRoster = (!Game.E && Game.roster) ? Game.roster.findIndex(r=>idMatch(r.id) || claimMatch(r)) : -1;
+        const exExpired = exSeat>=0 && Game.E.players[exSeat].disconnectedAt && Date.now()-Game.E.players[exSeat].disconnectedAt > 30*60*1000;
+        if((exSeat>=0 && !exExpired) || exRoster>=0){
+          Game.conns[conn.peer] = conn;
+          if(Game.E){
+            const E = Game.E, p = E.players[exSeat];
+            p.id = conn.peer; delete p.claim;
+            p.connected = true; p.disconnectedAt = 0;   // 已被宽限判弃牌的保持弃牌状态不变，只恢复连接标记
+            hostSendWelcome(conn, exSeat);
+            conn.send({t:MSG.GAMESTART});
+            conn.send({t:MSG.STATE, view:buildView(E, exSeat)});
+            engLog(E, `${p.name} 重新连接`);
+            toast(`${p.name} 重新连接`);
+            afterChange();
+          } else {
+            if(Game.roster && Game.roster[exRoster]){ Game.roster[exRoster].offline = false; Game.roster[exRoster].id = conn.peer; delete Game.roster[exRoster].claim; } // 待回座玩家已回来
+            hostSendWelcome(conn, exRoster);
+            renderHostLobby(); broadcastLobby();
+          }
+          return;
+        }
+        // 房间密码校验（仅新入座；重连复用座位已在上方放行）：
+        // 本房无密码 → 直入；密码正确 → 放行；错误或为空 → 拒绝，不入座、不占座位、不登记连接
+        if(Game.roomPassword){
+          const guard = pwdGuardFor(conn.peer);
+          if(guard.until && Date.now() < guard.until){
+            // 冷却期内一律拒绝（文案仍走密码不正确，不向尝试者暴露节流细节）
+            try{ conn.send({t:MSG.JOIN_DENIED, reason:'password'}); }catch(e){}
+            setTimeout(()=>{ try{ conn.close(); }catch(e){} }, 300);
+            return;
+          }
+          if(msg.pwd !== Game.roomPassword){
+            guard.fails = (guard.fails||0) + 1;
+            if(guard.fails >= 5){ guard.until = Date.now() + 15000; guard.fails = 0; }
+            try{ conn.send({t:MSG.JOIN_DENIED, reason:'password'}); }catch(e){}
+            setTimeout(()=>{ try{ conn.close(); }catch(e){} }, 300);
+            return;
+          }
+          guard.fails = 0; // 密码正确：清零连续错误计数
+        }
+        // 观战注册（密码校验之后、满员校验之前）：观战不占座位，满员也可观战；上限 SPECTATOR_MAX。
+        // 观战者只收 buildView(E,-1) 的公开视角——底牌裁剪与第三方完全一致，房主端不下发任何未公开牌面。
+        if(msg.spectate===true){
+          if(Object.keys(Game.spectators||{}).length >= SPECTATOR_MAX){
+            try{ conn.send({t:MSG.JOIN_DENIED, reason:'spec-full'}); }catch(e){}
+            setTimeout(()=>{ try{ conn.close(); }catch(e){} }, 300);
+            return;
+          }
+          Game.spectators[conn.peer] = { conn, name, color:avatar };
+          hostSendSpectWelcome(conn);
+          try{ conn.send(lobbyPayload()); }catch(e){}
+          if(Game.E){
+            try{ conn.send({t:MSG.GAMESTART}); }catch(e){}
+            try{ conn.send({t:MSG.STATE, view:buildView(Game.E, -1)}); }catch(e){}
+          }
+          renderHostLobby(); broadcastLobby();
+          toast(`${name} 开始观战`);
+          return;
+        }
+        const inGame = !!Game.E;
+        const count = inGame ? Game.E.players.length : (Game.roster ? Game.roster.length : 1);
+        // 满员明确拒绝：与密码错误（JOIN_DENIED/password）、房间不存在（客人侧 peer-unavailable）三路分开，
+        // 客人端据 ROOMFULL 显示「房间已满 + 观战入口」，绝不落入重连/连接失败文案
+        if(count >= MAX_SEATS){ try{ conn.send({t:MSG.ROOMFULL}); }catch(e){} setTimeout(()=>{ try{conn.close();}catch(e){} }, 300); return; }
+        Game.conns[conn.peer] = conn;
+        if(inGame){
+          const E = Game.E;
+          E.players.push({
+            id:conn.peer, name, isAI:false, persona:null,
+            color: avatar,
+            chips:E.settings.buyIn, totalBuyIn:E.settings.buyIn, rebuyCount:0, potWon:0,
+            cards:[], seen:false, folded:true,
+            inHand:false, spectator: E.phase==='playing', totalBet:0,
+            lastAction:'', handLabel:'', connected:true, revealedTo:[],
+          });
+          hostSendWelcome(conn, E.players.length-1);
+          conn.send({t:MSG.GAMESTART});
+          conn.send({t:MSG.STATE, view:buildView(E, E.players.length-1)});
+          engLog(E, `${name} 加入牌桌`);
+          toast(`${name} 加入了牌桌`);
+          afterChange();
+        } else {
+          Game.roster.push({ id:conn.peer, name, isAI:false, persona:null, chips:normSettings(Game.settings).buyIn, color:avatar });
+          hostSendWelcome(conn, Game.roster.length-1);
+          renderHostLobby(); broadcastLobby();
+          toast(`${name} 加入了房间`);
+          AudioFX.turn();
+        }
+        return;
+      }
+      if(msg.t===MSG.EMOJI){
+        const seat = hostSeatOf(conn.peer);
+        const spec = !!(Game.spectators && Game.spectators[conn.peer]);
+        if(seat<0 && !spec) return; // 既不在座、也不是登记观战者的连接不许发表情，也不转发
+        // 表情限频：同一连接 600ms 内只收一个，防洪泛刷屏
+        if(!Game.emojiAt) Game.emojiAt = {};
+        const nowE = Date.now();
+        if(Game.emojiAt[conn.peer] && nowE - Game.emojiAt[conn.peer] < 600) return;
+        Game.emojiAt[conn.peer] = nowE;
+        const em = String(msg.emoji||'😀').slice(0,4);
+        if(spec){
+          // v3.13 观战者表情：无座位可挂气泡，以聊天记录条目呈现（带「观战」标识），中转给全桌
+          const nm = Game.spectators[conn.peer].name;
+          pushChat({ seat:-1, name:nm, text:em, spec:true });
+          relayToAll({t:MSG.EMOJI, seat:-1, name:nm, spec:true, emoji:em}, conn);
+          return;
+        }
+        showEmojiBubble(seat, em);
+        // 转发给其他客人 + 观战连接
+        relayToAll({t:MSG.EMOJI, seat, emoji:em}, conn);
+        return;
+      }
+      if(msg.t===MSG.CHAT){
+        // v3.13 文字聊天中转：发送者必须是在座玩家或已登记观战者，其余连接一律丢弃；
+        // 文本走 Protocol.isChatText 校验（非空、≤15 字），每连接 2 秒限流（超限丢弃
+        // 并回执提示）；通过后房主本地呈现 + 中转给其余全部连接（含观战连接）。
+        // 观战者的 ACTION 等游戏动作消息仍在下方分支被明确拒绝，本分支只开放聊天。
+        const spec = !!(Game.spectators && Game.spectators[conn.peer]);
+        const seat = hostSeatOf(conn.peer);
+        if(seat<0 && !spec) return;
+        if(!Protocol.isChatText(msg.text)) return;
+        if(!Game.chatAt) Game.chatAt = {};
+        const nowC = Date.now();
+        if(Game.chatAt[conn.peer] && nowC - Game.chatAt[conn.peer] < CHAT_MIN_INTERVAL){
+          try{ conn.send({t:MSG.TOAST, msg:'发言太快了，歇一下再发'}); }catch(e){}
+          return;
+        }
+        Game.chatAt[conn.peer] = nowC;
+        const text = String(msg.text).trim();
+        const name = spec ? Game.spectators[conn.peer].name
+          : (Game.E && Game.E.players[seat] ? Game.E.players[seat].name : '玩家');
+        pushChat({ seat, name, text, spec });
+        if(seat >= 0) showChatBubble(seat, text);
+        relayToAll({t:MSG.CHAT, seat, name, text, spec}, conn);
+        return;
+      }
+      if(msg.t===MSG.PROP){
+        // v4.0 第二步 扔道具中转：与聊天同一套防护——发送者必须在座或已登记观战、
+        // 道具种类走白名单 + 目标座位合法（Protocol.isProp）、每连接 800ms 限流；
+        // 通过后房主本地飞一次 + 中转给其余全部连接。载荷只有种类与座位下标，
+        // 不含任何牌面，观战者扔/被扔都不改变其公开视角的裁剪口径。
+        const spec = !!(Game.spectators && Game.spectators[conn.peer]);
+        const seat = hostSeatOf(conn.peer);
+        if(seat<0 && !spec) return;
+        const seatCount = Game.E ? Game.E.players.length : (Game.roster ? Game.roster.length : 0);
+        if(!Protocol.isProp(msg.prop, msg.target, seatCount)) return;
+        if(!Game.propAt) Game.propAt = {};
+        const nowP = Date.now();
+        if(Game.propAt[conn.peer] && nowP - Game.propAt[conn.peer] < PROP_MIN_INTERVAL) return;
+        Game.propAt[conn.peer] = nowP;
+        flyProp(seat, msg.target, msg.prop);
+        relayToAll({t:MSG.PROP, seat, target:msg.target, prop:msg.prop}, conn);
+        return;
+      }
+      if(msg.t===MSG.VOICE){
+        // v4.0 第二步 语音登记：只登记/注销该连接的语音开关状态并重播语音名单；
+        // 媒体流走 PeerJS 媒体连接点对点直传，不经房主转发，本消息不携带音频
+        const spec = !!(Game.spectators && Game.spectators[conn.peer]);
+        const seat = hostSeatOf(conn.peer);
+        if(seat<0 && !spec) return;
+        if(!Game.voicePeers) Game.voicePeers = {};
+        if(msg.on === true) Game.voicePeers[conn.peer] = seat;
+        else delete Game.voicePeers[conn.peer];
+        broadcastVoiceList();
+        return;
+      }
+      if(msg.t===MSG.SHOWHAND){
+        // 自愿亮牌：房主权威校验——必须是本局赢家本人、结算期、牌面仍保密（靠弃牌独赢
+        // 或全程闷牌）、且尚未亮过，缺一不可（canShowHand 单点口径）；观战者 hostSeatOf
+        // 为 -1，天然被拒。通过后置标记并随 STATE 广播全桌（含观战者）。
+        const E = Game.E; if(!E) return;
+        const seat = hostSeatOf(conn.peer);
+        if(seat<0) return;
+        if(!canShowHand(E, seat)) return;
+        E.winnerShown = true;
+        engLog(E, `${E.players[seat].name} 亮出了自己的牌`);
+        afterChange();
+        return;
+      }
+      if(msg.t===MSG.TRANSFER_REPLY){ hostOnTransferReply(conn, msg); return; }
+      if(msg.t===MSG.ROOM_REQ){ hostOnRoomReq(conn, msg); return; }
+      if(msg.t===MSG.ACTION){
+        // 观战者动作消息：房主端明确拒绝（不入座者 seat<0 本也会被丢弃，这里给回执说明）
+        if(Game.spectators && Game.spectators[conn.peer]){
+          try{ conn.send({t:MSG.TOAST, msg:'观战中不能行动'}); }catch(e){}
+          return;
+        }
+        const E = Game.E; if(!E) return;
+        const seat = hostSeatOf(conn.peer);
+        if(seat<0) return;
+        // 动作限频：合法客户端自带 400ms 防连点，同一连接 150ms 内的重复动作直接丢弃；
+        // 即便绕过限频，引擎的回合+阶段校验也会拒绝重放动作，不会重复扣注
+        if(!Game.actAt) Game.actAt = {};
+        const nowA = Date.now();
+        if(Game.actAt[conn.peer] && nowA - Game.actAt[conn.peer] < 150) return;
+        Game.actAt[conn.peer] = nowA;
+        if(!Protocol.isAction(msg.act)){ try{ conn.send({t:MSG.TOAST, msg:'未知动作'}); }catch(e){} return; }
+        const err = applyAction(E, seat, msg.act);
+        if(err){ try{ conn.send({t:MSG.TOAST, msg:err}); }catch(e){} return; }
+        afterChange();
+        if(msg.act && msg.act.type==='look') { /* 看牌不换手，单独给该玩家刷新 */ broadcastState(); }
+        return;
+      }
+    }
+    function hostOnGuestLeft(conn){
+      const peerId = conn.peer;
+      if(Game.transferPending && Game.transferPending.targetId===peerId) cancelTransferOffer('对方已离开，转让取消');
+      // 观战者离开：只清观战登记并刷新名单，不触碰座位与对局
+      if(Game.spectators && Game.spectators[peerId]){
+        if(Game.spectators[peerId].conn !== conn) return; // 已有新连接接管
+        delete Game.spectators[peerId];
+        if(Game.E){ /* 对局中观战离开不影响牌局，仅后续广播名单时同步 */ }
+        else { renderHostLobby(); }
+        broadcastLobby();
+        return;
+      }
+      // 新旧连接竞态：该玩家已有新连接接管时，旧连接的关闭事件不得误删
+      if(Game.conns[peerId] && Game.conns[peerId] !== conn) return;
+      if(Game.roster) Game.roster = Game.roster.filter(r=>r.id!==peerId);
+      delete Game.conns[peerId];
+      const E = Game.E;
+      if(E){
+        const p = E.players.find(x=>x.id===peerId);
+        if(p && p.connected){
+          p.connected = false; p.disconnectedAt = Date.now();
+          if(E.phase==='playing'){
+            engLog(E, `${p.name} 已掉线，10 秒内重连可继续，超时将自动弃牌`);
+            toast(`${p.name} 已掉线，10 秒内重连可继续，超时将自动弃牌`, 3600);
+          } else {
+            engLog(E, `${p.name} 离开了牌桌`);
+            toast(`${p.name} 离开了`);
+          }
+          if(E.phase==='playing' && E.turn===E.players.indexOf(p)) maybeRunAI();
+          afterChange();
+        }
+      } else {
+        renderHostLobby(); broadcastLobby();
+      }
+    }
+    function lobbyPayload(){
+      const list = (Game.roster||[]).map((r,i)=>({ name:r.name, color:r.color || null, tag: r.id==='host'?'房主':(r.isAI?'AI':(r.offline?'待回座':'玩家')) }));
+      return { t:MSG.LOBBY, roster:list, spectators:spectatorList(), code:Game.code, settings:Game.settings, hasPwd: !!Game.roomPassword };
+    }
+    /* 房主中转分发（v3.13）：同一份载荷发给全部客人连接 + 全部观战连接，
+       exceptConn 除外（发送者本人不回发，与表情既有口径一致）。聊天与表情共用。 */
+    function relayToAll(payload, exceptConn){
+      const send = c => { if(c && c !== exceptConn && c.open){ try{ c.send(payload); }catch(e){} } };
+      Object.values(Game.conns).forEach(send);
+      Object.values(Game.spectators || {}).forEach(s => send(s.conn));
+    }
+    /* 语音名单广播（房主维护）：Game.voicePeers 是 peerId→seat 的登记表（房主自己
+       开语音时也登记自己的 peer id）；名单发给全部连接，各端只在自己开了语音时
+       据此组网（Voice.applyList）。名单只含 peer id 与座位号，无任何牌面信息。 */
+    function broadcastVoiceList(){
+      if(Game.mode !== 'host') return;
+      const list = Object.keys(Game.voicePeers || {}).map(id=>({ id, seat: Game.voicePeers[id] }));
+      relayToAll({ t:MSG.VOICE, list }, null);
+      Voice.applyList(list);
+    }
+    function broadcastLobby(){
+      if(!Game.roster) return;
+      const payload = lobbyPayload();
+      Object.values(Game.conns).forEach(c=>{ try{ c.send(payload); }catch(e){} });
+      Object.values(Game.spectators||{}).forEach(s=>{ if(s.conn && s.conn.open){ try{ s.conn.send(payload); }catch(e){} } });
+    }
+    function broadcastState(){
+      const E = Game.E; if(!E) return;
+      E.players.forEach((p,i)=>{
+        if(p.isAI || i===Game.myIdx) return;
+        const c = Game.conns[p.id];
+        if(c && c.open){ try{ c.send({t:MSG.STATE, view:buildView(E, i)}); }catch(e){} }
+      });
+      // 观战者：同一份状态、公开视角（you=-1 裁剪），与在座玩家看到的公开信息完全一致
+      Object.values(Game.spectators||{}).forEach(s=>{
+        if(s.conn && s.conn.open){ try{ s.conn.send({t:MSG.STATE, view:buildView(E, -1)}); }catch(e){} }
+      });
+    }
+    /* 等候区补位一个 AI（人设优先取未在桌者，全占用时轮换）；移除后的空位不自动补回，只能经此手动补 */
+    function addAIToRoster(){
+      if(!Game.roster || Game.roster.length>=MAX_SEATS) return;
+      const key = pickAIPersona(Game.roster.filter(r=>r.isAI).map(r=>r.persona));
+      Game.roster.push({ id:'ai-'+Date.now(), name:PERSONAS[key].name, isAI:true, persona:key, chips:normSettings(Game.settings).buyIn });
+      AudioFX.click(); renderHostLobby(); broadcastLobby();
+    }
+    /* 房号四格瓷砖（v7.0.2）：房号变化时逐格轻弹入场，日常重渲染不重播 */
+    function renderLobbyCode(code){
+      const box = $('#lobby-code'); if(!box) return;
+      const s = String(code || '----');
+      box.setAttribute('aria-label', '房号 ' + s.split('').join(' '));
+      const changed = box.dataset.code !== s;
+      box.dataset.code = s;
+      box.querySelectorAll('.code-tile').forEach((t,i)=>{
+        t.textContent = s[i] || '-';
+        t.classList.remove('pop');
+        if(changed && !reducedMotion()){
+          t.style.animationDelay = (i * 55) + 'ms';
+          void t.offsetWidth;
+          t.classList.add('pop');
+        }
+      });
+    }
+    /* 座位条（v7.0.2）：头像 + 昵称 + 身份小字，房主/客人/观战共用同一形态 */
+    function seatChipEl(entry){
+      const chip = document.createElement('div');
+      chip.className = 'seat-chip' + (entry.spec ? ' spec' : '') + (entry.onRemove ? ' has-remove' : '');
+      chip.innerHTML = `<span class="avatar ${entry.color ? avCls(entry.color) : 'avc'+((entry.colorIdx||0)%AVATAR_COLORS.length)}">${esc((entry.name||'?').slice(0,1))}</span>
+        <span class="seat-meta"><span class="seat-name">${esc(entry.name)}</span><span class="seat-role${entry.roleCls?' '+entry.roleCls:''}">${esc(entry.role)}</span></span>`;
+      if(entry.onRemove){
+        const rm = document.createElement('button');
+        rm.type = 'button'; rm.className = 'seat-remove';
+        rm.setAttribute('aria-label', '移除 ' + entry.name);
+        rm.innerHTML = icon('x');
+        rm.addEventListener('click', entry.onRemove);
+        chip.appendChild(rm);
+      }
+      return chip;
+    }
+    /* 空位收成一行（v7.0.2）：房主点整行加一个 AI（被移除的 AI 不自动补回，
+       点这里才重新补位）；客人侧只读汇总。满员不渲染 */
+    function emptySeatsEl(seated, onAdd){
+      const info = emptySeatInfo(seated, MAX_SEATS);
+      if(!info) return null;
+      const el = document.createElement(onAdd ? 'button' : 'div');
+      el.className = 'empty-seats';
+      if(onAdd){
+        el.type = 'button';
+        el.innerHTML = `<b>${info.label}</b><span aria-hidden="true">·</span>${icon('robot','sm')}<span>添加 AI 补位</span>`;
+        el.addEventListener('click', onAdd);
+      }else{
+        el.innerHTML = `<b>${info.label}</b><span aria-hidden="true">·</span><span>等朋友入座</span>`;
+      }
+      return el;
+    }
+    /* v7.0.4 座位网格是等候卡中间的独立滚动区：座位增减后滚到底，
+       「添加 AI 补位」行随座位完整下移且始终整行可见可点（矮屏不再被
+       吸底开始区盖住）；内容装得下时 scrollTop 自然为 0、无副作用 */
+    function scrollLobbySeatsEnd(list){
+      if(list && list.scrollHeight > list.clientHeight) list.scrollTop = list.scrollHeight;
+    }
+    function renderHostLobby(){
+      renderLobbyCode(Game.code);
+      { const lt = $('#lobby-title'); if(lt) lt.textContent = '创建房间'; }
+      const note = $('#lobby-note');
+      if(note){
+        note.textContent = '开局后你是本桌裁判，请保持页面打开' + (Game.roomPassword ? '；密码不在邀请链接里，请另行告诉朋友' : '');
+        note.hidden = false;
+      }
+      const ls = $('#lobby-settings'); if(ls) ls.innerHTML = settingsLineHTML(Game.settings, !!Game.roomPassword);
+      const list = $('#lobby-seats'); list.innerHTML = '';
+      const roster = Game.roster || [];
+      roster.forEach((r,i)=>{
+        const chip = seatChipEl({
+          name:r.name, color:r.color, colorIdx:i, me:r.id==='host',
+          role:r.id==='host'?'房主':(r.isAI?'AI 补位':(r.offline?'待回座':'玩家')),
+          roleCls:r.id==='host'?'host':'',
+          // AI 去留可控（仅房主、仅等候区）：每个 AI 座位可单独移除，真人座位不给移除入口
+          onRemove:r.isAI ? ()=>{
+            Game.roster.splice(i,1);
+            AudioFX.click(); renderHostLobby(); broadcastLobby();
+            toast('已移除 ' + r.name + '，该空位不会自动补回');
+          } : (r.id!=='host' ? ()=>kickSeat(i) : null),
+        });
+        chip.dataset.seat = i;
+        if(Game.swapAnimTargets && Game.swapAnimTargets.has(i) && Date.now() < Game.swapAnimUntil) chip.classList.add('swap-hidden');
+        list.appendChild(chip);
+      });
+      // 观战者名单：与在座玩家分开显示（点线座位条）
+      spectatorList().forEach(sv=>{
+        list.appendChild(seatChipEl({ name:sv.name, color:sv.color, colorIdx:0, role:'观战', spec:true }));
+      });
+      const emptyEl = emptySeatsEl(roster.length, ()=>{ addAIToRoster(); });
+      if(emptyEl) list.appendChild(emptyEl);
+      scrollLobbySeatsEnd(list);
+      const act = $('#lobby-actions'); act.innerHTML = '';
+      const startBtn = document.createElement('button'); startBtn.className='btn room-main-btn'; startBtn.textContent='开始对局';
+      startBtn.disabled = roster.length<2;
+      startBtn.addEventListener('click', hostStartGame);
+      act.appendChild(startBtn);
+      const links = $('#lobby-links'); links.innerHTML = '';
+      const trBtn = document.createElement('button'); trBtn.type='button'; trBtn.className='lobby-link'; trBtn.textContent='转让房主';
+      trBtn.addEventListener('click', ()=>{ AudioFX.click(); openTransferPicker(); });
+      const sep = document.createElement('span'); sep.className='sep'; sep.setAttribute('aria-hidden','true'); sep.textContent='·';
+      /* v7.2.4 用户定：创建房间/等候页换座不合理，入口删除；换座只在牌局局间 */
+      const disBtn = document.createElement('button'); disBtn.type='button'; disBtn.className='lobby-link danger'; disBtn.textContent='解散房间';
+      disBtn.addEventListener('click', leaveToHome);
+      links.append(trBtn, sep, disBtn);
+      $('#lobby-status').textContent = Game.restoredNotice
+        ? '房间已恢复：若恢复时正在对局，该局已作废并按开局前筹码退注；朋友们会自动回座，也可以重新输入房号加入。'
+        : (roster.length<2 ? '至少 2 人才能开局，可以先加 AI 补位。' : `已就座 ${roster.length} 人，可以开始了！`);
+      saveRoomSnapshot();
+    }
+    function startLocalTick(){
+      clearInterval(Game.rafTimer);
+      Game.rafTimer = setInterval(()=>{
+        if(!Game.E || Game.E.phase!=='playing' || Game.mode==='host') return;
+        // 超时自动弃牌（v3.6，单机与联机同一口径）：30 秒到点仍未行动，本地真人回合
+        // 直接弃牌；AI 回合由 aiTimer 驱动（节奏远短于 30 秒），不走此路径
+        const E0 = Game.E, cur0 = E0.players[E0.turn];
+        if(cur0 && !cur0.isAI && E0.turn===Game.myIdx && Date.now() > E0.turnDeadline){
+          cancelArmSilent();
+          engLog(E0, `${cur0.name} 超时未行动，自动弃牌`);
+          applyAction(E0, E0.turn, {type:'fold'});
+          afterChange();
+          return;
+        }
+        // 其余时间仅刷新倒计时环 / 秒数胶囊，不干扰 AI 节奏
+        if(Game.view) {
+          const v = buildView(Game.E, Game.myIdx);
+          // 仅倒计时变化走轻量刷新 renderTick，其余任何状态变化仍全量重绘
+          if(viewSig(v) === Game.lastViewSig){
+            if(v.turnLeft !== Game.view.turnLeft) renderTick(v);
+          } else renderGame(v);
+        }
+      }, 1000);
+    }
+    function hostStartGame(){
+      if(Game.transferPending) cancelTransferOffer('已开局，转让邀请自动取消');
+      const defs = Game.roster.map(r=>({ id:r.id, name:r.name, isAI:r.isAI, persona:r.persona, chips:r.chips, color:r.color, totalBuyIn:r.totalBuyIn, rebuyCount:r.rebuyCount }));
+      Game.E = createEngine(defs, Game.settings);
+      if(Number.isFinite(Game.pendingHandsPlayed)){ Game.E.handsPlayed = Game.pendingHandsPlayed; Game.pendingHandsPlayed = null; }
+      Game.myIdx = Math.max(0, Game.roster.findIndex(r=>r.id==='host')); // v7.2.0 房主可换座，不再恒 0
+      // 恢复房间里尚未回座的真人先标掉线：其 HELLO 回座时再置回 connected（掉线宽限逻辑照常生效）
+      Game.E.players.forEach((p,i)=>{ const r = Game.roster[i]; if(r && r.offline && !p.isAI) p.connected = false; });
+      Object.values(Game.conns).forEach(c=>{ try{ c.send({t:MSG.GAMESTART}); }catch(e){} });
+      Object.values(Game.spectators||{}).forEach(s=>{ if(s.conn && s.conn.open){ try{ s.conn.send({t:MSG.GAMESTART}); }catch(e){} } });
+      Game.restoredNotice = false;
+      showScreen('screen-game');
+      AudioFX.shuffle(); keepAwake(); renderEmojiBar();
+      recordPreHandChips();
+      if(startHand(Game.E)) afterChange();
+      startHostTick();
+    }
+    function startHostTick(){
+      clearInterval(Game.tickTimer);
+      Game.tickTimer = setInterval(()=>{
+        if(Game.mode!=='host' || !Game.E || Game.E.phase!=='playing') return;
+        const E = Game.E, cur = E.players[E.turn];
+        if(!cur || cur.isAI) return;
+        if(Date.now() > E.turnDeadline){
+          engLog(E, `${cur.name} 超时未行动，自动弃牌`);
+          applyAction(E, E.turn, {type:'fold'});
+          afterChange();
+          return;
+        }
+        broadcastState();
+        // 房主自己回合也要每秒刷新倒计时环 / 秒数胶囊（此前只刷新客人回合，房主端秒数不动）
+        const v = buildView(E, Game.myIdx);
+        if(Game.view && viewSig(v) === Game.lastViewSig){
+          if(v.turnLeft !== Game.view.turnLeft) renderTick(v);
+        } else renderGame(v);
+      }, 1000);
+    }
+
+    /* ---------- 房主关页恢复（v3.8，尽力恢复） ----------
+       快照存新键 zjh-room-snapshot（向后兼容追加，不动既有键）：房号 / 设置 / 名单
+       （id·昵称·头像色·筹码·是否待回座）/ 阶段 / 本局开局前筹码表，随状态变化刷新。
+       恢复只覆盖「误关后 30 分钟内重开」：以原房号重建房主 peer（id 被占时有界重试 6 次），
+       回到等候区；进行中的一局作废，按开局前筹码退注。房主长时间不回来或清除了
+       浏览器数据，房间仍会消散——此边界已写进首页恢复提示与玩法说明，不夸大。 */
+    const ROOM_SNAP_KEY = 'zjh-room-snapshot';
+    const ROOM_SNAP_TTL = 30*60*1000;
+    function recordPreHandChips(){
+      const E = Game.E; if(!E) return;
+      const m = {};
+      E.players.forEach(p=>{ m[p.id] = p.chips; });
+      Game.preHandChips = m;
+    }
+    function saveRoomSnapshot(){
+      if(Game.mode!=='host' || !Game.code) return;
+      try{
+        const src = Game.E
+          ? Game.E.players.map(p=>({ id:p.id, name:p.name, color:p.color || null, isAI:!!p.isAI, persona:p.persona || null, chips:p.chips, totalBuyIn:p.totalBuyIn, rebuyCount:p.rebuyCount, offline: !p.isAI && p.id!=='host' && p.connected===false }))
+          : (Game.roster || []).map(r=>({ id:r.id, name:r.name, color:r.color || null, isAI:!!r.isAI, persona:r.persona || null, chips:r.chips, totalBuyIn:r.totalBuyIn, rebuyCount:r.rebuyCount, offline: !!r.offline }));
+        if(!src.length) return;
+        localStorage.setItem(ROOM_SNAP_KEY, JSON.stringify({
+          v:1, ts:Date.now(), code:Game.code,
+          settings:{ ante:Game.settings.ante, maxRounds:Game.settings.maxRounds, buyIn:Game.settings.buyIn, joyMoney:Game.settings.joyMoney!==false, duelDouble:Game.settings.duelDouble===true },
+          pwd: Game.roomPassword || '',
+          phase: Game.E ? Game.E.phase : 'lobby',
+          roster: src, preHandChips: Game.preHandChips || null, handSeq,
+        }));
+      }catch(e){ reportErr('snapshot-save', e); }
+    }
+    function loadRoomSnapshot(){
+      try{
+        const raw = localStorage.getItem(ROOM_SNAP_KEY); if(!raw) return null;
+        const s = JSON.parse(raw);
+        if(!s || typeof s.code!=='string' || !/^\d{4}$/.test(s.code)) return null;
+        if(!Array.isArray(s.roster) || !s.roster.length || s.roster.length > MAX_SEATS) return null;
+        if(Date.now() - (s.ts || 0) > ROOM_SNAP_TTL) return null;
+        return s;
+      }catch(e){ reportErr('snapshot-load', e); return null; }
+    }
+    function clearRoomSnapshot(){ try{ localStorage.removeItem(ROOM_SNAP_KEY); }catch(e){ reportErr('snapshot-clear', e); } }
+    function refreshRestorePanel(){
+      const panel = $('#restore-panel'); if(!panel) return;
+      const s = loadRoomSnapshot();
+      if(!s || Game.mode==='host'){ panel.style.display = 'none'; return; }
+      const t = new Date(s.ts || Date.now());
+      const hh = String(t.getHours()).padStart(2,'0'), mm = String(t.getMinutes()).padStart(2,'0');
+      const txt = $('#restore-text');
+      if(txt) txt.textContent = `房号 ${s.code} · ${s.roster.length} 人在座 · 保存于 ${hh}:${mm}（30 分钟内有效）。恢复后回到等候区；若当时正在对局，该局作废并按开局前筹码退注。房主长时间不回来或清除了浏览器数据，房间仍会消散——本功能只覆盖误关后短时间内重开的情形。`;
+      panel.style.display = '';
+    }
+    function restoreRoom(){
+      const s = loadRoomSnapshot();
+      if(!s){ toast('恢复快照已过期或不存在'); refreshRestorePanel(); return; }
+      if(!peerAvailable()) return;
+      const ns = normSettings(s.settings);
+      Game.settings = { ante: ns.ante, maxRounds: ns.maxRounds, buyIn: ns.buyIn, joyMoney: ns.joyMoney, duelDouble: ns.duelDouble };
+      Game.roomPassword = typeof s.pwd === 'string' ? s.pwd : '';
+      Game.code = s.code;
+      Game._snapPending = s;
+      const rp = $('#restore-panel'); if(rp) rp.style.display = 'none';
+      hostRestorePeer(0);
+    }
+    function hostRestorePeer(attempt){
+      const s = Game._snapPending; if(!s) return;
+      if(Game.peer){ try{ Game.peer.destroy(); }catch(e){} Game.peer = null; }
+      Game.mode = 'host'; Game.hostOpened = false; Game.creating = false;
+      const peer = new Peer(PEER_PREFIX + Game.code, peerConfig());
+      Game.peer = peer;
+      let opened = false;
+      const retryOrGiveUp = (att)=>{
+        if(Game.peer === peer){ try{ peer.destroy(); }catch(e){} Game.peer = null; }
+        if(att >= 5){
+          Game._snapPending = null; Game.mode = 'single';
+          toast('原房号仍被占用（可能上一位还没退出），请稍等几秒后再点「恢复房间」', 3600);
+          refreshRestorePanel();
+          return;
+        }
+        toast(`房号占用中，正在重试恢复（${att + 2}/6）…`);
+        setTimeout(()=>hostRestorePeer(att + 1), 1500);
+      };
+      clearTimeout(Game.joinTimer);
+      Game.joinTimer = setTimeout(()=>{ if(!opened && Game.peer === peer) retryOrGiveUp(attempt); }, 8000);
+      peer.on('open', ()=>{
+        opened = true;
+        clearTimeout(Game.joinTimer); Game.joinTimer = null;
+        Game.hostOpened = true; Game.hostSigRetries = 0; Game.hostSigFailShown = false;
+        clearTimeout(Game.hostSigGraceTimer); Game.hostSigGraceTimer = null;
+        const wasPlaying = s.phase === 'playing' && !!s.preHandChips;
+        Game.roster = s.roster.map(r=>({
+          id: r.id, name: typeof r.name === 'string' ? r.name : '玩家',
+          isAI: !!r.isAI, persona: r.persona || null,
+          color: AVATAR_COLORS.includes(r.color) ? r.color : undefined,
+          chips: (wasPlaying && s.preHandChips && Number.isFinite(s.preHandChips[r.id])) ? s.preHandChips[r.id] : (Number.isFinite(r.chips) ? r.chips : ns0BuyIn()),
+          totalBuyIn: Number.isFinite(r.totalBuyIn) ? r.totalBuyIn : undefined,
+          rebuyCount: Number.isFinite(r.rebuyCount) ? r.rebuyCount : 0,
+          offline: !r.isAI && r.id !== 'host',
+        }));
+        Game.E = null; Game.myIdx = 0; Game.conns = {}; Game.spectators = {};
+        if(Number.isFinite(s.handSeq)) handSeq = Math.max(handSeq, s.handSeq);   // 局号续用，客人时序保护不误杀新状态
+        Game.restoredNotice = wasPlaying;
+        Game._snapPending = null;
+        showScreen('screen-lobby');
+        renderHostLobby();
+        const ct = $('#conn-text'); if(ct) ct.textContent = '房间已恢复，等朋友回座';
+        const dot = $('#conn-dot'); if(dot) dot.classList.remove('bad','wait');
+        toast(wasPlaying ? '房间已恢复：进行中的一局已作废，按开局前筹码退注' : '房间已恢复，等朋友回座吧', 3600);
+        saveRoomSnapshot();
+      });
+      peer.on('connection', conn=>hostOnConn(conn));
+      peer.on('call', call=>Voice.onCall(call));
+      peer.on('error', err=>{
+        if(err.type === 'unavailable-id'){ clearTimeout(Game.joinTimer); Game.joinTimer = null; retryOrGiveUp(attempt); return; }
+        if(opened && (err.type === 'network' || err.type === 'server-error')){
+          const dot = $('#conn-dot'); if(dot) dot.classList.add('bad');
+          const ct = $('#conn-text'); if(ct) ct.textContent = '联机服务暂时异常，正在尝试恢复…';
+        } else if(!opened && err.type !== 'unavailable-id'){
+          clearTimeout(Game.joinTimer); Game.joinTimer = null;
+          if(Game.peer === peer){ try{ peer.destroy(); }catch(e){} Game.peer = null; }
+          Game._snapPending = null; Game.mode = 'single';
+          toast('联机服务暂时连不上，房间恢复失败；请检查网络后，稍等片刻再点「恢复房间」重试');
+          refreshRestorePanel();
+        }
+      });
+      peer.on('disconnected', ()=>scheduleHostSigReconnect(peer));
+    }
+    function ns0BuyIn(){ const ns = normSettings(Game.settings); return ns.buyIn; }
+
+    /* ================= 语音（v4.0 第二步 · 清单第 13 条） =================
+       角落开关（顶栏麦克风，默认关）+ 按住说话（PTT）：用已内联的 PeerJS 媒体
+       连接（peer.call）在开了语音的成员之间组网状语音——有麦克风的成员（在座
+       玩家）主动呼叫名单内所有人；观战者只收听不发言（不请求麦克风、只接听，
+       以空流应答）。麦克风权限只在点开开关的那一刻才请求；被拒时开关优雅
+       回落并提示，游戏流程完全不受影响。单机没有对端，开关置灰不可用。
+       说话者座位由远端流的音量分析点亮 .speaking；本端 PTT 时点亮自己。
+       静音只静本端听到的远端声音，不影响别人听我。 */
+    const Voice = {
+      on:false, muted:false, stream:null, calls:{}, audios:{}, analysers:{}, peerSeat:{}, actx:null, levelTimer:null, pttOn:false,
+      myPeerId(){ return Game.peer && Game.peer.id ? Game.peer.id : ''; },
+      async toggle(){
+        if(this.on){ this.off(); return; }
+        if(Game.mode === 'single'){ toast('单机没有对端，语音不可用'); return; }
+        if(typeof Peer === 'undefined' || !Game.peer || Game.peer.destroyed || !this.myPeerId()){ toast('还没连进房间，等入座后再开语音'); return; }
+        if(Game.spectating){
+          this.stream = null; // 观战者只收听：不请求麦克风
+        } else {
+          if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ toast('这台设备不支持麦克风，语音未开启'); return; }
+          try{
+            this.stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+          }catch(e){
+            // 权限被拒 / 无麦克风：开关回落，游戏不受任何影响
+            toast('麦克风权限被拒绝，语音未开启（不影响打牌）');
+            this.refreshUI();
+            return;
+          }
+          // PTT 口径：轨道默认关闭，按住说话才打开
+          this.stream.getAudioTracks().forEach(t=>{ t.enabled = false; });
+        }
+        this.on = true;
+        this.announce(true);
+        this.startLevelLoop();
+        this.refreshUI();
+        toast(Game.spectating ? '语音已开：只收听' : '语音已开：按住右下角按钮说话');
+      },
+      off(){
+        this.announce(false);
+        this.on = false;
+        Object.keys(this.calls).forEach(id=>this.closeCall(id));
+        if(this.stream){ this.stream.getTracks().forEach(t=>{ try{ t.stop(); }catch(e){} }); this.stream = null; }
+        Object.values(this.audios).forEach(a=>{ try{ a.pause(); a.srcObject = null; a.remove(); }catch(e){} });
+        this.audios = {}; this.analysers = {};
+        if(this.levelTimer){ clearInterval(this.levelTimer); this.levelTimer = null; }
+        this.pttSet(false);
+        Game.speakingSeats.clear();
+        document.querySelectorAll('.seat.speaking').forEach(el=>el.classList.remove('speaking'));
+        this.refreshUI();
+      },
+      announce(on){
+        if(Game.mode === 'host'){
+          if(!Game.voicePeers) Game.voicePeers = {};
+          const id = this.myPeerId(); if(!id) return;
+          if(on) Game.voicePeers[id] = Game.myIdx; else delete Game.voicePeers[id];
+          broadcastVoiceList();
+        } else if(Game.mode === 'guest'){
+          if(Game.hostConn && Game.hostConn.open){ try{ Game.hostConn.send({ t:MSG.VOICE, on }); }catch(e){} }
+        }
+      },
+      applyList(list){
+        if(!this.on) return;
+        const myId = this.myPeerId(); if(!myId) return;
+        this.peerSeat = {};
+        list.forEach(e=>{ if(e && typeof e.id === 'string') this.peerSeat[e.id] = e.seat; });
+        // 名单里消失的成员：关掉对应通话
+        Object.keys(this.calls).forEach(id=>{ if(!(id in this.peerSeat)) this.closeCall(id); });
+        // 只有带麦克风的成员主动呼叫（观战者只接听）：呼叫名单内尚无通话者
+        if(this.stream){
+          list.forEach(e=>{ if(e && e.id !== myId && !this.calls[e.id]) this.callPeer(e.id); });
+        }
+      },
+      callPeer(id){
+        if(!this.stream || !Game.peer) return;
+        let call = null;
+        try{ call = Game.peer.call(id, this.stream); }catch(e){}
+        if(call) this.wireCall(id, call);
+      },
+      onCall(call){
+        if(!call) return;
+        const id = call.peer;
+        if(!this.on){ try{ call.close(); }catch(e){} return; }
+        if(this.calls[id]){
+          // 双向同时呼叫的冲突消解：peer id 较小的一方保留自己的呼出，另一方改接听
+          if((this.myPeerId() || '') < id){ try{ call.close(); }catch(e){} return; }
+          this.closeCall(id);
+        }
+        try{ call.answer(this.stream || new MediaStream()); }catch(e){ return; }
+        this.wireCall(id, call);
+      },
+      wireCall(id, call){
+        this.calls[id] = call;
+        call.on('stream', stream=>this.attachStream(id, stream));
+        call.on('close', ()=>this.detach(id));
+        call.on('error', ()=>this.detach(id));
+      },
+      closeCall(id){
+        const c = this.calls[id];
+        if(c){ try{ c.close(); }catch(e){} }
+        this.detach(id);
+      },
+      detach(id){
+        delete this.calls[id];
+        const a = this.audios[id];
+        if(a){ try{ a.pause(); a.srcObject = null; a.remove(); }catch(e){} delete this.audios[id]; }
+        delete this.analysers[id];
+        const seat = this.peerSeat[id];
+        if(seat != null && Game.speakingSeats.has(seat)){
+          Game.speakingSeats.delete(seat);
+          const el = document.querySelector(`.seat[data-seat="${seat}"]`);
+          if(el) el.classList.remove('speaking');
+        }
+      },
+      attachStream(id, stream){
+        const box = $('#voice-audios'); if(!box) return;
+        let a = this.audios[id];
+        if(!a){ a = document.createElement('audio'); a.autoplay = true; box.appendChild(a); this.audios[id] = a; }
+        a.srcObject = stream; a.muted = this.muted;
+        const p = a.play(); if(p && p.catch) p.catch(()=>{});
+        // 说话检测：独立分析上下文，只读电平、不接 destination，不影响播放通路
+        try{
+          if(!this.actx) this.actx = new (window.AudioContext || window.webkitAudioContext)();
+          if(this.actx.state === 'suspended') this.actx.resume();
+          const src = this.actx.createMediaStreamSource(stream);
+          const an = this.actx.createAnalyser(); an.fftSize = 256;
+          src.connect(an);
+          this.analysers[id] = an;
+        }catch(e){}
+      },
+      startLevelLoop(){
+        if(this.levelTimer) return;
+        const buf = new Uint8Array(64);
+        this.levelTimer = setInterval(()=>{
+          if(!this.on) return;
+          Object.keys(this.analysers).forEach(id=>{
+            const an = this.analysers[id], seat = this.peerSeat[id];
+            if(!an || seat == null || seat < 0) return;
+            an.getByteTimeDomainData(buf);
+            let sum = 0; for(let i=0;i<buf.length;i++){ const v = (buf[i]-128)/128; sum += v*v; }
+            const loud = Math.sqrt(sum/buf.length) > 0.045;
+            const el = document.querySelector(`.seat[data-seat="${seat}"]`);
+            if(loud && !Game.speakingSeats.has(seat)){ Game.speakingSeats.add(seat); if(el) el.classList.add('speaking'); }
+            else if(!loud && Game.speakingSeats.has(seat) && !(seat === Game.myIdx && this.pttOn)){ Game.speakingSeats.delete(seat); if(el) el.classList.remove('speaking'); }
+          });
+        }, 180);
+      },
+      pttSet(on){
+        this.pttOn = !!on;
+        const btn = $('#btn-ptt'); if(btn) btn.classList.toggle('live', !!on);
+        if(!this.stream) return;
+        this.stream.getAudioTracks().forEach(t=>{ t.enabled = !!on; });
+        const seat = Game.myIdx;
+        if(seat >= 0){
+          const el = document.querySelector(`.seat[data-seat="${seat}"]`);
+          if(on){ Game.speakingSeats.add(seat); if(el) el.classList.add('speaking'); }
+          else { Game.speakingSeats.delete(seat); if(el) el.classList.remove('speaking'); }
+        }
+      },
+      setMuted(m){
+        this.muted = !!m;
+        Object.values(this.audios).forEach(a=>{ a.muted = this.muted; });
+        this.refreshUI();
+      },
+      refreshUI(){
+        const btn = $('#btn-voice');
+        if(btn){
+          btn.classList.toggle('voice-on', this.on);
+          btn.disabled = Game.mode === 'single' || typeof Peer === 'undefined';
+          btn.title = this.on ? '语音：开（点按关闭）' : '语音开关（默认关）';
+          const vs = $('#voice-state'); if(vs) vs.textContent = this.on ? '开' : '关';
+        }
+        const cluster = $('#voice-cluster');
+        if(cluster){
+          cluster.hidden = !this.on || Game.mode === 'single'; // 麦克风簇只在联机房间出现
+          const ptt = $('#btn-ptt'); if(ptt) ptt.style.display = Game.spectating ? 'none' : '';
+          const vm = $('#btn-vmute');
+          if(vm){
+            vm.textContent = this.muted ? '已静音' : (Game.spectating ? '收听中 · 静音' : '静音');
+            vm.classList.toggle('on', this.muted);
+            vm.classList.toggle('listen-only', !!Game.spectating);
+          }
+        }
+      },
+    };
+
+    /* ---------- 客人 ---------- */
+    /* 稳定身份（v6.9.6）：按房号把 128 位 hex token 存进 localStorage（24 小时过期），
+       手机划掉标签 / 从微信重开新页后仍能以同一 peer id 回到原座位；localStorage 不可用
+       或写满时依次降级 sessionStorage → 内存。显式离开牌桌时 rotateGuestToken 轮换（旧 token 失效），
+       误关 / 划掉页面不走那里，token 保留。旧 sessionStorage 键 zjh-guest-id 与过期房间键启动时清掉。 */
+    /* @guest-id-begin */
+    const GUEST_ID_KEY = 'zjh-guest-id-';
+    const GUEST_ID_TTL = 24*60*60*1000;
+    const guestMemTok = {};
+    function guestIdValid(t){ return typeof t === 'string' && /^[0-9a-f]{32}$/.test(t); }
+    function guestIdCode(code){ return String(code || (typeof Game !== 'undefined' && Game.code) || '0000'); }
+    function guestIdKey(code){ return GUEST_ID_KEY + code; }
+    function guestIdParse(raw){
+      if(!raw) return '';
+      try{
+        const o = JSON.parse(raw);
+        if(o && guestIdValid(o.t) && Number.isFinite(o.exp) && o.exp > Date.now()) return o.t;
+      }catch(e){ reportErr('guest-id', e); }
+      return '';
+    }
+    function pruneGuestTokens(){
+      try{
+        const stale = [];
+        for(let i=0; i<localStorage.length; i++){
+          const k = localStorage.key(i);
+          if(k && k.startsWith(GUEST_ID_KEY) && !guestIdParse(localStorage.getItem(k))) stale.push(k);
+        }
+        stale.forEach(k=>localStorage.removeItem(k));
+      }catch(e){ reportErr('guest-id', e); }
+      try{
+        try{ sessionStorage.removeItem('zjh-guest-id'); }catch(e){}
+        const staleS = [];
+        for(let i=0; i<sessionStorage.length; i++){
+          const k = sessionStorage.key(i);
+          if(k && k.startsWith(GUEST_ID_KEY) && !guestIdParse(sessionStorage.getItem(k))) staleS.push(k);
+        }
+        staleS.forEach(k=>sessionStorage.removeItem(k));
+      }catch(e){ reportErr('guest-id', e); }
+    }
+    function saveGuestToken(code, t){
+      const c = guestIdCode(code), k = guestIdKey(c), exp = Date.now() + GUEST_ID_TTL;
+      guestMemTok[c] = { t, exp };
+      const rec = JSON.stringify({ t, exp });
+      try{ localStorage.setItem(k, rec); return; }catch(e){ reportErr('guest-id', e); }
+      try{ sessionStorage.setItem(k, rec); }catch(e){ reportErr('guest-id', e); }
+    }
+    function guestNewToken(){
+      try{
+        const b = new Uint8Array(16); crypto.getRandomValues(b);
+        return [...b].map(x=>x.toString(16).padStart(2,'0')).join('');
+      }catch(e){
+        reportErr('crypto', e);
+        let t=''; for(let i=0;i<32;i++) t += '0123456789abcdef'[(Math.random()*16)|0]; return t;
+      }
+    }
+    function guestToken(code){
+      // 128 位随机身份 token（v5.4.3）：旧 6 位数字可枚举顶座；新格式 32 位 hex，
+      // 老格式存量自动换新（重连识别靠新 token，旧座位走正常入座）
+      const c = guestIdCode(code), k = guestIdKey(c);
+      try{ const t = guestIdParse(localStorage.getItem(k)); if(t) return t; if(localStorage.getItem(k)) localStorage.removeItem(k); }catch(e){ reportErr('guest-id', e); }
+      try{ const t = guestIdParse(sessionStorage.getItem(k)); if(t) return t; }catch(e){ reportErr('guest-id', e); }
+      const m = guestMemTok[c];
+      if(m && m.exp > Date.now() && guestIdValid(m.t)) return m.t;
+      const t = guestNewToken();
+      saveGuestToken(c, t);
+      return t;
+    }
+    function rotateGuestToken(code){
+      const c = guestIdCode(code), k = guestIdKey(c);
+      delete guestMemTok[c];
+      try{ localStorage.removeItem(k); }catch(e){ reportErr('guest-id', e); }
+      try{ sessionStorage.removeItem(k); }catch(e){ reportErr('guest-id', e); }
+      try{ sessionStorage.removeItem('zjh-guest-id'); }catch(e){}
+      return guestToken(c);
+    }
+    /* 房主转让换房号：把原房 token 带到新房号键下，保持客人身份不变（房主靠尾部 token 认座） */
+    function adoptGuestToken(fromCode, toCode){
+      const t = guestToken(fromCode);
+      if(guestIdValid(t)) saveGuestToken(toCode, t);
+    }
+    pruneGuestTokens();
+    /* @guest-id-end */
+    function guestJoin(){
+      if(!peerAvailable()) return;
+      if(Game.joining) return;               // 进行中守卫：重复点击直接忽略
+      const code = ($('#inp-code').value||'').trim();
+      if(!/^\d{4}$/.test(code)){ showJoinError('请输入 4 位数字房号'); const cells0 = otpCurrentCells(); renderOtpCells(cells0, Math.max(0, cells0.findIndex(c=>!c))); return; }
+      clearJoinError();
+      Game.joining = true;
+      const joinBtn = $('#btn-join'); if(joinBtn) joinBtn.disabled = true;
+      Game.mode = 'guest'; Game.code = code; Game.myIdx = -1;
+      Game.joinDenied = false; Game.spectating = false;
+      Game.joinPwd = (Game.joinPwd||'').trim().slice(0,4); // v7.3.8 加入页删密码 UI，旧密码房底层校验保留
+      Game.myName = defaultName();
+      Game.rejoining = false; Game.rejoinAttempts = 0; Game.hostGoneAt = 0;
+      const fn = $('#join-full-note'); if(fn) fn.style.display = 'none';
+      // v6.9.6：沿用本房 24 小时内的稳定身份 token（重开页面也能回原座位）；首次入座自动新建
+      toast('正在连接联机服务…');
+      guestConnect(false);
+    }
+    /* 观战加入：与入座共用连接流程，HELLO 带 spectate 标记；不占座位，满员也可进。
+       观战者只收房主按公开视角（you=-1）裁剪的状态，房主端拒绝其一切动作消息。 */
+    function guestJoinSpectate(codeOverride){
+      if(!peerAvailable()) return;
+      if(Game.joining) return;
+      const code = (codeOverride || ($('#inp-code').value||'').trim());
+      if(!/^\d{4}$/.test(code)){ showJoinError('请输入 4 位数字房号'); const cells0 = otpCurrentCells(); renderOtpCells(cells0, Math.max(0, cells0.findIndex(c=>!c))); return; }
+      clearJoinError();
+      Game.joining = true;
+      const joinBtn = $('#btn-join'); if(joinBtn) joinBtn.disabled = true;
+      const specBtn = $('#btn-spectate'); if(specBtn) specBtn.disabled = true;
+      Game.mode = 'guest'; Game.code = code; Game.myIdx = -1;
+      Game.joinDenied = false; Game.spectating = true;
+      Game.joinPwd = (Game.joinPwd||'').trim().slice(0,4); // v7.3.8 加入页删密码 UI，旧密码房底层校验保留
+      Game.myName = defaultName();
+      Game.rejoining = false; Game.rejoinAttempts = 0; Game.hostGoneAt = 0;
+      const fn2 = $('#join-full-note'); if(fn2) fn2.style.display = 'none';
+      toast('正在连接观战席…');
+      guestConnect(false);
+    }
+    function guestFailJoin(peer){
+      clearTimeout(Game.joinTimer); Game.joinTimer = null;
+      if(peer){ try{ peer.destroy(); }catch(e){} if(Game.peer===peer) Game.peer = null; }
+      Game.joining = false; Game.spectating = false;
+      refreshJoinState();
+      const sb = $('#btn-spectate'); if(sb) sb.disabled = false;
+      Game.mode = 'single';
+    }
+    function guestConnect(noCustomId){
+      clearTimeout(Game.guestSigTimer); Game.guestSigTimer = null; Game.guestSigActive = false; Game.guestSigRetries = 0;
+      const peer = noCustomId ? new Peer(peerConfig()) : new Peer(PEER_PREFIX + Game.code + '-g-' + guestToken(), peerConfig());
+      Game.peer = peer;
+      clearTimeout(Game.joinTimer);
+      Game.joinTimer = setTimeout(()=>{        // 加入/重连单次尝试超时 10 秒
+        if(Game.mode!=='guest' || Game.peer!==peer) return;
+        try{ peer.destroy(); }catch(e){}
+        if(Game.peer===peer) Game.peer = null;
+        if(Game.joining){
+          Game.joining = false; Game.spectating = false;
+          refreshJoinState();
+          const sb2 = $('#btn-spectate'); if(sb2) sb2.disabled = false;
+          Game.mode = 'single';
+          showJoinError('连接超时：请核对房号并检查网络（可切换 Wi-Fi/4G/5G）；跨网可换 4G/5G 再试，或换对方当房主');
+        } else if(Game.rejoining){
+          guestRejoinFailed();
+        }
+      }, 10000);
+      peer.on('call', call=>Voice.onCall(call));
+      peer.on('open', ()=>{
+        // 信令重连成功：清掉单链重连的定时器与守卫
+        clearTimeout(Game.guestSigTimer); Game.guestSigTimer = null; Game.guestSigActive = false; Game.guestSigRetries = 0;
+        // 信令重连不影响已建立的 WebRTC 直连：已有打开的 hostConn 就不再新建连接
+        if(Game.hostConn && Game.hostConn.open) return;
+        guestOpenConn(peer);
+      });
+      peer.on('error', err=>{
+        if(err.type!=='network' && err.type!=='server-error' && err.type!=='peer-unavailable' && err.type!=='unavailable-id') reportErr('peer-guest', err);
+        if(err.type==='unavailable-id' && !noCustomId){
+          // 旧身份尚未释放：回退为无自定义 id 的新 Peer，再走一次正常加入
+          clearTimeout(Game.joinTimer); Game.joinTimer = null;
+          try{ peer.destroy(); }catch(e){}
+          if(Game.peer===peer) Game.peer = null;
+          if(Game.mode==='guest') guestConnect(true);
+          return;
+        }
+        if(Game.joining){
+          if(err.type==='peer-unavailable'){ if(Game.fromRoomCard){ clearRoomCard(); Game.fromRoomCard=false; toast('房间已解散，入口已清除'); } else { showJoinError('没找到这个房间，请核对房号后重试'); } guestFailJoin(peer); }
+          else if(err.type==='network' || err.type==='server-error'){ showJoinError('联机服务暂时连不上，请检查网络后稍等几秒重试'); guestFailJoin(peer); }
+          else if(err.type==='webrtc' || err.type==='ice' || err.type==='negotiation-failed'){ showJoinError('跨网连接受阻：可切换 Wi-Fi/4G/5G 后再试，或请对方当房主重新开房'); guestFailJoin(peer); }
+        } else if(Game.rejoining){
+          if(err.type==='peer-unavailable' || err.type==='network' || err.type==='server-error'){
+            clearTimeout(Game.joinTimer); Game.joinTimer = null;
+            try{ peer.destroy(); }catch(e){}
+            if(Game.peer===peer) Game.peer = null;
+            guestRejoinFailed();
+          }
+        }
+      });
+      peer.on('disconnected', ()=>scheduleGuestSigReconnect(peer));
+    }
+    /* 客人信令有界重连：静默重连信令，不动数据连接、不弹提示；守卫保证只保留一条重连链。
+       disconnected 事件与切回前台自愈共用本函数，不重复创建 Peer。 */
+    function scheduleGuestSigReconnect(peer){
+      if(Game.mode!=='guest' || Game.peer!==peer || !peer || peer.destroyed) return;
+      if(Game.guestSigActive) return;
+      Game.guestSigActive = true;
+      Game.guestSigRetries = 0;
+      const tryRe = ()=>{
+        Game.guestSigTimer = null;
+        if(Game.mode!=='guest' || Game.peer!==peer || peer.destroyed){
+          Game.guestSigActive = false; Game.guestSigRetries = 0;
+          return;
+        }
+        try{ peer.reconnect(); }catch(e){}
+        Game.guestSigRetries++;
+        if(Game.guestSigRetries < 5){
+          Game.guestSigTimer = setTimeout(tryRe, 2000);
+        } else {
+          Game.guestSigActive = false; Game.guestSigRetries = 0;
+        }
+      };
+      Game.guestSigTimer = setTimeout(tryRe, 1000);
+    }
+    function guestOpenConn(peer){
+      const conn = peer.connect(PEER_PREFIX + Game.code, { reliable:true });
+      Game.hostConn = conn;
+      conn.on('open', ()=>{ conn.send({t:MSG.HELLO, ver:PROTO_VERSION, name:Game.myName || defaultName(), pwd: Game.joinPwd || '', avatar: Prefs.data.avatarColor, spectate: !!Game.spectating, claim: Game.transferClaim || ''}); });
+      conn.on('data', msg=>guestOnData(msg));
+      conn.on('close', ()=>guestOnHostGone(conn));
+      conn.on('error', ()=>guestOnHostGone(conn));
+    }
+    /* 与房主的数据连接断开：自动重连，最多 3 次、间隔 2 秒，3 次失败才判房主离开 */
+    function guestOnHostGone(conn){
+      if(Game.joinDenied) return;             // 密码被拒后房主主动断开：不是掉线，不走重连
+      if(Game.mode!=='guest') return;         // 主动离开时 mode 已置 single，不触发重连
+      if(Game.hostConn && Game.hostConn !== conn) return;  // 旧连接的迟到事件，忽略
+      Game.hostConn = null;
+      if(Game.rejoining){ guestRejoinFailed(); return; }
+      Game.rejoining = true; Game.rejoinAttempts = 0;
+      // 房主可能只是误关页面：先进入「等待恢复」而不是立即判散桌（恢复窗口约 3 分钟，见 guestRejoinFailed）
+      Game.hostGoneAt = Date.now();
+      toast('房主暂时掉线了，正在等房主回来…房主在约 3 分钟内重开页面即可恢复，请留在本页不要刷新', 4200);
+      const pill0 = $('#pill-room'); if(pill0) pill0.textContent = '房主离开 · 等待恢复';
+      const dot0 = $('#conn-dot'); if(dot0){ dot0.classList.remove('bad'); dot0.classList.add('wait'); }
+      const ct0 = $('#conn-text'); if(ct0) ct0.textContent = '房主暂时掉线，正在等待恢复…请留在本页不要刷新（约 3 分钟内房主重开页面即可恢复，你的座位与筹码都保留）';
+      const ls0 = $('#lobby-status'); if(ls0) ls0.textContent = '等待房主恢复…请留在此页，不要刷新';
+      scheduleGuestRejoin();
+    }
+    /* 等待恢复重试：每 3 秒重建一次连接尝试房主 peer，直到恢复或窗口超时；
+       窗口内不弹「连接失败」类文案——状态就是在等房主回来。 */
+    function scheduleGuestRejoin(){
+      clearTimeout(Game.rejoinTimer);
+      Game.rejoinTimer = setTimeout(()=>{
+        Game.rejoinTimer = null;
+        if(Game.mode!=='guest' || !Game.rejoining) return;
+        Game.rejoinAttempts++;
+        if(Game.peer){ try{ Game.peer.destroy(); }catch(e){} Game.peer = null; }
+        Game.hostConn = null;
+        guestConnect(false);                  // 保留原 code 与身份（座位/观战），welcome 回来再确认
+      }, 3000);
+    }
+    function guestRejoinFailed(){
+      if(Game.mode!=='guest' || !Game.rejoining) return;
+      clearTimeout(Game.joinTimer); Game.joinTimer = null;
+      if(!Game.hostGoneAt) Game.hostGoneAt = Date.now();
+      if(Date.now() - Game.hostGoneAt >= 180000){
+        Game.rejoining = false; Game.rejoinAttempts = 0; Game.hostGoneAt = 0;
+        toast('等了约 3 分钟房主还没回来，房间已散场并回到首页；可以重新建房再开一局', 3600);
+        leaveToHome({ noCard:true });
+        return;
+      }
+      scheduleGuestRejoin();
+    }
+    /* 切回前台自愈（iPhone 锁屏 / 切到别的 App 再回来）：信令与数据连接可能已经「看着开着、实际死了」。
+       只做检测 + 复用既有重连链（同一套去重守卫与次数上限），不新建 Peer、不动座位与对局状态。 */
+    function resumeOnlineAfterForeground(){
+      if(Game.mode === 'host'){
+        const peer = Game.peer;
+        if(peer && !peer.destroyed && peer.disconnected) scheduleHostSigReconnect(peer);
+        return;
+      }
+      if(Game.mode !== 'guest' || Game.joinDenied || Game.joining) return;
+      const peer = Game.peer;
+      if(peer && !peer.destroyed && peer.disconnected) scheduleGuestSigReconnect(peer);
+      // 与房主的数据连接没建好或已断：走原掉线重连链（最多 3 次，welcome 回来再确认座位）
+      if(!Game.rejoining && (!Game.hostConn || !Game.hostConn.open)) guestOnHostGone(Game.hostConn);
+    }
+    function guestOnData(msg){
+      // 入站防护同房主侧：非对象 / 超大消息丢弃（STATE 视图体积远小于上限），处理全程兜底不崩
+      if(!msg || typeof msg !== 'object') return;
+      try{ if(JSON.stringify(msg).length > 262144) return; }catch(e){ reportErr('msg-size', e); return; }
+      try{ guestOnDataInner(msg); }catch(e){ reportErr('guest-data', e); }
+    }
+    function guestOnDataInner(msg){
+      if(!Protocol.isHostMessage(msg)) return;
+      if(msg.t===MSG.JOIN_DENIED){
+        // 带原因的明确拒绝：密码不正确 / 观战席已满——不入座，留在首页处理（不触发掉线重连）
+        Game.joinDenied = true;
+        Game.joining = false; Game.spectating = false;
+        clearTimeout(Game.joinTimer); Game.joinTimer = null;
+        refreshJoinState();
+        const sb3 = $('#btn-spectate'); if(sb3) sb3.disabled = false;
+        Game.mode = 'single'; Game.hostConn = null;
+        if(Game.peer){ try{ Game.peer.destroy(); }catch(e){} Game.peer = null; }
+        const deniedMsg = msg.reason==='spec-full' ? '观战席也已满（10 人），请稍后再试或换一个房间'
+          : msg.reason==='version' ? '与房主版本不一致，请刷新页面后重新加入'
+          : '密码不正确，请核对后重试';
+        toast(deniedMsg);
+        showJoinError(deniedMsg);
+        if(msg.reason !== 'spec-full' && msg.reason !== 'version'){
+          setJoinPwdOpen(true);
+          const pw2 = $('#inp-join-pwd'); if(pw2){ try{ pw2.focus(); pw2.select(); }catch(e){} }
+        }
+        return;
+      }
+      if(msg.t===MSG.WELCOME){
+        // 版本握手（v5.2.0）：老房主的 WELCOME 不带 ver，同样判不一致——
+        // 明确提示刷新并离场，不进桌、不走掉线重连（joinDenied 守卫）。
+        if(!protoVersionOk(msg.ver)){
+          Game.joinDenied = true;
+          Game.joining = false; Game.spectating = false; Game.rejoining = false;
+          clearTimeout(Game.joinTimer); Game.joinTimer = null;
+          clearTimeout(Game.rejoinTimer); Game.rejoinTimer = null;
+          refreshJoinState();
+          const sb5 = $('#btn-spectate'); if(sb5) sb5.disabled = false;
+          Game.mode = 'single'; Game.hostConn = null;
+          if(Game.peer){ try{ Game.peer.destroy(); }catch(e){} Game.peer = null; }
+          toast('与房主版本不一致，请刷新页面后重新加入');
+          return;
+        }
+        if(Game.view) Game._preRejoinView = { handId:Game.view.handId, round:Game.view.round, pot:Game.view.pot, folded:Game.view.players.filter(q=>q.folded).map(q=>q.name) }; // v6.7.0 重连摘要快照
+        Game.view = null; Game.lastViewSig = null;
+        const isSpec = msg.spectate===true && msg.seat===-1;
+        if(!isSpec && (!Number.isInteger(msg.seat) || msg.seat < 0 || msg.seat > MAX_SEATS-1)) return;
+        if(isSpec) Game.spectating = true;
+        const wasSpec = Game.spectating;
+        Game.myIdx = msg.seat; Game.transferClaim = '';
+        if(wasSpec && !isSpec){
+          // v7.2.0 观战入座批准：切回在座身份，不进等候屏，STATE/GAMESTART 随即到达
+          Game.spectating = false; Game.joining = false;
+          clearTimeout(Game.joinTimer); Game.joinTimer = null;
+          toast('房主已批准，你已入座');
+          if(Game.view) showScreen('screen-game');
+          return;
+        }
+        if(Game.joining){
+          Game.joining = false;
+          clearTimeout(Game.joinTimer); Game.joinTimer = null;
+          refreshJoinState();
+          const sb4 = $('#btn-spectate'); if(sb4) sb4.disabled = false;
+        }
+        if(Game.rejoining){
+          Game.rejoining = false; Game.rejoinAttempts = 0; Game.hostGoneAt = 0;
+          clearTimeout(Game.rejoinTimer); Game.rejoinTimer = null;
+          clearTimeout(Game.joinTimer); Game.joinTimer = null;
+          toast(Game.spectating ? '已重新连接，继续观战' : '已重新连接，继续对局');
+        }
+        // 语音开着时（重）连成功：重新向房主登记，房主随即重播名单、本端据此重组网
+        if(Voice.on) Voice.announce(true);
+        Voice.refreshUI();
+        clearInviteParam(); // 已入座：地址栏不再留旧房号
+        closeJoinSheet(true);
+        showScreen('screen-lobby');
+        renderLobbyCode(Game.code);
+        { const lt2 = $('#lobby-title'); if(lt2) lt2.textContent = Game.spectating ? '观战本桌' : '加入房间'; }
+        const note2 = $('#lobby-note');
+        if(note2){
+          note2.textContent = Game.spectating
+            ? '你正在观战本桌：只能看到公开信息，任何未公开的底牌都看不到；结算摊牌与在座玩家看到的一致。'
+            : '等房主开始对局即可。房主短暂离开时请留在此页等待恢复（约 3 分钟内房主重开页面即可恢复房间）。';
+          note2.hidden = false;
+        }
+        if(msg.settings){ const ls2 = $('#lobby-settings'); if(ls2) ls2.innerHTML = settingsLineHTML(msg.settings, msg.hasPwd); const ns = normSettings(msg.settings); Game.settings = { ante: ns.ante, maxRounds: ns.maxRounds, buyIn: ns.buyIn, joyMoney: ns.joyMoney, duelDouble: ns.duelDouble }; }
+        $('#conn-text').textContent = '已连接房主';
+        const dot1 = $('#conn-dot'); if(dot1) dot1.classList.remove('bad','wait');
+        $('#lobby-actions').innerHTML = '';
+        const lv = document.createElement('button'); lv.className='btn ghost room-main-btn'; lv.textContent = Game.spectating ? '离开观战' : '离开房间';
+        lv.addEventListener('click', leaveToHome);
+        $('#lobby-actions').appendChild(lv);
+        $('#lobby-links').innerHTML = '';
+        $('#lobby-status').textContent = Game.spectating ? '观战中 · 等待房主开始…' : '等待房主开始…';
+        AudioFX.turn();
+      }
+      if(msg.t===MSG.ROOMFULL){
+        // 满员明确提示（与密码错误、房间不存在分开）：不走重连、不报连接失败，
+        // 留在首页并亮出「观战本桌」入口，点它即以同一房号观战加入。
+        Game.joinDenied = true;
+        Game.joining = false;
+        clearTimeout(Game.joinTimer); Game.joinTimer = null;
+        refreshJoinState();
+        Game.mode = 'single'; Game.hostConn = null;
+        if(Game.peer){ try{ Game.peer.destroy(); }catch(e){} Game.peer = null; }
+        Game.lastJoinCode = Game.code;
+        if(Game.lastJoinCode) syncJoinCode(Game.lastJoinCode);
+        const fnote = $('#join-full-note'); if(fnote) fnote.style.display = '';
+        openJoinSheet();
+        toast('房间已满（8 人都在座），可以观战本桌');
+      }
+      if(msg.t===MSG.TOAST){ toast(msg.msg); }
+      if(msg.t===MSG.SUMMARY){
+        // 房主结束本场广播的总结算（v5.2.0）：只认数值字段、行数封顶，
+        // 渲染与房主同一口径；复制战绩走存下的同一份数据。
+        if(!Array.isArray(msg.rows) || !msg.meta) return;
+        const rows = msg.rows.slice(0, 16).map(r=>({
+          name: String((r && r.name) || '玩家').slice(0, 16),
+          color: r && AVATAR_COLORS.includes(r.color) ? r.color : null,
+          isAI: !!(r && r.isAI), spectator: !!(r && r.spectator),
+          totalBuyIn: Number(r && r.totalBuyIn) || 0,
+          rebuyCount: Number(r && r.rebuyCount) || 0,
+          chips: Number(r && r.chips) || 0,
+          net: Number(r && r.net) || 0,
+        }));
+        const meta = { hands:Number(msg.meta.hands)||0, ante:Number(msg.meta.ante)||0, buyIn:Number(msg.meta.buyIn)||0, mode:'联机' };
+        closeGameMenu();
+        showSummaryFrom(rows, meta, true);
+        toast('房主已结束本场，全场总结算如下');
+        return;
+      }
+      if(msg.t===MSG.LOBBY){
+        if(!Array.isArray(msg.roster)) return;
+        if(msg.roster[0]) Game.roomHostName = msg.roster.find(r=>r.tag==='房主')?.name || msg.roster[0].name || '';
+        if(msg.settings){ const ls3 = $('#lobby-settings'); if(ls3) ls3.innerHTML = settingsLineHTML(msg.settings, msg.hasPwd); }
+        const list = $('#lobby-seats'); list.innerHTML = '';
+        msg.roster.forEach((r,i)=>{
+          const chip = seatChipEl({
+            name:r.name, color:r.color, colorIdx:i, me:i===Game.myIdx,
+            role:String(r.tag || '玩家'), roleCls:r.tag==='房主'?'host':'',
+          });
+          chip.dataset.seat = i;
+          if(Game.swapAnimTargets && Game.swapAnimTargets.has(i) && Date.now() < Game.swapAnimUntil) chip.classList.add('swap-hidden');
+          list.appendChild(chip);
+        });
+        // 观战名单与在座名单分开显示（老房主不带该字段时跳过，向后兼容）
+        if(Array.isArray(msg.spectators)){
+          msg.spectators.forEach(sv=>{
+            list.appendChild(seatChipEl({ name:sv.name, color:sv.color, colorIdx:0, role:'观战', spec:true }));
+          });
+        }
+        const emptyEl2 = emptySeatsEl(msg.roster.length, null);
+        if(emptyEl2) list.appendChild(emptyEl2);
+        scrollLobbySeatsEnd(list);
+        playPendingSwapAnim();
+      }
+      if(msg.t===MSG.EMOJI){
+        if(Number.isInteger(msg.seat)){
+          if(msg.seat >= 0) showEmojiBubble(msg.seat, String(msg.emoji||'').slice(0,4));
+          // v3.13 观战者表情（seat=-1）：无座位，进聊天记录呈现（带「观战」标识）
+          else pushChat({ seat:-1, name:msg.name || '观战者', text:String(msg.emoji||'').slice(0,4), spec:true });
+        }
+      }
+      if(msg.t===MSG.CHAT){
+        // v3.13 聊天到达：名字/文本只经 esc 呈现；有座位挂气泡，观战发言（seat=-1）只进记录
+        if(typeof msg.text === 'string' && msg.text){
+          const seat = Number.isInteger(msg.seat) ? msg.seat : -1;
+          const text = Array.from(msg.text.trim()).slice(0, CHAT_MAX).join(''); // v7.3.9 旧房主长文也截 15，气泡不翻下方
+          if(!text) return;
+          pushChat({ seat, name:msg.name || '玩家', text, spec:!!msg.spec });
+          if(seat >= 0) showChatBubble(seat, text);
+        }
+      }
+      if(msg.t===MSG.PROP){
+        // v4.0 第二步 扔道具到达：只含座位与种类，本地飞一次；白名单外一律忽略
+        if(Protocol.PROP_KINDS.has(msg.prop) && Number.isInteger(msg.target)){
+          flyProp(Number.isInteger(msg.seat) ? msg.seat : -1, msg.target, msg.prop);
+        }
+      }
+      if(msg.t===MSG.VOICE){
+        // v4.0 第二步 语音名单到达：房主维护的语音成员表（peerId + 座位），本端据此组网
+        if(Array.isArray(msg.list)) Voice.applyList(msg.list);
+      }
+      if(msg.t===MSG.ROOM_EVT){ guestOnRoomEvt(msg); return; }
+      if(msg.t===MSG.TRANSFER_OFFER){ guestOnTransferOffer(msg); return; }
+      if(msg.t===MSG.TRANSFER_CANCEL){
+        if(Game.transferOffer && msg.offerId===Game.transferOffer.offerId){
+          Game.transferOffer = null; closeTransferModal(); toast('房主已取消转让');
+        }
+        return;
+      }
+      if(msg.t===MSG.TRANSFER_MOVE){
+        if(typeof msg.code==='string' && /^\d{4}$/.test(msg.code)){
+          const pwd = (typeof msg.pwd==='string' && /^\d{0,4}$/.test(msg.pwd)) ? msg.pwd : '';
+          guestAutoMove(msg.code, pwd, '', Game.spectating);
+        }
+        return;
+      }
+      if(msg.t===MSG.GAMESTART){
+        if(Game.transferOffer){ Game.transferOffer = null; closeTransferModal(); }
+        showScreen('screen-game'); hideModal(); AudioFX.shuffle(); keepAwake(); renderEmojiBar();
+      }
+      if(msg.t===MSG.STATE){
+        if(!msg.view || !Array.isArray(msg.view.players)) return;
+        // 时序保护：迟到的旧局状态（handId 回退）直接丢弃，不覆盖当前画面
+        if(Game.view && Number.isInteger(msg.view.handId) && Number.isInteger(Game.view.handId) && msg.view.handId < Game.view.handId) return;
+        Game.myIdx = msg.view.you;
+        if(msg.view.hostName) Game.roomHostName = msg.view.hostName;
+        if(Game._preRejoinView){ const pv=Game._preRejoinView; Game._preRejoinView=null; const outNow=msg.view.players.filter(q=>q.folded).map(q=>q.name).filter(n=>!pv.folded.includes(n)); toast(`重连成功 · 错过期间：第${pv.round}→${msg.view.round}圈，底池 ${pv.pot}→${msg.view.pot}${outNow.length?'，新淘汰 '+outNow.join('、'):''}`, 4200); }
+        if(msg.view.phase==='playing'){ showScreen('screen-game'); hideModal(); }
+        // 房主每秒广播：仅倒计时变化时走轻量刷新，其余状态变化仍全量重绘
+        if(Game.view && viewSig(msg.view) === Game.lastViewSig){
+          if(msg.view.turnLeft !== Game.view.turnLeft) renderTick(msg.view);
+        } else renderGame(msg.view);
+        playPendingSwapAnim();
+      }
+    }
+
+
+    /* ================= 房主转让（v5.6.0，局间 + 对方接受确认） =================
+       房主是裁判+服务器，转让 = 整桌账本迁移：局间（lobby/ended）房主选一位在线真人
+       客人 → 对方确认 → 对方以新房号建房并接管 roster/筹码/账本 → 旧房主广播新房号，
+       全员（含观战）自动重连，旧房主凭一次性 claim 码回座。局中一律拒绝：
+       局中转让等于把所有人底牌交给新裁判，公平上不成立；转让状态不含任何牌面/salt。
+       任一步失败都回退：对方建房失败/拒绝/超时/房主取消，旧房主照常当房主。 */
+    function transferRandHex(){
+      try{ const b = new Uint8Array(16); crypto.getRandomValues(b); return [...b].map(x=>x.toString(16).padStart(2,'0')).join(''); }
+      catch(e){ let t=''; for(let i=0;i<32;i++) t += '0123456789abcdef'[(Math.random()*16)|0]; return t; }
+    }
+    function transferCandidates(){
+      const src = Game.E ? Game.E.players : (Game.roster || []);
+      return src.filter(p=>!p.isAI && p.id!=='host' && Game.conns[p.id] && Game.conns[p.id].open)
+        .map(p=>({ id:p.id, name:p.name, color:p.color || null }));
+    }
+    function transferStateBuild(targetId){
+      const src = Game.E ? Game.E.players : (Game.roster || []);
+      const claim = transferRandHex();
+      return {
+        targetId, claim,
+        settings:{ ante:Game.settings.ante, maxRounds:Game.settings.maxRounds, buyIn:Game.settings.buyIn, joyMoney:Game.settings.joyMoney!==false, duelDouble:Game.settings.duelDouble===true },
+        pwd: Game.roomPassword || '',
+        handsPlayed: Game.E ? (Game.E.handsPlayed || 0) : 0,
+        handSeq: handSeq || 0,
+        roster: src.map(p=>({
+          id:p.id, name:p.name, color:p.color || null, isAI:!!p.isAI, persona:p.persona || null,
+          chips:p.chips, totalBuyIn:(p.totalBuyIn != null ? p.totalBuyIn : p.chips), rebuyCount:p.rebuyCount || 0,
+          claim: p.id==='host' ? claim : undefined,
+        })),
+      };
+    }
+    /* 入站转让状态校验+清洗（目标客人侧）：字段逐项钳制，只留账本字段，
+       任何牌面类字段一律不带入；不合法整体拒绝，不半接管 */
+    function sanitizeTransferState(s){
+      if(!s || typeof s!=='object' || !Array.isArray(s.roster)) return null;
+      if(s.roster.length < 2 || s.roster.length > MAX_SEATS) return null;
+      if(typeof s.targetId!=='string' || !s.roster.some(r=>r && r.id===s.targetId)) return null;
+      if(typeof s.claim!=='string' || !/^[0-9a-f]{32}$/.test(s.claim)) return null;
+      if(!(s.pwd==='' || (typeof s.pwd==='string' && /^\d{4}$/.test(s.pwd)))) return null;
+      const num = (v, max)=> Number.isFinite(v) ? Math.max(0, Math.min(max, Math.round(v))) : null;
+      const roster = [];
+      for(const r of s.roster){
+        if(!r || typeof r.id!=='string' || r.id.length>90 || typeof r.name!=='string') return null;
+        const chips = num(r.chips, 10000000), totalBuyIn = num(r.totalBuyIn, 10000000), rebuyCount = num(r.rebuyCount, 1000);
+        if(chips===null || totalBuyIn===null || rebuyCount===null) return null;
+        roster.push({
+          id:r.id, name:r.name.slice(0,16), isAI:!!r.isAI,
+          persona:(r.persona && PERSONAS[r.persona]) ? r.persona : null,
+          color: AVATAR_COLORS.includes(r.color) ? r.color : null,
+          chips, totalBuyIn, rebuyCount,
+          claim:(typeof r.claim==='string' && /^[0-9a-f]{32}$/.test(r.claim)) ? r.claim : undefined,
+        });
+      }
+      const ns = normSettings(s.settings || {});
+      return {
+        targetId:s.targetId, claim:s.claim, pwd:s.pwd, roster,
+        settings:{ ante:ns.ante, maxRounds:ns.maxRounds, buyIn:ns.buyIn, joyMoney:ns.joyMoney, duelDouble:ns.duelDouble },
+        handsPlayed: num(s.handsPlayed, 100000) || 0,
+        handSeq: num(s.handSeq, 1000000) || 0,
+      };
+    }
+    function transferModal(title, text, listHtml, actions){
+      const mask = $('#transfer-mask'); if(!mask) return;
+      $('#transfer-title').textContent = title;
+      $('#transfer-text').textContent = text || '';
+      $('#transfer-list').innerHTML = listHtml || '';
+      const act = $('#transfer-actions'); act.innerHTML = '';
+      (actions || []).forEach(a=>{
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn' + (a.ghost ? ' ghost' : ''); b.textContent = a.label;
+        if(a.disabled) b.disabled = true;
+        b.addEventListener('click', a.fn);
+        act.appendChild(b);
+      });
+      mask.classList.add('open');
+    }
+    function closeTransferModal(){ const m = $('#transfer-mask'); if(m) m.classList.remove('open'); }
+    function openTransferPicker(){
+      if(Game.mode!=='host'){ toast('只有房主能转让房间'); return; }
+      if(Game.E && Game.E.phase==='playing'){ toast('局中不能转让，打完这局再说'); return; }
+      if(Game.transferPending){ toast('已有一份转让邀请在等待对方确认'); return; }
+      const cands = transferCandidates();
+      if(!cands.length){ toast('没有在线的真人客人可以接任'); return; }
+      transferModal('转让房主', '选一位在线朋友接任房主。对方接受后房号会变，全员自动重连，筹码与账本原样保留。',
+        cands.map(c=>'<button type="button" class="seat-row transfer-pick" data-tid="' + esc(c.id) + '" style="width:100%;text-align:left;cursor:pointer">' +
+          '<span class="avatar ' + (c.color ? avCls(c.color) : 'avc0') + '">' + esc((c.name||'?').slice(0,1)) + '</span><span>' + esc(c.name) + '</span><span class="tag">在线</span></button>').join(''),
+        [{ label:'取消', ghost:true, fn:closeTransferModal }]);
+      $$('#transfer-list .transfer-pick').forEach(b=>b.addEventListener('click', ()=>{
+        const c = cands.find(x=>x.id===b.dataset.tid); if(c) sendTransferOffer(c);
+      }));
+    }
+    function sendTransferOffer(cand){
+      const conn = Game.conns[cand.id];
+      if(!conn || !conn.open){ toast('对方已不在线'); closeTransferModal(); return; }
+      const offerId = transferRandHex();
+      const state = transferStateBuild(cand.id);
+      Game.transferPending = { offerId, targetId:cand.id, targetName:cand.name, timer:null, claim:state.claim };
+      try{ conn.send({ t:MSG.TRANSFER_OFFER, offerId, fromName:defaultName(), state }); }
+      catch(e){ reportErr('transfer', e); Game.transferPending = null; toast('邀请发送失败'); closeTransferModal(); return; }
+      Game.transferPending.timer = setTimeout(()=>cancelTransferOffer('对方长时间未确认，转让已取消'), 60000);
+      transferModal('等待确认', '已邀请 ' + cand.name + ' 接任房主，等待对方接受…',
+        '', [{ label:'取消转让', ghost:true, fn:()=>cancelTransferOffer('已取消转让') }]);
+    }
+    function cancelTransferOffer(msg){
+      const p = Game.transferPending; if(!p) { closeTransferModal(); return; }
+      Game.transferPending = null; clearTimeout(p.timer);
+      const conn = Game.conns[p.targetId];
+      if(conn && conn.open){ try{ conn.send({ t:MSG.TRANSFER_CANCEL, offerId:p.offerId }); }catch(e){} }
+      closeTransferModal();
+      if(msg) toast(msg);
+    }
+    /* 房主侧收回复：只认待确认邀请的目标连接 + offerId 对齐，其余一律丢弃 */
+    function hostOnTransferReply(conn, msg){
+      const p = Game.transferPending;
+      if(!p || conn.peer !== p.targetId || msg.offerId !== p.offerId) return;
+      if(msg.accept !== true){
+        Game.transferPending = null; clearTimeout(p.timer); closeTransferModal();
+        toast(msg.reason==='create-failed' ? (p.targetName + ' 建房失败，转让取消，你仍是房主') : (p.targetName + ' 拒绝了转让'));
+        return;
+      }
+      if(typeof msg.code!=='string' || !/^\d{4}$/.test(msg.code)) return;
+      Game.transferPending = null; clearTimeout(p.timer); closeTransferModal();
+      const newCode = msg.code, pwd = Game.roomPassword || '';
+      const claim = p.claim;
+      toast('转让成功，新房号 ' + newCode + '，全员自动重连中…', 4200);
+      // 广播新房号给其余客人+观战（目标已是新房主，不发），稍等送达再拆旧房
+      const move = { t:MSG.TRANSFER_MOVE, code:newCode, pwd };
+      Object.entries(Game.conns).forEach(([id,c])=>{ if(id!==p.targetId && c && c.open){ try{ c.send(move); }catch(e){} } });
+      Object.values(Game.spectators||{}).forEach(s=>{ if(s.conn && s.conn.open){ try{ s.conn.send(move); }catch(e){} } });
+      setTimeout(()=>guestAutoMove(newCode, pwd, claim, false), 600);
+    }
+    /* 客人侧收邀请：只在客人模式、非局中、且当前无待处理邀请时弹确认 */
+    function guestOnTransferOffer(msg){
+      if(Game.mode!=='guest' || Game.spectating || Game.transferOffer) return;
+      if(Game.view && Game.view.phase==='playing') return;
+      if(typeof msg.offerId!=='string' || msg.offerId.length>64) return;
+      const state = sanitizeTransferState(msg.state);
+      if(!state) return;
+      Game.transferOffer = { offerId:msg.offerId, state };
+      const from = (typeof msg.fromName==='string' && msg.fromName) ? msg.fromName.slice(0,16) : '房主';
+      transferModal('接任房主？',
+        from + ' 想把房间转让给你。接受后你将成为新房主（房号会变，全员自动重连，筹码与账本原样保留）。',
+        '',
+        [{ label:'接受', fn:acceptTransferOffer },
+         { label:'拒绝', ghost:true, fn:()=>{
+             const o = Game.transferOffer; Game.transferOffer = null; closeTransferModal();
+             if(o && Game.hostConn && Game.hostConn.open){ try{ Game.hostConn.send({ t:MSG.TRANSFER_REPLY, offerId:o.offerId, accept:false }); }catch(e){} }
+           } }]);
+    }
+    function acceptTransferOffer(){
+      const o = Game.transferOffer; if(!o) return;
+      if(Game.view && Game.view.phase==='playing'){ Game.transferOffer = null; closeTransferModal(); toast('本局已开始，转让失效'); return; }
+      if(!peerAvailable()) return;
+      transferModal('正在建房…', '正在以新房号创建房间，请稍候。', '', [{ label:'请稍候', ghost:true, disabled:true, fn:()=>{} }]);
+      let attempts = 0;
+      const tryCreate = ()=>{
+        attempts++;
+        const code = genCode();
+        const peer = new Peer(PEER_PREFIX + code, peerConfig());
+        let opened = false;
+        const fail = ()=>{
+          try{ peer.destroy(); }catch(e){}
+          if(attempts < 4){ tryCreate(); return; }
+          Game.transferOffer = null; closeTransferModal();
+          if(Game.hostConn && Game.hostConn.open){ try{ Game.hostConn.send({ t:MSG.TRANSFER_REPLY, offerId:o.offerId, accept:false, reason:'create-failed' }); }catch(e){} }
+          toast('建房失败，转让取消，原房主仍是房主');
+        };
+        const timer = setTimeout(()=>{ if(!opened) fail(); }, 8000);
+        peer.on('open', ()=>{
+          opened = true; clearTimeout(timer);
+          // 先经旧连接回告新房号，再拆客人侧、切房主侧
+          if(Game.hostConn && Game.hostConn.open){ try{ Game.hostConn.send({ t:MSG.TRANSFER_REPLY, offerId:o.offerId, accept:true, code }); }catch(e){} }
+          setTimeout(()=>becomeHostFromTransfer(o.state, code, peer), 500);
+        });
+        peer.on('connection', conn=>hostOnConn(conn));
+        peer.on('call', call=>Voice.onCall(call));
+        peer.on('error', err=>{
+          if(!opened){ clearTimeout(timer); fail(); }
+          else if(err.type==='network' || err.type==='server-error'){
+            const dot = $('#conn-dot'); if(dot) dot.classList.add('bad');
+            const ct = $('#conn-text'); if(ct) ct.textContent = '联机服务暂时异常，正在尝试恢复…';
+          }
+        });
+        peer.on('disconnected', ()=>scheduleHostSigReconnect(peer));
+      };
+      tryCreate();
+    }
+    function becomeHostFromTransfer(state, code, peer){
+      const oldPeer = Game.peer;
+      Game.transferOffer = null;
+      try{ Voice.off(); }catch(e){}
+      Game.mode = 'host'; Game.code = code; Game.peer = peer; Game.hostOpened = true;
+      Game.hostSigRetries = 0; Game.hostSigFailShown = false;
+      Game.settings = state.settings; Game.roomPassword = state.pwd || '';
+      Game.hostConn = null; Game.conns = {}; Game.spectators = {}; Game.spectating = false;
+      Game.E = null; Game.myIdx = 0; Game.view = null; Game.lastViewSig = null;
+      Game.pendingHandsPlayed = state.handsPlayed || 0;
+      if(state.handSeq) handSeq = Math.max(handSeq, state.handSeq);
+      // 自己转到首位（房主座位口径），其余真人标待回座，AI 原样保留
+      const mine = state.roster.find(r=>r.id===state.targetId);
+      const rest = state.roster.filter(r=>r.id!==state.targetId);
+      mine.id = 'host'; mine.offline = false; delete mine.claim;
+      rest.forEach(r=>{ r.offline = !r.isAI; });
+      Game.roster = [mine, ...rest];
+      Game.restoredNotice = false;
+      if(oldPeer && oldPeer !== peer){ try{ oldPeer.destroy(); }catch(e){} }
+      closeTransferModal(); closeGameMenu();
+      showScreen('screen-lobby');
+      renderHostLobby();
+      const ct = $('#conn-text'); if(ct) ct.textContent = '你已是新房主，等朋友自动重连';
+      toast('你已成为新房主，新房号 ' + code + '。朋友重连后点「开始对局」继续', 5000);
+      saveRoomSnapshot();
+    }
+    /* 自动迁移到新房（客人/观战/旧房主共用）：保留身份 token 与观战标记，
+       失败时房号已填回首页输入框，可手动加入 */
+    function guestAutoMove(code, pwd, claim, spectate){
+      if(!/^\d{4}$/.test(code || '')) return;
+      closeTransferModal(); closeGameMenu();
+      try{ Voice.off(); }catch(e){}
+      clearTimeout(Game.aiTimer); clearInterval(Game.tickTimer); clearInterval(Game.rafTimer);
+      clearTimeout(Game.joinTimer); clearTimeout(Game.rejoinTimer);
+      if(Game.mode==='host') clearRoomSnapshot();
+      const prevCode = Game.code, prevMode = Game.mode;
+      Game.transferPending = null; Game.transferOffer = null;
+      Game.mode = 'guest'; Game.code = code; Game.myIdx = -1;
+      // v6.9.6：旧客人随转让换房号时把原 token 带到新房号键下，房主靠 id 尾部 token 认座
+      if(prevMode === 'guest' && prevCode && prevCode !== code) adoptGuestToken(prevCode, code);
+      Game.joinDenied = false; Game.spectating = !!spectate;
+      Game.joinPwd = pwd || ''; Game.transferClaim = claim || '';
+      Game.myName = defaultName();
+      Game.joining = true; Game.rejoining = false; Game.rejoinAttempts = 0; Game.hostGoneAt = 0;
+      Game.E = null; Game.view = null; Game.lastViewSig = null; Game.conns = {}; Game.spectators = {};
+      syncJoinCode(code);
+      const pw = $('#inp-join-pwd'); if(pw) pw.value = pwd || '';
+      if(Game.peer){ try{ Game.peer.destroy(); }catch(e){} Game.peer = null; }
+      Game.hostConn = null;
+      toast('房主已转让，正在自动重连新房号 ' + code + '…', 4200);
+      setTimeout(()=>{ if(Game.mode==='guest' && Game.joining) guestConnect(false); }, 350);
+    }
+
+    /* ================= v7.2.0 联机功能包 =================
+       换座位（仅牌局局间，空位与 AI 自由换、真人请求同意；等候页入口 v7.2.4 已删）·
+       观战申请入座（房主批准）· 入座转观战（筹码保留）· 房主踢人（token 封禁）。
+       全部房主权威：客人只发 ROOM_REQ，房主按连接 peer id 认座校验后执行，
+       恶意客人伪造不了他人的换座/转观战，踢人只有房主本地入口。
+       v7.2.4 删暂离托管：旧端发 away/back 请求房主直接忽略，不报错、不代打。 */
+    function roomList(){ return Game.E ? Game.E.players : (Game.roster || []); }
+    function roomPhase(){ return Game.E ? Game.E.phase : 'lobby'; }
+    function hostSeatAny(peerId){ return roomList().findIndex(p=>p.id===peerId); }
+    function roomToastAll(text){
+      toast(text);
+      relayToAll({t:MSG.TOAST, msg:text}, null);
+    }
+    function notifySeats(){
+      roomList().forEach((p,i)=>{
+        if(p.isAI || p.id==='host') return;
+        const c = Game.conns[p.id];
+        if(c && c.open){ try{ c.send({t:MSG.ROOM_EVT, kind:'seat', seat:i}); }catch(e){} }
+      });
+    }
+    function remapEngineIndices(map){
+      const E = Game.E; if(!E) return;
+      const m = i => (Number.isInteger(i) && map[i]!=null) ? map[i] : i;
+      E.dealer = m(E.dealer); E.winner = m(E.winner); E.turn = m(E.turn); E.anchor = m(E.anchor);
+      if(E.lastCompare){ E.lastCompare.a = m(E.lastCompare.a); E.lastCompare.b = m(E.lastCompare.b); E.lastCompare.loser = m(E.lastCompare.loser); }
+      E.players.forEach(p=>{ if(Array.isArray(p.revealedTo)) p.revealedTo = p.revealedTo.map(m); });
+      /* commits/commitSalts 是按座位下标键的对象（非数组）：必须同样迁移，
+         否则换座后承诺仍挂旧座位，结算验算报异常（v7.2.1 根因修复） */
+      const permute = arr => {
+        if(Array.isArray(arr)){ const out = arr.slice();
+          Object.keys(map).forEach(k=>{ out[map[k]] = arr[k]; }); return out; }
+        if(arr && typeof arr==='object'){ const out = {};
+          Object.keys(arr).forEach(k=>{ out[map[k]!=null ? map[k] : k] = arr[k]; }); return out; }
+        return arr; };
+      E.commits = permute(E.commits); E.commitSalts = permute(E.commitSalts);
+      if(E.potResults) E.potResults.forEach(r=>{
+        r.winner = m(r.winner);
+        if(Array.isArray(r.winners)) r.winners = r.winners.map(m);
+        if(Array.isArray(r.shares)) r.shares.forEach(sh=>{ sh.index = m(sh.index); });
+      });
+      if(Array.isArray(E._awards)) E._awards.forEach(a=>{ a.index = m(a.index); });
+      if(E.joyMoney){ E.joyMoney.winner = m(E.joyMoney.winner);
+        if(Array.isArray(E.joyMoney.from)) E.joyMoney.from.forEach(f=>{ f.index = m(f.index); }); }
+      E.players.forEach(p=>{ if(p.grudge && typeof p.grudge==='object'){
+        const g = {}; Object.keys(p.grudge).forEach(k=>{ g[map[k]!=null ? map[k] : k] = p.grudge[k]; }); p.grudge = g; } });
+      Game.myIdx = m(Game.myIdx);
+    }
+    function roomSyncAfter(){
+      Game.swapMode = false;
+      const sb = $('#swap-banner'); if(sb) sb.hidden = true;
+      notifySeats();
+      if(Game.E) afterChange();
+      else { renderHostLobby(); broadcastLobby(); }
+    }
+    /* ---- v7.2.9 换座两步逻辑（用户定版）----
+       第一步：我与目标玩家整座互换（换空位：我移到空位、中间玩家
+       顺势填格）；第二步：全部玩家整座依次平滑轮转，直到我落到
+       最下方、其余依次落位（v7.3.1 用户定：怎么近怎么转，两步都
+       走最短弧，不强制逆时针）。这正是锚点视角的真实过程：
+       第一步后每人的屏幕槽位 = 新座位相对旧锚点的 disp1；
+       第二步全员 disp 同减 k（k = 我第一步的 disp1）即最终槽位，
+       方向按角距取近者（k > n/2 时反向转 n-k 格）。换座不涉及
+       我时 k=0，只有第一步、其余不动。
+       两步同一 rAF 时钟连续求值、衔接无跳变；整座克隆（手牌+
+       药丸+名牌+牌型签），零闪烁口径同 v7.2.6（克隆冻结、落位
+       摘当前座、虚拟时钟防跳格）；总时长克制，减弱动效直接落位。
+       房主换座前广播映射，各端旧画面抓位置、新状态渲染后播放，
+       全桌同看。 */
+    function swapPlateEl(seat){
+      return document.querySelector(`.seat[data-seat="${seat}"]`)
+        || document.querySelector(`#lobby-seats .seat-chip[data-seat="${seat}"]`);
+    }
+    function captureSwapAnim(map){
+      const items = [];
+      Object.keys(map || {}).forEach(k=>{
+        const from = Number(k), to = map[k];
+        if(!Number.isInteger(from) || !Number.isInteger(to)) return;
+        const el = swapPlateEl(from);
+        if(!el) return;
+        const r = el.getBoundingClientRect();
+        if(!r.width || !r.height) return;
+        const node = el.cloneNode(true);
+        /* 整座克隆只带手牌/药丸/名牌/牌型签：气泡与关注签是瞬时浮层，
+           跟着飞只会添乱，克隆前摘掉 */
+        node.querySelectorAll('.bubble, .follow-tag, .look-tag').forEach(n=>n.remove());
+        node.removeAttribute('aria-label'); node.removeAttribute('role'); node.removeAttribute('tabindex');
+        /* v7.2.6 克隆去 id 防重复、剥瞬时动画类（配合 CSS 冻结，起飞零闪烁） */
+        node.removeAttribute('id');
+        node.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
+        node.classList.remove('turn-in','win-bounce','fold-slump','prop-hit','swap-pick','swap-hidden');
+        /* v7.4.20 冻结手牌尺寸：克隆挂到 body 后脱离 .table[data-seats]
+           上下文，7–8 人小牌规则失效会放大——逐牌写死计算宽与重叠距 */
+        const srcCards = el.querySelectorAll('.pcard'), dstCards = node.querySelectorAll('.pcard');
+        srcCards.forEach((c,i)=>{ const d = dstCards[i]; if(!d) return;
+          const cs = getComputedStyle(c);
+          d.style.setProperty('--w', cs.width);
+          d.style.marginLeft = cs.marginLeft; });
+        node.querySelectorAll('.deal-in,.turn-in,.win-bounce,.fold-slump,.prop-hit')
+          .forEach(n=>n.classList.remove('deal-in','turn-in','win-bounce','fold-slump','prop-hit'));
+        items.push({ from, to, rect:{ left:r.left, top:r.top, width:r.width, height:r.height },
+          node });
+      });
+      if(!items.length) return null;
+      /* 轮转圆心：牌桌中心（等候区用座位网格中心），全员绕它走最短弧轮转 */
+      const table = document.querySelector('#screen-game .table');
+      const lobby = document.querySelector('#lobby-seats');
+      const host = (table && table.getBoundingClientRect().width) ? table : lobby;
+      const hr = host ? host.getBoundingClientRect() : null;
+      const center = hr && hr.width
+        ? { x:hr.left + hr.width/2, y:hr.top + hr.height/2 }
+        : { x:innerWidth/2, y:innerHeight/2 };
+      const anchor = Game.view ? viewAnchor(Game.view) : (Game.myIdx||0);
+      return { items, at:Date.now(), center, anchor,
+        radii: hr && hr.width ? { x:hr.width/2, y:hr.height/2 } : null };
+    }
+    function playSwapAnim(pending){
+      if(!pending || Date.now() - pending.at > 4000) return;
+      if(Game.swapAnimCleanup) Game.swapAnimCleanup();
+      if(reducedMotion()) return;
+      /* v7.4.0 换座两步清晰可辨（用户定版，取代 v7.3.8 一条连续
+         曲线——高级但看不清动作）：第一步只有互换两人沿椭圆弧
+         互换座位（旁人纹丝不动），停一拍（150ms）让人看清换完；
+         第二步全员沿固定椭圆路线就近（最短弧方向）平滑轮转，
+         直到我落最下方（v7.2.9 换座两步逻辑的清晰化）。第二步全员同相位不错峰。两步各一条五次 smootherstep（起止速度
+         与加速度同为零），衔接处速度归零+停顿=节奏分明且无
+         闪烁；不涉及我时只有第一步。WAAPI 合成层驱动零掉帧，
+         尺寸恒定零缩放，落位 140ms 真交叉淡化总亮度恒定。 */
+      const C = pending.center || { x:innerWidth/2, y:innerHeight/2 };
+      const Rx = Math.max(140, (pending.radii && pending.radii.x) || innerWidth*.42);
+      const Ry = Math.max(110, (pending.radii && pending.radii.y) || innerHeight*.34);
+      const items = pending.items, n = items.length;
+      const anchor = ((pending.anchor||0) % n + n) % n;
+      const disp1Of = it => ((it.to - anchor) % n + n) % n;
+      const meItem = items.find(it=>it.from===anchor);
+      const k = meItem ? disp1Of(meItem) : 0;
+      const slotRect = {};
+      items.forEach(it=>{ slotRect[((it.from-anchor)%n+n)%n] = it.rect; });
+      const smoother = t => t*t*t*(t*(t*6-15)+10);
+      const unwrap = (a, ref)=>{ while(a-ref > Math.PI) a -= Math.PI*2;
+        while(a-ref < -Math.PI) a += Math.PI*2; return a; };
+      const pol = r => { const u=(r.left+r.width/2-C.x)/Rx, v=(r.top+r.height/2-C.y)/Ry;
+        return { cx:r.left+r.width/2, cy:r.top+r.height/2, a:Math.atan2(v,u), r:Math.hypot(u,v) }; };
+      Game.swapAnimTargets = new Set(items.map(it=>it.to));
+      Game.swapAnimUntil = Date.now() + 4400;
+      const flights = [];
+      items.forEach(it=>{
+        const target = swapPlateEl(it.to);
+        if(!target){ Game.swapAnimTargets.delete(it.to); return; }
+        const tr = target.getBoundingClientRect();
+        const mid = slotRect[disp1Of(it)] || it.rect;
+        const moved1 = Math.hypot(mid.left+mid.width/2-(it.rect.left+it.rect.width/2),
+                                  mid.top+mid.height/2-(it.rect.top+it.rect.height/2)) > 4;
+        if(!moved1 && !k){ Game.swapAnimTargets.delete(it.to); return; } // 不涉及我：旁人不动
+        target.classList.add('swap-hidden');
+        it.node.classList.remove('swap-hidden','swap-pick');
+        const ghost = it.node;
+        ghost.classList.add('swap-ghost');
+        ghost.setAttribute('aria-hidden','true');
+        ghost.style.left = it.rect.left+'px'; ghost.style.top = it.rect.top+'px';
+        ghost.style.width = it.rect.width+'px'; ghost.style.height = it.rect.height+'px';
+        ghost.style.transform = 'translate3d(0px,0px,0)';
+        document.body.appendChild(ghost);
+        const p0 = pol(it.rect), p1 = pol(mid), p2 = pol(tr);
+        const a1 = unwrap(p1.a, p0.a), a2 = unwrap(p2.a, a1);
+        const leg1 = Math.abs(a1-p0.a) + Math.abs(p1.r-p0.r);
+        const leg2 = Math.abs(a2-a1) + Math.abs(p2.r-p1.r);
+        const split = (leg1+leg2) > .001 ? leg1/(leg1+leg2) : 0;
+        /* 互换两人径向让行：我向外、对方向内，过槽时错开不相撞；
+           其余轮转者不让行，保持刚性间距 */
+        const lift = moved1 && k && (it.from===anchor ? 8 : (disp1Of(it)===0 ? -8 : 0));
+        flights.push({ it, ghost, target, p0, p1, p2, a1, a2, split, lift, leg1, leg2,
+          travel: Math.abs(a1-p0.a)+Math.abs(a2-a1), anims:[] });
+      });
+      if(!flights.length){ Game.swapAnimTargets = null; Game.swapAnimUntil = 0; return; }
+      const deg = r => r * 180/Math.PI;
+      const maxLeg1 = Math.max(...flights.map(f=>deg(f.leg1)));
+      const maxLeg2 = Math.max(...flights.map(f=>deg(f.leg2)));
+      const step1Dur = maxLeg1 > 1 ? Math.round(Math.min(900, Math.max(480, 420 + maxLeg1*2.6))) : 0;
+      const step2Dur = maxLeg2 > 1 ? Math.round(Math.min(950, Math.max(480, 420 + maxLeg2*3.2))) : 0;
+      const holdMs = (step1Dur && step2Dur) ? 150 : 0;
+      const moveDur = step1Dur + holdMs + step2Dur;
+      Game.swapAnimPlan = { step1:step1Dur, hold:holdMs, step2:step2Dur, total:moveDur };
+      const fadeMs = 140, total = moveDur + fadeMs;
+      Game.swapAnimUntil = Date.now() + total + 2000;
+      /* 两步时间轴：[0,step1] 互换 → 停 hold → [step2] 轮转落位。
+         第一步旁人 p1=p0 原地不动；第二步全员同相位刚性轮转。 */
+      const posAt = (f, ms)=>{
+        let a, r, liftPx = 0;
+        if(step1Dur && ms < step1Dur){
+          const t = smoother(Math.max(0, ms/step1Dur));
+          a = f.p0.a + (f.a1-f.p0.a)*t; r = f.p0.r + (f.p1.r-f.p0.r)*t;
+          liftPx = f.lift ? Math.sin(t*Math.PI)*f.lift : 0;
+        } else if(ms < step1Dur + holdMs || !step2Dur){
+          a = f.a1; r = f.p1.r;
+          if(!step2Dur && ms >= moveDur) return { x:f.p2.cx-f.p0.cx, y:f.p2.cy-f.p0.cy };
+        } else {
+          const t = smoother(Math.min(1, (ms-step1Dur-holdMs)/step2Dur));
+          a = f.a1 + (f.a2-f.a1)*t; r = f.p1.r + (f.p2.r-f.p1.r)*t;
+        }
+        const cx = C.x + Math.cos(a)*r*Rx + Math.cos(a)*liftPx;
+        const cy = C.y + Math.sin(a)*r*Ry + Math.sin(a)*liftPx;
+        if(ms >= moveDur) return { x:f.p2.cx-f.p0.cx, y:f.p2.cy-f.p0.cy };
+        return { x:cx-f.p0.cx, y:cy-f.p0.cy };
+      };
+      let safety = 0, finished = false, revealed = false, raf = 0;
+      const revealTargets = ()=>{
+        if(revealed) return; revealed = true;
+        Game.swapRevealSet = new Set(flights.map(f=>f.it.to));
+        Game.swapRevealVal = 0;
+        flights.forEach(f=>{
+          [f.target, swapPlateEl(f.it.to)].forEach(el=>{
+            if(!el) return;
+            el.classList.remove('turn-in','win-bounce','fold-slump','prop-hit','swap-hidden');
+            el.classList.add('swap-reveal');
+            el.style.setProperty('--swap-reveal','0');
+            el.querySelectorAll('.deal-in,.turn-in,.win-bounce,.fold-slump,.prop-hit')
+              .forEach(x=>x.classList.remove('deal-in','turn-in','win-bounce','fold-slump','prop-hit'));
+          });
+        });
+        Game.swapAnimTargets = null; Game.swapAnimUntil = 0;
+      };
+      const finishAll = ()=>{
+        if(finished) return; finished = true;
+        cancelAnimationFrame(raf); clearTimeout(safety);
+        revealTargets();
+        Game.swapAnimQuietUntil = Date.now() + 700;
+        Game.swapRevealSet = null; Game.swapRevealVal = 0;
+        flights.forEach(f=>{ f.anims.forEach(a=>{ try{ a.cancel(); }catch(e){} });
+          f.ghost.remove();
+          [f.target, swapPlateEl(f.it.to)].forEach(el=>{
+            if(!el) return;
+            el.classList.remove('swap-reveal');
+            el.style.removeProperty('--swap-reveal');
+          }); });
+        Game.swapAnimCleanup = null;
+        document.querySelectorAll('.seat.swap-hidden, .plate.swap-hidden, .seat-chip.swap-hidden')
+          .forEach(el=>el.classList.remove('swap-hidden'));
+      };
+      Game.swapAnimCleanup = finishAll;
+      const startFade = ()=>{
+        revealTargets();
+        const t0 = performance.now();
+        const step = now=>{
+          if(finished) return;
+          const e = smoother(Math.min(1, (now-t0)/fadeMs));
+          Game.swapRevealVal = e;
+          flights.forEach(f=>{
+            f.ghost.style.opacity = (1-e).toFixed(3);
+            if(!f.target || !f.target.isConnected) f.target = swapPlateEl(f.it.to);
+            if(f.target){
+              if(!f.target.classList.contains('swap-reveal')){
+                f.target.classList.remove('swap-hidden');
+                f.target.classList.add('swap-reveal');
+              }
+              f.target.style.setProperty('--swap-reveal', e.toFixed(3));
+            }
+          });
+          if(now-t0 >= fadeMs) finishAll();
+          else raf = requestAnimationFrame(step);
+        };
+        raf = requestAnimationFrame(step);
+      };
+      const useWAAPI = flights.every(f=>typeof f.ghost.animate === 'function');
+      if(useWAAPI){
+        let pendingAnims = flights.length;
+        flights.forEach(f=>{
+          const frames = [];
+          const N = 96;
+          for(let i=0;i<=N;i++){
+            const p = posAt(f, moveDur*i/N);
+            frames.push({ transform:`translate3d(${p.x.toFixed(2)}px,${p.y.toFixed(2)}px,0)`,
+              offset:i/N });
+          }
+          const anim = f.ghost.animate(frames,
+            { duration:moveDur, easing:'linear', fill:'forwards' });
+          f.anims.push(anim);
+          const done = ()=>{ if(--pendingAnims <= 0 && !finished) startFade(); };
+          anim.onfinish = done;
+          anim.oncancel = ()=>{};
+        });
+      } else {
+        const t0 = performance.now();
+        const tick = now=>{
+          if(finished) return;
+          const ms = Math.min(moveDur, now-t0);
+          flights.forEach(f=>{ const p = posAt(f, ms);
+            f.ghost.style.transform =
+              `translate3d(${p.x.toFixed(2)}px,${p.y.toFixed(2)}px,0)`; });
+          if(now-t0 >= moveDur) startFade();
+          else raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+      }
+      safety = setTimeout(finishAll, total + 1200);
+    }
+    function playPendingSwapAnim(){
+      const pending = Game.pendingSwapAnim; Game.pendingSwapAnim = null;
+      if(pending) playSwapAnim(pending);
+    }
+    /* 房主换座前广播映射（客人/观战先抓旧位置），返回本端待播动画 */
+    function announceSwapAnim(map){
+      relayToAll({ t:MSG.ROOM_EVT, kind:'swap-anim', map }, null);
+      return captureSwapAnim(map);
+    }
+    function performSwap(a, b){
+      const list = roomList();
+      if(!list[a] || !list[b] || a===b) return false;
+      const map = {}; list.forEach((_,i)=>{ map[i]=i; }); map[a]=b; map[b]=a;
+      const pending = announceSwapAnim(map);
+      const tmp = list[a]; list[a] = list[b]; list[b] = tmp;
+      remapEngineIndices(map);
+      roomToastAll(list[b].name + ' 与 ' + list[a].name + ' 换了座位');
+      roomSyncAfter();
+      playSwapAnim(pending);
+      return true;
+    }
+    function moveToEmptySeat(a){
+      const list = roomList();
+      if(!list[a] || list.length >= MAX_SEATS) return false;
+      const map = {}; list.forEach((_,i)=>{ map[i] = i===a ? list.length-1 : (i>a ? i-1 : i); });
+      const pending = announceSwapAnim(map);
+      const [me] = list.splice(a,1); list.push(me);
+      remapEngineIndices(map);
+      roomToastAll(me.name + ' 换到了空位');
+      roomSyncAfter();
+      playSwapAnim(pending);
+      return true;
+    }
+    function removeSeatAt(idx){
+      const list = roomList();
+      const p = list[idx]; if(!p) return null;
+      const old = list.slice();
+      list.splice(idx,1);
+      const map = {}; old.forEach((q,i)=>{ if(i!==idx) map[i] = list.indexOf(q); });
+      remapEngineIndices(map);
+      return p;
+    }
+    /* ---- 换座位 ---- */
+    function toggleSwapMode(){
+      if(Game.mode==='single'){ toast('单机不用换座'); return; }
+      if(Game.spectating){ toast('观战中不能换座，先申请入座'); return; }
+      if(Game.view && Game.view.phase==='playing'){ toast('局中不能换座，打完这局再换'); return; }
+      Game.swapMode = !Game.swapMode;
+      const sb = $('#swap-banner'); if(sb) sb.hidden = !Game.swapMode;
+      /* v7.4.15 换座只留横幅一条（旧版横幅+toast 同义两条重叠）；横幅随选座态走，点空处/Esc/选座即消失 */
+      if(Game.swapMode && sb) sb.textContent = roomList().length < MAX_SEATS ? '点一个座位换过去 · 菜单「换到空位」去空位 · 点空处取消' : '点一个座位请求互换 · 点空处取消';
+      if(Game.E && Game.view) renderGame(Game.view);
+      else if(Game.mode==='host') renderHostLobby();
+      refreshGameMenuRows();
+    }
+    function cancelSwapMode(){
+      if(!Game.swapMode) return;
+      Game.swapMode = false;
+      const sb = $('#swap-banner'); if(sb) sb.hidden = true;
+      if(Game.E && Game.view) renderGame(Game.view);
+      else if(Game.mode==='host') renderHostLobby();
+      refreshGameMenuRows();
+    }
+    function onSwapPick(target){
+      if(!Game.swapMode) return;
+      Game.swapMode = false;
+      const sb = $('#swap-banner'); if(sb) sb.hidden = true;
+      if(Game.mode==='host') hostSwapRequest(Game.myIdx, target);
+      else if(Game.hostConn && Game.hostConn.open){
+        Game.hostConn.send({t:MSG.ROOM_REQ, kind:'swap', target});
+        toast('已发出换座请求');
+      }
+      if(Game.E && Game.view) renderGame(Game.view);
+      else if(Game.mode==='host') renderHostLobby();
+    }
+    function swapToEmpty(){
+      Game.swapMode = false;
+      const sb = $('#swap-banner'); if(sb) sb.hidden = true;
+      if(Game.mode==='host') hostSwapRequest(Game.myIdx, -1);
+      else if(Game.hostConn && Game.hostConn.open) Game.hostConn.send({t:MSG.ROOM_REQ, kind:'swap', target:-1});
+    }
+    /* 房主执行换座请求：fromSeat 已由连接认座（或房主本人），target=-1 空位 */
+    function hostSwapRequest(fromSeat, target){
+      const list = roomList();
+      const err = RoomLogic.canSwap(roomPhase(), fromSeat, target, list.length, MAX_SEATS);
+      const fromP = list[fromSeat];
+      const deny = text => {
+        if(fromP && fromP.id!=='host'){ const c = Game.conns[fromP.id];
+          if(c && c.open){ try{ c.send({t:MSG.TOAST, msg:text}); }catch(e){} } }
+        else toast(text);
+      };
+      if(err){ deny(err); return; }
+      if(target===-1){ moveToEmptySeat(fromSeat); return; }
+      const tp = list[target];
+      if(tp.isAI){ performSwap(fromSeat, target); return; }
+      if(tp.id!=='host' && !(Game.conns[tp.id] && Game.conns[tp.id].open)){ deny('对方不在线，不能换座'); return; }
+      if(Game.swapPending){ deny('已有一份换座请求在等待确认'); return; }
+      const reqId = transferRandHex();
+      Game.swapPending = { reqId, fromSeat, toSeat:target, fromId:fromP.id, toId:tp.id,
+        timer:setTimeout(()=>{
+          const sp = Game.swapPending; Game.swapPending = null;
+          if(sp) deny('对方未确认，换座已取消');
+        }, 15000) };
+      if(tp.id==='host'){
+        transferModal('换座请求', fromP.name + ' 想与你互换座位，同意吗？', '',
+          [{ label:'同意', fn:()=>{ closeTransferModal(); hostSwapReply(true); } },
+           { label:'拒绝', ghost:true, fn:()=>{ closeTransferModal(); hostSwapReply(false); } }]);
+      } else {
+        try{ Game.conns[tp.id].send({t:MSG.ROOM_EVT, kind:'swap-ask', reqId, fromName:fromP.name}); }catch(e){}
+        toast('已向 ' + tp.name + ' 发出换座请求');
+      }
+    }
+    function hostSwapReply(accept){
+      const sp = Game.swapPending; if(!sp) return;
+      Game.swapPending = null; clearTimeout(sp.timer);
+      const list = roomList();
+      // 座位可能已变：按 id 复核仍在原位才执行
+      if(!list[sp.fromSeat] || list[sp.fromSeat].id!==sp.fromId ||
+         !list[sp.toSeat] || list[sp.toSeat].id!==sp.toId){
+        toast('座位已变化，换座取消'); return;
+      }
+      if(accept) performSwap(sp.fromSeat, sp.toSeat);
+      else {
+        const fromP = list[sp.fromSeat];
+        if(fromP.id==='host') toast('对方拒绝了换座');
+        else { const c = Game.conns[fromP.id];
+          if(c && c.open){ try{ c.send({t:MSG.TOAST, msg:'对方拒绝了换座'}); }catch(e){} } }
+      }
+    }
+    /* ---- 观战入座 / 入座转观战 ---- */
+    function hostSpecJoinRequest(peerId){
+      const sp = Game.spectators && Game.spectators[peerId];
+      if(!sp) return;
+      const deny = text => { if(sp.conn && sp.conn.open){ try{ sp.conn.send({t:MSG.TOAST, msg:text}); }catch(e){} } };
+      if(Game.E && Game.E.phase==='playing'){ deny('本局进行中，局间再申请入座'); return; }
+      if(roomList().length >= MAX_SEATS){ deny('座位已满，暂时不能入座'); return; }
+      if(Game.specJoinPending){ deny('已有入座申请在等待房主确认'); return; }
+      Game.specJoinPending = peerId;
+      transferModal('入座申请', sp.name + ' 申请从观战席入座' +
+        (sp.bank ? '（筹码按转观战时保留的 ' + sp.bank.chips + ' 恢复）' : '（带入一份初始筹码）') + '，批准吗？', '',
+        [{ label:'批准入座', fn:()=>{ closeTransferModal(); hostSpecJoinApprove(true); } },
+         { label:'拒绝', ghost:true, fn:()=>{ closeTransferModal(); hostSpecJoinApprove(false); } }]);
+    }
+    function hostSpecJoinApprove(accept){
+      const peerId = Game.specJoinPending; Game.specJoinPending = null;
+      const sp = peerId && Game.spectators ? Game.spectators[peerId] : null;
+      if(!sp) return;
+      if(!accept){
+        if(sp.conn && sp.conn.open){ try{ sp.conn.send({t:MSG.TOAST, msg:'房主拒绝了入座申请'}); }catch(e){} }
+        return;
+      }
+      if(roomList().length >= MAX_SEATS){
+        if(sp.conn && sp.conn.open){ try{ sp.conn.send({t:MSG.TOAST, msg:'座位已满，暂时不能入座'}); }catch(e){} }
+        return;
+      }
+      delete Game.spectators[peerId];
+      const buyIn = normSettings(Game.settings).buyIn;
+      const bank = sp.bank || { chips:buyIn, totalBuyIn:buyIn, rebuyCount:0 };
+      Game.conns[peerId] = sp.conn;
+      if(Game.E){
+        Game.E.players.push({
+          id:peerId, name:sp.name, isAI:false, persona:null, color:sp.color,
+          chips:bank.chips, totalBuyIn:bank.totalBuyIn, rebuyCount:bank.rebuyCount||0, potWon:0,
+          cards:[], seen:false, folded:true, inHand:false, spectator:false, totalBet:0,
+          lastAction:'', handLabel:'', connected:true, revealedTo:[],
+        });
+        hostSendWelcome(sp.conn, Game.E.players.length-1);
+        try{ sp.conn.send({t:MSG.GAMESTART}); }catch(e){}
+        roomToastAll(sp.name + ' 已入座');
+        afterChange();
+      } else {
+        Game.roster.push({ id:peerId, name:sp.name, isAI:false, persona:null,
+          chips:bank.chips, totalBuyIn:bank.totalBuyIn, rebuyCount:bank.rebuyCount||0, color:sp.color });
+        hostSendWelcome(sp.conn, Game.roster.length-1);
+        roomToastAll(sp.name + ' 已入座');
+        renderHostLobby(); broadcastLobby();
+      }
+    }
+    function hostToSpec(seat){
+      const list = roomList(); const p = list[seat];
+      if(!p || p.isAI) return;
+      if(p.id==='host'){ toast('房主转观战需先转让房主'); openTransferPicker(); return; }
+      if(Game.E && Game.E.phase==='playing'){
+        if(p.inHand && !p.folded) applyAction(Game.E, seat, {type:'fold'});
+        p.pendingSpec = true;
+        const c = Game.conns[p.id];
+        if(c && c.open){ try{ c.send({t:MSG.TOAST, msg:'已弃牌，本局结束转观战，筹码保留'}); }catch(e){} }
+        toast(p.name + ' 将在本局结束转观战');
+        afterChange();
+        return;
+      }
+      convertSeatToSpec(seat);
+    }
+    function convertSeatToSpec(seat){
+      const list = roomList(); const p = list[seat];
+      if(!p || p.id==='host') return;
+      const conn = Game.conns[p.id];
+      const bank = { chips:p.chips, totalBuyIn:(p.totalBuyIn!=null?p.totalBuyIn:p.chips), rebuyCount:p.rebuyCount||0 };
+      removeSeatAt(seat);
+      delete Game.conns[p.id];
+      Game.spectators[p.id] = { conn, name:p.name, color:p.color, bank };
+      if(conn && conn.open){
+        try{ conn.send({t:MSG.ROOM_EVT, kind:'to-spec-done', chips:bank.chips}); }catch(e){}
+        try{ conn.send(lobbyPayload()); }catch(e){}
+        if(Game.E){ try{ conn.send({t:MSG.STATE, view:buildView(Game.E, -1)}); }catch(e){} }
+      }
+      roomToastAll(p.name + ' 已转观战（筹码 ' + bank.chips + ' 保留）');
+      roomSyncAfter();
+    }
+    function requestToSpec(){
+      if(Game.mode==='single'){ toast('单机没有观战席'); return; }
+      if(Game.spectating){ toast('你已经在观战了'); return; }
+      if(Game.mode==='host'){
+        if(transferCandidates().length){ toast('房主转观战需先转让房主'); openTransferPicker(); }
+        else toast('没有在线真人可接任房主，先转让或解散房间');
+        closeGameMenu(); return;
+      }
+      if(Game.hostConn && Game.hostConn.open){
+        Game.hostConn.send({t:MSG.ROOM_REQ, kind:'to-spec'});
+        toast('已申请转观战');
+      }
+      closeGameMenu();
+    }
+    function requestSpecJoin(){
+      if(!Game.spectating){ toast('你已在座'); return; }
+      if(Game.hostConn && Game.hostConn.open){
+        Game.hostConn.send({t:MSG.ROOM_REQ, kind:'spec-join'});
+        toast('已申请入座，等房主批准');
+      }
+      closeGameMenu();
+    }
+    /* ---- 房主踢人 ---- */
+    function kickSeat(seat){
+      if(Game.mode!=='host') return;
+      const list = roomList(); const p = list[seat];
+      if(!p || p.id==='host') return;
+      transferModal('踢出玩家', '确定把 ' + p.name + ' 踢出房间吗？对方将回到首页，本房内不能再加入。', '',
+        [{ label:'踢出', fn:()=>{ closeTransferModal(); hostKickSeat(seat); } },
+         { label:'取消', ghost:true, fn:closeTransferModal }]);
+    }
+    function openKickPicker(){
+      if(Game.mode!=='host'){ toast('只有房主能踢人'); return; }
+      const list = roomList();
+      const rows = list.map((p,i)=>({p,i})).filter(x=>x.p.id!=='host' && !x.p.isAI);
+      const specs = Object.entries(Game.spectators||{});
+      if(!rows.length && !specs.length){ toast('没有可踢的真人玩家'); return; }
+      transferModal('踢出玩家', '选一位要踢出的朋友（AI 在等候区移除）。',
+        rows.map(x=>'<button type="button" class="seat-row transfer-pick" data-kick="' + x.i + '" style="width:100%;text-align:left;cursor:pointer">' +
+          '<span class="avatar ' + (x.p.color ? avCls(x.p.color) : 'avc0') + '">' + esc((x.p.name||'?').slice(0,1)) + '</span><span>' + esc(x.p.name) + '</span><span class="tag">在座</span></button>').join('') +
+        specs.map(([id,sp])=>'<button type="button" class="seat-row transfer-pick" data-kickspec="' + esc(id) + '" style="width:100%;text-align:left;cursor:pointer">' +
+          '<span class="avatar ' + (sp.color ? avCls(sp.color) : 'avc0') + '">' + esc((sp.name||'?').slice(0,1)) + '</span><span>' + esc(sp.name) + '</span><span class="tag">观战</span></button>').join(''),
+        [{ label:'取消', ghost:true, fn:closeTransferModal }]);
+      $$('#transfer-list [data-kick]').forEach(b=>b.addEventListener('click', ()=>kickSeat(parseInt(b.dataset.kick,10))));
+      $$('#transfer-list [data-kickspec]').forEach(b=>b.addEventListener('click', ()=>{
+        const sp = Game.spectators[b.dataset.kickspec]; closeTransferModal();
+        if(sp) hostKickSpectator(b.dataset.kickspec);
+      }));
+      closeGameMenu();
+    }
+    function banTokenOf(peerId){
+      const m = /-g-([0-9a-f]{32})$/.exec(peerId || '');
+      if(m){ Game.bannedTokens = Game.bannedTokens || {}; Game.bannedTokens[m[1]] = true; }
+    }
+    function hostKickSeat(seat){
+      const list = roomList(); const p = list[seat];
+      if(!p || p.id==='host' || p.isAI) return;
+      banTokenOf(p.id);
+      const conn = Game.conns[p.id];
+      if(conn && conn.open){
+        try{ conn.send({t:MSG.ROOM_EVT, kind:'kicked'}); }catch(e){}
+        setTimeout(()=>{ try{ conn.close(); }catch(e){} }, 350);
+      }
+      if(Game.E && Game.E.phase==='playing'){
+        if(p.inHand && !p.folded) applyAction(Game.E, seat, {type:'fold'});
+        p.connected = false; p.disconnectedAt = Date.now(); p.kickPending = true;
+        delete Game.conns[p.id]; // 踢出即断同步：不再给被踢者发 STATE 把他拉回牌桌
+        roomToastAll(p.name + ' 已被房主移出房间');
+        afterChange();
+        return;
+      }
+      const name = p.name;
+      removeSeatAt(seat);
+      delete Game.conns[p.id];
+      roomToastAll(name + ' 已被房主移出房间');
+      roomSyncAfter();
+    }
+    function hostKickSpectator(peerId){
+      const sp = Game.spectators && Game.spectators[peerId];
+      if(!sp) return;
+      banTokenOf(peerId);
+      if(sp.conn && sp.conn.open){
+        try{ sp.conn.send({t:MSG.ROOM_EVT, kind:'kicked'}); }catch(e){}
+        setTimeout(()=>{ try{ sp.conn.close(); }catch(e){} }, 350);
+      }
+      delete Game.spectators[peerId];
+      roomToastAll(sp.name + ' 已被房主移出房间');
+      if(Game.E) broadcastState(); else { renderHostLobby(); broadcastLobby(); }
+    }
+    /* 局末处理待转观战 / 待踢出（下标在 ended 才动，不扰局中顺序） */
+    let _pendingRoomBusy = false;
+    function processPendingRoom(){
+      if(_pendingRoomBusy || Game.mode!=='host' || !Game.E || Game.E.phase!=='ended') return;
+      _pendingRoomBusy = true;
+      try{
+        let idx = Game.E.players.findIndex(p=>p.kickPending);
+        while(idx >= 0){
+          const p = Game.E.players[idx];
+          removeSeatAt(idx); delete Game.conns[p.id];
+          idx = Game.E.players.findIndex(q=>q.kickPending);
+        }
+        idx = Game.E.players.findIndex(p=>p.pendingSpec);
+        while(idx >= 0){
+          Game.E.players[idx].pendingSpec = false;
+          convertSeatToSpec(idx);
+          idx = Game.E.players.findIndex(p=>p.pendingSpec);
+        }
+      } finally { _pendingRoomBusy = false; }
+    }
+    /* ---- 房主收 ROOM_REQ（按连接认座，伪造他人一律无效） ---- */
+    function hostOnRoomReq(conn, msg){
+      const kind = msg && msg.kind;
+      if(kind==='spec-join'){ hostSpecJoinRequest(conn.peer); return; }
+      const seat = hostSeatAny(conn.peer);
+      if(seat < 0) return; // 不在座（观战/陌生连接）除入座申请外一律丢弃
+      if(kind==='swap'){
+        if(!Number.isInteger(msg.target)) return;
+        hostSwapRequest(seat, msg.target);
+      } else if(kind==='swap-reply'){
+        const sp = Game.swapPending;
+        if(sp && conn.peer===sp.toId && msg.reqId===sp.reqId) hostSwapReply(msg.accept===true);
+      } else if(kind==='away' || kind==='back'){ /* v7.2.4 托管已删：旧端请求忽略兼容 */ }
+      else if(kind==='to-spec'){ hostToSpec(seat); }
+    }
+    /* ---- 客人收 ROOM_EVT ---- */
+    function guestOnRoomEvt(msg){
+      if(msg.kind==='swap-anim'){
+        // 换座动画预告：先在旧画面抓名牌位置，新状态渲染后播放（见 playPendingSwapAnim）
+        if(msg.map && typeof msg.map==='object') Game.pendingSwapAnim = captureSwapAnim(msg.map);
+        return;
+      }
+      if(msg.kind==='seat'){
+        if(Number.isInteger(msg.seat)) Game.myIdx = msg.seat;
+        return;
+      }
+      if(msg.kind==='swap-ask'){
+        if(typeof msg.reqId!=='string') return;
+        const from = (typeof msg.fromName==='string' && msg.fromName) ? msg.fromName.slice(0,16) : '朋友';
+        transferModal('换座请求', from + ' 想与你互换座位，同意吗？（15 秒未确认自动拒绝）', '',
+          [{ label:'同意', fn:()=>{ closeTransferModal();
+              if(Game.hostConn && Game.hostConn.open) Game.hostConn.send({t:MSG.ROOM_REQ, kind:'swap-reply', reqId:msg.reqId, accept:true}); } },
+           { label:'拒绝', ghost:true, fn:()=>{ closeTransferModal();
+              if(Game.hostConn && Game.hostConn.open) Game.hostConn.send({t:MSG.ROOM_REQ, kind:'swap-reply', reqId:msg.reqId, accept:false}); } }]);
+        return;
+      }
+      if(msg.kind==='to-spec-done'){
+        Game.spectating = true; Game.myIdx = -1; Game.followSeat = -1;
+        toast('已转观战，筹码 ' + (Number(msg.chips)||0) + ' 保留，再入座恢复');
+        refreshGameMenuRows();
+        return;
+      }
+      if(msg.kind==='kicked'){
+        clearRoomCard();
+        toast('你已被房主移出房间', 3600);
+        leaveToHome({ noCard:true });
+        Game.joinDenied = true; // leaveToHome 会复位，置于其后防迟到连接事件触发重连
+        return;
+      }
+    }
+    /* ---- 离开保留回房入口 ---- */
+    const ROOM_CARD_KEY = 'zjh-room-card';
+    function saveRoomCard(){
+      if(Game.mode!=='guest' || !Game.code) return;
+      const count = Game.view ? Game.view.players.length : null;
+      try{ localStorage.setItem(ROOM_CARD_KEY, JSON.stringify({
+        code:Game.code, pwd:Game.joinPwd || '', host:Game.roomHostName || '',
+        count, spectate:!!Game.spectating, at:Date.now(),
+      })); }catch(e){}
+    }
+    function clearRoomCard(){ try{ localStorage.removeItem(ROOM_CARD_KEY); }catch(e){} refreshRoomCard(); }
+    function loadRoomCard(){
+      try{
+        const card = JSON.parse(localStorage.getItem(ROOM_CARD_KEY) || 'null');
+        if(!RoomLogic.roomCardOk(card, Date.now())){ if(card) localStorage.removeItem(ROOM_CARD_KEY); return null; }
+        return card;
+      }catch(e){ return null; }
+    }
+    function refreshRoomCard(){
+      const el = $('#room-card'); if(!el) return;
+      const card = loadRoomCard();
+      if(!card){ el.hidden = true; return; }
+      $('#room-card-title').textContent = '回到房间 ' + card.code;
+      $('#room-card-sub').textContent =
+        (card.host ? '房主 ' + card.host : '朋友的房间') +
+        (card.count ? ' · ' + card.count + ' 人在座' : '') +
+        (card.spectate ? ' · 观战席' : ' · 你的座位保留着');
+      el.hidden = false;
+    }
+    function rejoinFromCard(){
+      const card = loadRoomCard();
+      if(!card){ refreshRoomCard(); toast('房间入口已过期'); return; }
+      if(!identityReady()) return;
+      Game.fromRoomCard = true;
+      syncJoinCode(card.code);
+      const pw = $('#inp-join-pwd'); if(pw) pw.value = card.pwd || '';
+      AudioFX.click();
+      if(card.spectate) guestJoinSpectate(card.code);
+      else guestJoin();
+    }
+
+    /* ---------- 单机 ---------- */
+    function startSingle(){
+      Game.mode = 'single'; Game.code = '';
+      Game.settings = settingsFromUI(uiSettings.single, true);
+      const defs = [{ id:'me', name:defaultName(), isAI:false, color:Prefs.data.avatarColor }];
+      Object.keys(PERSONAS).forEach(k=>defs.push({ id:'ai-'+k, name:PERSONAS[k].name, isAI:true, persona:k }));
+      Game.E = createEngine(defs, Game.settings);
+      Game.myIdx = 0;
+      showScreen('screen-game');
+      AudioFX.shuffle(); keepAwake(); renderEmojiBar();
+      if(startHand(Game.E)) afterChange();
+      startLocalTick();
+    }
+
+    /* ---------- 离开 / 清理 ---------- */
+    function leaveToHome(opts){
+      // 房主主动解散/离开 = 房间终结，清掉恢复快照（误关页面不走这里，快照得以保留）
+      if(Game.mode==='host') clearRoomSnapshot();
+      /* v7.2.0 客人主动离开保留回房入口：存卡片且不轮换 token，首页一键回原座；
+         被踢（noCard）才轮换并清卡。误关页面不走这里，token 本就保留。 */
+      if(Game.mode==='guest' && Game.code){
+        if(opts && opts.noCard){ clearRoomCard(); rotateGuestToken(Game.code); }
+        else saveRoomCard();
+      }
+      Game.swapMode = false; Game.swapPending = null; Game.specJoinPending = null;
+      clearTimeout(Game.aiTimer); clearInterval(Game.tickTimer); clearInterval(Game.rafTimer); clearTimeout(Game.resultTimer); Game.resultTimer = null;
+      clearTimeout(Game.joinTimer); Game.joinTimer = null;
+      clearTimeout(Game.rejoinTimer); Game.rejoinTimer = null;
+      clearTimeout(Game.hostSigTimer); Game.hostSigTimer = null;
+      clearTimeout(Game.hostSigGraceTimer); Game.hostSigGraceTimer = null; Game.hostSigFailShown = false;
+      clearTimeout(Game.guestSigTimer); Game.guestSigTimer = null; Game.guestSigActive = false; Game.guestSigRetries = 0;
+      Game.creating = false; Game.joining = false; Game.rejoining = false; Game.rejoinAttempts = 0; Game.joinDenied = false;
+      Game.hostSigRetries = 0; Game.hostOpened = false; Game.myName = '';
+      Game.spectators = {}; Game.spectating = false; Game.hostGoneAt = 0; Game.preHandChips = null;
+      // v4.0 第二步 离场清理：语音全关（关通话、停麦克风、注销登记）、道具待选态与限流表复位
+      try{ Voice.off(); }catch(e){}
+      Game.voicePeers = {}; Game.propAt = {}; Game.propArm = null; Game.speakingSeats.clear();
+      // v3.13 离场清理：聊天缓存/未读/限流表、观战跟随锚点、结算条与聊天浮层一并复位
+      Game.chatLog = []; Game.chatUnread = 0; Game.lastChatAt = 0; Game.chatAt = {};
+      Game.followSeat = -1; Game.followSig = ''; hideResultStrip(); closeChatPanel(); renderChatList();
+      Game.coverMine = false;
+      const cbadge = $('#chat-badge'); if(cbadge) cbadge.hidden = true;
+      const cdot = $('#chat-top-dot'); if(cdot) cdot.hidden = true;
+      Game.restoredNotice = false; Game.modalRevealHand = 0; Game._snapPending = null;
+      if(Game.transferPending){ clearTimeout(Game.transferPending.timer); Game.transferPending = null; }
+      Game.transferOffer = null; Game.transferClaim = ''; Game.pendingHandsPlayed = null; closeTransferModal();
+      const sbx = $('#btn-spectate'); if(sbx) sbx.disabled = false;
+      const fnx = $('#join-full-note'); if(fnx) fnx.style.display = 'none';
+      const rcb = $('#btn-create'); if(rcb) rcb.disabled = false;
+      refreshJoinState();
+      if(Game.wakeLock){ try{ Game.wakeLock.release(); }catch(e){} Game.wakeLock=null; }
+      if(Game.peer){ try{ Game.peer.destroy(); }catch(e){} Game.peer = null; }
+      Game.conns = {}; Game.hostConn = null; Game.E = null; Game.view = null;
+      Game.pwdGuard = {}; Game.emojiAt = {}; Game.actAt = {};
+      Game.mode = 'single'; cancelArmSilent(); Game.endedShownFor = 0; Game.lastHandRendered = 0;
+      Game.duelKey = ''; Game.cmpRecords = []; Game.lastDuelRec = null; Game.pendingResult = null; Game.duelPotHold = null; Game.potCollectUntil = 0; clearTimeout(Game.potSettleTimer); Game.potSettleTimer = null;
+      Game.prevTurn = null; Game.turnSeen = false; Game.lastActAt = 0;
+      Game.lastViewSig = null; Game.lastLogStr = null; Game.lastPotChipsPot = null; Game.lastRoundKey = null;
+      hideModal(); hideCompareBanner();
+      showScreen('screen-home');
+      updateHomeStats();
+      refreshRestorePanel();
+      refreshRoomCard();
+    }
+
+    /* ================= 全场总结算（v5.1.0） =================
+       记账口径只有一条：每人「总买入」= 初始带入 + 每次补码，净盈亏 = 最终剩余筹码 − 总买入。
+       引擎每一次注资都走 rebuyChips 记账，因此全场净盈亏之和恒为 0（筹码守恒），
+       总结算页底部据此给出「账已对平」的确认。局中被房主结束的那一局直接作废、下注原路退回，
+       不会把还没派出去的钱算成谁的亏损。纯函数 summaryRows 供单测直接调用。 */
+    function summaryRows(E){
+      if(!E || !Array.isArray(E.players)) return [];
+      return E.players.map((p, i)=>{
+        const buyIn = E.settings && E.settings.buyIn ? E.settings.buyIn : 0;
+        const totalBuyIn = p.totalBuyIn != null ? p.totalBuyIn : (p.chips||0) + (p.rebuyCount||0) * buyIn;
+        return {
+          index:i, name:p.name, color:p.color || null, isAI:!!p.isAI, spectator:!!p.spectator,
+          totalBuyIn, rebuyCount:p.rebuyCount || 0, debt:p.debt||0, chips:p.chips || 0, net:(p.chips||0) - totalBuyIn,
+        };
+      }).sort((a, b)=> b.net - a.net || a.index - b.index);
+    }
+    function fmtChips(n){ return Math.round(n).toLocaleString('en-US'); }
+    /* 复制战绩文案（v5.4.1 极简版）：只留每人最后输赢，一人一行。
+       买入 / 余额在总结算页里看，复制文案越简洁越好读（用户口径）。 */
+    /* @summary-text-begin */
+    function summaryWhen(ts){
+      const d = new Date(ts || Date.now());
+      const pad = n=>String(n).padStart(2,'0');
+      return `${d.getMonth()+1}月${d.getDate()}日 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+    function summaryTextFrom(rows, meta){
+      const medals = ['🥇','🥈','🥉'];
+      const width = ch=> /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uFFE0-\uFFE6]/.test(ch) ? 2 : 1;
+      const dispW = t=>[...String(t)].reduce((a,c)=>a+width(c),0);
+      const nameW = Math.max(0, ...rows.map(r=>dispW(r.name)));
+      const lines = rows.map((r, i)=>{
+        const sign = r.net > 0 ? '+' : (r.net < 0 ? '−' : '±');
+        const rank = medals[i] || `${i+1}.`;
+        const pad = ' '.repeat(Math.max(1, nameW - dispW(r.name) + 2));
+        return `${rank} ${r.name}${pad}${sign}${fmtChips(Math.abs(r.net))}`;
+      });
+      const total = rows.reduce((sum, r)=> sum + r.net, 0);
+      return [
+        `🃏 炸金花 · ${summaryWhen(meta.ts)}`,
+        `共 ${meta.hands||0} 局 · 底注 ${meta.ante}`,
+        '————————',
+        ...lines,
+        '————————',
+        total === 0 ? '账已对平，江湖再见 🍵' : `合计 ${total > 0 ? '+' : '−'}${fmtChips(Math.abs(total))}`,
+      ].join('\n');
+    }
+    /* @summary-text-end */
+    function summaryText(E){
+      return summaryTextFrom(summaryRows(E), {
+        hands: E.handsPlayed||0, ante: E.settings.ante, buyIn: E.settings.buyIn,
+      });
+    }
+    function showSummary(){
+      const E = Game.E; if(!E) return;
+      showSummaryFrom(summaryRows(E), {
+        hands: E.handsPlayed||0, ante: E.settings.ante, buyIn: E.settings.buyIn,
+        mode: Game.mode === 'single' ? '单机' : '联机',
+      }, true);
+    }
+    /* 随时查看总结算（v5.5.4）：菜单与结束本场拆开，任何人任何时候可看当前账。
+       数据全在 view 里（chips/totalBuyIn/rebuyCount/handsPlayed），客人/观战本地
+       即可算，不需房主广播；局中把已下注加回剩余，账恒对平。不记录历史、
+       不覆盖上场总结算，关掉回牌桌继续打。 */
+    function showSummaryPeek(){
+      const view = Game.view; if(!view || !Array.isArray(view.players)) return;
+      if(outcomeHold(view)){ toast('决胜比牌中，落定后再看账'); return; }
+      const playing = view.phase === 'playing';
+      const rows = view.players.map((p, i)=>{
+        const totalBuyIn = p.totalBuyIn != null ? p.totalBuyIn : (p.chips||0);
+        const chips = (p.chips||0) + (playing ? (p.totalBet||0) : 0);
+        return { index:i, name:p.name, color:p.color || null, isAI:!!p.isAI, spectator:!!p.spectator,
+          totalBuyIn, rebuyCount:p.rebuyCount || 0, chips, net:chips - totalBuyIn };
+      }).sort((a, b)=> b.net - a.net || a.index - b.index);
+      showSummaryFrom(rows, { hands:view.handsPlayed||0, ante:view.ante, buyIn:view.buyIn,
+        mode: Game.mode === 'single' ? '单机' : '联机' }, false, true);
+    }
+    /* 总结算页渲染单点：房主本机账本与客人收到的广播账本走同一呈现；
+       数据存 Game.summaryData，复制战绩在客人端同样可用。 */
+    const LAST_SUMMARY_KEY = 'zjh-last-summary';
+    /* 好友对局历史（v5.5.0）：新键 zjh-session-history，上限 50 场。
+       只在总结算首次产生时记录（房主/单机 showSummary、客人收到广播），
+       首页回看与历史回看不重复记。 */
+    const SESSION_HISTORY_KEY = 'zjh-session-history';
+    function loadSessionHistory(){
+      try{ const arr = JSON.parse(localStorage.getItem(SESSION_HISTORY_KEY)); return Array.isArray(arr) ? arr : []; }
+      catch(e){ reportErr('session-history-load', e); return []; }
+    }
+    function recordSessionHistory(rows, meta){
+      try{
+        const mine = rows.find(r=> r.index === Game.myIdx) || rows.find(r=> r.name === (Game.myName || myName()));
+        const entry = {
+          ts: Date.now(), mode: meta.mode || '联机',
+          hands: meta.hands || 0, ante: meta.ante || 0, buyIn: meta.buyIn || 0,
+          myNet: (mine && !Game.spectating) ? mine.net : null,
+          rows: rows.map(r=>({ index:r.index, name:r.name, color:r.color || null, isAI:!!r.isAI,
+            spectator:!!r.spectator, totalBuyIn:r.totalBuyIn || 0, rebuyCount:r.rebuyCount || 0,
+            chips:r.chips || 0, net:r.net || 0 })),
+        };
+        const hist = loadSessionHistory();
+        const sig = JSON.stringify(entry.rows) + '|' + entry.hands;
+        if(hist.length && hist[0]._sig === sig && Date.now() - hist[0].ts < 10000) return;
+        entry._sig = sig;
+        hist.unshift(entry);
+        localStorage.setItem(SESSION_HISTORY_KEY, JSON.stringify(hist.slice(0, 50)));
+        refreshSessionHistoryBtn();
+      }catch(e){ reportErr('session-history-save', e); }
+    }
+    function refreshSessionHistoryBtn(){
+      const wrap = $('#session-history-wrap'); if(!wrap) return;
+      wrap.hidden = loadSessionHistory().length === 0;
+    }
+    function showSessionHistory(){
+      const list = $('#history-list'); if(!list) return;
+      const hist = loadSessionHistory();
+      list.innerHTML = hist.map((h, i)=>{
+        const d = new Date(h.ts);
+        const when = `${d.getMonth()+1}月${d.getDate()}日 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+        const names = h.rows.filter(r=>!r.spectator).map(r=>r.name).join('、');
+        const net = h.myNet == null ? '' : `<span class="sum-net ${h.myNet>0?'pos':(h.myNet<0?'neg':'')}">${h.myNet>0?'+':(h.myNet<0?'−':'')}${fmtChips(Math.abs(h.myNet))}</span>`;
+        return `<button class="sum-row hist-row" type="button" data-hist="${i}">
+          <span class="sum-rank">${i+1}</span>
+          <span class="sum-id"><b>${esc(h.mode)} · ${h.hands} 局 · 底注 ${h.ante}</b><span class="sum-meta">${when} · ${esc(names)}</span></span>
+          ${net}
+        </button>`;
+      }).join('') || `<div class="empty-state">${icon('list','sm')}<span><b>还没有对局历史。</b>打完一场并结束本场后，总结算会自动存到这里（最近 50 场），随时回看或复制战绩。</span></div>`;
+      list.querySelectorAll('[data-hist]').forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          const h = hist[Number(btn.dataset.hist)]; if(!h) return;
+          AudioFX.click();
+          Game.summaryFromHome = true;
+          showSummaryFrom(h.rows, { hands:h.hands, ante:h.ante, buyIn:h.buyIn, mode:h.mode, ts:h.ts });
+        });
+      });
+      $('#history-mask').classList.add('open');
+    }
+    function showSummaryFrom(rows, meta, record, peek){
+      if(!meta.ts) meta = { ...meta, ts: Date.now() };
+      Game.summaryData = { rows, meta };
+      Game.summaryPeek = !!peek;
+      if(record) recordSessionHistory(rows, meta);
+      // 保险（v5.4.4）：总结算自动存本地，返回首页后可在「更多设置」回看/复制，
+      // 不再点错一步就整场账单丢失。客人端收到广播同样保存
+      if(!peek){ try{ localStorage.setItem(LAST_SUMMARY_KEY, JSON.stringify({ rows, meta, ts:Date.now() })); }catch(e){ reportErr('last-summary-save', e); } }
+      refreshLastSummaryBtn();
+      const sub = $('#summary-sub'), list = $('#summary-list'), foot = $('#summary-foot');
+      if(sub) sub.textContent = peek
+        ? `共 ${meta.hands||0} 局 · 底注 ${meta.ante} · 每份带入 ${meta.buyIn} · 本局进行中，含已下注筹码`
+        : `共 ${meta.hands||0} 局 · 底注 ${meta.ante} · 每份带入 ${meta.buyIn}`;
+      if(list){
+        list.innerHTML = rows.map((r, i)=>{
+          const sign = r.net > 0 ? '+' : (r.net < 0 ? '−' : '');
+          const meta = `买入 ${fmtChips(r.totalBuyIn)}${r.rebuyCount ? '（补 ' + r.rebuyCount + ' 次）' : ''}${r.debt ? '（含借筹码负账 ' + fmtChips(r.debt) + '，已扣）' : ''} · 剩 ${fmtChips(r.chips)}`;
+          const badge = r.spectator ? '观战' : (r.isAI ? 'AI' : '');
+          return `<div class="sum-row">
+            <span class="sum-rank">${i+1}</span>
+            <span class="avatar ${avCls(r.color)}">${esc((r.name||'?').slice(0,1))}</span>
+            <span class="sum-id"><b>${esc(r.name)}${badge ? '<i class="sum-tag">'+badge+'</i>' : ''}</b><span class="sum-meta">${meta}</span></span>
+            <span class="sum-net ${r.net>0?'pos':(r.net<0?'neg':'')}">${sign}${fmtChips(Math.abs(r.net))}</span>
+          </div>`;
+        }).join('') || `<div class="empty-state">${icon('ledger','sm')}<span><b>还没有可结算的账。</b>打完至少一局再结束本场，这里会按净盈亏排出全场账单。</span></div>`;
+      }
+      if(foot){
+        const total = rows.reduce((s2, r)=> s2 + r.net, 0);
+        foot.textContent = summaryTotalLine(total);
+      }
+      // 局末飞筹 / 纸屑是 position:fixed 的临时元素（z 高于弹窗）：清掉再开页，账单不被筹码压住
+      document.querySelectorAll('.fly-chip, .particle, .win-confetti').forEach(n=>n.remove());
+      const homeBtn = $('#summary-home');
+      if(homeBtn) homeBtn.textContent = peek ? '返回牌桌' : (Game.summaryFromHome ? '返回首页' : '结束本场');
+      Game.summaryFromHome = false;
+      const mask = $('#summary-mask'); if(mask) mask.classList.add('open');
+      hideModal(); // 结算弹窗若开着，让位给总结算页
+      AudioFX.chipsBig();
+    }
+    /* 合计行：和为 0 是筹码守信的证明；不为 0 说明账错了，如实显示不掩盖 */
+    function summaryTotalLine(total){
+      return total === 0 ? '合计净盈亏 0 · 账已对平' : `合计净盈亏 ${total>0?'+':'−'}${fmtChips(Math.abs(total))}（账不平，请反馈）`;
+    }
+    /* 结束本场：房主 / 单机唯一出口。本场一局都没打完就直接退出；局中收场时把进行中的
+       这一局作废、各人本局下注原路退回，再按当前筹码出总结算页。 */
+    function settleRoom(){
+      if(Game.transferPending) cancelTransferOffer(null);
+      const E = Game.E;
+      if(!E){ leaveToHome(); return; }
+      // 本局进行中拒绝结束本场（v5.4.9 用户反馈）：不再作废退注，
+      // 打完这一局（或等决胜落定）再收场，账目口径最干净
+      if(E.phase==='playing'){ toast('本局还没结束，打完这一局再结束本场'); closeGameMenu(); return; }
+      if((E.handsPlayed||0) < 1){ toast('本场还没打完一局，直接退出'); leaveToHome(); return; }
+      voidInProgressHand(E);
+      closeGameMenu();
+      // 全场总结算广播全桌（v5.2.0）：客人 / 观战同步看到同一张账单并可复制战绩，
+      // 不再只有房主有账。老客人入站校验不认 summary 类型会直接丢弃，无副作用。
+      const payload = { t:MSG.SUMMARY, rows:summaryRows(E),
+        meta:{ hands:E.handsPlayed||0, ante:E.settings.ante, buyIn:E.settings.buyIn } };
+      Object.values(Game.conns||{}).forEach(c=>{ try{ c.send(payload); }catch(e){} });
+      Object.values(Game.spectators||{}).forEach(sp=>{ if(sp.conn && sp.conn.open){ try{ sp.conn.send(payload); }catch(e){} } });
+      showSummary();
+    }
+    /* 统一复制（v6.9.6）：优先 Clipboard API；不可用或被拒（微信内置浏览器 / 非 HTTPS / iOS 手势失效）
+       时降级隐藏 textarea + execCommand('copy')，两条都失败才返回 false 由调用方退回提示房号。
+       总结算复制与「复制邀请文案」共用本函数。 */
+    /* @clipboard-begin */
+    function copyText(text){
+      return new Promise(resolve=>{
+        const fallback = ()=>{
+          let ok = false;
+          try{
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            try{ ta.focus(); ta.select(); ta.setSelectionRange(0, text.length); }catch(e){}
+            ok = !!document.execCommand('copy');
+            ta.remove();
+            if(!ok) reportErr('clipboard', new Error('execCommand copy returned false'));
+          }catch(e){ reportErr('clipboard', e); }
+          resolve(ok);
+        };
+        try{
+          if(navigator.clipboard && navigator.clipboard.writeText){
+            navigator.clipboard.writeText(text).then(()=>resolve(true)).catch(err=>{ reportErr('clipboard', err); fallback(); });
+            return;
+          }
+        }catch(e){ reportErr('clipboard', e); }
+        fallback();
+      });
+    }
+    /* @clipboard-end */
+    /* 邀请链接（v6.10.0）：链接只带 4 位房号，密码绝不进链接；
+       双渠道域名自动适配（origin+pathname 拼），file:// 本地文件无链接可拼。 */
+    /* @invite-begin */
+    function parseRoomParam(search){
+      try{
+        const code = new URLSearchParams(search || '').get('room');
+        return (code && /^\d{4}$/.test(code.trim())) ? code.trim() : null;
+      }catch(e){ return null; }
+    }
+    function inviteLinkFor(code, loc){
+      if(!/^\d{4}$/.test(code || '')) return null;
+      if(!loc || (loc.protocol !== 'http:' && loc.protocol !== 'https:')) return null;
+      return loc.origin + loc.pathname + '?room=' + code;
+    }
+    function stripRoomParam(pathname, search, hash){
+      try{
+        const q = new URLSearchParams(search || '');
+        q.delete('room');
+        const qs = q.toString();
+        return pathname + (qs ? '?' + qs : '') + (hash || '');
+      }catch(e){ return pathname + (hash || ''); }
+    }
+    /* @invite-end */
+    /* 房间页纯函数（v7.0.2）：四格房号输入状态机 / 空位收起 / 复制成功态，
+       与 DOM 解耦，单测从标记块抽取真跑 */
+    /* @room-ui-begin */
+    function otpCellsFromCode(code){
+      const s = String(code || '').replace(/\D/g, '').slice(0, 4);
+      return [0,1,2,3].map(i=>s[i] || '');
+    }
+    function otpCodeOf(cells){ return (cells || []).join(''); }
+    function otpComplete(cells){ return /^\d{4}$/.test(otpCodeOf(cells)); }
+    /* 在第 idx 格输入 raw（单字键入 / 粘贴 / 系统自动填充共用）：
+       只取数字自 idx 起逐格填，粘贴满 4 位时无论落在哪格都从头填满；
+       raw 为空串 = 本格被删空；无数字的输入不改变状态 */
+    function otpApply(cells, idx, raw){
+      const next = [0,1,2,3].map(i=>(cells && cells[i]) || '');
+      const text = String(raw == null ? '' : raw);
+      if(text === ''){ next[idx] = ''; return { cells:next, focus:idx }; }
+      const digits = text.replace(/\D/g, '');
+      if(!digits) return { cells:next, focus:idx };
+      let at = digits.length >= 4 ? 0 : idx;
+      for(const d of digits){ if(at > 3) break; next[at] = d; at++; }
+      return { cells:next, focus:Math.min(at, 3) };
+    }
+    /* 退格：本格有字先删本格；本格已空则回退一格并删那格 */
+    function otpBackspace(cells, idx){
+      const next = [0,1,2,3].map(i=>(cells && cells[i]) || '');
+      if(next[idx]){ next[idx] = ''; return { cells:next, focus:idx }; }
+      if(idx > 0){ next[idx-1] = ''; return { cells:next, focus:idx-1 }; }
+      return { cells:next, focus:0 };
+    }
+    /* 空位收起：有空位才给一行汇总（满员返回 null，整行不渲染） */
+    function emptySeatInfo(seated, max){
+      const empty = Math.max(0, (max || 0) - (seated || 0));
+      return empty > 0 ? { empty, label:'空位 ' + empty } : null;
+    }
+    /* 复制成功态：按钮内变文案停留时长（不弹 toast） */
+    function copyDoneState(){ return { label:'已复制 ✓', holdMs:1600 }; }
+    /* 邀请文案（v7.0.3）：点按钮直接复制「一句好玩的话 + 房号/底注 + 链接」，
+       不再弹系统分享页，用户自己粘贴到微信等。6 句轮换（pick 为 0~1 随机数
+       或整数下标）；有密码房只提示「密码问我」，密码本身绝不进文案；
+       url 为空（file:// 本地文件）降级为房号文案，同风格。 */
+    const INVITE_LINES = [
+      '🃏 炸金花开桌了！房号 {code}，底注 {ante}，点链接直接入座，手快有手慢无 👉 {url}',
+      '三张牌定乾坤，就差你了！房号 {code}，底注 {ante} 👉 {url}',
+      '🂡 牌已洗好，座位给你留着。房号 {code}，点开就进桌 👉 {url}',
+      '今晚的牌桌缺个主角，房号 {code}，底注 {ante}，来战 👉 {url}',
+      '闷牌还是看牌，你说了算。炸金花房号 {code} 👉 {url}',
+      '🍵 茶已备好，就等你摸牌。房号 {code}，底注 {ante} 👉 {url}'
+    ];
+    function inviteCopyText(room, url, pick){
+      const code = (room && room.code) || '';
+      const ante = (room && room.ante != null) ? room.ante : 10;
+      const n = INVITE_LINES.length;
+      let idx = Math.floor((typeof pick === 'number' && isFinite(pick) ? pick : 0) * (pick >= 0 && pick < 1 ? n : 1));
+      idx = ((idx % n) + n) % n;
+      let text = INVITE_LINES[idx].replace('{code}', code).replace('{ante}', ante);
+      if(url) text = text.replace('{url}', url);
+      else text = text.replace(' 👉 {url}', '，打开游戏页面输入房号就能进桌');
+      if(room && room.hasPwd) text += '（房间有密码，密码问我）';
+      return text;
+    }
+    /* @room-ui-end */
+    /* 入座/建房后清掉地址栏的 ?room=，刷新不会误入旧房间；
+       只动 room 参数，其余参数与锚点原样保留 */
+    function clearInviteParam(){
+      try{
+        if(!new URLSearchParams(location.search).has('room')) return;
+        history.replaceState(null, '', stripRoomParam(location.pathname, location.search, location.hash));
+      }catch(e){ reportErr('invite-clear', e); }
+    }
+    /* 加入房间 sheet 开关（v7.0.1）：退场动画与「更多设置」同一口径（180ms
+       下落淡出，减弱动效同步移除）；instant 用于入座成功时立即收起 */
+    function openJoinSheet(){
+      const jm = $('#join-mask'); if(!jm) return;
+      jm.classList.remove('closing'); jm.classList.add('open');
+      const jo = $('#btn-join-open'); if(jo) jo.setAttribute('aria-expanded', 'true');
+      /* v7.4.0 打开即干净：旧错误红框不清掉会常驻（用户实测一直
+         提示请输入四位房号）。
+         v7.4.11 用户定：打开加入页不自动弹系统输入法，点房号格
+         再聚焦（撤销 v7.4.0 同步聚焦自动弹键盘）。 */
+      clearJoinError();
+      // 已填过密码时密码区保持展开（关掉再打开不丢、也不藏起已填内容）
+      const pw = $('#inp-join-pwd');
+      if(pw && pw.value) setJoinPwdOpen(true);
+      refreshJoinState();
+    }
+    /* 四格房号（v7.0.2）：格子只是呈现，隐藏的 #inp-code 仍是唯一数据源；
+       加入按钮四格填满才可点（连接进行中保持禁用） */
+    function otpCellEls(){ return Array.from(document.querySelectorAll('.otp-cell')); }
+    function otpCurrentCells(){ return otpCellEls().map(c=>c.value || ''); }
+    function renderOtpCells(cells, focusIdx){
+      const els = otpCellEls();
+      els.forEach((el,i)=>{
+        const was = el.value;
+        el.value = cells[i] || '';
+        el.classList.toggle('filled', !!cells[i]);
+        /* v7.0.5 逐格弹入：新填入/被改写的格子 pop 一下（粘贴分填
+           逐格错峰），减弱动效由 CSS 关动画 */
+        if(cells[i] && cells[i] !== was && !reducedMotion()){
+          el.classList.remove('pop'); void el.offsetWidth;
+          el.style.animationDelay = (i * 45) + 'ms';
+          el.classList.add('pop');
+          setTimeout(()=>{ el.classList.remove('pop'); el.style.animationDelay = ''; }, 420 + i * 45);
+        }
+      });
+      const ci = $('#inp-code'); if(ci) ci.value = otpCodeOf(cells);
+      const rowEl = document.querySelector('.otp-row');
+      if(rowEl) rowEl.classList.toggle('complete', otpComplete(cells));
+      if(otpComplete(cells)){
+        /* v7.4.0 填满即收：最后一位不显示光标/选中高亮，失焦收
+           键盘，加入钮成为主角；要改点任意格仍可编辑。 */
+        if(document.activeElement && els.includes(document.activeElement))
+          document.activeElement.blur();
+      } else if(Number.isInteger(focusIdx) && els[focusIdx]){
+        try{ els[focusIdx].focus({ preventScroll:true }); els[focusIdx].select(); }
+        catch(e){ try{ els[focusIdx].focus(); els[focusIdx].select(); }catch(e2){} }
+      }
+      refreshJoinState();
+    }
+    function syncJoinCode(code){ renderOtpCells(otpCellsFromCode(code)); }
+    function refreshJoinState(){
+      const jb = $('#btn-join'); if(!jb) return;
+      const ready = otpVisualState(otpCurrentCells(), -1, false).ready;
+      jb.disabled = !!Game.joining || !ready;
+      jb.classList.toggle('ready', ready && !Game.joining); // v7.0.5 填满呼吸高亮
+    }
+    /* 错误就近呈现（v7.0.2）：满员/密码错/找不到房间等在 sheet 内按钮上方
+       给一行，不只靠 toast（toast 仍保留原通道）；改房号即清掉 */
+    function showJoinError(msg){
+      const el = $('#join-error'); if(!el) return;
+      el.textContent = msg; el.hidden = false;
+      /* v7.0.5 错误整组抖动+红边，约 0.9s 后红边退去（错误文案保留，
+         改房号即清）；减弱动效只留红边不抖 */
+      const row = document.querySelector('.otp-row');
+      if(row){
+        row.classList.remove('error'); void row.offsetWidth;
+        row.classList.add('error');
+        clearTimeout(showJoinError._t);
+        showJoinError._t = setTimeout(()=>row.classList.remove('error'), 950);
+      }
+    }
+    function clearJoinError(){
+      const el = $('#join-error'); if(el){ el.textContent = ''; el.hidden = true; }
+      const row = document.querySelector('.otp-row');
+      if(row) row.classList.remove('error');
+    }
+    function setJoinPwdOpen(open){
+      const wrap = $('#join-pwd-wrap'), tg = $('#join-pwd-toggle');
+      if(wrap) wrap.hidden = !open;
+      if(tg) tg.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    function closeJoinSheet(instant){
+      const jm = $('#join-mask');
+      const jo = $('#btn-join-open'); if(jo) jo.setAttribute('aria-expanded', 'false');
+      if(!jm || !jm.classList.contains('open') || jm.classList.contains('closing')) return;
+      if(instant || reducedMotion()){ jm.classList.remove('open','closing'); return; }
+      jm.classList.add('closing');
+      setTimeout(()=>{ jm.classList.remove('open','closing'); }, 180);
+    }
+    /* 客人点邀请链接进来：自动填房号并打开加入 sheet，只剩昵称/密码；
+       房号非法则忽略参数、清掉它，走正常首页 */
+    function applyInviteParam(){
+      let raw = null;
+      try{ raw = new URLSearchParams(location.search).get('room'); }catch(e){}
+      if(raw === null) return;
+      const code = parseRoomParam(location.search);
+      if(!code){ clearInviteParam(); return; }
+      syncJoinCode(code);
+      openJoinSheet();
+      toast('已填入房号 ' + code + '，确认昵称后点「加入房间」', 3600);
+    }
+    function copySummary(){
+      const data = Game.summaryData;
+      if(!data && !Game.E) return;
+      const text = data ? summaryTextFrom(data.rows, data.meta) : summaryText(Game.E);
+      copyText(text).then(ok=>{
+        if(ok) setCopyDone('#summary-copy', '#summary-copy-label', '复制战绩');
+        else toast('复制失败，请手动截图');
+      });
+    }
+
+    /* ================= 开局设置 UI（分段选择器）+ 牌桌主题 ================= */
+    const uiSettings = {
+      single:{ ante:10, anteCustom:false, anteVal:'', maxRounds:10, buyIn:2000, buyInCustom:false, buyInVal:'' },
+      host:{ ante:10, anteCustom:false, anteVal:'', maxRounds:10, buyIn:2000, buyInCustom:false, buyInVal:'' },
+    };
+    /* 自定义底注校验：整数 1–50 才有效；非法/越界回落 10，notify 时给用户明确提示 */
+    function effAnte(u, notify){
+      if(!u.anteCustom) return u.ante;
+      const raw = String(u.anteVal).trim();
+      const n = parseInt(raw, 10);
+      if(/^\d+$/.test(raw) && n >= ANTE_MIN && n <= ANTE_MAX) return n;
+      if(notify) toast(`自定义底注需为 ${ANTE_MIN}–${ANTE_MAX} 的整数，已回落到 10`);
+      return DEFAULT_SETTINGS.ante;
+    }
+    function effBuyIn(u, notify){
+      if(!u.buyInCustom) return u.buyIn;
+      const raw = String(u.buyInVal).trim();
+      const n = parseInt(raw, 10);
+      if(/^\d+$/.test(raw) && n >= BUYIN_MIN && n <= BUYIN_MAX) return n;
+      if(notify) toast(`自定义带入需为 ${BUYIN_MIN}–${BUYIN_MAX} 的整数，已回落到 2000`);
+      return DEFAULT_SETTINGS.buyIn;
+    }
+    function settingsFromUI(u, notify){
+      const a=effAnte(u,notify), b=effBuyIn(u,notify);
+      if(notify && b < a*50) toast(`带入至少为底注 50 倍，已自动抬到 ${a*50}`);
+      return { ante:a, maxRounds:u.maxRounds, buyIn:Math.max(b,a*50), joyMoney: Prefs.data.joyMoney!==false, duelDouble: Prefs.data.duelDouble===true };
+    }
+    function settingsLineHTML(s, hasPwd){
+      const st = normSettings(s);
+      return `底注 ${st.ante} · 封顶 ${st.maxRounds} 圈 · 带入 ${st.buyIn}` + (st.duelDouble ? ' · 决胜双倍' : '') + (hasPwd ? ` · ${icon('lock','sm')} 已设密码` : '');
+    }
+    function buildSeg(el, opts, cur, onPick){
+      if(!el) return;
+      el.innerHTML = '';
+      opts.forEach(o=>{
+        const b = document.createElement('button');
+        b.type = 'button'; b.innerHTML = o.label;
+        b.setAttribute('aria-pressed', o.value === cur ? 'true' : 'false');
+        if(o.value === cur) b.classList.add('on');
+        if(o.disabled){ b.disabled = true; }
+        else b.addEventListener('click', ()=>{ onPick(o.value); });
+        el.appendChild(b);
+      });
+    }
+    function initSettingSegs(){
+      const anteOpts = ANTE_OPTIONS.map(a=>({ value:a, label:String(a) }));
+      const roundOpts = ROUNDS_OPTIONS.map(r=>({ value:r, label:r + ' 圈' }));
+      const buyinOpts = BUYIN_OPTIONS.map(b=>({ value:b, label:String(b) }));
+      const draw = ()=>{
+        const anteCur = u => u.anteCustom ? 'custom' : u.ante;
+        buildSeg($('#seg-ante-single'), anteOpts, anteCur(uiSettings.single), v=>{ if(v==='custom'){ uiSettings.single.anteCustom = true; } else { uiSettings.single.anteCustom = false; uiSettings.single.ante = v; uiSettings.single.buyIn = v<=1?500:(v<=5?1000:2000); uiSettings.single.buyInCustom=false; } draw(); }); // v6.7.0 底注联动推荐带入
+        buildSeg($('#seg-rounds-single'), roundOpts, uiSettings.single.maxRounds, v=>{ uiSettings.single.maxRounds = v; draw(); });
+        buildSeg($('#seg-buyin-single'), buyinOpts, uiSettings.single.buyInCustom ? 'custom' : uiSettings.single.buyIn, v=>{ if(v==='custom'){ uiSettings.single.buyInCustom = true; } else { uiSettings.single.buyInCustom = false; uiSettings.single.buyIn = v; } draw(); });
+        buildSeg($('#seg-diff-single'), [{ value:'easy', label:'简单' }, { value:'normal', label:'正常' }, { value:'hard', label:'困难' }], Prefs.data.difficulty, v=>{ Prefs.data.difficulty = v; Prefs.save(); draw(); });
+        buildSeg($('#seg-ante-host'), anteOpts, anteCur(uiSettings.host), v=>{ if(v==='custom'){ uiSettings.host.anteCustom = true; } else { uiSettings.host.anteCustom = false; uiSettings.host.ante = v; uiSettings.host.buyIn = v<=1?500:(v<=5?1000:2000); uiSettings.host.buyInCustom=false; } draw(); });
+        buildSeg($('#seg-rounds-host'), roundOpts, uiSettings.host.maxRounds, v=>{ uiSettings.host.maxRounds = v; draw(); });
+        buildSeg($('#seg-buyin-host'), buyinOpts, uiSettings.host.buyInCustom ? 'custom' : uiSettings.host.buyIn, v=>{ if(v==='custom'){ uiSettings.host.buyInCustom = true; } else { uiSettings.host.buyInCustom = false; uiSettings.host.buyIn = v; } draw(); });
+        const rcS = $('#row-ante-custom-single'); if(rcS) rcS.style.display = uiSettings.single.anteCustom ? '' : 'none';
+        const rcH = $('#row-ante-custom-host'); if(rcH) rcH.style.display = uiSettings.host.anteCustom ? '' : 'none';
+        const rbS = $('#row-buyin-custom-single'); if(rbS) rbS.style.display = uiSettings.single.buyInCustom ? '' : 'none';
+        const rbH = $('#row-buyin-custom-host'); if(rbH) rbH.style.display = uiSettings.host.buyInCustom ? '' : 'none';
+        const joyOpts=[{value:'on',label:'开'},{value:'off',label:'关'}]; const joyPick=v=>{ Prefs.data.joyMoney=v==='on'; Prefs.save(); draw(); };
+        buildSeg($('#seg-joy-host'), joyOpts, Prefs.data.joyMoney?'on':'off', joyPick);
+        buildSeg($('#seg-joy-single'), joyOpts, Prefs.data.joyMoney?'on':'off', joyPick);
+        const duelPick=v=>{ Prefs.data.duelDouble=v==='on'; Prefs.save(); draw(); };
+        buildSeg($('#seg-duel-host'), joyOpts, Prefs.data.duelDouble?'on':'off', duelPick);
+        buildSeg($('#seg-duel-single'), joyOpts, Prefs.data.duelDouble?'on':'off', duelPick);
+        refreshHostSummary(); refreshSingleSummary();
+      };
+      const ciS = $('#inp-ante-custom-single');
+      if(ciS) ciS.addEventListener('input', ()=>{ uiSettings.single.anteVal = ciS.value; refreshSingleSummary(); });
+      const ciH = $('#inp-ante-custom-host');
+      if(ciH) ciH.addEventListener('input', ()=>{ uiSettings.host.anteVal = ciH.value; refreshHostSummary(); });
+      const biS = $('#inp-buyin-custom-single');
+      if(biS) biS.addEventListener('input', ()=>{ uiSettings.single.buyInVal = biS.value; refreshSingleSummary(); });
+      const biH = $('#inp-buyin-custom-host');
+      if(biH) biH.addEventListener('input', ()=>{ uiSettings.host.buyInVal = biH.value; refreshHostSummary(); });
+      draw();
+    }
+
+    /* ---------- 首页折叠区（v2.1）：整行标题点击展开/收起，展开状态不持久化，刷新后恢复默认收起 ---------- */
+    function refreshHostSummary(){
+      const el = $('#host-set-sum'); if(!el) return;
+      const s = settingsFromUI(uiSettings.host, false);
+      el.textContent = `底注 ${s.ante}，封顶 ${s.maxRounds} 圈，带入 ${s.buyIn}${s.duelDouble ? '，决胜双倍' : ''}`;
+    }
+    function refreshSingleSummary(){
+      const el = $('#single-set-sum'); if(!el) return;
+      const s = settingsFromUI(uiSettings.single, false);
+      const dn = { easy:'简单', normal:'正常', hard:'困难' }[Prefs.data.difficulty] || '正常';
+      el.textContent = `底注 ${s.ante}，封顶 ${s.maxRounds} 圈，带入 ${s.buyIn}${s.duelDouble ? '，决胜双倍' : ''}，${dn}难度`;
+    }
+    const THEME_OPTS = [{ value:'green', label:'经典绿' }, { value:'blue', label:'午夜蓝' }, { value:'red', label:'绛红' }];
+    const CARDBACK_OPTS = [{ value:'red', label:'经典红' }, { value:'blue', label:'深海蓝' }, { value:'green', label:'翡翠绿' }, { value:'black', label:'曜石黑' }];
+    function applyTableTheme(name){
+      document.documentElement.dataset.theme = name;
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if(meta) meta.setAttribute('content', { green:'#051a0f', blue:'#061626', red:'#1d080a' }[name] || '#051a0f');
+    }
+    function applyCardBack(name){ document.documentElement.dataset.cardback = name; }
+    function applyFourColor(on){ document.documentElement.dataset.fourcolor = on ? '1' : '0'; }
+    function buildAppearanceSegs(){
+      buildSeg($('#seg-theme'), THEME_OPTS, Prefs.data.tableTheme, v=>{
+        Prefs.data.tableTheme = v; Prefs.save(); applyTableTheme(v); buildAppearanceSegs(); refreshSettingsSummary();
+      });
+      buildSeg($('#seg-cardback'), CARDBACK_OPTS, Prefs.data.cardBack, v=>{
+        Prefs.data.cardBack = v; Prefs.save(); applyCardBack(v); buildAppearanceSegs(); refreshSettingsSummary();
+      });
+      buildSeg($('#seg-fourcolor'), [{ value:'off', label:'经典红黑' }, { value:'on', label:'四色' }],
+        Prefs.data.fourColor ? 'on' : 'off', v=>{
+          Prefs.data.fourColor = v === 'on'; Prefs.save(); applyFourColor(Prefs.data.fourColor);
+          buildAppearanceSegs(); refreshSettingsSummary();
+        });
+    }
+    function refreshSettingsSummary(){
+      const el = $('#settings-sum'); if(!el) return;
+      const tn = (THEME_OPTS.find(o=>o.value===Prefs.data.tableTheme) || THEME_OPTS[0]).label;
+      const cb = (CARDBACK_OPTS.find(o=>o.value===Prefs.data.cardBack) || CARDBACK_OPTS[0]).label;
+      el.textContent = `${tn}，${cb}牌背，${Prefs.data.fourColor ? '四色牌面，' : ''}音效${AudioFX.enabled ? '开' : '关'}，音景${Prefs.data.ambience ? '开' : '关'}，震动${Haptics.enabled ? '开' : '关'}`;
+    }
+    $$('.fold-head').forEach(h=>{
+      h.addEventListener('click', ()=>{
+        const f = h.closest('.fold'); if(!f) return;
+        const body = f.querySelector('.fold-body');
+        const opening = !f.classList.contains('open');
+        h.setAttribute('aria-expanded', opening ? 'true' : 'false');
+        AudioFX.click();
+        if(!body){ f.classList.toggle('open', opening); return; }
+        if(opening){
+          body.hidden = false;
+          void body.offsetHeight; // 先以 0fr 渲染一帧，再加 .open 触发高度过渡
+          requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.add('open')));
+        } else {
+          f.classList.remove('open');
+          setTimeout(()=>{ if(!f.classList.contains('open')) body.hidden = true; }, 360);
+        }
+      });
+    });
+
+    /* ================= 身份区（欢迎页与首页合一） =================
+       身份（昵称 + 头像色）存 zjh-prefs 的 name / avatarColor（向后兼容追加字段），
+       单机/建房/加入统一读 prefs 身份。进应用即首页，页首身份区两种形态：
+       表单态（首次 / 主动修改）——昵称输入 + 6 色头像展开，保存后收起；
+       欢迎态（老用户）——「欢迎回来」+ 生涯称号 + 修改入口，下方「开始游戏」
+       记住上次模式即一键继续。开局类按钮在表单态会先保存身份再开局（见
+       identityReady），用户填好的昵称与头像不会被直接开局丢掉。 */
+    const FUN_NAMES = ['闷声发大财','金花小王子','幸运锦鲤','稳坐钓鱼台','笑面虎','夜场赌神','淡定阿强','桃花朵朵开','一把定乾坤','锦鲤本鲤'];
+    let identitySelColor = AVATAR_COLORS[0];
+    let identityEditing = false;
+    function renderAvPick(){
+      const wrap = $('#av-pick'); if(!wrap) return;
+      const first = (($('#inp-wname').value || '').trim().slice(0,1)) || '我';
+      wrap.innerHTML = '';
+      AVATAR_COLORS.slice(0,6).forEach(c=>{
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = avCls(c) + (c === identitySelColor ? ' on' : '');
+        b.textContent = first; b.disabled = !identityEditing;
+        b.setAttribute('aria-label', '选择头像颜色' + (c === identitySelColor ? '（当前）' : ''));
+        b.setAttribute('aria-pressed', c === identitySelColor ? 'true' : 'false');
+        b.addEventListener('click', ()=>{ identitySelColor = c; renderAvPick(); AudioFX.click(); });
+        wrap.appendChild(b);
+      });
+    }
+    function applyIdentityToHome(){
+      const nm = Prefs.data.name || '我';
+      // 首页个人名片（v5.1.0）：同一份身份数据，名片一处填齐，昵称 / 称号 / 色标永不同步跑偏
+      const cav = $('#id-card-avatar');
+      if(cav){ cav.className = 'avatar ' + avCls(Prefs.data.avatarColor); cav.textContent = nm.slice(0,1); }
+      const cn = $('#id-card-name'); if(cn) cn.textContent = nm;
+      const ct = $('#id-card-title'); if(ct) ct.textContent = playerLevel(); // v7.1.5 同行名片收窄：只留称号本身，窄屏不折行不截断
+      applyCareerFrame();
+    }
+    function showIdentity(mode){
+      // mode: 'first' 首次 / 'return' 回访 / 'edit' 主动修改——只切身份区形态，不切屏
+      const returning = !!Prefs.data.name;
+      identityEditing = mode !== 'return';
+      const inp = $('#inp-wname');
+      inp.value = Prefs.data.name || FUN_NAMES[(Math.random()*FUN_NAMES.length)|0];
+      identitySelColor = Prefs.data.avatarColor || AVATAR_COLORS[0];
+      inp.disabled = !identityEditing;
+      // v7.0.9 旧 6 字昵称兼容：照常保留不自动改名；编辑时提示新上限 5 字
+      const hint = $('#wname-hint');
+      if(hint) hint.textContent = [...(Prefs.data.name || '')].length > 5
+        ? '最多 5 个字（旧昵称可保留，改名后按 5 字）' : '最多 5 个字';
+      const form = $('#welcome-form');
+      if(form) form.hidden = !identityEditing;
+      const card = $('#id-card');
+      const showCard = mode === 'return' && returning;
+      if(card) card.hidden = !showCard;
+      if(showCard) applyIdentityToHome();
+      $('#btn-enter').textContent = '保存';
+      renderAvPick();
+    }
+    function saveIdentity(){
+      // v7.0.9 昵称上限 5 字：输入框 maxlength 截停新输入，此处再校验一道；
+      // 已存旧 6 字昵称原样保留不强制改名（未改动时放行，改名后须 ≤5 字），全站完整显示
+      const name = ($('#inp-wname').value || '').trim();
+      if(!name){ toast('先给自己起个昵称吧'); return false; }
+      if([...name].length > 5 && name !== Prefs.data.name){ toast('昵称最多 5 个字'); return false; }
+      Prefs.data.name = name; Prefs.data.avatarColor = identitySelColor; Prefs.save();
+      applyIdentityToHome();
+      return true;
+    }
+    function confirmIdentity(){
+      if(!saveIdentity()) return;
+      AudioFX.click();
+      showIdentity('return');
+      refreshRestorePanel();
+    }
+    /* 开局守卫：身份区还在表单态（首次未保存 / 修改中）时，开局类按钮先保存
+       身份、收起表单，再继续原开局路径——一次点按完成设置 + 开局，不丢输入 */
+    function identityReady(){
+      if(!identityEditing) return true;
+      if(!saveIdentity()) return false;
+      showIdentity('return');
+      return true;
+    }
+    $('#btn-enter').addEventListener('click', confirmIdentity);
+    $('#btn-wedit').addEventListener('click', ()=>{
+      showIdentity('edit'); AudioFX.click();
+      /* v7.4.11 用户定：打开编辑头像不自动弹系统输入法，点昵称框
+         再聚焦（撤销 v7.4.0 直接聚焦）。 */
+    });
+    $('#inp-wname').addEventListener('input', renderAvPick);
+    $('#inp-wname').addEventListener('keydown', e=>{ if(e.key === 'Enter' && identityEditing) confirmIdentity(); });
+
+    /* ================= 事件绑定 ================= */
+    /* 每次点按都补一次音频解锁：iPhone 切后台回来自动重发手势时也能自愈（原来只监听一次，切走再回就哑了） */
+    document.addEventListener('pointerdown', ()=>AudioFX.ensure());
+    document.addEventListener('visibilitychange', ()=>{
+      document.documentElement.classList.toggle('page-hidden', document.hidden);
+      if(document.hidden) return;
+      AudioFX.ensure();                                                // 回前台先恢复音效上下文
+      if(Game.E && Game.E.phase==='playing') keepAwake();              // 屏幕常亮锁被系统回收时重新申请
+      resumeOnlineAfterForeground();                                    // 联机模式：检测并复用既有重连链
+    });
+    document.addEventListener('keydown', e=>{
+      if(!$('#screen-game').classList.contains('active')) return;
+      if(e.target && (e.target.tagName==='INPUT' || e.target.tagName==='TEXTAREA')) return;
+      const k = e.key.toLowerCase();
+      // Esc 不限回合：武装中取消选人、道具待选取消、对决中本端跳到落定（均纯本地）
+      if(k==='escape'){ if(Game.cmpArm) cancelArm(); else if(Game.propArm) cancelPropArm(); else if(duelActive()) settleDuel(); return; }
+      const v = Game.view; if(!v || v.phase!=='playing' || v.turn!==v.you) return;
+      if(k==='l') doAction({type:'look'});
+      else if(k==='c') doAction({type:'call'});
+      else if(k==='f') doAction({type:'fold'});
+      else if(k==='r'){ toggleRaisePanel(); }
+    });
+    $('#btn-create').addEventListener('click', ()=>{ if(!identityReady()) return; AudioFX.click();
+      const cm = $('#create-mask'); if(cm){ cm.classList.remove('closing'); cm.classList.add('open'); } });
+    const createGoBtn = $('#btn-create-go');
+    if(createGoBtn) createGoBtn.addEventListener('click', ()=>{ if(!identityReady()) return; AudioFX.click();
+      const cm = $('#create-mask'); if(cm) cm.classList.remove('open','closing'); hostCreate(false); });
+    /* 创建页关闭（v7.4.11）：与加入/更多同口径退场动画，小横线下滑、
+       ×、点遮罩三路共用；此前直接摘 .open 且漏挂拖拽，下滑无效 */
+    function closeCreateSheet(instant){
+      const cm = $('#create-mask');
+      if(!cm || !cm.classList.contains('open') || cm.classList.contains('closing')) return;
+      if(instant || reducedMotion()){ cm.classList.remove('open','closing'); return; }
+      cm.classList.add('closing');
+      setTimeout(()=>{ cm.classList.remove('open','closing'); }, 180);
+    }
+    const createCloseBtn = $('#create-close');
+    if(createCloseBtn) createCloseBtn.addEventListener('click', ()=>{ AudioFX.click(); closeCreateSheet(); });
+    const createMaskEl = $('#create-mask');
+    if(createMaskEl) createMaskEl.addEventListener('click', e=>{ if(e.target === createMaskEl) closeCreateSheet(); });
+    /* 首页主按钮 = 单机对局（1 + 2 结构的主行动）：不再按上次模式跳走 */
+    $('#btn-start').addEventListener('click', ()=>{
+      if(!identityReady()) return;
+      AudioFX.click(); startSingle();
+    });
+    /* 加房（v7.0.1）：点「加入房间」打开与「更多设置」同形态的底部 sheet
+       （房号 / 密码 / 观战同区），× 或点遮罩关闭，已填内容保留不丢 */
+    const joinOpenBtn = $('#btn-join-open');
+    if(joinOpenBtn) joinOpenBtn.addEventListener('click', ()=>{
+      openJoinSheet(); // v7.4.11 打开不自动弹输入法，点房号格再聚焦
+      AudioFX.click();
+    });
+    /* 四格房号输入（v7.0.2）：键入逐格跳格、退格回退、粘贴/自动填充分填；
+       状态机走纯函数 otpApply/otpBackspace，这里只做 DOM 呈现与焦点 */
+    otpCellEls().forEach((cell, idx)=>{
+      cell.addEventListener('focus', ()=>{
+        if(otpComplete(otpCurrentCells())){
+          try{ cell.setSelectionRange(1,1); }catch(e){}
+        } else { try{ cell.select(); }catch(e){} }
+      });
+      cell.addEventListener('input', ()=>{
+        clearJoinError();
+        const r = otpApply(otpCurrentCells().map((c,i)=>i===idx ? '' : c), idx, cell.value);
+        renderOtpCells(r.cells, r.focus);
+      });
+      cell.addEventListener('paste', e=>{
+        e.preventDefault();
+        clearJoinError();
+        const text = (e.clipboardData && e.clipboardData.getData('text')) || '';
+        const r = otpApply(otpCurrentCells(), idx, text);
+        renderOtpCells(r.cells, r.focus);
+      });
+      cell.addEventListener('keydown', e=>{
+        if(e.key === 'Backspace'){
+          e.preventDefault();
+          clearJoinError();
+          const r = otpBackspace(otpCurrentCells(), idx);
+          renderOtpCells(r.cells, r.focus);
+        }else if(e.key === 'ArrowLeft' && idx > 0){
+          e.preventDefault(); renderOtpCells(otpCurrentCells(), idx - 1);
+        }else if(e.key === 'ArrowRight' && idx < 3){
+          e.preventDefault(); renderOtpCells(otpCurrentCells(), idx + 1);
+        }else if(e.key === 'Enter' && identityReady() && otpComplete(otpCurrentCells())){
+          guestJoin();
+        }
+      });
+    });
+    const joinPwdToggle = $('#join-pwd-toggle');
+    if(joinPwdToggle) joinPwdToggle.addEventListener('click', ()=>{
+      const wrap = $('#join-pwd-wrap');
+      const open = !!(wrap && wrap.hidden);
+      setJoinPwdOpen(open);
+      AudioFX.click();
+      if(open){ const pw = $('#inp-join-pwd'); if(pw) setTimeout(()=>{ try{ pw.focus(); }catch(e){} }, 40); }
+    });
+    const joinCloseBtn = $('#join-close');
+    if(joinCloseBtn) joinCloseBtn.addEventListener('click', ()=>{ closeJoinSheet(); AudioFX.click(); });
+    const joinMaskEl = $('#join-mask');
+    if(joinMaskEl) joinMaskEl.addEventListener('click', e=>{ if(e.target === joinMaskEl) closeJoinSheet(); });
+    document.addEventListener('keydown', e=>{
+      if(e.key !== 'Escape') return;
+      if(['#rank-mask','#summary-mask','#history-mask','#subpage-mask'].some(sel=>{ const m = $(sel); return m && m.classList.contains('open'); })) return;
+      const jm = $('#join-mask');
+      if(jm && jm.classList.contains('open')) closeJoinSheet();
+    });
+    /* 等候区 ×（v7.0.1）：与「解散房间 / 离开房间」同义，关页即离房回首页 */
+    const lobbyCloseBtn = $('#lobby-close');
+    if(lobbyCloseBtn) lobbyCloseBtn.addEventListener('click', ()=>{ AudioFX.click(); leaveToHome(); });
+    /* 「更多」sheet 开关：点遮罩空白处或 × 关闭。
+       v5.0.0 退场：先挂 .closing 播 180ms 下落 + 淡出，结束再移除 .open；
+       · 已关闭 / 正在退场时重复调用直接返回（连点不叠加定时器）
+       · 退场中重新打开时先撤掉 .closing（面板立即可见）
+       · 减弱动效时同步移除，不做等待（与全站 reduced-motion 口径一致）
+       只碰这一个遮罩，结算弹窗与图鉴弹窗的行为一字不动。 */
+    const SHEET_OUT_MS = 180;
+    function closeMore(){
+      const mm = $('#more-mask');
+      if(!mm || !mm.classList.contains('open') || mm.classList.contains('closing')) return;
+      const sh = mm.querySelector ? mm.querySelector('.modal.sheet') : null;
+      if(sh){ sh.style.transform = ''; sh.classList.remove('dragging','settling'); }
+      if(mm.style) mm.style.opacity = '';
+      if(reducedMotion()){ mm.classList.remove('open','closing'); return; }
+      mm.classList.add('closing');
+      setTimeout(()=>{ mm.classList.remove('open','closing'); }, SHEET_OUT_MS);
+    }
+    function refreshLastSummaryBtn(){
+      const wrap = $('#last-summary-wrap'); if(!wrap) return;
+      let has = false;
+      try{ const raw = localStorage.getItem('zjh-last-summary'); has = !!raw && !!JSON.parse(raw).rows; }catch(e){ reportErr('last-summary-load', e); }
+      wrap.hidden = !has;
+    }
+    const lastSumBtn = $('#btn-last-summary');
+    if(lastSumBtn) lastSumBtn.addEventListener('click', ()=>{
+      AudioFX.click();
+      try{
+        const data = JSON.parse(localStorage.getItem('zjh-last-summary'));
+        if(data && Array.isArray(data.rows)){ Game.summaryFromHome = true; showSummaryFrom(data.rows, data.meta || {}); }
+      }catch(e){ reportErr('last-summary-load', e); toast('上场总结算读取失败'); }
+    });
+    refreshLastSummaryBtn();
+    refreshSessionHistoryBtn();
+    const histBtn = $('#btn-session-history');
+    if(histBtn) histBtn.addEventListener('click', ()=>{ AudioFX.click(); showSessionHistory(); });
+    const histClose = $('#history-close');
+    if(histClose) histClose.addEventListener('click', ()=>{ AudioFX.click(); $('#history-mask').classList.remove('open'); });
+    const histMask = $('#history-mask');
+    if(histMask) histMask.addEventListener('click', e=>{ if(e.target === histMask) histMask.classList.remove('open'); });
+    const moreBtn = $('#btn-more');
+    if(moreBtn) moreBtn.addEventListener('click', ()=>{
+      refreshLastSummaryBtn();
+      refreshSessionHistoryBtn();
+      const mm = $('#more-mask');
+      if(mm){ mm.classList.remove('closing'); mm.classList.add('open'); }
+      AudioFX.click();
+    });
+    const moreCloseBtn = $('#more-close');
+    if(moreCloseBtn) moreCloseBtn.addEventListener('click', ()=>{ closeMore(); AudioFX.click(); });
+    const moreMaskEl = $('#more-mask');
+    if(moreMaskEl) moreMaskEl.addEventListener('click', e=>{ if(e.target === moreMaskEl) closeMore(); });
+    /* v5.9.1 iOS sheet 拖拽：顶部区域下拉跟手、上拉橡皮筋、松手按速度/位移吸附。
+       只动 transform 与遮罩透明度；减弱动效时不挂载，关闭口径与 closeMore 一致。 */
+    function initSheetDrag(maskSel, closeFn){
+      const mm = $(maskSel || '#more-mask'); if(!mm) return;
+      const sheet = mm.querySelector('.modal.sheet'); if(!sheet) return;
+      const doClose = closeFn || closeMore;
+      let drag = null;
+      sheet.addEventListener('pointerdown', e=>{
+        if(reducedMotion() || !mm.classList.contains('open')) return;
+        const r = sheet.getBoundingClientRect();
+        if(e.clientY - r.top > 72) return;               // 只从顶部抓握区起拖
+        if(e.target.closest('button,input,select,textarea,a,.seg')) return;
+        drag = { id:e.pointerId, y0:e.clientY, dy:0, t:performance.now(), v:0, lastY:e.clientY };
+        sheet.classList.add('dragging'); sheet.classList.remove('settling');
+        try{ sheet.setPointerCapture(e.pointerId); }catch(err){}
+      });
+      sheet.addEventListener('pointermove', e=>{
+        if(!drag || e.pointerId !== drag.id) return;
+        const now = performance.now(), dt = Math.max(1, now - drag.t);
+        drag.v = (e.clientY - drag.lastY) / dt;          // px/ms
+        drag.lastY = e.clientY; drag.t = now;
+        const raw = e.clientY - drag.y0;
+        drag.dy = raw >= 0 ? raw : -Math.sqrt(-raw) * 6; // 上拉橡皮筋
+        sheet.style.transform = `translateY(${drag.dy}px)`;
+        mm.style.opacity = String(Math.max(.35, 1 - Math.max(0, drag.dy) / 420));
+      });
+      const endDrag = e=>{
+        if(!drag || e.pointerId !== drag.id) return;
+        const shouldClose = drag.dy > 110 || drag.v > .55;
+        drag = null;
+        sheet.classList.remove('dragging');
+        if(shouldClose){
+          sheet.style.transform = ''; mm.style.opacity = '';
+          Haptics.play('tap'); doClose();
+        } else {
+          sheet.classList.add('settling');
+          sheet.style.transform = ''; mm.style.opacity = '';
+          setTimeout(()=>sheet.classList.remove('settling'), 500);
+        }
+      };
+      sheet.addEventListener('pointerup', endDrag);
+      sheet.addEventListener('pointercancel', endDrag);
+    }
+    initSheetDrag('#more-mask', closeMore);
+    initSheetDrag('#join-mask', ()=>closeJoinSheet());
+    initSheetDrag('#create-mask', ()=>closeCreateSheet()); // v7.4.11 创建页此前漏挂，小横线下滑关不掉
+    /* 设置子页弹窗 + 逐级返回（v7.1.2 第 2/7 条）：更多设置各选项点开为
+       居中弹窗（内容节点搬入、关闭搬回），更多设置留在下层；对局历史/
+       详情/牌型图鉴同理叠层，×/遮罩/Esc 只关最上层、逐级回上一级，
+       不再一关到底回首页。 */
+    let subpageFold = null;
+    function openSubPage(fold){
+      const mask = $('#subpage-mask'), bodyHost = $('#subpage-body'), title = $('#subpage-title');
+      if(!mask || !bodyHost || !fold) return;
+      if(subpageFold && subpageFold !== fold) closeSubPage(true);
+      const body = fold.querySelector('.fold-body');
+      const head = fold.querySelector('.fold-head');
+      const t = fold.querySelector('.fold-title');
+      if(title) title.textContent = t ? t.textContent : '';
+      if(body){ body.hidden = false; bodyHost.appendChild(body); }
+      fold.classList.add('open');
+      if(head) head.setAttribute('aria-expanded','true');
+      subpageFold = fold;
+      mask.classList.add('open');
+    }
+    function closeSubPage(instant){
+      const mask = $('#subpage-mask');
+      if(subpageFold){
+        const body = document.querySelector('#subpage-body .fold-body');
+        if(body){ body.hidden = true; subpageFold.appendChild(body); }
+        const head = subpageFold.querySelector('.fold-head');
+        if(head) head.setAttribute('aria-expanded','false');
+        subpageFold.classList.remove('open');
+        subpageFold = null;
+      }
+      if(mask) mask.classList.remove('open');
+    }
+    /* 绑定时折叠区尚未搬入更多 sheet（搬家在启动末段），故全绑、点击时判位置 */
+    $$('.fold-head').forEach(h=>{
+      h.addEventListener('click', e=>{
+        const fold = h.closest('.fold');
+        if(!fold || !h.closest('#more-mask')) return;
+        e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+        AudioFX.click();
+        openSubPage(fold);
+      }, true);
+    });
+    const subCloseBtn = $('#subpage-close');
+    if(subCloseBtn) subCloseBtn.addEventListener('click', ()=>{ AudioFX.click(); closeSubPage(); });
+    const subMaskEl = $('#subpage-mask');
+    if(subMaskEl) subMaskEl.addEventListener('click', e=>{ if(e.target === subMaskEl){ AudioFX.click(); closeSubPage(); } });
+    /* Esc 逐级返回：只关最上层（图鉴>总结算>历史>子页>更多设置） */
+    document.addEventListener('keydown', e=>{
+      if(e.key !== 'Escape') return;
+      const top = ['#rank-mask','#summary-mask','#history-mask','#subpage-mask']
+        .map(sel=>$(sel)).find(m=>m && m.classList.contains('open'));
+      if(top){
+        if(top.id === 'subpage-mask') closeSubPage();
+        else top.classList.remove('open');
+        AudioFX.click();
+        return;
+      }
+      const mm = $('#more-mask');
+      if(mm && mm.classList.contains('open')) closeMore();
+    });
+    /* 牌桌顶栏菜单：语音 / 离开收进菜单；点菜单外任意处关闭，选完即关 */
+    function closeGameMenu(){
+      const gm = $('#game-menu'); if(gm) gm.hidden = true;
+      const mb = $('#btn-menu'); if(mb) mb.setAttribute('aria-expanded','false');
+    }
+    /* 菜单出口按身份二选一（v5.1.0）：房主 / 单机走「结束本场 · 看总结算」，
+       客人 / 观战走「离开牌桌」——账本在房主手上，客人离开不做全场结算 */
+    function refreshGameMenuRows(){
+      const guestSide = Game.mode==='guest' || Game.spectating;
+      const settleRow = $('#btn-settle'), exitRow = $('#btn-exit'), transferRow = $('#btn-transfer');
+      if(settleRow) settleRow.hidden = guestSide;
+      if(exitRow) exitRow.hidden = !guestSide;
+      if(transferRow) transferRow.hidden = Game.mode!=='host';
+      /* v7.2.0 菜单常用设置与联机功能行（与更多设置同源 Prefs） */
+      const online = Game.mode==='host' || Game.mode==='guest';
+      const seated = online && !Game.spectating;
+      const show = (id,on)=>{ const el=$(id); if(el) el.hidden = !on; };
+      show('#btn-swap', seated);
+      show('#btn-to-spec', seated);
+      show('#btn-spec-join', online && Game.spectating);
+      show('#btn-kick', Game.mode==='host');
+      const ts = $('#theme-state');
+      if(ts) ts.textContent = (THEME_OPTS.find(o=>o.value===Prefs.data.tableTheme)||THEME_OPTS[0]).label;
+      const hs = $('#haptics-state'); if(hs) hs.textContent = Haptics.enabled ? '开' : '关';
+      const hm = $('#btn-haptics-menu'); if(hm){ hm.style.display = Haptics.supported ? '' : 'none';
+        hm.setAttribute('aria-pressed', String(Haptics.enabled)); }
+      const sw = $('#btn-swap .gm-label');
+      if(sw) sw.textContent = Game.swapMode ? '换到空位' : '换座位';
+    }
+    const menuBtn = $('#btn-menu');
+    if(menuBtn) menuBtn.addEventListener('click', e=>{
+      e.stopPropagation();
+      const gm = $('#game-menu'); if(!gm) return;
+      if(gm.hidden){ refreshGameMenuRows();
+        const lp = $('#log-panel'); if(lp) lp.classList.remove('open'); // v7.1.0 顶栏面板互斥
+        const ctb = $('#btn-chat-top'); if(ctb) ctb.setAttribute('aria-expanded','false');
+      }
+      gm.hidden = !gm.hidden;
+      menuBtn.setAttribute('aria-expanded', gm.hidden ? 'false' : 'true');
+      AudioFX.click();
+    });
+    document.addEventListener('pointerdown', e=>{
+      const gm = $('#game-menu'); if(!gm || gm.hidden) return;
+      if(e.target.closest('#game-menu') || e.target.closest('#btn-menu')) return;
+      closeGameMenu();
+    });
+    const voiceMenuBtn = $('#btn-voice'); if(voiceMenuBtn) voiceMenuBtn.addEventListener('click', closeGameMenu);
+    const exitMenuBtn = $('#btn-exit'); if(exitMenuBtn) exitMenuBtn.addEventListener('click', closeGameMenu);
+    const settleMenuBtn = $('#btn-settle'); if(settleMenuBtn) settleMenuBtn.addEventListener('click', closeGameMenu);
+    /* 顶栏菜单 · 音效行：一键静音/恢复（与设置行同走 toggleSound，状态经 setSound
+       同步回菜单行）；切换后不关菜单，让开/关状态当场可见 */
+    const soundMenuBtn = $('#btn-sound-menu'); if(soundMenuBtn) soundMenuBtn.addEventListener('click', ()=>toggleSound());
+    /* v7.2.0 菜单行绑定：主题轮换/震动与更多设置同源；换座（选座态再点=去空位）/观战互转/踢人 */
+    const themeMenuBtn = $('#btn-theme-menu');
+    if(themeMenuBtn) themeMenuBtn.addEventListener('click', ()=>{
+      const i = THEME_OPTS.findIndex(o=>o.value===Prefs.data.tableTheme);
+      const next = THEME_OPTS[(i+1)%THEME_OPTS.length].value;
+      Prefs.data.tableTheme = next; Prefs.save(); applyTableTheme(next);
+      buildAppearanceSegs(); refreshSettingsSummary(); refreshGameMenuRows(); AudioFX.click();
+    });
+    const hapMenuBtn = $('#btn-haptics-menu');
+    if(hapMenuBtn) hapMenuBtn.addEventListener('click', ()=>{
+      setHaptics(!Haptics.enabled); if(Haptics.enabled) Haptics.play('tap');
+      refreshSettingsSummary(); refreshGameMenuRows();
+    });
+    /* v7.2.1 选座态点空白处/Esc 取消：座位/等候筹码/菜单/横幅不算空白 */
+    document.addEventListener('pointerdown', e=>{
+      if(!Game.swapMode) return;
+      if(e.target.closest('.seat, #game-menu, #btn-menu, #swap-banner, #btn-swap')) return;
+      cancelSwapMode();
+    });
+    document.addEventListener('keydown', e=>{
+      if(e.key==='Escape' && Game.swapMode) cancelSwapMode();
+    });
+    const swapBtn = $('#btn-swap');
+    if(swapBtn) swapBtn.addEventListener('click', ()=>{ AudioFX.click();
+      if(Game.swapMode){ swapToEmpty(); closeGameMenu(); }
+      else { toggleSwapMode(); closeGameMenu(); } });
+    const specJoinBtn = $('#btn-spec-join');
+    if(specJoinBtn) specJoinBtn.addEventListener('click', ()=>{ AudioFX.click(); requestSpecJoin(); });
+    const toSpecBtn = $('#btn-to-spec');
+    if(toSpecBtn) toSpecBtn.addEventListener('click', ()=>{ AudioFX.click(); requestToSpec(); });
+    const kickBtn = $('#btn-kick');
+    if(kickBtn) kickBtn.addEventListener('click', ()=>{ AudioFX.click(); openKickPicker(); });
+    const roomCardEl = $('#room-card');
+    if(roomCardEl){
+      roomCardEl.addEventListener('click', e=>{ if(e.target.closest('#room-card-x')) return; rejoinFromCard(); });
+      roomCardEl.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); rejoinFromCard(); } });
+      const rcx = $('#room-card-x');
+      if(rcx) rcx.addEventListener('click', e=>{
+        e.stopPropagation();
+        /* v7.2.2 关闭平滑收起：先把高度/上距过渡到 0，下方内容随之上移，
+           再真正清除入口（减弱动效或已在收起时直接清除，不硬跳） */
+        const card = $('#room-card');
+        const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if(!card || card.hidden || card.classList.contains('closing') || reduce){
+          clearRoomCard(); toast('回房入口已关闭'); return;
+        }
+        card.classList.add('closing');
+        const done = ()=>{ card.classList.remove('closing'); clearRoomCard(); toast('回房入口已关闭'); };
+        if(!card.animate){ done(); return; }
+        const anim = card.animate([
+          { height:card.offsetHeight + 'px', marginTop:getComputedStyle(card).marginTop, opacity:1, borderWidth:'1px' },
+          { height:'0px', marginTop:'0px', opacity:0, borderWidth:'0px' },
+        ], { duration:240, easing:'cubic-bezier(.32,.72,0,1)', fill:'forwards' });
+        anim.onfinish = done; anim.oncancel = done;
+      });
+    }
+    refreshRoomCard();
+    /* 顶栏唯一入口（聊天钮）：点开记录/聊天覆盖层并直接落到聊天页（清未读）；
+       全部记录在同面板「对局记录」页签内一键可达，不再另设独立按钮；再点收起 */
+    const chatTopBtn = $('#btn-chat-top');
+    if(chatTopBtn) chatTopBtn.addEventListener('click', ()=>{
+      const lp = $('#log-panel'); if(!lp) return;
+      const open = lp.classList.toggle('open');
+      if(open) closeGameMenu(); // v7.1.0 顶栏面板互斥，不叠开
+      chatTopBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if(open){ syncPanelHeights(); selectLogTab(true); }
+      AudioFX.click();
+    });
+    $('#btn-join').addEventListener('click', ()=>{ if(!identityReady()) return; AudioFX.click(); guestJoin(); });
+    const specBtn1 = $('#btn-spectate'); if(specBtn1) specBtn1.addEventListener('click', ()=>{ if(!identityReady()) return; AudioFX.click(); guestJoinSpectate(); });
+    const specBtn2 = $('#btn-spectate2'); if(specBtn2) specBtn2.addEventListener('click', ()=>{ if(!identityReady()) return; AudioFX.click(); guestJoinSpectate(Game.lastJoinCode); });
+    const restoreBtn = $('#btn-restore'); if(restoreBtn) restoreBtn.addEventListener('click', ()=>{ AudioFX.click(); restoreRoom(); });
+    const discardBtn = $('#btn-discard-snap'); if(discardBtn) discardBtn.addEventListener('click', ()=>{ AudioFX.click(); clearRoomSnapshot(); refreshRestorePanel(); toast('已丢弃上次房间快照'); });
+    const modalShowBtn = $('#modal-show'); if(modalShowBtn){ modalShowBtn.addEventListener('pointerdown', ()=>AudioFX.pop()); modalShowBtn.addEventListener('click', ()=>{ doShowHand(); }); }
+    /* 房主关页/切后台前再存一次快照，覆盖最后一次状态变化之后的窗口 */
+    window.addEventListener('pagehide', ()=>{ if(Game.mode==='host') saveRoomSnapshot(); });
+    /* 复制成功态（v7.0.2）：按钮内变「已复制 ✓」约 1.6 秒恢复，不弹 toast；
+       只有失败（需手动抄链接）与 file:// 降级才用 toast 说清 */
+    const copyDoneTimers = new WeakMap();
+    function setCopyDone(btnSel, labSel, restore){
+      const btn = $(btnSel || '#btn-copy-invite'), lab = $(labSel || '#copy-invite-label');
+      if(!btn || !lab) return;
+      const st = copyDoneState();
+      lab.textContent = st.label;
+      btn.classList.add('copied');
+      clearTimeout(copyDoneTimers.get(btn));
+      copyDoneTimers.set(btn, setTimeout(()=>{
+        lab.textContent = restore || '复制邀请文案';
+        btn.classList.remove('copied');
+      }, st.holdMs));
+    }
+    /* v7.0.3：不再弹系统分享页，点按钮直接复制邀请文案+链接到剪贴板，
+       用户自己粘贴到微信等；file:// 无链接时复制房号文案（同风格） */
+    const copyInviteBtn = $('#btn-copy-invite');
+    if(copyInviteBtn) copyInviteBtn.addEventListener('click', async ()=>{
+      const code = Game.code;
+      const link = inviteLinkFor(code, location);
+      const room = { code, ante:(Game.settings && Game.settings.ante) || 10, hasPwd:!!Game.roomPassword };
+      const ok = await copyText(inviteCopyText(room, link, Math.random()));
+      if(ok) setCopyDone();
+      else toast('复制失败，请手动告诉朋友房号：' + code);
+    });
+    /* v7.0.1：「复制房号」已删，只留复制邀请文案 */
+    const openRank = ()=>{ $('#rank-mask').classList.add('open'); AudioFX.click(); };
+    const closeRank = ()=>{ $('#rank-mask').classList.remove('open'); AudioFX.click(); };
+    const br = $('#btn-rank'); if(br) br.addEventListener('click', openRank);
+    const br2 = $('#btn-rank2'); if(br2) br2.addEventListener('click', openRank);
+    const rc = $('#rank-close'); if(rc) rc.addEventListener('click', closeRank);
+    const rm = $('#rank-mask'); if(rm) rm.addEventListener('click', e=>{ if(e.target===rm) closeRank(); });
+    const toggleSound = ()=>{ setSound(!AudioFX.enabled); if(AudioFX.enabled) AudioFX.click(); refreshSettingsSummary(); };
+    $('#btn-sound').addEventListener('click', toggleSound);
+    /* v4.0 第二步 · 语音绑定：顶栏开关（默认关，单机置灰由 Voice.refreshUI 维护）；
+       PTT 按住说话（pointerdown 开轨道、松开/移出/取消即关）；静音只静远端声音 */
+    const voiceBtn = $('#btn-voice');
+    if(voiceBtn) voiceBtn.addEventListener('click', ()=>{ Voice.toggle(); });
+    const pttBtn = $('#btn-ptt');
+    if(pttBtn){
+      pttBtn.addEventListener('pointerdown', e=>{ e.preventDefault(); Voice.pttSet(true); });
+      ['pointerup','pointerleave','pointercancel'].forEach(ev=>pttBtn.addEventListener(ev, ()=>Voice.pttSet(false)));
+      pttBtn.addEventListener('contextmenu', e=>e.preventDefault());
+    }
+    const vmuteBtn = $('#btn-vmute');
+    if(vmuteBtn) vmuteBtn.addEventListener('click', ()=>{ AudioFX.click(); Voice.setMuted(!Voice.muted); });
+    const volSlider = $('#vol-slider');
+    if(volSlider) volSlider.addEventListener('input', ()=>{ const v = (parseInt(volSlider.value,10)||0)/100; AudioFX.setVolume(v); Prefs.data.vol = v; Prefs.save(); });
+    const hapBtn = $('#btn-haptics');
+    if(hapBtn) hapBtn.addEventListener('click', ()=>{ setHaptics(!Haptics.enabled); if(Haptics.enabled) Haptics.play('tap'); refreshSettingsSummary(); });
+    const ambBtn = $('#btn-ambience');
+    if(ambBtn) ambBtn.addEventListener('click', ()=>{
+      Prefs.data.ambience = !Prefs.data.ambience; Prefs.save();
+      ambBtn.textContent = Prefs.data.ambience ? '音景：开' : '音景：关';
+      ambBtn.setAttribute('aria-pressed', String(Prefs.data.ambience));
+      AudioFX.setAmbience(Prefs.data.ambience && AudioFX.enabled);
+      if(Prefs.data.ambience) AudioFX.click();
+      refreshSettingsSummary();
+    });
+    /* v3.13 记录面板 tab：对局记录 / 聊天切换；打开面板时若有未读聊天直接落到聊天 tab 并清未读 */
+    function selectLogTab(chat){
+      const tL = $('#lp-tab-log'), tC = $('#lp-tab-chat'), lL = $('#log-list'), lC = $('#chat-list');
+      if(!tL || !tC || !lL || !lC) return;
+      tL.classList.toggle('on', !chat); tC.classList.toggle('on', chat);
+      tL.setAttribute('aria-selected', String(!chat)); tC.setAttribute('aria-selected', String(chat));
+      lL.hidden = chat; lC.hidden = !chat;
+      if(!chat){ const lp=$('#log-panel'); if(lp) lp.classList.remove('chat-empty-state'); } // v7.3.0 空聊天收缩只作用于聊天页
+      if(chat){
+        Game.chatUnread = 0;
+        const badge = $('#chat-badge'); if(badge) badge.hidden = true;
+        const dot = $('#chat-top-dot'); if(dot) dot.hidden = true;
+        renderChatList();
+      }
+    }
+    const tabLogBtn = $('#lp-tab-log'); if(tabLogBtn) tabLogBtn.addEventListener('click', ()=>{ AudioFX.click(); selectLogTab(false); });
+    const tabChatBtn = $('#lp-tab-chat'); if(tabChatBtn) tabChatBtn.addEventListener('click', ()=>{ AudioFX.click(); selectLogTab(true); });
+    /* 记录/聊天面板点外关闭（与互动盘 / 结算页同一口径）：面板打开时点面板
+       外任意区域即收起，与再点聊天钮关闭同效；面板内点按与聊天钮本身不触发
+       本关闭——入口的开关语义由其 click 处理，pointerdown 阶段先行关闭会与之打架 */
+    document.addEventListener('pointerdown', e=>{
+      const lp = $('#log-panel'); if(!lp || !lp.classList.contains('open')) return;
+      if(e.target.closest('#log-panel') || e.target.closest('#btn-chat-top')) return;
+      lp.classList.remove('open');
+      const ctb = $('#btn-chat-top'); if(ctb) ctb.setAttribute('aria-expanded','false');
+    });
+    /* 互动盘：单一入口开 / 合整盘——表情、快捷短语、扔道具、发言输入同盘呈现，
+       不再并排两个开关；发送钮与回车同路（见下方 chat-send / chat-input 绑定） */
+    /* v7.4.0 面板高度：互动盘恢复原样大小（内容自适应，不再被拉到
+       菜单高）；右上角记录/聊天面板以菜单面板高度为基准——每次打开
+       按当刻菜单实高对齐（旧版 Game.panelH 只增不减、菜单行数变化
+       后面板比菜单还高，用户实测对不齐）。 */
+    function syncPanelHeights(){
+      const tray = $('#interact-tray');
+      if(tray){ tray.style.height = ''; tray.style.maxHeight = ''; }
+      const gm = $('#game-menu'); if(!gm) return;
+      /* v7.4.17：面板大小单机/联机一致——按单机菜单行集量高作基准，
+         联机多出的换座/踢人等行不再把面板撑高（房主曾 401 vs 单机 246） */
+      const realMode = Game.mode, realSpec = Game.spectating;
+      Game.mode = 'single'; Game.spectating = false;
+      if(typeof refreshGameMenuRows === 'function') refreshGameMenuRows();
+      const wasHidden = gm.hidden;
+      if(wasHidden){ gm.style.visibility = 'hidden'; gm.hidden = false; }
+      const h = gm.getBoundingClientRect().height;
+      if(wasHidden){ gm.hidden = true; gm.style.visibility = ''; }
+      Game.mode = realMode; Game.spectating = realSpec;
+      if(typeof refreshGameMenuRows === 'function') refreshGameMenuRows();
+      if(!h) return;
+      const lp = $('#log-panel'); if(lp){ lp.style.height = h + 'px'; lp.style.maxHeight = 'none'; }
+    }
+    const interactBtn = $('#btn-interact');
+    if(interactBtn) interactBtn.addEventListener('click', ()=>{
+      const tray = $('#interact-tray'); if(!tray) return;
+      renderEmojiBar();
+      tray.style.height = ''; tray.style.maxHeight = ''; // v7.4.0 恢复原样大小
+      tray.hidden = !tray.hidden;
+      interactBtn.setAttribute('aria-expanded', tray.hidden ? 'false' : 'true');
+      AudioFX.click();
+    });
+    /* 互动盘点外关闭：点盘外任意区域（牌桌 / 操作坞空白 / 顶栏等）即收起，
+       与点「互动」钮关闭同效；盘内点按与「互动」钮本身不触发本关闭 */
+    document.addEventListener('pointerdown', e=>{
+      const tray = $('#interact-tray'); if(!tray || tray.hidden) return;
+      if(e.target.closest('#interact-tray') || e.target.closest('#btn-interact')) return;
+      tray.hidden = true;
+      const ib = $('#btn-interact'); if(ib) ib.setAttribute('aria-expanded','false');
+    });
+    const chatSendBtn = $('#chat-send');
+    if(chatSendBtn) chatSendBtn.addEventListener('click', ()=>{ sendChat(); }); // v7.1.4 发送后收盘失焦，不再回焦重开键盘
+    const chatInp = $('#chat-input');
+    if(chatInp) chatInp.addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); sendChat(); } });
+    /* v4.0 本地跳过：对决呈现期间点桌面任意处（细条/详情
+       各有自己的处理），本端立刻跳到落定态——只动本端仪式时钟，
+       共享牌局与其他人的呈现不受影响；结果未到达时根本没有对决可跳，不猜结果 */
+    $('#table').addEventListener('pointerdown', e=>{
+      if(!duelActive()) return;
+      if(e.target.closest('.seat.me .cards')) return; // 自己牌面的点牌看牌 / 盖牌不被跳过吞掉
+      settleDuel();
+    });
+    /* 结算条三钮：查看结算 → 打开完整弹窗（详情页）；下一局 → 与弹窗同路；亮牌 → 与弹窗亮牌同路（doShowHand） */
+    const rsViewBtn = $('#rs-view');
+    if(rsViewBtn) rsViewBtn.addEventListener('click', ()=>{ AudioFX.click(); if(Game.view) showResultModal(Game.view); });
+    const rsNextBtn = $('#rs-next');
+    if(rsNextBtn) rsNextBtn.addEventListener('click', ()=>{ AudioFX.click(); hideResultStrip(); hideModal(); startNextHand(); });
+    const rsShowBtn = $('#rs-show');
+    if(rsShowBtn){
+      /* 按压即时反馈：pointerdown 先行一声 pop（与操作行 mkBtn 同一口径），
+         叠加 .btn:active 的缩放，点下去当刻就有反应，不等处理结果 */
+      rsShowBtn.addEventListener('pointerdown', ()=>AudioFX.pop());
+      rsShowBtn.addEventListener('click', ()=>{ doShowHand(); });
+    }
+    const rsRebuyBtn = $('#rs-rebuy');
+    if(rsRebuyBtn) rsRebuyBtn.addEventListener('click', ()=>{ AudioFX.click(); doAction({type:'rebuy'}); });
+    /* v4.0 武装选人态：点牌桌空白处（非座位）取消选人，回到普通操作态 */
+    $('#table').addEventListener('click', e=>{
+      if(Game.cmpArm){
+        if(e.target.closest('.seat')) return;
+        cancelArm(); AudioFX.click();
+        return;
+      }
+      // 扔道具待选态：点空桌取消（点座位由座位自身的 click 处理并 stopPropagation）
+      if(Game.propArm && !e.target.closest('.seat')){ cancelPropArm(); AudioFX.click(); }
+    });
+    /* 离开牌桌（客人 / 观战）：只清本地连接回首页，房主账本与房间不受影响 */
+    $('#btn-exit').addEventListener('click', ()=>{ AudioFX.click(); leaveToHome(); });
+    /* 结束本场（房主 / 单机）：打过至少 1 局就出全场总结算页，否则直接退 */
+    const settleBtn = $('#btn-settle');
+    if(settleBtn) settleBtn.addEventListener('click', ()=>{ AudioFX.click(); settleRoom(); });
+    const transferBtn = $('#btn-transfer');
+    if(transferBtn) transferBtn.addEventListener('click', ()=>{ AudioFX.click(); closeGameMenu(); openTransferPicker(); });
+    const peekBtn = $('#btn-summary-peek');
+    if(peekBtn) peekBtn.addEventListener('click', ()=>{ AudioFX.click(); closeGameMenu(); showSummaryPeek(); });
+    const sumCopyBtn = $('#summary-copy');
+    if(sumCopyBtn) sumCopyBtn.addEventListener('click', ()=>{ AudioFX.click(); copySummary(); });
+    // 总结算关闭（× 与点空白处同效，v5.4.8）：只摘弹窗回当前画面，
+    // 账单已自动保存，首页「更多设置」可回看，不离开牌局
+    const closeSummary = ()=>{
+      const mask = $('#summary-mask'); if(mask) mask.classList.remove('open');
+    };
+    const sumCloseBtn = $('#summary-close');
+    if(sumCloseBtn) sumCloseBtn.addEventListener('click', ()=>{ AudioFX.click(); closeSummary(); });
+    const sumMaskEl = $('#summary-mask');
+    if(sumMaskEl) sumMaskEl.addEventListener('click', e=>{
+      if(e.target !== sumMaskEl) return;
+      AudioFX.click(); closeSummary();
+    });
+    const sumHomeBtn = $('#summary-home');
+    if(sumHomeBtn) sumHomeBtn.addEventListener('click', ()=>{
+      AudioFX.click();
+      const mask = $('#summary-mask'); if(mask) mask.classList.remove('open');
+      if(Game.summaryPeek){ Game.summaryPeek = false; return; }
+      ['#history-mask','#subpage-mask'].forEach(sel=>{ const m = $(sel); if(m) m.classList.remove('open'); });
+      closeMore();
+      leaveToHome();
+    });
+    // v3.12 结算手动关闭：只摘弹窗（纯本地视图操作，不发任何联机消息、不开始下一局），
+    // 回到牌桌的本局已结束状态；弹窗内的亮牌机会随关闭结束，「下一局」仍是唯一开局入口
+    /* 结算弹窗关闭（× 与点弹窗外背景同效）：只摘弹窗回到已结束的牌桌，
+       结算条回到操作坞重新呈现；不发任何联机消息、不开始下一局 */
+    const closeResultModal = ()=>{
+      hideModal();
+      /* v7.2.5 结算期关弹窗恒回结算条（此前要求 resultStripHand 未被清：
+         点过「下一局」进人数不足弹窗、再回结算页关弹窗后，条不回来、
+         牌桌只剩菜单，又是一条卡住路径） */
+      if(Game.view && Game.view.phase==='ended') showResultStrip(Game.view);
+    };
+    const modalCloseBtn = $('#modal-close'); if(modalCloseBtn) modalCloseBtn.addEventListener('click', ()=>{
+      AudioFX.click(); closeResultModal();
+    });
+    const resultMask = $('#modal-mask');
+    if(resultMask) resultMask.addEventListener('click', e=>{
+      if(e.target !== resultMask) return;
+      AudioFX.click(); closeResultModal();
+    });
+    $('#modal-next').addEventListener('click', ()=>{ AudioFX.click(); hideModal(); startNextHand(); });
+    $$('#raise-row [data-jump]').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        if(!Game.view) return;
+        const meK = Game.view.players[Game.view.you]; const t = raiseTargets(Game.view.stake, Game.view.ante, !!(meK && meK.seen), Game.view.pot)[parseInt(b.dataset.jump,10)];
+        if(t != null) doAction({type:'raise', amount:t});
+      });
+    });
+    /* v7.3.4 加注内取消钮删除（用户定：点空白处就是关闭）：档位铺满整个操作区，点空白/Esc/再点加注关闭保留 */
+    /* v5.8.0 按压触感：主行动与常用控件按下即一记轻震（与按压缩放同拍），
+       只在震动开启且设备支持时生效；操作按钮已有各自的下注/比牌震感，不重复叠加 */
+    document.addEventListener('pointerdown', e=>{
+      if(e.target && e.target.closest && e.target.closest('.btn,.seg button,.gm-row,.fold-head,.more-link,.id-edit')) Haptics.play('tap');
+    }, { passive:true });
+    /* v5.9.0 自己手牌 3D 倾斜：指针在手牌上移动时朝指针微倾、光泽跟随；
+       委托监听（座位每帧重建不丢），减弱动效整段不挂；只写 CSS 变量 */
+    (function initOwnCardTilt(){
+      if(reducedMotion()) return;
+      let raf = 0, lastEl = null;
+      document.addEventListener('pointermove', e=>{
+        const cards = e.target && e.target.closest ? e.target.closest('.seat.me .cards') : null;
+        if(lastEl && lastEl !== cards){
+          lastEl.style.setProperty('--tiltx','0deg'); lastEl.style.setProperty('--tilty','0deg');
+          lastEl = null;
+        }
+        if(!cards) return;
+        lastEl = cards;
+        if(raf) return;
+        raf = requestAnimationFrame(()=>{
+          raf = 0;
+          const r = cards.getBoundingClientRect(); if(!r.width) return;
+          const nx = Math.max(-1, Math.min(1, ((e.clientX-r.left)/r.width-.5)*2));
+          const ny = Math.max(-1, Math.min(1, ((e.clientY-r.top)/r.height-.5)*2));
+          cards.style.setProperty('--tilty', (nx*7).toFixed(2)+'deg');
+          cards.style.setProperty('--tiltx', (-ny*5).toFixed(2)+'deg');
+          cards.style.setProperty('--sheen-x', Math.round((nx*.5+.5)*100)+'%');
+        });
+      }, { passive:true });
+    })();
+    // 启动先读偏好再初始化声音/震动层（默认：音效开 · 音量 0.8 · 震动开）
+    Prefs.load();
+    setTimeout(()=>{ const sk=document.getElementById('boot-loading'); if(sk) sk.remove(); }, 350);
+    Career.load();
+    applyDaypart(); setInterval(applyDaypart, 300000);
+    HandHistory.load();
+    AudioFX.vol = Prefs.data.vol;
+    Haptics.enabled = Prefs.data.haptics;
+    setSound(Prefs.data.sound);
+    if(volSlider) volSlider.value = String(Math.round(Prefs.data.vol*100));
+    if(hapBtn){ hapBtn.textContent = Prefs.data.haptics ? '震动：开' : '震动：关'; if(!Haptics.supported) hapBtn.style.display = 'none'; }
+    const ambBtn0 = $('#btn-ambience');
+    if(ambBtn0){ ambBtn0.textContent = Prefs.data.ambience ? '音景：开' : '音景：关'; ambBtn0.setAttribute('aria-pressed', String(Prefs.data.ambience)); }
+    applyCareerFrame();
+    /* 大道至简重构：把首页五个折叠区搬进「更多」sheet——节点搬家，已绑定的
+       折叠 / 分段选择器 / 摘要刷新全部按 ID 与节点引用工作，行为不变 */
+    [['#fold-host-set','#create-set-host'],['#fold-single-set','#sheet-single-set']].forEach(pair=>{
+      const el = $(pair[0]), host = $(pair[1]); if(el && host) host.appendChild(el);
+    });
+    ['#fold-mine','#fold-settings'].forEach(sel=>{
+      const el = $(sel), host = $('#sheet-rest'); if(el && host) host.appendChild(el);
+    });
+    const rulesEl = $('#fold-rules'), sheetEl = document.querySelector('#more-mask .modal.sheet');
+    if(rulesEl && sheetEl) sheetEl.appendChild(rulesEl);
+    const foldStore = $('#home-fold-store'); if(foldStore) foldStore.remove();
+    const hostFold = $('#fold-host-set');
+    if(hostFold){ hostFold.classList.add('open'); const b = hostFold.querySelector('.fold-body'); if(b) b.hidden = false; }
+    initSettingSegs();
+    applyTableTheme(Prefs.data.tableTheme);
+    applyCardBack(Prefs.data.cardBack);
+    applyFourColor(Prefs.data.fourColor);
+    buildAppearanceSegs(); refreshSettingsSummary();
+    updateHomeStats();
+    applyIdentityToHome();
+    // App 打开即首页（欢迎页已合一，首页为初始 active 屏）：身份区按有无存档
+    // 呈现——老用户见欢迎语 + 称号、「开始游戏」一键继续；新用户表单展开，
+    // 随机昵称 + 选头像在同一页一次完成。恢复房间面板随进页一并刷新
+    showIdentity(Prefs.data.name ? 'return' : 'first');
+    refreshRestorePanel();
+    applyInviteParam(); // 邀请链接客人：填房号 + 展开加入表单
+    // 联机组件（内联 PeerJS）未能初始化时，首页直接禁用联机入口并给出提示（真发不了牌就不给按钮）
+    if(typeof Peer === 'undefined'){
+      const pbc = $('#btn-create'); if(pbc) pbc.disabled = true;
+      const pbj = $('#btn-join'); if(pbj) pbj.disabled = true;
+      const pjo = $('#btn-join-open'); if(pjo) pjo.disabled = true;
+      const pm = $('#peer-missing'); if(pm) pm.style.display = '';
+    }
+    </script>

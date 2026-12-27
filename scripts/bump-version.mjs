@@ -2,8 +2,10 @@
 // 用法：node scripts/bump-version.mjs vX.Y.Z
 // 同步所有「当前版本」位置（见 TARGETS 清单）；CHANGELOG 历史条目、
 // 代码注释里的历史版本、PROTO_VERSION 一律不动。
+// src/ 存在时同步把 src/ 源分片里的同名位置一起改掉（保证 build.mjs --check 仍一致；
+// 单测临时副本只拷根文件时自动跳过 src 部分）。
 // 任一处没匹配上（或匹配数不符）立即报错退出、一个文件都不写，杜绝静默漏改。
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -45,6 +47,16 @@ const TARGETS = [
   ]],
 ];
 
+// src/ 源分片（index.html 由 scripts/build.mjs 从这些分片逐字节拼出，版本位置须两份同改）
+const SRC_TARGETS = [
+  ['src/03-body.html', [
+    [/class="app-version">(v\d+\.\d+\.\d+)</g, 1, '首页版本标签（src 分片）'],
+  ]],
+  ['src/04-arch-diag.html', [
+    [/const APP_VERSION = '(v\d+\.\d+\.\d+)'/g, 1, 'APP_VERSION（src 分片）'],
+  ]],
+];
+
 function semver(v){ return v.slice(1).split('.').map(Number); }
 function cmp(a, b){
   const x = semver(a), y = semver(b);
@@ -72,6 +84,26 @@ for(const [file, rules] of TARGETS){
   plans.push({ file, text, rules });
 }
 
+// src/ 存在才处理（CI 单测的临时副本只拷根文件，不拷 src/）
+const srcPlans = [];
+if(existsSync(join(root, 'src'))){
+  for(const [file, rules] of SRC_TARGETS){
+    let text;
+    try{ text = readFileSync(join(root, file), 'utf8'); }
+    catch(e){ fail(`读不到 ${file}：${e.message}（src/ 存在时版本位置须齐全）`); }
+    for(const [re, expect, label] of rules){
+      const hits = [...text.matchAll(re)];
+      if(hits.length !== expect)
+        fail(`${file}「${label}」匹配到 ${hits.length} 处，期望 ${expect} 处——分片结构变了，先修脚本清单再 bump`);
+      for(const h of hits){
+        if(h[1] !== current)
+          fail(`当前版本号不一致：${file}「${label}」是 ${h[1]}，根文件各处是 ${current}——先运行 node scripts/build.mjs 对齐再 bump`);
+      }
+    }
+    srcPlans.push({ file, text, rules });
+  }
+}
+
 if(cmp(next, current) <= 0)
   fail(`拒绝降级/同版：当前 ${current}，目标 ${next} 必须更大`);
 
@@ -86,6 +118,21 @@ for(const { file, text, rules } of plans){
   writeFileSync(join(root, file), out);
 }
 
+const srcChanged = [];
+for(const { file, text, rules } of srcPlans){
+  let out = text;
+  for(const [re, , label] of rules){
+    out = out.replace(re, (m, old) => m.replace(old, next));
+    srcChanged.push(`${file} · ${label}`);
+  }
+  writeFileSync(join(root, file), out);
+}
+
 console.log(`✓ 版本 ${current} → ${next}，共同步 ${changed.length} 处：`);
 for(const c of changed) console.log('  - ' + c);
+if(srcChanged.length){
+  console.log(`  并同步 src/ 源分片 ${srcChanged.length} 处：`);
+  for(const c of srcChanged) console.log('  - ' + c);
+  console.log('提醒：index.html 由 src/ 合成，升完可跑 node scripts/build.mjs --check 复核逐字节一致。');
+}
 console.log('提醒：CHANGELOG 新条目、README 单测条数仍需手动更新；PROTO_VERSION 未动。');

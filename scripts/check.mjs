@@ -31,8 +31,13 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 
-// 4) 文件完整性
-if (html.length > 100000) ok(`index.html 完整（${html.length} 字节）`);
+// 4) 文件完整性（并校验 index.html 与 src/ 源分片逐字节一致，防改了 src 忘合成）
+let srcBuildOk = true, srcBuildErr = '';
+try {
+  execFileSync(process.execPath, [new URL('./build.mjs', import.meta.url).pathname, '--check'], { stdio: ['ignore', 'pipe', 'pipe'] });
+} catch (e) { srcBuildOk = false; srcBuildErr = String(e.stderr || e.message || '').trim().split('\n')[0]; }
+if (html.length > 100000 && srcBuildOk) ok(`index.html 完整（${html.length} 字节）且与 src/ 源分片逐字节一致`);
+else if (html.length > 100000) bad(`index.html 与 src/ 源分片不一致（请运行 node scripts/build.mjs 重新合成）：${srcBuildErr}`);
 else bad(`index.html 过小（${html.length} 字节），疑似不完整`);
 
 // 1) 内联脚本语法：抽取无 src 的 <script> 段逐段 node --check

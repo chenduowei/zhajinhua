@@ -1,0 +1,59 @@
+    <script>
+    /* ================= v3.0 组件登记（ComponentRegistry） =================
+       每个界面单元是独立组件条目，渲染入口即现有渲染函数，状态统一经 gameStore 同步：
+       大厅 Lobby / 折叠区 Fold / 牌桌 Table / 座位 Seat / 比牌横幅 CompareBanner /
+       结算弹窗 ResultModal / 设置 Settings / 大厅座位名单 LobbySeats。 */
+    defineComponent('Lobby', { render: renderHostLobby });
+    defineComponent('LobbySeats', { selector:'#lobby-seats' });
+    defineComponent('Fold', { selector:'.fold' });
+    defineComponent('Table', { render: renderGame });
+    defineComponent('Seat', { selector:'.seat' });
+    defineComponent('Duel', { render: maybeShowDuel, hide: hideCompareBanner });
+    defineComponent('ResultModal', { render: showResultModal, hide: hideModal });
+    defineComponent('Settings', { render: refreshSettingsSummary });
+    </script>
+    <script>
+    /* PWA（v4.0.5 / v6.9.6 更新提示）：仅在真正的 HTTP/HTTPS 部署里注册 Service Worker——
+       添加到主屏幕后全屏启动、打开过一次后断网也能秒开。
+       新版就绪时不在对局中途强刷：仅在顶部亮出「刷新更新」细条，玩家点击后才向等待中的
+       SW 发 SKIP_WAITING，controllerchange 后再刷新页面（局中可打完本局再点）。
+       双击本地单文件（file://）时协议不符，整段直接跳过：不报错、不外链，单文件离线照常能玩。 */
+    if((location.protocol === 'http:' || location.protocol === 'https:') && 'serviceWorker' in navigator){
+      window.addEventListener('load', function(){
+        var bar = document.getElementById('sw-update');
+        var btn = document.getElementById('sw-update-btn');
+        var xBtn = document.getElementById('sw-update-x');
+        var dismissed = false;
+        if(xBtn) xBtn.addEventListener('click', function(){ dismissed = true; if(bar) bar.hidden = true; });
+        var waiting = null, reloading = false;
+        function showUpdateBar(worker){
+          if(!worker || !bar) return;
+          waiting = worker;
+          if(!dismissed) bar.hidden = false;
+        }
+        function watchInstalling(worker){
+          if(!worker) return;
+          worker.addEventListener('statechange', function(){
+            if(worker.state === 'installed' && navigator.serviceWorker.controller) showUpdateBar(worker);
+          });
+        }
+        navigator.serviceWorker.addEventListener('controllerchange', function(){
+          if(!reloading) return;
+          reloading = false;
+          location.reload();
+        });
+        if(btn) btn.addEventListener('click', function(){
+          if(waiting){ try{ waiting.postMessage({ type:'SKIP_WAITING' }); }catch(e){ reportErr('sw', e); } }
+          reloading = true;
+          setTimeout(function(){ if(reloading){ reloading = false; location.reload(); } }, 1500);
+        });
+        navigator.serviceWorker.register('./sw.js', { scope:'./' }).then(function(reg){
+          if(reg.waiting && navigator.serviceWorker.controller) showUpdateBar(reg.waiting);
+          if(reg.installing) watchInstalling(reg.installing);
+          reg.addEventListener('updatefound', function(){ watchInstalling(reg.installing); });
+        }).catch(function(e){ reportErr('sw', e); /* 环境不支持时静默降级，不影响玩法 */ });
+      });
+    }
+    </script>
+  </body>
+</html>

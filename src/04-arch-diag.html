@@ -1,0 +1,167 @@
+    <script>
+    'use strict';
+    /* ============================================================
+       v3.0 架构层（architecture layer）
+       本层先于所有业务脚本加载，只定义契约与基础设施，不碰 DOM、不碰网络：
+       1) 阶段枚举 + 集中状态机 PhaseMachine（游戏流程阶段单点管理）
+       2) P2P 协议类型 MSG + Protocol 守卫（判别联合的运行时等价物，收发共用一份）
+       3) 统一 store（组件经 store 读状态渲染，替代散落的全局可变引用）
+       4) 组件注册表 defineComponent / ComponentRegistry（组件在文末统一登记）
+       类型以 JSDoc @typedef 表达（判别联合按 t 字段区分），与 TypeScript 写法一一对应。
+       ============================================================ */
+    /* ============================================================
+       v6.9.6 诊断日志（极轻量，绝不抛错、不弹窗、不影响玩法）
+       window.__zjhErrLog 环形缓冲只留最近 30 条 { ts, tag, msg }，
+       配合全局 error / unhandledrejection 监听与 reportErr(tag, err)。
+       排查时在控制台看 __zjhErrLog 即可；日志只走 console.warn。
+       ============================================================ */
+    /* @diag-begin */
+    window.__zjhErrLog = window.__zjhErrLog || [];
+    function reportErr(tag, err){
+      try{
+        const e = err;
+        const msg = (e && (e.stack || e.message)) ? String(e.stack || e.message) : String(e);
+        const log = window.__zjhErrLog;
+        log.push({ ts: Date.now(), tag: String(tag || 'err'), msg: msg.slice(0, 300) });
+        if(log.length > 30) log.splice(0, log.length - 30);
+        if(window.console && typeof window.console.warn === 'function') window.console.warn('[zjh:' + (tag || 'err') + ']', msg);
+      }catch(_e){ /* 诊断自身绝不抛错 */ }
+    }
+    if(typeof window !== 'undefined' && window.addEventListener){
+      window.addEventListener('error', function(ev){
+        if(!ev) return;
+        reportErr('window', ev.error || ev.message || 'error');
+      });
+      window.addEventListener('unhandledrejection', function(ev){
+        reportErr('promise', (ev && ev.reason) || 'rejection');
+      });
+    }
+    /* @diag-end */
+    /**
+     * @typedef {{r:number, s:number}} Card
+     * @typedef {{cat:number, tie:number[], label:string, is235:boolean, flush:boolean}} HandEval
+     * @typedef {{type:'look'}|{type:'call'}|{type:'fold'}|{type:'raise', amount:number}|{type:'compare', target:number}} GameAction
+     * @typedef {{t:MSG.HELLO, name:string, pwd:string, avatar?:string, spectate?:boolean}
+     *         | {t:MSG.ACTION, act:GameAction}
+     *         | {t:MSG.SHOWHAND}
+     *         | {t:MSG.CHAT, text:string}
+     *         | {t:MSG.PROP, prop:string, target:number}
+     *         | {t:MSG.VOICE, on:boolean}
+     *         | {t:MSG.EMOJI, emoji:string}} ClientMessage
+     * @typedef {{t:MSG.WELCOME, code:string, seat:number, settings:object, hasPwd:boolean, spectate?:boolean}
+     *         | {t:MSG.JOIN_DENIED, reason:string}
+     *         | {t:MSG.ROOMFULL} | {t:MSG.TOAST, msg:string}
+     *         | {t:MSG.LOBBY, roster:object[], spectators?:object[], code:string, settings:object, hasPwd:boolean}
+     *         | {t:MSG.GAMESTART} | {t:MSG.STATE, view:object}
+     *         | {t:MSG.CHAT, seat:number, name:string, text:string, spec?:boolean}
+     *         | {t:MSG.PROP, seat:number, target:number, prop:string}
+     *         | {t:MSG.VOICE, list:Array<{id:string, seat:number}>}
+     *         | {t:MSG.EMOJI, seat:number, emoji:string, name?:string, spec?:boolean}} HostMessage
+     */
+    const ZJH_ARCH = Object.freeze({ version:'3.0', form:'single-file static', framework:'none (component/store architecture in vanilla JS + JSDoc types)', glass:'CSS backdrop-filter' });
+    /* 游戏流程阶段枚举：大厅 / 等待 / 发牌 / 下注 / 比牌仪式 / 结算摊牌 / 结算 / 解散 */
+    const PHASE = Object.freeze({
+      LOBBY:'lobby', WAITING:'waiting', DEALING:'dealing', BETTING:'betting',
+      COMPARE:'compare', SHOWDOWN:'showdown', SETTLED:'settled', DISSOLVED:'dissolved',
+    });
+    /* 引擎内部阶段（纯逻辑层，与 UI 阶段解耦，值与历史版本保持一致） */
+    const ENGINE_PHASE = Object.freeze({ IDLE:'idle', PLAYING:'playing', ENDED:'ended' });
+    /* 阶段迁移集中管理：合法迁移表只有这一份，derive() 是 view → UI 阶段的唯一推导点 */
+    const PhaseMachine = {
+      TRANSITIONS: Object.freeze({
+        lobby:['waiting','dissolved'], waiting:['dealing','dissolved'],
+        dealing:['betting'], betting:['compare','betting','showdown','settled'],
+        compare:['betting','showdown','settled'], showdown:['settled'],
+        settled:['dealing','lobby','dissolved'], dissolved:['lobby'],
+      }),
+      can(from, to){ return (this.TRANSITIONS[from] || []).includes(to); },
+      derive(view, ctx){
+        if(!view) return PHASE.LOBBY;
+        if(view.phase === ENGINE_PHASE.ENDED) return PHASE.SETTLED;
+        if(view.phase === ENGINE_PHASE.PLAYING){
+          if(ctx && ctx.compareShowing) return PHASE.COMPARE;
+          return PHASE.BETTING;
+        }
+        return PHASE.WAITING;
+      },
+    };
+    function uiPhaseOf(view){
+      return PhaseMachine.derive(view, { compareShowing: duelActive() });
+    }
+    /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
+    /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
+    const APP_VERSION = 'v7.4.20';
+    /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
+       线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
+       客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
+    const PROTO_VERSION = 'v7.2.0';
+    function protoVersionOk(ver){ return ver === PROTO_VERSION; }
+    const MSG = Object.freeze({
+      HELLO:'hello', WELCOME:'welcome', STATE:'state', ACTION:'action',
+      JOIN_DENIED:'join-denied', LOBBY:'lobby', GAMESTART:'gamestart',
+      EMOJI:'emoji', TOAST:'toast', ROOMFULL:'roomfull', SHOWHAND:'showhand', CHAT:'chat',
+      PROP:'prop', VOICE:'voice', SUMMARY:'summary',
+      /* 房主转让（v5.6.0）：OFFER 房主→目标客人（带全桌账本状态）/ REPLY 客人→房主
+         （接受带新房号）/ MOVE 房主→全员（新房号自动重连）/ CANCEL 房主→目标（取消） */
+      TRANSFER_OFFER:'transfer-offer', TRANSFER_REPLY:'transfer-reply',
+      TRANSFER_MOVE:'transfer-move', TRANSFER_CANCEL:'transfer-cancel',
+      /* v7.2.0 联机功能包：客人→房主 ROOM_REQ（换座/换座回复/观战入座申请/转观战），
+         房主→客人 ROOM_EVT（换座询问/座位变更/被踢/转观战生效/申请结果）。房主按连接认座校验，
+         载荷不含牌面；协议升版后旧版客人握手即被拒并提示刷新（既有 version 路径） */
+      ROOM_REQ:'room-req', ROOM_EVT:'room-evt',
+    });
+    /* v7.2.0 纯逻辑（单测直跑）：换座合法性 / 回房卡片有效期（v7.2.4 删暂离托管） */
+    const RoomLogic = {
+      canSwap(phase, from, target, count, maxSeats){
+        if(phase==='lobby') return '等候区不能换座，开局后局间再换';
+        if(phase==='playing') return '局中不能换座，打完这局再换';
+        if(!Number.isInteger(from) || from<0 || from>=count) return '你不在座位上';
+        if(target===-1) return count<maxSeats ? '' : '座位已满，没有空位';
+        if(!Number.isInteger(target) || target<0 || target>=count) return '目标座位不存在';
+        if(target===from) return '已经在这个座位了';
+        return '';
+      },
+      roomCardOk(card, now){
+        return !!(card && typeof card.code==='string' && /^\d{4}$/.test(card.code)
+          && Number.isFinite(card.at) && now-card.at>=0 && now-card.at<3*60*60*1000);
+      },
+    };
+    const Protocol = {
+      CLIENT_TYPES: new Set([MSG.HELLO, MSG.ACTION, MSG.EMOJI, MSG.SHOWHAND, MSG.CHAT, MSG.PROP, MSG.VOICE, MSG.TRANSFER_REPLY, MSG.ROOM_REQ]),
+      HOST_TYPES: new Set([MSG.WELCOME, MSG.JOIN_DENIED, MSG.ROOMFULL, MSG.TOAST, MSG.LOBBY, MSG.GAMESTART, MSG.STATE, MSG.EMOJI, MSG.CHAT, MSG.PROP, MSG.VOICE, MSG.SUMMARY, MSG.TRANSFER_OFFER, MSG.TRANSFER_MOVE, MSG.TRANSFER_CANCEL, MSG.ROOM_EVT]),
+      /* v4.0 第二步 · 扔道具入站校验：道具种类只认白名单（egg/flower/kiss），
+         目标必须是合法座位下标；与聊天同一口径——非法一律由房主丢弃不中转 */
+      PROP_KINDS: new Set(['egg','flower','kiss','tomato','beer']), // v6.7.0
+      isProp(p, target, seatCount){
+        return this.PROP_KINDS.has(p) && Number.isInteger(target) && target >= 0 && target < seatCount;
+      },
+      /* v3.13 聊天文本入站校验：必须是字符串、去空白后非空、按字数（Array.from 计字）≤15
+         （v7.3.9 用户定：打字互动限 15 字，长文气泡曾翻到手牌下方），
+         与客户端输入上限同一口径；超限/非法一律由房主丢弃，不进中转分发 */
+      isChatText(s){ return typeof s === 'string' && s.trim().length > 0 && Array.from(s.trim()).length <= 15; },
+      isClientMessage(m){ return !!m && this.CLIENT_TYPES.has(m.t); },
+      isHostMessage(m){ return !!m && this.HOST_TYPES.has(m.t); },
+      isAction(a){
+        if(!a || typeof a.type !== 'string') return false;
+        if(a.type === 'raise') return Number.isFinite(a.amount) && a.amount > 0;
+        if(a.type === 'compare') return Number.isInteger(a.target);
+        // v5.1.0：补码是合法动作（无参数）——房主收到后走引擎 rebuyChips 校验并记账
+        return ['look','call','fold','rebuy','borrow'].includes(a.type);
+      },
+    };
+    /* 统一 store：状态单点持有 + 订阅通知；组件渲染入口 renderGame 每次渲染同步写入 */
+    function createStore(initial){
+      let state = Object.assign({}, initial);
+      const subs = new Set();
+      return {
+        get(){ return state; },
+        set(patch){ state = Object.assign({}, state, patch); subs.forEach(f=>{ try{ f(state); }catch(e){ reportErr('store', e); } }); },
+        subscribe(f){ subs.add(f); return ()=>subs.delete(f); },
+      };
+    }
+    const gameStore = createStore({ view:null, uiPhase:PHASE.LOBBY });
+    /* 组件注册：各 UI 组件在文末登记为独立条目（名称 → 渲染入口），划分与页面结构一一对应 */
+    const ComponentRegistry = {};
+    function defineComponent(name, def){ const c = Object.assign({ name }, def||{}); ComponentRegistry[name] = c; return c; }
+    </script>
+
