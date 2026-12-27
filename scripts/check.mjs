@@ -31,8 +31,13 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 
-// 4) 文件完整性
-if (html.length > 100000) ok(`index.html 完整（${html.length} 字节）`);
+// 4) 文件完整性（并校验 index.html 与 src/ 源分片逐字节一致，防改了 src 忘合成）
+let srcBuildOk = true, srcBuildErr = '';
+try {
+  execFileSync(process.execPath, [new URL('./build.mjs', import.meta.url).pathname, '--check'], { stdio: ['ignore', 'pipe', 'pipe'] });
+} catch (e) { srcBuildOk = false; srcBuildErr = String(e.stderr || e.message || '').trim().split('\n')[0]; }
+if (html.length > 100000 && srcBuildOk) ok(`index.html 完整（${html.length} 字节）且与 src/ 源分片逐字节一致`);
+else if (html.length > 100000) bad(`index.html 与 src/ 源分片不一致（请运行 node scripts/build.mjs 重新合成）：${srcBuildErr}`);
 else bad(`index.html 过小（${html.length} 字节），疑似不完整`);
 
 // 1) 内联脚本语法：抽取无 src 的 <script> 段逐段 node --check
@@ -509,8 +514,11 @@ if (swSource.includes(`const VERSION = '${VERSION}'`)) ok(`sw.js 版本与 VERSI
 else bad(`sw.js 版本未同步为 ${VERSION}（离线缓存不会随发版刷新）`);
 if (/caches\.open\(CACHE\)[\s\S]{0,120}addAll\(SHELL\)/.test(swSource)) ok('sw.js 安装时缓存 app shell');
 else bad('sw.js 未缓存 app shell（断网无法秒开）');
-if (/SHELL = \[[^\]]*'\.\/'[^\]]*'\.\/index\.html'[^\]]*'\.\/manifest\.webmanifest'/.test(swSource)) ok('sw.js 缓存清单含 ./ 与 ./index.html 与 manifest');
-else bad('sw.js 缓存清单不完整');
+const shellLine = (swSource.match(/const SHELL = \[[^\]]*\];/) || [''])[0];
+if (shellLine.includes("'./index.html'") && shellLine.includes("'./manifest.webmanifest'") && !shellLine.includes("'./'")
+    && !/cache\.put\(/.test(swSource.slice(swSource.indexOf("self.addEventListener('fetch'"))))
+  ok('sw.js 缓存清单只留 ./index.html 一份首页（不再重复缓存 ./，与 manifest 同列），命中缓存不回源覆盖版本缓存');
+else bad('sw.js 缓存清单应只含 ./index.html 与 manifest（不得重复列 ./），且 fetch 命中缓存不得 cache.put 覆盖版本缓存');
 if (/caches\.keys\(\)[\s\S]{0,200}startsWith\('zjh-'\)[\s\S]{0,80}caches\.delete/.test(swSource)) ok('sw.js 版本更新时清掉旧缓存');
 else bad('sw.js 未清理旧版本缓存');
 if (/if \(req\.method !== 'GET'\) return;/.test(swSource) && /url\.origin !== self\.location\.origin/.test(swSource))

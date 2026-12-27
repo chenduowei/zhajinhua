@@ -1,0 +1,68 @@
+name: deploy-cloudbase
+
+# 腾讯云 CloudBase 国内入口自动同步（见 README「腾讯云 CloudBase 自动同步」）。
+# 仅在 push 到 main 或手动 workflow_dispatch 触发；PR 不部署、不碰密钥。
+# 仓库未配置 TCB_* 三个 Secrets 时，guard 步骤给出 notice 并跳过后续步骤（工作流仍成功）。
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: cloudbase-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      TCB_ENV_ID: ${{ secrets.TCB_ENV_ID }}
+      TCB_SECRET_ID: ${{ secrets.TCB_SECRET_ID }}
+      TCB_SECRET_KEY: ${{ secrets.TCB_SECRET_KEY }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check CloudBase secrets
+        id: guard
+        run: |
+          if [ -z "$TCB_ENV_ID" ] || [ -z "$TCB_SECRET_ID" ] || [ -z "$TCB_SECRET_KEY" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=CloudBase 未配置::未配置 TCB_ENV_ID / TCB_SECRET_ID / TCB_SECRET_KEY，跳过 CloudBase 部署（不影响 CI 与 GitHub Pages）。"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "CloudBase 密钥已配置，开始同步静态站点。"
+          fi
+
+      - name: Setup Node.js
+        if: steps.guard.outputs.ready == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 20
+
+      - name: Verify single-file build is in sync
+        if: steps.guard.outputs.ready == 'true'
+        run: node scripts/build.mjs --check
+
+      - name: Stage static site
+        if: steps.guard.outputs.ready == 'true'
+        run: |
+          mkdir -p dist
+          cp index.html sw.js manifest.webmanifest \
+             icon-180-v3.png icon-192-v3.png icon-512-v3.png icon-maskable-512-v3.png \
+             dist/
+          ls -la dist
+
+      - name: Install CloudBase CLI
+        if: steps.guard.outputs.ready == 'true'
+        run: npm install -g @cloudbase/cli
+
+      - name: Login to CloudBase
+        if: steps.guard.outputs.ready == 'true'
+        run: tcb login --apiKeyId "$TCB_SECRET_ID" --apiKey "$TCB_SECRET_KEY"
+
+      - name: Deploy to CloudBase static hosting
+        if: steps.guard.outputs.ready == 'true'
+        run: tcb hosting deploy ./dist -e "$TCB_ENV_ID" --concurrency 20 --retry-count 3

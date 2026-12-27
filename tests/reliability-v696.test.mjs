@@ -304,6 +304,11 @@ test('PWA 更新确认（v6.9.6）：sw.js 安装不自动 skipWaiting，只认�
   const installBlock = sw.slice(sw.indexOf("self.addEventListener('install'"), sw.indexOf("self.addEventListener('activate'"));
   assert.ok(!/skipWaiting\(\)/.test(installBlock), 'install 里不再自动 skipWaiting');
   assert.match(installBlock, /addAll\(SHELL\)/, '安装仍会缓存 app shell');
+  assert.match(sw, /const SHELL = \['\.\/index\.html'/, 'SHELL 首页只缓存 ./index.html 一份（不再重复列 ./）');
+  assert.ok(!/const SHELL = \[[^\]]*'\.\/'/.test(sw), 'SHELL 不含重复的 ./ 条目');
+  const fetchBlock = sw.slice(sw.indexOf("self.addEventListener('fetch'"));
+  assert.ok(!/cache\.put\(/.test(fetchBlock), '命中缓存不再后台 fetch + cache.put 覆盖版本缓存');
+  assert.match(fetchBlock, /cache\.match\('\.\/index\.html', \{ ignoreSearch: true \}\)/, '首页导航（./、./?room=…）统一命中缓存的 ./index.html');
   assert.match(html, /reg\.waiting && navigator\.serviceWorker\.controller\) showUpdateBar/, '页面载入时已有 waiting 也亮条');
   assert.match(html, /updatefound/, '页面监听 updatefound');
   assert.match(html, /controllerchange/, '页面监听 controllerchange 后刷新');
