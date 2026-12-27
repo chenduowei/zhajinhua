@@ -8,8 +8,8 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('7-8 人空间重分配：名牌回 max-content 贴合收内空，舱高/间隙加大', () => {
   assert.match(html, /v7\.2\.4 7-8 人空间重分配/);
-  assert.match(html, /\.table\[data-seats="8"\] \.seat\{[^}]*height:138px;[^}]*--bet-bottom:48px;/);
-  assert.match(html, /\.table\[data-seats="8"\] \.seat\.me\{[^}]*height:156px;[^}]*--bet-bottom:50px;/);
+  assert.match(html, /\.table\[data-seats="8"\] \.seat\{[^}]*height:132px;[^}]*--bet-bottom:46px;/);
+  assert.match(html, /\.table\[data-seats="8"\] \.seat\.me\{[^}]*height:150px;[^}]*--bet-bottom:48px;/);
   assert.match(html, /\.table\[data-seats="8"\] \.seat \.plate,[^}]*width:max-content; height:40px;/);
   assert.match(html, /@media \(max-width:640px\) and \(orientation:portrait\)\{[\s\S]*?\.table\[data-seats="8"\] \.seat\{[^}]*height:104px;[^}]*--bet-bottom:40px;/);
   assert.match(html, /\.table\[data-seats="8"\] \.seat \.pcard\{ --w:42px; \}/);
