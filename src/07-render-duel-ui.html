@@ -1806,7 +1806,10 @@
          余筹（v7.4.12）一并撤下；观战/未入局只报局数。按钮不变。 */
       const meRs = view.players[view.you];
       const myNetRs = meRs && meRs.inHand ? (meRs.potWon||0) - (meRs.totalBet||0) : null;
-      $('#rs-text').innerHTML = `<span class="rs-extra">第 ${view.handId} 局${myNetRs != null ? ' · 你 ' + (myNetRs>0?'+':'') + myNetRs : ''}</span>`;
+      /* v7.4.25 桌面结算条补余筹（新信息填空，不复制顶部赢家信息；
+         手机 CSS 隐藏 .rs-remain，保 v7.4.13 简洁口径） */
+      const remainRs = meRs && view.you >= 0 ? `<span class="rs-remain"> · 余 ${meRs.chips}</span>` : '';
+      $('#rs-text').innerHTML = `<span class="rs-extra">第 ${view.handId} 局${myNetRs != null ? ' · 你 ' + (myNetRs>0?'+':'') + myNetRs : ''}${remainRs}</span>`;
       const showBtn = $('#rs-show');
       if(showBtn) showBtn.hidden = !viewCanShowHand(view);
       /* 补码随条同行（v5.1.0）：本人筹码不够下一局底注时，结算条上直接给「补码 +带入」，

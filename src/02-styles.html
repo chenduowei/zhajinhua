@@ -6426,4 +6426,52 @@
       @media (max-width:340px){
         .seat-hand-label.merged .hand-label{ font-size:11.5px; padding:.12rem .55rem; }
       }
+      /* v7.4.25 桌面六条（用户实测逐条量后定版）：
+         1) 结算名单手牌与顶部赢家手牌同宽同隙同中心：旧行名字列
+            1fr、身份签 auto，赢家行手牌中心被签挤偏 44px，与顶部
+            中心差 70px。桌面改定宽列（名字/身份签 minmax 双 1fr
+            平分余宽，弹窗有无滚动条中心都不漂），手牌列 111px
+            与顶部三牌（33×3+6×2）严丝合缝对齐。
+         2) 结算条桌面补「余 X」余筹（新信息，不复制顶部赢家信息；
+            条宽 620、原文案仅约 110px、按钮约 160px，中段空约
+            320px，余筹是下一步决策要用的数）。手机不加，保简洁。
+         3) 打字气泡桌面放宽到 15 字一行：旧限宽 10em 使 15 字
+            折成 10+5 两行（高 44px），桌面空间够，限宽 15.5em
+            一行读完（高约 28px）；落位 flip/shift 避让不变。
+         4) 短语钮文字上下居中：旧桌面 padding 5px 把 17px 行盒
+            塞进 26px 钮，文字上空 8px、下空 1px。改 inline-flex
+            居中 + line-height:1，桌面高 28px 与表情钮同高同线。
+         5) 顶部比牌/判定药丸按文字自适应宽：旧 flex:1 与两侧
+            spacer 平分余宽，短文案也被拉到 400–540px。改
+            flex:0 1 auto + fit-content，spacer 独占余宽居中，
+            长文案仍受 max-width 封顶换行、不挤顶栏两侧。
+         6) 桌面 7–8 人三件套收紧：实测手牌—药丸 11.2px、药丸—
+            名牌 8px（≤6 人为 3.8/5px），确实偏松。座位舱 -6px、
+            药丸上移，收至约 7.2/6px（自己 9.2/6px），仍比
+            ≤6 人宽松、呼吸感不丢；1600 档同理 -8px 收至
+            约 6.6/7px（自己 8.6/7px）。手机/iPad 不动。 */
+      @media (min-width:641px){
+        .sd-row{ grid-template-columns:26px minmax(147.5px,1fr) 111px 46px minmax(66.5px,1fr) 54px; }
+        .sd-cards{ gap:6px; justify-content:center; }
+        .seat .bubble.chat{ max-width:calc(15.5em + 1.2rem); }
+        .interact-tray .phrase-btn{
+          display:inline-flex; align-items:center; justify-content:center;
+          height:28px; min-height:28px; padding:1px 10px 0; line-height:1; }
+        .duel-pill{ flex:0 1 auto; width:fit-content; }
+      }
+      @media (max-width:640px){
+        .result-strip .rs-remain{ display:none; }
+      }
+      @media (min-width:1024px){
+        .table[data-seats="7"] .seat,.table[data-seats="8"] .seat{
+          height:132px; margin-top:-66px; --bet-bottom:46px; }
+        .table[data-seats="7"] .seat.me,.table[data-seats="8"] .seat.me{
+          height:150px; margin-top:-75px; --bet-bottom:48px; }
+      }
+      @media (min-width:1600px){
+        .table[data-seats="7"] .seat,.table[data-seats="8"] .seat{
+          height:140px; margin-top:-70px; --bet-bottom:49px; }
+        .table[data-seats="7"] .seat.me,.table[data-seats="8"] .seat.me{
+          height:158px; margin-top:-79px; --bet-bottom:51px; }
+      }
 </style>
