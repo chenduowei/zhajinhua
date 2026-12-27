@@ -47,7 +47,7 @@
           reloading = true;
           setTimeout(function(){ if(reloading){ reloading = false; location.reload(); } }, 1500);
         });
-        navigator.serviceWorker.register('./sw.js', { scope:'./' }).then(function(reg){
+        navigator.serviceWorker.register('./sw.js', { scope:'./', updateViaCache:'none' }).then(function(reg){
           if(reg.waiting && navigator.serviceWorker.controller) showUpdateBar(reg.waiting);
           if(reg.installing) watchInstalling(reg.installing);
           reg.addEventListener('updatefound', function(){ watchInstalling(reg.installing); });
