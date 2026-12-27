@@ -1,5 +1,5 @@
-/* 炸金花 · 轻量 Service Worker（v7.4.27）
- * v7.4.27：客人换座/局中申请入座排队/更新条局中暂缓/手机结算行高收回。
+/* 炸金花 · 轻量 Service Worker（v7.4.28）
+ * v7.4.28：房主站起转观战只提示一条，原因并入转让流程。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
  * 双击本地单文件（file://）时根本不会走到这里——单文件离线玩法零影响。
@@ -18,7 +18,7 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.4.27';
+const VERSION = 'v7.4.28';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./index.html', './manifest.webmanifest', './icon-180-v3.png', './icon-192-v3.png', './icon-512-v3.png', './icon-maskable-512-v3.png'];
 
