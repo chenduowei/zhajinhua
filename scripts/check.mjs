@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.4.21';
+const VERSION = 'v7.4.22';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -613,8 +613,8 @@ else bad('名牌仍可横向溢出（压到邻座的牌）');
 // 18.5 气泡退到第二层：深色玻璃、弃牌后收起
 if (/\.seat \.bubble\{[\s\S]{0,320}?background:linear-gradient\(180deg, rgba\(9,26,17,\.90\)/.test(html)) ok('行动气泡为深色玻璃（桌面不再撒米白药丸）');
 else bad('行动气泡仍是米白药丸');
-if (html.includes('.seat.folded .bubble:not(.emoji):not(.chat){ display:none; }')) ok('已弃牌座位只藏行动气泡（表情/聊天气泡保留，v5.3.0）');
-else bad('弃牌座位气泡规则不对');
+if (!html.includes('.seat.folded .bubble:not(.emoji):not(.chat){ display:none; }')) ok('弃牌气泡常驻最近一次动作（v7.4.22）');
+else bad('弃牌座位气泡仍被藏');
 if (html.includes('.seat.pos-top .bubble.chat{ max-width:calc(14.2em + 1.2rem)') && html.includes('.seat.pos-top.has-hlabel .bubble{ top:-9px; }') && html.includes("' pos-tl'"))
   ok('上方座位气泡防裁切：聊天放宽两行、挂牌型标签时侧移并排（v6.6.0）');
 else bad('上方座位气泡仍可能顶进顶栏被裁');
@@ -833,9 +833,9 @@ if (/\.seat \.pcard, \.seat\.me \.pcard\{ --w:48px; \}/.test(html)
   && /\.seat \.pcard, \.seat\.me \.pcard\{ --w:36px; \}/.test(html))
   ok('所有座位手牌等大（桌面 48 / 手机 36，v5.4.0 再加大一档）');
 else bad('手牌大小仍不一致');
-if (/\.seat\.folded \.bubble:not\(\.emoji\):not\(\.chat\)\{ display:none; \}/.test(html))
-  ok('弃牌后可发表情 / 文字（只藏行动气泡，互动气泡照常显示）');
-else bad('弃牌座位仍藏互动气泡');
+if (!/\.seat\.folded \.bubble:not\(\.emoji\):not\(\.chat\)\{ display:none; \}/.test(html))
+  ok('弃牌后行动/表情/文字气泡同槽轮换显示（v7.4.22）');
+else bad('弃牌座位仍藏气泡');
 if (/@media \(min-width:1024px\)\{[\s\S]{0,300}?\.seat \.plate \.nm\{ font-size:14px; font-weight:800; \}/.test(html))
   ok('桌面文字胶囊加大加粗（≥1024 名牌 14/800、标签与下注 12/800）');
 else bad('桌面文字未加大');
@@ -1437,9 +1437,9 @@ else bad('v6.10.0 改动 PROTO_VERSION（不应踢掉老页面玩家）');
 // v6.10.1 牌桌设计十项
 if (/\.interact-tray\{ bottom:calc\(100% \+ 8px\)/.test(html)) ok('v6.10.1 互动托盘移到操作坞上方，不遮按钮行');
 else bad('v6.10.1 互动托盘仍遮操作坞');
-if (/function actBubbleState\(prev, key, now\)/.test(html) && /until:now \+ 3000/.test(html) && /data-act-bub/.test(html))
-  ok('v6.10.1 行动气泡只显示约 3 秒不常驻');
-else bad('v6.10.1 行动气泡仍常驻');
+if (/function actBubbleState\(prev, key, now\)/.test(html) && /until:Infinity/.test(html) && /data-act-bub/.test(html))
+  ok('v7.4.22 行动气泡常驻最近一次动作到下一次行动/局末');
+else bad('v7.4.22 行动气泡未常驻');
 if (/\$\{dealerBadge\}<\/span>/.test(html) && /fmtPlateChips\(dispChips\)\)\}<\/span><\/span>\$\{stateDot\}/.test(html) && !/const secBadge = isTurn/.test(html) && !/createElement\('span'\); sec\.className = 'turn-sec'/.test(html))
   ok('状态徽章胶囊右侧居中（v7.0.7 用户定版），头像秒徽已删');
 else bad('状态角标/秒徽未去重');

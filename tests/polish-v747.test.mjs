@@ -10,8 +10,8 @@ test('已亮牌文案精简三字，两处调用同口径', () => {
 test('同槽轮换：占槽时牌型胶囊暂退，重渲染与气泡过期不提前淡回', () => {
   assert.match(html, /Game\.shownSlotUntil = Date\.now\(\) \+ \(ms \|\| 2600\)/);
   assert.match(html, /\(isMeSeat && Game\.shownSlotUntil > Date\.now\(\)\)\) \? ' swapped-out'/);
-  assert.match(html, /if\(lab && !\(Game\.shownSlotUntil > Date\.now\(\)\)\) lab\.classList\.remove\('swapped-out'\)/);
-  assert.match(html, /if\(l2 && !\(Game\.bubbles && Game\.bubbles\[Game\.myIdx\]\)\) l2\.classList\.remove\('swapped-out'\)/);
+  assert.match(html, /if\(lab && !\(Game\.shownSlotUntil > Date\.now\(\)\) && !\(Game\._actBub/);
+  assert.match(html, /if\(l2 && !\(Game\.bubbles && Game\.bubbles\[Game\.myIdx\]\) && !\(Game\._actBub/);
 });
 test('居中占槽：水平对齐手牌中心、垂直对齐胶囊槽，不走侧移回退', () => {
   assert.match(html, /function positionNearHandToast\(t, inSlot\)/);
@@ -19,8 +19,8 @@ test('居中占槽：水平对齐手牌中心、垂直对齐胶囊槽，不走�
   assert.match(html, /a\.top \+ \(a\.height - t\.offsetHeight\) \/ 2/);
   assert.match(html, /positionNearHandToast\(t, true\)/);
 });
-test('版本与协议：APP v7.4.21，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.21'/);
+test('版本与协议：APP v7.4.22，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.22'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
 test('全桌倒计时环统一：自己闷牌/看牌/他人同粗细同色同轨道无专属差异', () => {

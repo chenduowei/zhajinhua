@@ -2245,10 +2245,8 @@
         text-shadow:0 1px 2px rgba(0,0,0,.5);
       }
       .seat .bubble::after{ border-top-color:rgba(6,20,13,.92); }
-      /* 已弃牌的座位不再留「弃牌」气泡：座位本身已变淡、记录里有，
-         牌桌上多一枚黑药丸只是噪声 */
-      /* 弃牌座位只藏行动气泡（噪声）；表情 / 聊天气泡照常显示——弃牌后也能互动（v5.3.0） */
-      .seat.folded .bubble:not(.emoji):not(.chat){ display:none; }
+      /* v7.4.22 行动气泡常驻最近一次动作，弃牌气泡同样保留（回看谁已弃）；
+         表情 / 聊天气泡照常同槽盖过、消失后行动气泡回来 */
       .seat .bubble.emoji{ font-size:16px; padding:1px 7px; }
 
       /* ---- 4a) 操作坞：与毡面同色系的半透明底座 + 1px 白色顶线，去掉金色与内高光；
@@ -6402,4 +6400,17 @@
         .table[data-seats="7"] .seat.me,.table[data-seats="8"] .seat.me{
           height:103px; margin-top:-51.5px; --bet-bottom:36px; }
       }
+      /* v7.4.22 菜单图标统一：单机/联机同一 DOM、相同选项同图标；
+         图标槽恒 20px，窄高图标（账本/麦克风/旗帜）微放大、宽扁图标
+         （牌/眼睛/皇冠）微缩小，光学尺寸与左缘观感统一，标签起点恒定。 */
+      .game-menu .gm-row > .ic{ width:20px; height:20px; flex:0 0 20px; transform-origin:center; }
+      .game-menu .gm-row[data-icon="cards"] > .ic{ transform:scale(.92); }
+      .game-menu .gm-row[data-icon="eye"] > .ic{ transform:scale(.94); }
+      .game-menu .gm-row[data-icon="ledger"] > .ic{ transform:scale(1.12); }
+      .game-menu .gm-row[data-icon="sound"] > .ic{ transform:scale(1.02); }
+      .game-menu .gm-row[data-icon="vibrate"] > .ic{ transform:scale(.98); }
+      .game-menu .gm-row[data-icon="mic"] > .ic{ transform:scale(1.08); }
+      .game-menu .gm-row[data-icon="crown"] > .ic{ transform:scale(.96); }
+      .game-menu .gm-row[data-icon="flag"] > .ic{ transform:scale(1.08); }
+      .game-menu .gm-row[data-icon="door"] > .ic{ transform:scale(1.02); }
 </style>

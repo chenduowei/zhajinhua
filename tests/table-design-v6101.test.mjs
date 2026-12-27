@@ -26,20 +26,17 @@ test('名牌筹码：十万以下原样，十万起万缩写防撑宽', () => {
   assert.equal(fmtPlateChips(1230000), '123万');
 });
 
-test('行动气泡只显示约 3 秒：新动作 fresh，同键不续期，过期不显示', () => {
+test('行动气泡常驻最近一次动作：新动作 fresh，同键恒显示，下一次行动换新', () => {
   const a = actBubbleState(null, 'h1|0|跟注|10', 1000);
   assert.equal(a.fresh, true);
   assert.equal(a.show, true);
-  assert.equal(a.until, 4000);
-  const b = actBubbleState(a, 'h1|0|跟注|10', 2500);
+  assert.equal(a.until, Infinity);
+  const b = actBubbleState(a, 'h1|0|跟注|10', 999000);
   assert.equal(b.fresh, false);
-  assert.equal(b.show, true);
-  assert.equal(b.until, 4000);
-  const c = actBubbleState(a, 'h1|0|跟注|10', 4500);
-  assert.equal(c.show, false);
+  assert.equal(b.show, true); // 不过期：没及时看也能回看上家下了多少
   const d = actBubbleState(a, 'h1|0|加注|20', 4500);
   assert.equal(d.fresh, true);
-  assert.equal(d.until, 7500);
+  assert.equal(d.show, true);
 });
 
 test('托盘在操作坞上方、状态角标进名牌、昵称不截断（定位断言）', () => {

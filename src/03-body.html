@@ -191,7 +191,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.21</p>
+        <p class="app-version">v7.4.22</p>
       </div>
     </section>
 
@@ -237,20 +237,21 @@
         <button class="icon-btn" id="btn-chat-top" type="button" title="聊天与记录" aria-label="聊天与记录" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span class="chat-dot" id="chat-top-dot" hidden></span></button>
         <button class="icon-btn" id="btn-menu" type="button" title="菜单" aria-label="菜单" aria-expanded="false"><svg class="ic menu-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="ml ml1" d="M4 7h16"/><path class="ml ml2" d="M4 12h16"/><path class="ml ml3" d="M4 17h16"/></svg></button>
         <div class="game-menu" id="game-menu" hidden>
-          <!-- v7.2.4 菜单合理排序：房间动作（换座/观战互转/总结算）→ 偏好设置
+          <!-- v7.4.22 单机/联机共用同一菜单 DOM，相同选项恒同图标（data-icon 锁定映射，模式只切 hidden）；
+               v7.2.4 菜单合理排序：房间动作（换座/观战互转/总结算）→ 偏好设置
                （主题/音效/震动/语音）→ 房主管理（转让/踢人）→ 危险区（结束/离开）垫底；v7.2.5 去分组分割线，每行自带分割线 -->
-          <button class="gm-row" id="btn-swap" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-swap"/></svg><span class="gm-label">换座位</span></button>
-          <button class="gm-row" id="btn-spec-join" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-cards"/></svg><span class="gm-label">申请入座</span></button>
-          <button class="gm-row" id="btn-to-spec" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg><span class="gm-label">转观战</span></button>
-          <button class="gm-row" id="btn-summary-peek" type="button"><svg class="ic" aria-hidden="true"><use href="#i-ledger"/></svg><span class="gm-label">查看总结算</span></button>
-          <button class="gm-row" id="btn-theme-menu" type="button"><svg class="ic" aria-hidden="true"><use href="#i-palette"/></svg><span class="gm-label">牌桌主题</span><span class="gm-state" id="theme-state">经典绿</span></button>
-          <button class="gm-row" id="btn-sound-menu" type="button" aria-pressed="true"><svg class="ic snd-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z"/><path class="snd-arc a1" d="M16.2 9a4.4 4.4 0 0 1 0 6"/><path class="snd-arc a2" d="M18.6 6.4a8 8 0 0 1 0 11.2"/><path class="snd-slash" d="M4.5 4.5l15 15"/></svg><span class="gm-label">音效</span><span class="gm-state" id="sound-state">开</span></button>
-          <button class="gm-row" id="btn-haptics-menu" type="button" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-vibrate"/></svg><span class="gm-label">震动</span><span class="gm-state" id="haptics-state">开</span></button>
-          <button class="gm-row" id="btn-voice" type="button"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span class="gm-label">语音</span><span class="gm-state" id="voice-state">关</span></button>
-          <button class="gm-row" id="btn-transfer" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg><span class="gm-label">转让房主</span></button>
-          <button class="gm-row danger" id="btn-kick" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-user-x"/></svg><span class="gm-label">踢出玩家</span></button>
-          <button class="gm-row danger" id="btn-settle" type="button"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span class="gm-label">结束本场</span></button>
-          <button class="gm-row danger" id="btn-exit" type="button"><svg class="ic" aria-hidden="true"><use href="#i-door"/></svg><span class="gm-label">离开牌桌</span></button>
+          <button class="gm-row" id="btn-swap" data-icon="swap" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-swap"/></svg><span class="gm-label">换座位</span></button>
+          <button class="gm-row" id="btn-spec-join" data-icon="cards" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-cards"/></svg><span class="gm-label">申请入座</span></button>
+          <button class="gm-row" id="btn-to-spec" data-icon="eye" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg><span class="gm-label">转观战</span></button>
+          <button class="gm-row" id="btn-summary-peek" data-icon="ledger" type="button"><svg class="ic" aria-hidden="true"><use href="#i-ledger"/></svg><span class="gm-label">查看总结算</span></button>
+          <button class="gm-row" id="btn-theme-menu" data-icon="palette" type="button"><svg class="ic" aria-hidden="true"><use href="#i-palette"/></svg><span class="gm-label">牌桌主题</span><span class="gm-state" id="theme-state">经典绿</span></button>
+          <button class="gm-row" id="btn-sound-menu" data-icon="sound" type="button" aria-pressed="true"><svg class="ic snd-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z"/><path class="snd-arc a1" d="M16.2 9a4.4 4.4 0 0 1 0 6"/><path class="snd-arc a2" d="M18.6 6.4a8 8 0 0 1 0 11.2"/><path class="snd-slash" d="M4.5 4.5l15 15"/></svg><span class="gm-label">音效</span><span class="gm-state" id="sound-state">开</span></button>
+          <button class="gm-row" id="btn-haptics-menu" data-icon="vibrate" type="button" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-vibrate"/></svg><span class="gm-label">震动</span><span class="gm-state" id="haptics-state">开</span></button>
+          <button class="gm-row" id="btn-voice" data-icon="mic" type="button"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span class="gm-label">语音</span><span class="gm-state" id="voice-state">关</span></button>
+          <button class="gm-row" id="btn-transfer" data-icon="crown" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg><span class="gm-label">转让房主</span></button>
+          <button class="gm-row danger" id="btn-kick" data-icon="user-x" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-user-x"/></svg><span class="gm-label">踢出玩家</span></button>
+          <button class="gm-row danger" id="btn-settle" data-icon="flag" type="button"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span class="gm-label">结束本场</span></button>
+          <button class="gm-row danger" id="btn-exit" data-icon="door" type="button"><svg class="ic" aria-hidden="true"><use href="#i-door"/></svg><span class="gm-label">离开牌桌</span></button>
         </div>
       </div>
       <!-- 全部记录入口已并入顶栏聊天面板（面板内「对局记录 / 聊天」双页签）：
