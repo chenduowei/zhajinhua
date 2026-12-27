@@ -6478,18 +6478,20 @@
       /* v7.4.26 手机三项与桌面同口径：结算条补余筹、结算手牌居中、比牌药丸自适应 */
       @media (max-width:640px){
         .result-strip .rs-remain{ display:inline; }
-        .sd-row{ grid-template-columns:26px minmax(0,1fr) auto auto; column-gap:8px; row-gap:4px;
-          grid-template-areas:"av name label net" "cards cards cards cards"; position:relative; }
-        .sd-row .avatar{ grid-area:av; align-self:center; }
-        .sd-row .sd-name{ grid-area:name; max-width:none; }
-        .sd-row .sd-cards{ grid-area:cards; gap:2px; justify-content:center; }
-        .sd-row .sd-label{ grid-area:label; }
-        .sd-row .sd-tag{ position:absolute; right:9px; bottom:7px; }
-        .sd-row .sd-net{ grid-area:net; justify-self:end; }
+        /* v7.4.27 手机结算手牌居中不撑高：撤 v7.4.26 两行网格（行高约 84px），
+           回单行——手牌列定宽 103px 与牌宽严丝合缝、列内居中，行高收回约 52px */
+        .sd-row{ grid-template-columns:24px minmax(0,1fr) 103px 38px 46px;
+          grid-template-areas:none; column-gap:6px; row-gap:0; padding:3px 8px; }
+        .sd-row .avatar,.sd-row .sd-name,.sd-row .sd-cards,.sd-row .sd-label,.sd-row .sd-net{ grid-area:auto; }
+        .sd-row .sd-name{ max-width:none; }
+        .sd-row .sd-cards{ gap:2px; justify-content:center; }
+        .sd-row .sd-tag{ display:none; }
+        .sd-row .sd-net{ justify-self:end; }
         .duel-pill{ flex:0 1 auto; width:fit-content; }
       }
       @media (max-width:380px){
-        .sd-row{ grid-template-columns:24px minmax(0,1fr) auto auto; column-gap:6px; }
+        .sd-row{ grid-template-columns:24px minmax(0,1fr) 91px 34px 42px; column-gap:5px; }
+        .sd-row .sd-cards .pcard{ --w:29px; }
       }
       /* v7.4.26 观战互动全桌可见：顶部居中浮泡，不必开互动面板 */
       .spec-bubble{ position:fixed; left:50%; top:calc(var(--sat,0px) + 58px); transform:translateX(-50%);
@@ -6499,12 +6501,23 @@
         pointer-events:none; animation:spec-bubble-in .25s ease-out both; }
       @keyframes spec-bubble-in{ from{ opacity:0; transform:translate(-50%,-6px); } to{ opacity:1; transform:translate(-50%,0); } }
       .spec-bubble .spec-tag{ margin-right:6px; }
-      /* v7.4.26 回房胶囊重设计：金色图标徽 + 房号大字 + 回去箭头胶囊 */
-      #screen-home .room-card{ background:linear-gradient(135deg,rgba(246,227,174,.22),rgba(246,227,174,.06) 55%,rgba(0,0,0,.22));
-        border-color:rgba(246,227,174,.65); box-shadow:0 10px 26px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,252,240,.28); padding-left:10px; }
-      .room-card .rc-icon{ flex:none; width:38px; height:38px; border-radius:50%; display:grid; place-items:center;
-        background:linear-gradient(160deg,#f6e3ae,#d9a441); color:#3a2a08; }
-      .room-card .rc-icon svg{ width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-      .room-card .rc-go{ padding:7px 12px; border-radius:999px; background:rgba(246,227,174,.16);
-        border:1px solid rgba(246,227,174,.5); }
+      /* v7.4.27 回房胶囊顶级重设计（三方案截图自选 B 极简活点）：
+         大道至简——撤金色图标徽与重复文案，只留活点（房间还活着）+
+         标题房号金字 + 实心金「回去」主行动；与首页主档同宽同高同圆角，
+         左内距 18 与标题光学对齐，× 幽灵 44 热区不抢戏。 */
+      #screen-home .room-card{ background:rgba(2,10,6,.46);
+        border:1px solid rgba(246,227,174,.34);
+        box-shadow:inset 0 1px 0 rgba(255,252,240,.14),0 8px 22px rgba(0,0,0,.28);
+        padding:0 6px 0 18px; gap:12px; }
+      .room-card .rc-dot{ flex:none; width:8px; height:8px; border-radius:50%;
+        background:#7ee2a0; box-shadow:0 0 0 4px rgba(126,226,160,.16); }
+      .room-card .rc-meta b{ font-size:16px; letter-spacing:.01em; }
+      .room-card .rc-meta b i{ font-style:normal; color:#ffe08a;
+        font-variant-numeric:tabular-nums; letter-spacing:.08em; }
+      .room-card .rc-go{ flex:none; height:38px; padding:0 15px; border-radius:999px;
+        display:grid; place-items:center; border:0;
+        background:linear-gradient(160deg,#f6e3ae,#d9a441); color:#3a2a08;
+        font-weight:800; font-size:14px; box-shadow:0 4px 14px rgba(217,164,65,.35); }
+      #screen-home .room-card .rc-x{ width:44px; height:44px; border:0; background:transparent;
+        color:rgba(255,248,231,.62); font-size:19px; }
 </style>

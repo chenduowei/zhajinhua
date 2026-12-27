@@ -6518,18 +6518,20 @@
       /* v7.4.26 手机三项与桌面同口径：结算条补余筹、结算手牌居中、比牌药丸自适应 */
       @media (max-width:640px){
         .result-strip .rs-remain{ display:inline; }
-        .sd-row{ grid-template-columns:26px minmax(0,1fr) auto auto; column-gap:8px; row-gap:4px;
-          grid-template-areas:"av name label net" "cards cards cards cards"; position:relative; }
-        .sd-row .avatar{ grid-area:av; align-self:center; }
-        .sd-row .sd-name{ grid-area:name; max-width:none; }
-        .sd-row .sd-cards{ grid-area:cards; gap:2px; justify-content:center; }
-        .sd-row .sd-label{ grid-area:label; }
-        .sd-row .sd-tag{ position:absolute; right:9px; bottom:7px; }
-        .sd-row .sd-net{ grid-area:net; justify-self:end; }
+        /* v7.4.27 手机结算手牌居中不撑高：撤 v7.4.26 两行网格（行高约 84px），
+           回单行——手牌列定宽 103px 与牌宽严丝合缝、列内居中，行高收回约 52px */
+        .sd-row{ grid-template-columns:24px minmax(0,1fr) 103px 38px 46px;
+          grid-template-areas:none; column-gap:6px; row-gap:0; padding:3px 8px; }
+        .sd-row .avatar,.sd-row .sd-name,.sd-row .sd-cards,.sd-row .sd-label,.sd-row .sd-net{ grid-area:auto; }
+        .sd-row .sd-name{ max-width:none; }
+        .sd-row .sd-cards{ gap:2px; justify-content:center; }
+        .sd-row .sd-tag{ display:none; }
+        .sd-row .sd-net{ justify-self:end; }
         .duel-pill{ flex:0 1 auto; width:fit-content; }
       }
       @media (max-width:380px){
-        .sd-row{ grid-template-columns:24px minmax(0,1fr) auto auto; column-gap:6px; }
+        .sd-row{ grid-template-columns:24px minmax(0,1fr) 91px 34px 42px; column-gap:5px; }
+        .sd-row .sd-cards .pcard{ --w:29px; }
       }
       /* v7.4.26 观战互动全桌可见：顶部居中浮泡，不必开互动面板 */
       .spec-bubble{ position:fixed; left:50%; top:calc(var(--sat,0px) + 58px); transform:translateX(-50%);
@@ -6539,14 +6541,25 @@
         pointer-events:none; animation:spec-bubble-in .25s ease-out both; }
       @keyframes spec-bubble-in{ from{ opacity:0; transform:translate(-50%,-6px); } to{ opacity:1; transform:translate(-50%,0); } }
       .spec-bubble .spec-tag{ margin-right:6px; }
-      /* v7.4.26 回房胶囊重设计：金色图标徽 + 房号大字 + 回去箭头胶囊 */
-      #screen-home .room-card{ background:linear-gradient(135deg,rgba(246,227,174,.22),rgba(246,227,174,.06) 55%,rgba(0,0,0,.22));
-        border-color:rgba(246,227,174,.65); box-shadow:0 10px 26px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,252,240,.28); padding-left:10px; }
-      .room-card .rc-icon{ flex:none; width:38px; height:38px; border-radius:50%; display:grid; place-items:center;
-        background:linear-gradient(160deg,#f6e3ae,#d9a441); color:#3a2a08; }
-      .room-card .rc-icon svg{ width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-      .room-card .rc-go{ padding:7px 12px; border-radius:999px; background:rgba(246,227,174,.16);
-        border:1px solid rgba(246,227,174,.5); }
+      /* v7.4.27 回房胶囊顶级重设计（三方案截图自选 B 极简活点）：
+         大道至简——撤金色图标徽与重复文案，只留活点（房间还活着）+
+         标题房号金字 + 实心金「回去」主行动；与首页主档同宽同高同圆角，
+         左内距 18 与标题光学对齐，× 幽灵 44 热区不抢戏。 */
+      #screen-home .room-card{ background:rgba(2,10,6,.46);
+        border:1px solid rgba(246,227,174,.34);
+        box-shadow:inset 0 1px 0 rgba(255,252,240,.14),0 8px 22px rgba(0,0,0,.28);
+        padding:0 6px 0 18px; gap:12px; }
+      .room-card .rc-dot{ flex:none; width:8px; height:8px; border-radius:50%;
+        background:#7ee2a0; box-shadow:0 0 0 4px rgba(126,226,160,.16); }
+      .room-card .rc-meta b{ font-size:16px; letter-spacing:.01em; }
+      .room-card .rc-meta b i{ font-style:normal; color:#ffe08a;
+        font-variant-numeric:tabular-nums; letter-spacing:.08em; }
+      .room-card .rc-go{ flex:none; height:38px; padding:0 15px; border-radius:999px;
+        display:grid; place-items:center; border:0;
+        background:linear-gradient(160deg,#f6e3ae,#d9a441); color:#3a2a08;
+        font-weight:800; font-size:14px; box-shadow:0 4px 14px rgba(217,164,65,.35); }
+      #screen-home .room-card .rc-x{ width:44px; height:44px; border:0; background:transparent;
+        color:rgba(255,248,231,.62); font-size:19px; }
 </style>
   </head>
   <body>
@@ -6623,9 +6636,9 @@
         </div>
 
         <div class="room-card" id="room-card" hidden role="button" tabindex="0" aria-label="回到房间">
-          <span class="rc-icon" aria-hidden="true"><svg><use href="#i-cards"/></svg></span>
+          <span class="rc-dot" aria-hidden="true"></span>
           <span class="rc-meta"><b id="room-card-title">回到房间</b><span id="room-card-sub"></span></span>
-          <span class="rc-go">回去 ›</span>
+          <span class="rc-go">回去</span>
           <button class="rc-x" id="room-card-x" type="button" aria-label="关闭回房入口">×</button>
         </div>
         <div class="panel restore-panel" id="restore-panel" style="display:none">
@@ -6742,7 +6755,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.26</p>
+        <p class="app-version">v7.4.27</p>
       </div>
     </section>
 
@@ -7137,7 +7150,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.26';
+    const APP_VERSION = 'v7.4.27';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -12091,8 +12104,8 @@
       if(!Game.E) return -1;
       return Game.E.players.findIndex(p=>p.id===peerId);
     }
-    function hostSendWelcome(conn, seat){
-      try{ conn.send({t:MSG.WELCOME, ver:PROTO_VERSION, code:Game.code, seat, settings:Game.settings, hasPwd: !!Game.roomPassword}); }catch(e){}
+    function hostSendWelcome(conn, seat, extra){
+      try{ conn.send(Object.assign({t:MSG.WELCOME, ver:PROTO_VERSION, code:Game.code, seat, settings:Game.settings, hasPwd: !!Game.roomPassword}, extra||{})); }catch(e){}
     }
     function hostSendSpectWelcome(conn){
       try{ conn.send({t:MSG.WELCOME, ver:PROTO_VERSION, code:Game.code, seat:-1, spectate:true, settings:Game.settings, hasPwd: !!Game.roomPassword}); }catch(e){}
@@ -12125,10 +12138,10 @@
           chips:E.settings.buyIn, totalBuyIn:E.settings.buyIn, rebuyCount:0, potWon:0,
           cards:[], seen:false, folded:true, inHand:false, spectator:E.phase==='playing',
           totalBet:0, lastAction:'', handLabel:'', connected:true, revealedTo:[] });
-        hostSendWelcome(conn, E.players.length-1);
+        hostSendWelcome(conn, E.players.length-1, {seatNext:true}); // v7.4.27 局中/局间入座都是下一局发牌
         conn.send({t:MSG.GAMESTART});
         conn.send({t:MSG.STATE, view:buildView(E, E.players.length-1)});
-        engLog(E, name + ' 加入牌桌'); toast(name + ' 加入了牌桌'); afterChange();
+        engLog(E, name + ' 加入牌桌'); roomToastAll(name + ' 已入座，下一局发牌', conn); afterChange();
       } else {
         Game.roster.push({ id:conn.peer, name, isAI:false, persona:null, chips:normSettings(Game.settings).buyIn, color:avatar });
         hostSendWelcome(conn, Game.roster.length-1);
@@ -13284,11 +13297,12 @@
           // v7.2.0 观战入座批准：切回在座身份，不进等候屏，STATE/GAMESTART 随即到达
           Game.spectating = false; Game.joining = false;
           clearTimeout(Game.joinTimer); Game.joinTimer = null;
-          toast('房主已批准，你已入座');
+          toast(msg.seatNext ? '已入座，下一局开始发牌' : '已入座，等房主开始'); // v7.4.27 入座提示说清何时发牌，不再笼统报批准
           if(Game.view) showScreen('screen-game');
           return;
         }
         if(Game.joining){
+          if(!isSpec) toast(msg.seatNext ? '已入座，下一局开始发牌' : '已入座，等房主开始'); // v7.4.27
           Game.joining = false;
           clearTimeout(Game.joinTimer); Game.joinTimer = null;
           refreshJoinState();
@@ -14035,8 +14049,8 @@
       Game.swapMode = !Game.swapMode;
       const sb = $('#swap-banner'); if(sb) sb.hidden = !Game.swapMode;
       /* v7.4.15 换座只留横幅一条（旧版横幅+toast 同义两条重叠）；横幅随选座态走，点空处/Esc/选座即消失 */
-      if(Game.swapMode && sb) sb.textContent = roomList().length < MAX_SEATS ? '点一个座位换过去 · 菜单「换到空位」去空位 · 点空处取消' : '点一个座位请求互换 · 点空处取消';
-      if(Game.E && Game.view) renderGame(Game.view);
+      if(Game.swapMode && sb) sb.textContent = (Game.view ? Game.view.players.length : roomList().length) < MAX_SEATS ? '点一个座位换过去 · 菜单「换到空位」去空位 · 点空处取消' : '点一个座位请求互换 · 点空处取消';
+      if(Game.view) renderGame(Game.view); // v7.4.27 客人无 Game.E 也要重渲染，否则选座态不亮、点不了座位
       else if(Game.mode==='host') renderHostLobby();
       refreshGameMenuRows();
     }
@@ -14044,7 +14058,7 @@
       if(!Game.swapMode) return;
       Game.swapMode = false;
       const sb = $('#swap-banner'); if(sb) sb.hidden = true;
-      if(Game.E && Game.view) renderGame(Game.view);
+      if(Game.view) renderGame(Game.view); // v7.4.27 客人无 Game.E 也要重渲染，否则选座态不亮、点不了座位
       else if(Game.mode==='host') renderHostLobby();
       refreshGameMenuRows();
     }
@@ -14057,7 +14071,7 @@
         Game.hostConn.send({t:MSG.ROOM_REQ, kind:'swap', target});
         toast('已发出换座请求');
       }
-      if(Game.E && Game.view) renderGame(Game.view);
+      if(Game.view) renderGame(Game.view); // v7.4.27 客人无 Game.E 也要重渲染，否则选座态不亮、点不了座位
       else if(Game.mode==='host') renderHostLobby();
     }
     function swapToEmpty(){
@@ -14115,16 +14129,21 @@
       }
     }
     /* ---- 观战入座 / 入座转观战 ---- */
+    function pendingSeatCount(){ return Object.values(Game.spectators||{}).filter(x=>x.pendingSeat).length; }
     function hostSpecJoinRequest(peerId){
       const sp = Game.spectators && Game.spectators[peerId];
       if(!sp) return;
       const deny = text => { if(sp.conn && sp.conn.open){ try{ sp.conn.send({t:MSG.TOAST, msg:text}); }catch(e){} } };
-      if(Game.E && Game.E.phase==='playing'){ deny('本局进行中，局间再申请入座'); return; }
-      if(roomList().length >= MAX_SEATS){ deny('座位已满，暂时不能入座'); return; }
+      if(sp.pendingSeat){ deny('已批准，下一局自动入座'); return; }
+      /* v7.4.27 牌局中也可申请入座：批准后排队，本局结束自动入座、下一局发牌，
+         不再要求等到局间才申请。满员判定含已批准待入座者，防超卖座位。 */
+      if(roomList().length + pendingSeatCount() >= MAX_SEATS){ deny('座位已满，暂时不能入座'); return; }
       if(Game.specJoinPending){ deny('已有入座申请在等待房主确认'); return; }
       Game.specJoinPending = peerId;
+      const playing = !!(Game.E && Game.E.phase==='playing');
       transferModal('入座申请', sp.name + ' 申请从观战席入座' +
-        (sp.bank ? '（筹码按转观战时保留的 ' + sp.bank.chips + ' 恢复）' : '（带入一份初始筹码）') + '，批准吗？', '',
+        (sp.bank ? '（筹码按转观战时保留的 ' + sp.bank.chips + ' 恢复）' : '（带入一份初始筹码）') +
+        (playing ? '，批准后下一局自动入座' : '') + '，批准吗？', '',
         [{ label:'批准入座', fn:()=>{ closeTransferModal(); hostSpecJoinApprove(true); } },
          { label:'拒绝', ghost:true, fn:()=>{ closeTransferModal(); hostSpecJoinApprove(false); } }]);
     }
@@ -14136,10 +14155,19 @@
         if(sp.conn && sp.conn.open){ try{ sp.conn.send({t:MSG.TOAST, msg:'房主拒绝了入座申请'}); }catch(e){} }
         return;
       }
-      if(roomList().length >= MAX_SEATS){
+      if(roomList().length + pendingSeatCount() >= MAX_SEATS){
         if(sp.conn && sp.conn.open){ try{ sp.conn.send({t:MSG.TOAST, msg:'座位已满，暂时不能入座'}); }catch(e){} }
         return;
       }
+      if(Game.E && Game.E.phase==='playing'){
+        sp.pendingSeat = true; // v7.4.27 局中批准先排队，processPendingRoom 局末自动入座
+        if(sp.conn && sp.conn.open){ try{ sp.conn.send({t:MSG.TOAST, msg:'房主已批准，下一局自动入座'}); }catch(e){} }
+        roomToastAll(sp.name + ' 已获批准，下一局入座', sp.conn);
+        return;
+      }
+      seatSpectator(peerId, sp);
+    }
+    function seatSpectator(peerId, sp){
       delete Game.spectators[peerId];
       const buyIn = normSettings(Game.settings).buyIn;
       const bank = sp.bank || { chips:buyIn, totalBuyIn:buyIn, rebuyCount:0 };
@@ -14151,15 +14179,15 @@
           cards:[], seen:false, folded:true, inHand:false, spectator:false, totalBet:0,
           lastAction:'', handLabel:'', connected:true, revealedTo:[],
         });
-        hostSendWelcome(sp.conn, Game.E.players.length-1);
+        hostSendWelcome(sp.conn, Game.E.players.length-1, {seatNext:true});
         try{ sp.conn.send({t:MSG.GAMESTART}); }catch(e){}
-        roomToastAll(sp.name + ' 已入座');
+        roomToastAll(sp.name + ' 已入座，下一局发牌', sp.conn); // v7.4.27 本人提示走 welcome，不重复第三人称
         afterChange();
       } else {
         Game.roster.push({ id:peerId, name:sp.name, isAI:false, persona:null,
           chips:bank.chips, totalBuyIn:bank.totalBuyIn, rebuyCount:bank.rebuyCount||0, color:sp.color });
         hostSendWelcome(sp.conn, Game.roster.length-1);
-        roomToastAll(sp.name + ' 已入座');
+        roomToastAll(sp.name + ' 已入座', sp.conn);
         renderHostLobby(); broadcastLobby();
       }
     }
@@ -14303,6 +14331,12 @@
           convertSeatToSpec(idx);
           idx = Game.E.players.findIndex(p=>p.pendingSpec);
         }
+        // v7.4.27 局中批准的观战入座：局末自动入座，下一局发牌（座位不够则留待下局）
+        let pend = Object.entries(Game.spectators||{}).find(([,x])=>x.pendingSeat);
+        while(pend && Game.E.players.length < MAX_SEATS){
+          seatSpectator(pend[0], pend[1]);
+          pend = Object.entries(Game.spectators||{}).find(([,x])=>x.pendingSeat);
+        }
       } finally { _pendingRoomBusy = false; }
     }
     /* v7.4.26 主动退出（区别于掉线）：局中标记 leftRoom，本局打完自动移出、
@@ -14404,11 +14438,11 @@
       const el = $('#room-card'); if(!el) return;
       const card = loadRoomCard();
       if(!card){ el.hidden = true; return; }
-      $('#room-card-title').textContent = '回到房间 ' + card.code;
+      $('#room-card-title').innerHTML = '回到房间 <i>' + card.code + '</i>'; // v7.4.27 房号金字 tabular，code 已校验四位数字
       $('#room-card-sub').textContent =
         (card.host ? '房主 ' + card.host : '朋友的房间') +
         (card.count ? ' · ' + card.count + ' 人在座' : '') +
-        (card.spectate ? ' · 观战席' : ' · 点一下回去');
+        (card.spectate ? ' · 观战席' : ''); // v7.4.27 「回去」按钮已说明动作，副文案不重复
       el.hidden = false;
     }
     function rejoinFromCard(){
@@ -15872,10 +15906,28 @@
         var xBtn = document.getElementById('sw-update-x');
         var dismissed = false;
         if(xBtn) xBtn.addEventListener('click', function(){ dismissed = true; if(bar) bar.hidden = true; });
-        var waiting = null, reloading = false;
+        var waiting = null, reloading = false, deferTimer = null;
+        /* v7.4.27 联机不稳定排查：新版推送本身不打断牌局（SW 只 waiting），
+           真风险是更新条局中弹出、玩家点刷新把房主房间/客人连接一起断掉。
+           故联机牌桌中暂缓亮条，离开牌桌后再提示；局中绝不自动刷新。 */
+        function inOnlineGame(){
+          try{
+            var scr = document.getElementById('screen-game');
+            return !!(scr && scr.classList.contains('active') &&
+              typeof Game !== 'undefined' && (Game.mode==='host' || Game.mode==='guest'));
+          }catch(e){ return false; }
+        }
         function showUpdateBar(worker){
           if(!worker || !bar) return;
           waiting = worker;
+          if(inOnlineGame()){
+            bar.hidden = true;
+            if(!deferTimer) deferTimer = setInterval(function(){
+              if(!inOnlineGame()){ clearInterval(deferTimer); deferTimer = null;
+                if(waiting && !dismissed) bar.hidden = false; }
+            }, 3000);
+            return;
+          }
           if(!dismissed) bar.hidden = false;
         }
         function watchInstalling(worker){
@@ -15890,6 +15942,7 @@
           location.reload();
         });
         if(btn) btn.addEventListener('click', function(){
+          if(inOnlineGame()){ bar.hidden = true; showUpdateBar(waiting); return; } // v7.4.27 局中点更新也不刷新，暂缓到离开牌桌
           if(waiting){ try{ waiting.postMessage({ type:'SKIP_WAITING' }); }catch(e){ reportErr('sw', e); } }
           reloading = true;
           setTimeout(function(){ if(reloading){ reloading = false; location.reload(); } }, 1500);

@@ -25,10 +25,28 @@
         var xBtn = document.getElementById('sw-update-x');
         var dismissed = false;
         if(xBtn) xBtn.addEventListener('click', function(){ dismissed = true; if(bar) bar.hidden = true; });
-        var waiting = null, reloading = false;
+        var waiting = null, reloading = false, deferTimer = null;
+        /* v7.4.27 联机不稳定排查：新版推送本身不打断牌局（SW 只 waiting），
+           真风险是更新条局中弹出、玩家点刷新把房主房间/客人连接一起断掉。
+           故联机牌桌中暂缓亮条，离开牌桌后再提示；局中绝不自动刷新。 */
+        function inOnlineGame(){
+          try{
+            var scr = document.getElementById('screen-game');
+            return !!(scr && scr.classList.contains('active') &&
+              typeof Game !== 'undefined' && (Game.mode==='host' || Game.mode==='guest'));
+          }catch(e){ return false; }
+        }
         function showUpdateBar(worker){
           if(!worker || !bar) return;
           waiting = worker;
+          if(inOnlineGame()){
+            bar.hidden = true;
+            if(!deferTimer) deferTimer = setInterval(function(){
+              if(!inOnlineGame()){ clearInterval(deferTimer); deferTimer = null;
+                if(waiting && !dismissed) bar.hidden = false; }
+            }, 3000);
+            return;
+          }
           if(!dismissed) bar.hidden = false;
         }
         function watchInstalling(worker){
@@ -43,6 +61,7 @@
           location.reload();
         });
         if(btn) btn.addEventListener('click', function(){
+          if(inOnlineGame()){ bar.hidden = true; showUpdateBar(waiting); return; } // v7.4.27 局中点更新也不刷新，暂缓到离开牌桌
           if(waiting){ try{ waiting.postMessage({ type:'SKIP_WAITING' }); }catch(e){ reportErr('sw', e); } }
           reloading = true;
           setTimeout(function(){ if(reloading){ reloading = false; location.reload(); } }, 1500);
