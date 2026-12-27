@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **72 个文件 / 420 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **73 个文件 / 423 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 422 项静态检查
-node --test tests/*.test.mjs     # 420 条单测
+node --test tests/*.test.mjs     # 423 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -110,6 +110,7 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 
 | 文件 | 用例 | 覆盖内容 |
 | --- | ---: | --- |
+| [`polish-v7421.test.mjs`](polish-v7421.test.mjs) | 3 | v7.4.21 牌桌菜单分隔线改挂后续可见行顶部，可见末行下方不再与面板底边成双线 |
 | [`polish-v732.test.mjs`](polish-v732.test.mjs) | 5 | v7.3.2 竖屏 7-8 人呼吸再分配、换座克制零闪烁、互动面板悬浮不挤桌、320 桌心收窄 |
 | [`polish-v733.test.mjs`](polish-v733.test.mjs) | 6 | v7.3.3 换座完成交叉淡化、加注零缝平铺、八人气泡零遮挡、首页上下边缘连续 |
 | [`polish-v734.test.mjs`](polish-v734.test.mjs) | 7 | v7.3.4 图层秩序、换座真交叉、2-8 人整体单元坐标镜像对称 |

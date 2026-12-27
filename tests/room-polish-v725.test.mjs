@@ -56,11 +56,11 @@ test('换座整座轮转：手牌+药丸+名牌整座克隆，节奏统一收敛
   assert.ok(!html.includes('endScX'));
 });
 
-test('菜单去分组分割线：排序不变，每行自带分割线保留', () => {
+test('菜单去分组分割线：排序不变，行间分割线保留（v7.4.21 改挂后续可见行顶部）', () => {
   const menu = html.slice(html.indexOf('id="game-menu"'), html.indexOf('id="game-menu"') + 6000);
   assert.ok(!menu.includes('gm-sep'));
   assert.ok(!html.includes('.gm-sep{'));
-  assert.match(html, /\.fold-head,\.gm-row,\.seat-row\{ border-bottom:1px solid var\(--hairline-soft\); \}/);
+  assert.match(html, /\.game-menu \.gm-row:not\(\[hidden\]\) ~ \.gm-row:not\(\[hidden\]\)\{ border-top:1px solid var\(--hairline-soft\); \}/);
   const order = ['btn-swap','btn-summary-peek','btn-theme-menu','btn-transfer','btn-settle','btn-exit'];
   const pos = order.map(id => menu.indexOf(`id="${id}"`));
   assert.deepEqual(pos, pos.slice().sort((a,b)=>a-b));

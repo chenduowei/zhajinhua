@@ -3345,9 +3345,14 @@
       .id-card{ border-radius:var(--r-lg); }
       .btn-start{ border-radius:var(--r-lg); }
       .home-alt-row .btn{ border-radius:var(--r-md); }
-      /* 发丝分隔线 */
-      .fold-head,.gm-row,.seat-row{ border-bottom:1px solid var(--hairline-soft); }
-      .gm-row:last-child,.seat-row:last-child{ border-bottom:0; }
+      /* 发丝分隔线。v7.4.21 菜单行改由后续可见行挂 border-top：
+         DOM 末行「离开牌桌」在单机/房主下 hidden，旧 :last-child
+         只命中隐藏行，可见末行「结束本场」仍带 border-bottom，
+         与面板自身底边贴成两条线。改挂顶部后首个可见行无顶线、
+         行间仍一条、可见末行下方不再有分隔线（客人/观战同理）。 */
+      .fold-head,.seat-row{ border-bottom:1px solid var(--hairline-soft); }
+      .seat-row:last-child{ border-bottom:0; }
+      .game-menu .gm-row:not([hidden]) ~ .gm-row:not([hidden]){ border-top:1px solid var(--hairline-soft); }
 
       /* ---- 分段控件：iOS 轨道 + 滑块质感 ---- */
       .seg{
@@ -6631,7 +6636,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.20</p>
+        <p class="app-version">v7.4.21</p>
       </div>
     </section>
 
@@ -7025,7 +7030,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.20';
+    const APP_VERSION = 'v7.4.21';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
