@@ -111,7 +111,7 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | 文件 | 用例 | 覆盖内容 |
 | --- | ---: | --- |
 | [`polish-v7424.test.mjs`](polish-v7424.test.mjs) | 4 | v7.4.24 牌型与最近动作合并胶囊同时显示、零新增高度，320 八人不压底池 |
-| [`polish-v7425.test.mjs`](polish-v7425.test.mjs) | 6 | v7.4.26 桌面六条：结算手牌对齐居中、结算条补余筹、打字气泡一行、短语钮居中、顶部药丸自适应宽、7-8 人三件套收紧 |
+| [`polish-v7425.test.mjs`](polish-v7425.test.mjs) | 6 | v7.4.25 桌面六条：结算手牌对齐居中、结算条补余筹、打字气泡一行、短语钮居中、顶部药丸自适应宽、7-8 人三件套收紧 |
 | [`polish-v7421.test.mjs`](polish-v7421.test.mjs) | 3 | v7.4.21 牌桌菜单分隔线改挂后续可见行顶部，可见末行下方不再与面板底边成双线 |
 | [`polish-v732.test.mjs`](polish-v732.test.mjs) | 5 | v7.3.2 竖屏 7-8 人呼吸再分配、换座克制零闪烁、互动面板悬浮不挤桌、320 桌心收窄 |
 | [`polish-v733.test.mjs`](polish-v733.test.mjs) | 6 | v7.3.3 换座完成交叉淡化、加注零缝平铺、八人气泡零遮挡、首页上下边缘连续 |
