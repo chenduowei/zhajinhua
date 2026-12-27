@@ -136,4 +136,6 @@ test('v7.3.6 结算顶部手牌与明细手牌严格同尺寸', () => {
   assert.ok(/\.modal \.win-cards \.pcard\{ --w:33px; \}/.test(html));
   assert.ok(/\.sd-cards \.pcard\{ --w:33px; \}/.test(html));
   assert.ok(!/@media \(max-width:380px\)\{\s*\.modal \.win-cards/.test(html), '顶牌不再单独收小');
+  // 结算迷你牌角标点数↔花色略增呼吸感（仅限结算弹窗）
+  assert.match(html, /#modal-mask \.pcard \.corner > \.st\{ margin-top:calc\(var\(--w\)\*\.05\); \}/);
 });

@@ -5997,6 +5997,10 @@
          统一跟 .sd-cards .pcard 同档 33px（明细 ≤380px 的 29px 旧规被后置 33px 覆盖，实测恒 33） */
       .modal .win-cards{ gap:6px; margin:12px 0; }
       .modal .win-cards .pcard{ --w:33px; }
+      /* 结算页迷你牌角标（点数/花色）略增呼吸感：原 .008w 在 33px / 小屏明细
+         29px 下仅 0.26 / 0.23px 几近相贴；只限结算弹窗，牌面尺寸与行高不动，
+         角标绝对定位，不撑弹窗高度也不产生横向溢出 */
+      #modal-mask .pcard .corner > .st{ margin-top:calc(var(--w)*.05); }
       @media (prefers-reduced-motion: reduce){
         .interact-tray,.toast-item,.seat .plate.turn-ring.urgent::after{ animation:none !important; }
         .seat .plate.turn-ring{ transition:none; }
