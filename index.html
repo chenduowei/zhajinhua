@@ -6037,6 +6037,10 @@
          统一跟 .sd-cards .pcard 同档 33px（明细 ≤380px 的 29px 旧规被后置 33px 覆盖，实测恒 33） */
       .modal .win-cards{ gap:6px; margin:12px 0; }
       .modal .win-cards .pcard{ --w:33px; }
+      /* 结算页迷你牌角标（点数/花色）略增呼吸感：原 .008w 在 33px / 小屏明细
+         29px 下仅 0.26 / 0.23px 几近相贴；只限结算弹窗，牌面尺寸与行高不动，
+         角标绝对定位，不撑弹窗高度也不产生横向溢出 */
+      #modal-mask .pcard .corner > .st{ margin-top:calc(var(--w)*.05); }
       @media (prefers-reduced-motion: reduce){
         .interact-tray,.toast-item,.seat .plate.turn-ring.urgent::after{ animation:none !important; }
         .seat .plate.turn-ring{ transition:none; }
@@ -7578,24 +7582,24 @@
          位数增减时由 applyRollAnimations 平滑过渡，不逐帧跳宽 */
       if(from == null || from === to || reducedMotion()){
         const cols = [...to].map(c=> /\d/.test(c)
-          ? `<span class="roll-col"><span class="roll-strip" style="transform:translateY(-${((10 + (+c)) * 1.24).toFixed(2)}em)">${rollStripDigits()}</span></span>`
+          ? `<span class="roll-col" aria-hidden="true"><span class="roll-strip" aria-hidden="true" style="transform:translateY(-${((10 + (+c)) * 1.24).toFixed(2)}em)">${rollStripDigits()}</span></span>`
           : `<span class="roll-static" style="animation:none">${esc(c)}</span>`).join('');
         return `<span class="roll-num" aria-hidden="true" style="width:${toEm}em">${cols}</span>`;
       }
       const plan = rollPlan(from, to);
       const cols = plan.cols.map(c=>{
         if(c.kind === 'static') return `<span class="roll-static">${esc(c.to)}</span>`;
-        if(!c.to) return `<span class="roll-col gone"><span class="roll-strip" style="transform:translateY(-${((10 + (+c.from)) * 1.24).toFixed(2)}em)">${rollStripDigits()}</span></span>`;
+        if(!c.to) return `<span class="roll-col gone" aria-hidden="true"><span class="roll-strip" aria-hidden="true" style="transform:translateY(-${((10 + (+c.from)) * 1.24).toFixed(2)}em)">${rollStripDigits()}</span></span>`;
         const pos = digitRollPos(c.from, c.to, plan.dir);
         const isNew = !c.from;
-        return `<span class="roll-col${isNew ? ' new' : ''}"><span class="roll-strip" data-roll-to="${pos.toPos}" style="transform:translateY(-${(pos.fromPos * 1.24).toFixed(2)}em)">${rollStripDigits()}</span></span>`;
+        return `<span class="roll-col${isNew ? ' new' : ''}" aria-hidden="true"><span class="roll-strip" aria-hidden="true" data-roll-to="${pos.toPos}" style="transform:translateY(-${(pos.fromPos * 1.24).toFixed(2)}em)">${rollStripDigits()}</span></span>`;
       }).join('');
       const fromEm = rollTextEm(from).toFixed(2);
       return `<span class="roll-num" aria-hidden="true" data-roll-w="${toEm}" style="width:${fromEm}em">${cols}</span>`;
     }
     function rollStripDigits(){
       let h = '';
-      for(let r = 0; r < 3; r++) for(let d = 0; d < 10; d++) h += `<span>${d}</span>`;
+      for(let r = 0; r < 3; r++) for(let d = 0; d < 10; d++) h += `<span aria-hidden="true">${d}</span>`;
       return h;
     }
     function applyRollAnimations(root){

@@ -124,6 +124,11 @@ test('接线：底池逐位滚动、名牌/已下静态数字（v7.1.4），aria
   assert.match(html, /<span class="static-num">\$\{esc\(fmtPlateChips\(dispChips\)\)\}<\/span>/);
   assert.match(html, /potEl\.setAttribute\('aria-label', '底池 ' \+ potDisplayVal\)/);
   assert.match(html, /class="roll-num" aria-hidden="true"/);
+  // 滚动条带/位列内部 0–9 候选同样 aria-hidden，避免读屏逐字念出候选数字
+  assert.match(html, /<span class="roll-col" aria-hidden="true"><span class="roll-strip" aria-hidden="true"/);
+  assert.match(html, /<span class="roll-col gone" aria-hidden="true"><span class="roll-strip" aria-hidden="true"/);
+  assert.match(html, /aria-hidden="true" data-roll-to=/);
+  assert.match(html, /h \+= `<span aria-hidden="true">\$\{d\}<\/span>`;/);
   assert.doesNotMatch(html, /potAnimRaf/);
 });
 
