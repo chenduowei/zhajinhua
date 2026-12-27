@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.4.22';
+const VERSION = 'v7.4.23';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -512,7 +512,7 @@ if (manifest) {
 });
 if (swSource.includes(`const VERSION = '${VERSION}'`)) ok(`sw.js 版本与 VERSION 同步（${VERSION}）`);
 else bad(`sw.js 版本未同步为 ${VERSION}（离线缓存不会随发版刷新）`);
-if (/caches\.open\(CACHE\)[\s\S]{0,120}addAll\(SHELL\)/.test(swSource)) ok('sw.js 安装时缓存 app shell');
+if (/SHELL\.map\(async/.test(swSource) && /fetch\(url, \{ cache: 'reload' \}\)/.test(swSource) && /cache\.put\(url, res\)/.test(swSource)) ok('sw.js 安装时绕过 HTTP 缓存缓存 app shell（防新版缓存装进旧版 index）');
 else bad('sw.js 未缓存 app shell（断网无法秒开）');
 const shellLine = (swSource.match(/const SHELL = \[[^\]]*\];/) || [''])[0];
 if (shellLine.includes("'./index.html'") && shellLine.includes("'./manifest.webmanifest'") && !shellLine.includes("'./'")

@@ -6647,7 +6647,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.22</p>
+        <p class="app-version">v7.4.23</p>
       </div>
     </section>
 
@@ -7042,7 +7042,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.22';
+    const APP_VERSION = 'v7.4.23';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -15709,7 +15709,7 @@
           reloading = true;
           setTimeout(function(){ if(reloading){ reloading = false; location.reload(); } }, 1500);
         });
-        navigator.serviceWorker.register('./sw.js', { scope:'./' }).then(function(reg){
+        navigator.serviceWorker.register('./sw.js', { scope:'./', updateViaCache:'none' }).then(function(reg){
           if(reg.waiting && navigator.serviceWorker.controller) showUpdateBar(reg.waiting);
           if(reg.installing) watchInstalling(reg.installing);
           reg.addEventListener('updatefound', function(){ watchInstalling(reg.installing); });

@@ -303,7 +303,8 @@ test('PWA 更新确认（v6.9.6）：sw.js 安装不自动 skipWaiting，只认�
   assert.match(sw, /e\.data\.type === 'SKIP_WAITING'\) self\.skipWaiting\(\)/, '只认 SKIP_WAITING 才接管');
   const installBlock = sw.slice(sw.indexOf("self.addEventListener('install'"), sw.indexOf("self.addEventListener('activate'"));
   assert.ok(!/skipWaiting\(\)/.test(installBlock), 'install 里不再自动 skipWaiting');
-  assert.match(installBlock, /addAll\(SHELL\)/, '安装仍会缓存 app shell');
+  assert.match(installBlock, /fetch\(url, \{ cache: 'reload' \}\)/, '安装绕过 HTTP 缓存取 shell（v7.4.23）');
+  assert.match(installBlock, /cache\.put\(url, res\)/, '安装仍会缓存 app shell');
   assert.match(sw, /const SHELL = \['\.\/index\.html'/, 'SHELL 首页只缓存 ./index.html 一份（不再重复列 ./）');
   assert.ok(!/const SHELL = \[[^\]]*'\.\/'/.test(sw), 'SHELL 不含重复的 ./ 条目');
   const fetchBlock = sw.slice(sw.indexOf("self.addEventListener('fetch'"));

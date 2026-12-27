@@ -1,5 +1,5 @@
-/* 炸金花 · 轻量 Service Worker（v7.4.22）
- * v7.4.22：单机/联机菜单图标统一 + 下注气泡常驻最近一次动作。
+/* 炸金花 · 轻量 Service Worker（v7.4.23）
+ * v7.4.23：安装时绕过 HTTP 缓存取 shell，修复新版缓存装进旧版 index、点更新不变。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
  * 双击本地单文件（file://）时根本不会走到这里——单文件离线玩法零影响。
@@ -18,15 +18,23 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.4.22';
+const VERSION = 'v7.4.23';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./index.html', './manifest.webmanifest', './icon-180-v3.png', './icon-192-v3.png', './icon-512-v3.png', './icon-maskable-512-v3.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches.open(CACHE)
-      .then((c) => c.addAll(SHELL))
-  );
+  e.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    /* 必须绕过 HTTP 缓存（cache:'reload'）：Pages 给 index.html 设了
+       max-age=600，发版后 10 分钟内安装的新 SW 若用 addAll 默认取法，
+       会把 HTTP 缓存里的旧版 index 装进新版缓存——点「刷新更新」后
+       仍是旧版且不再有更新提示（v7.4.22 实测复现）。 */
+    await Promise.all(SHELL.map(async (url) => {
+      const res = await fetch(url, { cache: 'reload' });
+      if (!res.ok) throw new Error('shell fetch failed: ' + url);
+      await cache.put(url, res);
+    }));
+  })());
 });
 
 self.addEventListener('activate', (e) => {

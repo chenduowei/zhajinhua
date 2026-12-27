@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **73 个文件 / 423 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **75 个文件 / 431 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 422 项静态检查
-node --test tests/*.test.mjs     # 423 条单测
+node --test tests/*.test.mjs     # 431 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
