@@ -2281,7 +2281,7 @@
         try{ conn.send(lobbyPayload()); }catch(e){}
         if(Game.E){ try{ conn.send({t:MSG.STATE, view:buildView(Game.E, -1)}); }catch(e){} }
       }
-      roomToastAll(p.name + ' 已转观战（筹码 ' + bank.chips + ' 保留）');
+      roomToastAll(p.name + ' 已转观战（筹码 ' + bank.chips + ' 保留）', conn); // v7.4.32 本人只收 ROOM_EVT 一条，不再收第三人称重复
       roomSyncAfter();
     }
     function requestToSpec(){
@@ -2307,7 +2307,7 @@
       if(!Game.spectating){ toast('你已在座'); return; }
       if(Game.hostConn && Game.hostConn.open){
         Game.hostConn.send({t:MSG.ROOM_REQ, kind:'spec-join'});
-        toast('已申请入座，等房主批准');
+        toast('已申请'); // v7.4.32 站起后再入座：本人视角只留短句，成功时同槽换「已入座」/「下一局入座」
       }
       closeGameMenu();
     }
@@ -2476,7 +2476,7 @@
       }
       if(msg.kind==='to-spec-done'){
         Game.spectating = true; Game.myIdx = -1; Game.followSeat = -1;
-        toast('已转观战，筹码 ' + (Number(msg.chips)||0) + ' 保留，再入座恢复');
+        toast('已转观战'); // v7.4.32 本人视角精简，筹码保留由座位/账本呈现，不再缀长说明
         refreshGameMenuRows();
         return;
       }

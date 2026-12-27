@@ -17,7 +17,7 @@ test('矮屏药丸上移：药丸—胶囊间距同步还回', () => {
   assert.match(tail, /max-height:700px\)\{\s*\.seat\{ height:108px; margin-top:-54px; --bet-bottom:37px; \}/);
   assert.match(tail, /\.seat\.me\{ height:114px; margin-top:-57px; --bet-bottom:36px; \}/);
 });
-test('版本与协议：APP v7.4.31，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.31'/);
+test('版本与协议：APP v7.4.32，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.32'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
