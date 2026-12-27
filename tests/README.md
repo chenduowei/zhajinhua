@@ -1,0 +1,132 @@
+# tests/ —— 测试索引（按功能域）
+
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **72 个文件 / 420 条用例**）。
+文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
+新测试可直接追加到对应功能域的新文件，并在本索引登记。
+
+运行方式：
+
+```bash
+node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
+node scripts/check.mjs           # 422 项静态检查
+node --test tests/*.test.mjs     # 420 条单测
+node --test tests/game-protocol.test.mjs   # 单跑某个文件
+```
+
+> 另有 422 项静态/沙盒检查在 `scripts/check.mjs`（含内联脚本语法、引擎核心沙盒、SW 缓存断言、各版本落地断言），
+> 不在本目录计数内。
+
+## 一、协议与联机（含引擎规则、结算、邀请与换座约束）
+
+| 文件 | 用例 | 覆盖内容 |
+| --- | ---: | --- |
+| [`game-protocol.test.mjs`](game-protocol.test.mjs) | 11 | 牌型规则、235 吃豹子、平分底池；下注/比牌/封顶摊牌；联机消息协议与视角裁剪 |
+| [`rebuy-summary.test.mjs`](rebuy-summary.test.mjs) | 17 | 补码记账（chips/totalBuyIn/rebuyCount）、局中与局间补码、全场总结算、筹码守恒、AI 缺钱只补码或弃牌 |
+| [`raise-transfer.test.mjs`](raise-transfer.test.mjs) | 9 | 注额阶梯五档加注、跳档与封顶拒绝、闷/看双价、房主转让状态校验 |
+| [`room-features-v720.test.mjs`](room-features-v720.test.mjs) | 6 | v7.2.0 联机功能包：换座合法性、观战入座/转观战、踢人、回房卡有效期、协议升版握手 |
+| [`online-v7415.test.mjs`](online-v7415.test.mjs) | 5 | v7.4.17 联机提示条生命周期、同类合并键（换座/观战/踢人/转让）、结算页去座位调整 |
+| [`host-transfer-v717.test.mjs`](host-transfer-v717.test.mjs) | 3 | 房主转让后原房主变客人：同屏 showScreen 不误收互动盘/菜单/记录 |
+| [`invite-copy-v703.test.mjs`](invite-copy-v703.test.mjs) | 4 | 邀请文案轮换、密码不进文案、file:// 降级房号文案、复制路径 |
+| [`invite-desktop-v6100.test.mjs`](invite-desktop-v6100.test.mjs) | 8 | 邀请链接解析/清理、双渠道域名适配、桌面宽屏两档；bump-version 脚本临时副本真跑 |
+| [`seat-swap-v721.test.mjs`](seat-swap-v721.test.mjs) | 5 | 换座三修：发牌承诺随座位迁移、回房卡可关闭、选座点空白取消 |
+| [`reliability-v696.test.mjs`](reliability-v696.test.mjs) | 6 | 稳健性：reportErr 诊断环、客人稳定身份三级降级、copyText 兜底、TURN 注入、SW 更新确认（另见 PWA 与更新） |
+
+## 二、安全与防作弊
+
+| 文件 | 用例 | 覆盖内容 |
+| --- | ---: | --- |
+| [`malicious-guest.test.mjs`](malicious-guest.test.mjs) | 15 | 恶意客人真跑房主入站校验：冒充座位、伪造金额/比牌目标、越权行动、重放、超大载荷全部被拒 |
+| [`blind-privacy.test.mjs`](blind-privacy.test.mjs) | 7 | 闷牌决胜/封顶摊牌/自愿亮牌的视角裁剪：第三方、观战与本人各能看到什么 |
+| [`commit-reveal.test.mjs`](commit-reveal.test.mjs) | 3 | v5.5.0 发牌承诺-揭示：SHA-256 向量、承诺验算、弃牌座位永不揭示 salt |
+| [`review-fixes-v698.test.mjs`](review-fixes-v698.test.mjs) | 6 | 评审修复回归：check 汇总顺序、未看牌不入 DOM、结算亮牌标注、单机跳结算守卫 |
+
+## 三、AI
+
+| 文件 | 用例 | 覆盖内容 |
+| --- | ---: | --- |
+| [`ai-structural.test.mjs`](ai-structural.test.mjs) | 7 | v5.6.4 结构性决策：底池赔率、范围胜率、防守频率、对手建模、三档难度动作恒合法 |
+
+## 四、布局与响应式（含牌桌/名牌/胶囊几何与换座动画）
+
+| 文件 | 用例 | 覆盖内容 |
+| --- | ---: | --- |
+| [`responsive-v735.test.mjs`](responsive-v735.test.mjs) | 7 | v7.3.5 全面响应式：--sp-* 间距体系、iPad 横竖屏、901–1279/≥1600 档、首页列宽 |
+| [`mobile-v714.test.mjs`](mobile-v714.test.mjs) | 7 | v7.1.4 手机端：气泡与牌型胶囊同槽、顶部表情定尺寸、发送钮、名牌静态数字 |
+| [`portrait-poster-v731.test.mjs`](portrait-poster-v731.test.mjs) | 6 | v7.3.1 手机竖屏定版 + 首页海报感、竖屏 7-8 人间距、320 档收档、换座最短弧 |
+| [`standalone-v744.test.mjs`](standalone-v744.test.mjs) | 5 | v7.4.4 主屏幕 standalone：安全区四变量、首页/牌桌顶底收束、上下边缘颜色连续 |
+| [`align-v713.test.mjs`](align-v713.test.mjs) | 4 | v7.1.3 四条对齐：托盘/结算条等宽、复制战绩等高、名牌筹码同高、数字不截断 |
+| [`audit-v730.test.mjs`](audit-v730.test.mjs) | 9 | v7.3.0 审计 9 条：横屏首页压缩、7-8 人单注移顶栏、热区透明外扩 44px、320 档内收、托盘上移 |
+| [`home-buttons-v722.test.mjs`](home-buttons-v722.test.mjs) | 5 | v7.2.2 首页大按钮统一：列宽 380、主/次档高度、内胶囊同高、行距与回房卡收起 |
+| [`nickname5-v709.test.mjs`](nickname5-v709.test.mjs) | 4 | v7.0.9 昵称上限 5 字、旧 6 字兼容、胶囊宽度预算真算、AI/随机昵称池 |
+| [`room-ui-v702.test.mjs`](room-ui-v702.test.mjs) | 7 | v7.0.2 创建/加入房间页：四格房号输入、粘贴/退格、空座位收起、复制成功态、错误就近呈现 |
+| [`room-pages-v701.test.mjs`](room-pages-v701.test.mjs) | 4 | v7.0.1 创建/加入房间页精简、可关闭 sheet、同风格卡片页 |
+| [`room-polish-v724.test.mjs`](room-polish-v724.test.mjs) | 6 | v7.2.4 房间打磨：7-8 人空间重分配、人数不足出路、换座轮转、菜单排序、暂离托管删除 |
+| [`room-polish-v725.test.mjs`](room-polish-v725.test.mjs) | 6 | v7.2.5 房间打磨二：移除 AI 下标重映射、赢家缺席兜底、换座整座轮转、菜单去分组线 |
+| [`ui-polish-v710.test.mjs`](ui-polish-v710.test.mjs) | 5 | v7.1.0 气泡锚手牌上方、昵称字号阶梯、胶囊再收一档、面板互斥与行动收浮层 |
+| [`ui-refine-v711.test.mjs`](ui-refine-v711.test.mjs) | 5 | v7.1.1 胶囊同字号/贴合宽度、判定药丸精简、已下药丸居中、自己牌亮开不翻回 |
+| [`plate-bet-v704.test.mjs`](plate-bet-v704.test.mjs) | 5 | v7.0.4 已下注文案与位置、状态徽章尺寸、手机创建页补位行 |
+| [`plate-design-v707.test.mjs`](plate-design-v707.test.mjs) | 5 | v7.0.7 名牌胶囊定版：三区布局、全桌等宽预算、横屏矮屏手牌、牌型胶囊放大 |
+| [`plate-toast-v6102.test.mjs`](plate-toast-v6102.test.mjs) | 6 | v6.10.2 昵称永不截断、昵称字号收放、名牌宽度预算、已亮牌提示贴手牌上方 |
+| [`plate-toast-v706.test.mjs`](plate-toast-v706.test.mjs) | 4 | v7.0.6 toast 全场景顶部居中、等候网格禁横滚、名牌胶囊等宽预算 |
+| [`table-design-v6101.test.mjs`](table-design-v6101.test.mjs) | 4 | v6.10.1 牌型标签三档配色、筹码万缩写、行动气泡约 3 秒、托盘定位 |
+| [`compare-strip-v708.test.mjs`](compare-strip-v708.test.mjs) | 3 | v7.0.8 比牌/观战/手机结算条悬浮占位零位移、手机单行横滚 |
+| [`raise-capsule-v728.test.mjs`](raise-capsule-v728.test.mjs) | 5 | v7.2.8 加注胶囊刚好覆盖四按钮、内钮自适应铺满、无横跳入场、点空白/Esc 关闭 |
+| [`bubble-swap-v715.test.mjs`](bubble-swap-v715.test.mjs) | 9 | v7.1.5 牌型胶囊与文字气泡同槽轮换、首页两行、等宽纠正、结算条全文 |
+| [`revert-polish-v716.test.mjs`](revert-polish-v716.test.mjs) | 6 | v7.1.6 首页改回两行、底池常显与金光收束、已下药丸图标 |
+| [`sheet-exit.test.mjs`](sheet-exit.test.mjs) | 5 | v5.0.0 抽屉退场：先挂 .closing 等 180ms、重复关闭不叠定时器、减弱动效立即关 |
+| [`seat-swap-anim-v723.test.mjs`](seat-swap-anim-v723.test.mjs) | 7 | v7.2.3 换座动画：广播座位映射、FLIP 弧线飞行、目标整座隐藏、减弱动效直接落位 |
+| [`swap-rotate-v726.test.mjs`](swap-rotate-v726.test.mjs) | 5 | v7.2.6 换座平滑依次旋转零闪烁（克隆冻结、统一时钟、落位摘座）与图标居中 |
+| [`swap-rotate-all-v727.test.mjs`](swap-rotate-all-v727.test.mjs) | 4 | v7.2.7 全员依次逆时针旋转、锚点轮转、首页胶囊实际放大 |
+| [`swap-simple-v729.test.mjs`](swap-simple-v729.test.mjs) | 5 | v7.2.9 换座两步逻辑（先互换再轮转落底）、时长克制、零闪烁口径 |
+
+## 五、PWA 与更新
+
+| 文件 | 用例 | 覆盖内容 |
+| --- | ---: | --- |
+| [`icon-v743.test.mjs`](icon-v743.test.mjs) | 4 | v7.4.3 主屏幕透明底图标 -v3、manifest 与 sw 缓存清单同步、图形包围盒居中量测 |
+
+## 六、互动与战绩（含比牌呈现、动效、结算条）
+
+| 文件 | 用例 | 覆盖内容 |
+| --- | ---: | --- |
+| [`details-v712.test.mjs`](details-v712.test.mjs) | 8 | v7.1.2 战绩文案、逐级返回、补码精简、主题整页、拖拽统一、防抖 |
+| [`component-polish-v705.test.mjs`](component-polish-v705.test.mjs) | 13 | v7.0.5 组件手法：数字滚动、toast 堆叠、气泡避让、四格状态 |
+| [`swap-stats-v738.test.mjs`](swap-stats-v738.test.mjs) | 8 | v7.3.8 换座椭圆弧 WAAPI + 交叉淡化、战绩简化、创建抽屉/加入删密码/设置呼吸感 |
+| [`polish-v7420.test.mjs`](polish-v7420.test.mjs) | 5 | v7.4.20 生涯全模式记账、首页战绩恒读生涯、称号阶梯 0/2/6/15/35/80、换座克隆冻结手牌 |
+| [`polish-v7419.test.mjs`](polish-v7419.test.mjs) | 2 | v7.4.19 首页称号统一读生涯胜场，不读本场 |
+| [`polish-v7412.test.mjs`](polish-v7412.test.mjs) | 4 | v7.4.17 右上记录/聊天面板收窄、结算条撤余筹只报局数与净额、结算页底部只留发牌承诺 |
+| [`polish-v7413.test.mjs`](polish-v7413.test.mjs) | 4 | v7.4.17 结算条只报第 N 局与我的净额、谁胜统一顶部常驻（含决胜比牌） |
+| [`polish-v748.test.mjs`](polish-v748.test.mjs) | 4 | v7.4.8→v7.4.17 谁胜顶部常驻、结算条只报局数与净额 |
+| [`polish-v747.test.mjs`](polish-v747.test.mjs) | 5 | v7.4.7 已亮牌三字与牌型胶囊同槽轮换、居中占槽、全桌倒计时环统一 |
+| [`polish-v746.test.mjs`](polish-v746.test.mjs) | 3 | v7.4.6 决胜判定药丸常驻至下一局、全弹窗顶部避刘海 |
+| [`polish-v745.test.mjs`](polish-v745.test.mjs) | 3 | v7.4.6 闷牌倒计时环 3px 深轨道、比牌弹出条删除只留中央 |
+| [`polish-v749.test.mjs`](polish-v749.test.mjs) | 3 | v7.4.9 删「轻点桌面跳过」提示文案，保留轻点跳过功能 |
+| [`polish-v739.test.mjs`](polish-v739.test.mjs) | 5 | v7.3.9 打字互动限 15 字、气泡固定手牌上方、发送钮纯文字、快捷短语限字 |
+| [`flip-sync-v697.test.mjs`](flip-sync-v697.test.mjs) | 7 | v6.9.7 比牌翻牌音画同步（90° 落点 108ms）、各时序档不撞判定拍、逐张翻状态 |
+| [`motion-trio-v723.test.mjs`](motion-trio-v723.test.mjs) | 5 | v7.2.3 赢局撒花、流光边框、果冻按压三动效（减弱动效不播/不遮操作） |
+| [`outcome-hold.test.mjs`](outcome-hold.test.mjs) | 1 | v5.9.2 outcomeHold 门控决定性结果呈现 |
+
+## 七、版本专项回归（按补丁版本归档的跨域专项）
+
+| 文件 | 用例 | 覆盖内容 |
+| --- | ---: | --- |
+| [`polish-v732.test.mjs`](polish-v732.test.mjs) | 5 | v7.3.2 竖屏 7-8 人呼吸再分配、换座克制零闪烁、互动面板悬浮不挤桌、320 桌心收窄 |
+| [`polish-v733.test.mjs`](polish-v733.test.mjs) | 6 | v7.3.3 换座完成交叉淡化、加注零缝平铺、八人气泡零遮挡、首页上下边缘连续 |
+| [`polish-v734.test.mjs`](polish-v734.test.mjs) | 7 | v7.3.4 图层秩序、换座真交叉、2-8 人整体单元坐标镜像对称 |
+| [`polish-v736.test.mjs`](polish-v736.test.mjs) | 13 | v7.3.6 九条打磨：气泡贴手牌/加注圆角/换座零缩放/互动零闪烁/比牌零位移/toast 降噪/菜单图标查重 |
+| [`polish-v737.test.mjs`](polish-v737.test.mjs) | 8 | v7.3.7 更新条重设计（底部胶囊可关闭、牌局让位）、设置直线分隔、删新手三步、创建删密码、互动面板恢复原托盘 |
+| [`polish-v740.test.mjs`](polish-v740.test.mjs) | 9 | v7.4.0 互动盘恢复原样、记录面板实高、结算抽屉与顶部文案、换座两步清晰、加入页去红框去重复提示 |
+| [`polish-v7410.test.mjs`](polish-v7410.test.mjs) | 3 | v7.4.11 结算弹窗限高扣底部预留、右上角两面板顶部间隙统一 |
+| [`polish-v7411.test.mjs`](polish-v7411.test.mjs) | 5 | v7.4.11 创建页下滑关闭、打开编辑头像/加入页不自动弹输入法、已下药丸图标、更多设置四行 |
+| [`polish-v7414.test.mjs`](polish-v7414.test.mjs) | 3 | v7.4.17 更多设置四行对齐（单机对局内边距统一） |
+| [`polish-v7416.test.mjs`](polish-v7416.test.mjs) | 3 | v7.4.17 首页头像去光圈、编辑胶囊收窄、编辑页不动 |
+| [`polish-v7417.test.mjs`](polish-v7417.test.mjs) | 5 | v7.4.17 更多设置去黑底框、联机面板与单机同大小、手机手牌比例 |
+| [`polish-v7418.test.mjs`](polish-v7418.test.mjs) | 4 | v7.4.18 创建页不加分隔线、手机座位舱加高、矮屏药丸上移 |
+
+## 跨域文件速查
+
+- **PWA 与更新**：`reliability-v696.test.mjs`（SW 安装不自动 skipWaiting、只认 SKIP_WAITING）、`standalone-v744.test.mjs`（主屏幕安全区）、`polish-v737.test.mjs`（更新条重设计）。SW 本体的缓存清单与断言同时在 `scripts/check.mjs` 里守。
+- **AI**：`ai-structural.test.mjs` 专测决策结构；`rebuy-summary.test.mjs` 里有 AI 缺钱只回补码/弃牌与不空转，`game-protocol.test.mjs` 覆盖 AI 回合推进与合法性。
+- **安全与防作弊**：`malicious-guest.test.mjs`、`blind-privacy.test.mjs`、`commit-reveal.test.mjs`；`reliability-v696.test.mjs` 覆盖客人身份 token 与 TURN 凭证最小化。
+- **协议与联机**：`game-protocol.test.mjs`、`room-features-v720.test.mjs` 之外，换座动画几何在 `seat-swap-anim-v723` / `swap-rotate-v726` / `swap-rotate-all-v727` / `swap-simple-v729`，换座战绩在 `swap-stats-v738`。
+- **共享测试工具**：多数文件直接从 `index.html`（或 `src/` 合成产物）抽取函数/标记块到 `node:vm` 沙盒真跑；`scripts/check.mjs` 的标记段（`@engine-core-begin/end`、`@diag-begin/end` 等）为抽取锚点，改版勿删。
