@@ -442,16 +442,11 @@
            显示（不被 seatMucked 遮蔽门挡下）；闷赢未亮开时牌背无标签 */
         const myStayUp = isMeSeat && myCardsStayUp({ revealedHand:Game.myRevealedHand, handId:view.handId, coverMine:Game.coverMine });
         const myHideOwn = isMeSeat && view.phase==='ended' && view.wonByFolds && !view.winnerShown && view.winner===view.you && !p.seen && !myStayUp;
-        const labelHtml = (p.inHand && p.handLabel && !myHideOwn && (!faceBlocked || myStayUp) && !(srSeat && Game.seatReveal && !Game.seatReveal.verdict && !Game.seatReveal.late) && (view.phase==='ended'
-          || (isMeSeat ? (((p.seen && !Game.coverMine) || mySeatConfirmWin || myStayUp)) : p.revealed)))
-          ? `<div class="seat-hand-label${((Game.bubbles && Game.bubbles[seatIdx]) || (isMeSeat && Game.shownSlotUntil > Date.now())) ? ' swapped-out' : ''}" aria-hidden="true"><span class="hand-label sm ${handLabelTier(p.handLabel)}">${esc(p.handLabel)}</span></div>` : '';
-        if(labelHtml) seat.classList.add('has-hlabel');
-        /* 看牌气泡遮挡修复：定位结论——行动气泡 .bubble 与（旧）自己的牌型
-           标签同挂在手牌上方同一带，气泡 z 9 压标签 z 7，看牌后 lastAction
-           变「看牌」，气泡正好盖住刚出现的牌型标签；其后每次行动气泡同理。
-           修法：自己座位在标签显示期间不再弹行动气泡（自己的动作由操作坞
-           提示行与状态行确认，信息不缺）；他人座位由 CSS .has-hlabel 规则
-           把气泡上移错开。两种情形下牌型标签都完整可见、与气泡永不重叠 */
+        /* v7.4.22 下注气泡常驻（用户纠正评估）：3 秒消失会错过上家动作与
+           金额，故改为常驻最近一次动作到下一次行动/局末，全桌含自己；
+           此前自己看牌后牌型标签在场时自己气泡被抑制，现一并补齐。
+           同槽轮换不叠加：牌型胶囊暂退（swapped-out），互动/已亮牌短暂
+           盖过下注气泡，消失后下注气泡回来。 */
         /* v6.9.2 行动气泡防闪烁:座位每帧innerHTML重建,同一行动气泡只首帧播入场动画,
            其后重建带no-anim静默贴回,不再随每次render闪烁重播 */
         Game._actBub = Game._actBub || {};
@@ -460,15 +455,13 @@
         if(p.lastAction && view.phase==='playing'){
           actBubState = actBubbleState(Game._actBub[seatIdx], actBubKey, Date.now());
           Game._actBub[seatIdx] = actBubState;
-          if(actBubState.fresh){
-            clearTimeout(actBubState.timer);
-            actBubState.timer = setTimeout(()=>{
-              const el = document.querySelector(`.seat[data-seat="${seatIdx}"] .bubble[data-act-bub="${actBubKey}"]`);
-              if(el){ el.classList.add('fading'); setTimeout(()=>el.remove(), 220); }
-            }, 3000);
-          }
         }
-        const bubble = (actBubState && actBubState.show && !(isMeSeat && labelHtml) && !(foldHold && p.lastAction==='比牌落败')) ? `<div class="bubble${actBubState.fresh?'':' no-anim'}" data-act-bub="${actBubKey}" aria-hidden="true">${esc(p.lastAction)}</div>` : '';
+        const actBubShow = !!(actBubState && actBubState.show && !(foldHold && p.lastAction==='比牌落败') && !(isMeSeat && Game.shownSlotUntil > Date.now()));
+        const bubble = actBubShow ? `<div class="bubble${actBubState.fresh?'':' no-anim'}" data-act-bub="${actBubKey}" aria-hidden="true">${esc(p.lastAction)}</div>` : '';
+        const labelHtml = (p.inHand && p.handLabel && !myHideOwn && (!faceBlocked || myStayUp) && !(srSeat && Game.seatReveal && !Game.seatReveal.verdict && !Game.seatReveal.late) && (view.phase==='ended'
+          || (isMeSeat ? (((p.seen && !Game.coverMine) || mySeatConfirmWin || myStayUp)) : p.revealed)))
+          ? `<div class="seat-hand-label${((Game.bubbles && Game.bubbles[seatIdx]) || actBubShow || (isMeSeat && Game.shownSlotUntil > Date.now())) ? ' swapped-out' : ''}" aria-hidden="true"><span class="hand-label sm ${handLabelTier(p.handLabel)}">${esc(p.handLabel)}</span></div>` : '';
+        if(labelHtml) seat.classList.add('has-hlabel');
         const isTurn = view.phase==='playing' && view.turn===seatIdx;
         const pctLeft = view.turnLeft!=null ? Math.max(0,Math.min(1, view.turnLeft/(view.turnSecs||20))) : 1;
         // v7.3.6 倒计时环绕整个名牌胶囊（头像光环去掉）：进度/颜色走
@@ -2246,7 +2239,8 @@
               const cur = seatEl && seatEl.querySelector(`.bubble[data-bid="${entry.id}"]`);
               if(cur) cur.remove();
               const lab = seatEl && seatEl.querySelector('.seat-hand-label.swapped-out');
-              if(lab && !(Game.shownSlotUntil > Date.now())) lab.classList.remove('swapped-out'); // v7.4.7 已亮牌占槽时不提前淡回
+              if(lab && !(Game.shownSlotUntil > Date.now()) && !(Game._actBub && Game._actBub[seatIdx] && Game._actBub[seatIdx].show)) lab.classList.remove('swapped-out'); // v7.4.7 已亮牌占槽时不提前淡回
+              if(Game.view) renderGame(Game.view); // v7.4.22 互动气泡消失，常驻下注气泡回来
             }
           }, 210);
         }

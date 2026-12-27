@@ -511,7 +511,8 @@
         t.style.left = ''; t.style.top = '';
         Game.shownSlotUntil = 0;
         const l2 = document.querySelector('.seat.me .seat-hand-label.swapped-out');
-        if(l2 && !(Game.bubbles && Game.bubbles[Game.myIdx])) l2.classList.remove('swapped-out');
+        if(l2 && !(Game.bubbles && Game.bubbles[Game.myIdx]) && !(Game._actBub && Game._actBub[Game.myIdx] && Game._actBub[Game.myIdx].show)) l2.classList.remove('swapped-out');
+        if(Game.view && typeof renderGame==='function') renderGame(Game.view); // 已亮牌占槽结束，常驻下注气泡回来
       }, ms || 2600);
     }
     /* 堆叠展开：桌面 hover 展开看全部并暂停计时，移开折叠续计时；
@@ -569,9 +570,12 @@
       const v = Math.max(0, Math.round(Number(totalBet)||0));
       return v > 0 ? '已下 ' + fmtPlateChips(v) : '';
     }
+    /* v7.4.22 行动气泡常驻：显示每人最近一次动作（跟注/加注/闷/看/弃+金额），
+       直到该玩家下一次行动换新或本局结束（phase!=='playing' 不渲染）——
+       没及时看桌面也能回看上家下了多少。fresh 只首帧播入场动画。 */
     function actBubbleState(prev, key, now){
-      if(prev && prev.key === key) return { key, until:prev.until, fresh:false, show:now < prev.until };
-      return { key, until:now + 3000, fresh:true, show:true };
+      if(prev && prev.key === key) return { key, until:Infinity, fresh:false, show:true };
+      return { key, until:Infinity, fresh:true, show:true };
     }
     /* @table-design-end */
     /* SVG 线性图标（与页首图标库一一对应）+ 头像配色 class */

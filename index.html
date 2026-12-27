@@ -2285,10 +2285,8 @@
         text-shadow:0 1px 2px rgba(0,0,0,.5);
       }
       .seat .bubble::after{ border-top-color:rgba(6,20,13,.92); }
-      /* 已弃牌的座位不再留「弃牌」气泡：座位本身已变淡、记录里有，
-         牌桌上多一枚黑药丸只是噪声 */
-      /* 弃牌座位只藏行动气泡（噪声）；表情 / 聊天气泡照常显示——弃牌后也能互动（v5.3.0） */
-      .seat.folded .bubble:not(.emoji):not(.chat){ display:none; }
+      /* v7.4.22 行动气泡常驻最近一次动作，弃牌气泡同样保留（回看谁已弃）；
+         表情 / 聊天气泡照常同槽盖过、消失后行动气泡回来 */
       .seat .bubble.emoji{ font-size:16px; padding:1px 7px; }
 
       /* ---- 4a) 操作坞：与毡面同色系的半透明底座 + 1px 白色顶线，去掉金色与内高光；
@@ -6442,6 +6440,19 @@
         .table[data-seats="7"] .seat.me,.table[data-seats="8"] .seat.me{
           height:103px; margin-top:-51.5px; --bet-bottom:36px; }
       }
+      /* v7.4.22 菜单图标统一：单机/联机同一 DOM、相同选项同图标；
+         图标槽恒 20px，窄高图标（账本/麦克风/旗帜）微放大、宽扁图标
+         （牌/眼睛/皇冠）微缩小，光学尺寸与左缘观感统一，标签起点恒定。 */
+      .game-menu .gm-row > .ic{ width:20px; height:20px; flex:0 0 20px; transform-origin:center; }
+      .game-menu .gm-row[data-icon="cards"] > .ic{ transform:scale(.92); }
+      .game-menu .gm-row[data-icon="eye"] > .ic{ transform:scale(.94); }
+      .game-menu .gm-row[data-icon="ledger"] > .ic{ transform:scale(1.12); }
+      .game-menu .gm-row[data-icon="sound"] > .ic{ transform:scale(1.02); }
+      .game-menu .gm-row[data-icon="vibrate"] > .ic{ transform:scale(.98); }
+      .game-menu .gm-row[data-icon="mic"] > .ic{ transform:scale(1.08); }
+      .game-menu .gm-row[data-icon="crown"] > .ic{ transform:scale(.96); }
+      .game-menu .gm-row[data-icon="flag"] > .ic{ transform:scale(1.08); }
+      .game-menu .gm-row[data-icon="door"] > .ic{ transform:scale(1.02); }
 </style>
   </head>
   <body>
@@ -6636,7 +6647,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.21</p>
+        <p class="app-version">v7.4.22</p>
       </div>
     </section>
 
@@ -6682,20 +6693,21 @@
         <button class="icon-btn" id="btn-chat-top" type="button" title="聊天与记录" aria-label="聊天与记录" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span class="chat-dot" id="chat-top-dot" hidden></span></button>
         <button class="icon-btn" id="btn-menu" type="button" title="菜单" aria-label="菜单" aria-expanded="false"><svg class="ic menu-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="ml ml1" d="M4 7h16"/><path class="ml ml2" d="M4 12h16"/><path class="ml ml3" d="M4 17h16"/></svg></button>
         <div class="game-menu" id="game-menu" hidden>
-          <!-- v7.2.4 菜单合理排序：房间动作（换座/观战互转/总结算）→ 偏好设置
+          <!-- v7.4.22 单机/联机共用同一菜单 DOM，相同选项恒同图标（data-icon 锁定映射，模式只切 hidden）；
+               v7.2.4 菜单合理排序：房间动作（换座/观战互转/总结算）→ 偏好设置
                （主题/音效/震动/语音）→ 房主管理（转让/踢人）→ 危险区（结束/离开）垫底；v7.2.5 去分组分割线，每行自带分割线 -->
-          <button class="gm-row" id="btn-swap" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-swap"/></svg><span class="gm-label">换座位</span></button>
-          <button class="gm-row" id="btn-spec-join" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-cards"/></svg><span class="gm-label">申请入座</span></button>
-          <button class="gm-row" id="btn-to-spec" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg><span class="gm-label">转观战</span></button>
-          <button class="gm-row" id="btn-summary-peek" type="button"><svg class="ic" aria-hidden="true"><use href="#i-ledger"/></svg><span class="gm-label">查看总结算</span></button>
-          <button class="gm-row" id="btn-theme-menu" type="button"><svg class="ic" aria-hidden="true"><use href="#i-palette"/></svg><span class="gm-label">牌桌主题</span><span class="gm-state" id="theme-state">经典绿</span></button>
-          <button class="gm-row" id="btn-sound-menu" type="button" aria-pressed="true"><svg class="ic snd-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z"/><path class="snd-arc a1" d="M16.2 9a4.4 4.4 0 0 1 0 6"/><path class="snd-arc a2" d="M18.6 6.4a8 8 0 0 1 0 11.2"/><path class="snd-slash" d="M4.5 4.5l15 15"/></svg><span class="gm-label">音效</span><span class="gm-state" id="sound-state">开</span></button>
-          <button class="gm-row" id="btn-haptics-menu" type="button" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-vibrate"/></svg><span class="gm-label">震动</span><span class="gm-state" id="haptics-state">开</span></button>
-          <button class="gm-row" id="btn-voice" type="button"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span class="gm-label">语音</span><span class="gm-state" id="voice-state">关</span></button>
-          <button class="gm-row" id="btn-transfer" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg><span class="gm-label">转让房主</span></button>
-          <button class="gm-row danger" id="btn-kick" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-user-x"/></svg><span class="gm-label">踢出玩家</span></button>
-          <button class="gm-row danger" id="btn-settle" type="button"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span class="gm-label">结束本场</span></button>
-          <button class="gm-row danger" id="btn-exit" type="button"><svg class="ic" aria-hidden="true"><use href="#i-door"/></svg><span class="gm-label">离开牌桌</span></button>
+          <button class="gm-row" id="btn-swap" data-icon="swap" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-swap"/></svg><span class="gm-label">换座位</span></button>
+          <button class="gm-row" id="btn-spec-join" data-icon="cards" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-cards"/></svg><span class="gm-label">申请入座</span></button>
+          <button class="gm-row" id="btn-to-spec" data-icon="eye" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg><span class="gm-label">转观战</span></button>
+          <button class="gm-row" id="btn-summary-peek" data-icon="ledger" type="button"><svg class="ic" aria-hidden="true"><use href="#i-ledger"/></svg><span class="gm-label">查看总结算</span></button>
+          <button class="gm-row" id="btn-theme-menu" data-icon="palette" type="button"><svg class="ic" aria-hidden="true"><use href="#i-palette"/></svg><span class="gm-label">牌桌主题</span><span class="gm-state" id="theme-state">经典绿</span></button>
+          <button class="gm-row" id="btn-sound-menu" data-icon="sound" type="button" aria-pressed="true"><svg class="ic snd-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z"/><path class="snd-arc a1" d="M16.2 9a4.4 4.4 0 0 1 0 6"/><path class="snd-arc a2" d="M18.6 6.4a8 8 0 0 1 0 11.2"/><path class="snd-slash" d="M4.5 4.5l15 15"/></svg><span class="gm-label">音效</span><span class="gm-state" id="sound-state">开</span></button>
+          <button class="gm-row" id="btn-haptics-menu" data-icon="vibrate" type="button" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-vibrate"/></svg><span class="gm-label">震动</span><span class="gm-state" id="haptics-state">开</span></button>
+          <button class="gm-row" id="btn-voice" data-icon="mic" type="button"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span class="gm-label">语音</span><span class="gm-state" id="voice-state">关</span></button>
+          <button class="gm-row" id="btn-transfer" data-icon="crown" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg><span class="gm-label">转让房主</span></button>
+          <button class="gm-row danger" id="btn-kick" data-icon="user-x" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-user-x"/></svg><span class="gm-label">踢出玩家</span></button>
+          <button class="gm-row danger" id="btn-settle" data-icon="flag" type="button"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span class="gm-label">结束本场</span></button>
+          <button class="gm-row danger" id="btn-exit" data-icon="door" type="button"><svg class="ic" aria-hidden="true"><use href="#i-door"/></svg><span class="gm-label">离开牌桌</span></button>
         </div>
       </div>
       <!-- 全部记录入口已并入顶栏聊天面板（面板内「对局记录 / 聊天」双页签）：
@@ -7030,7 +7042,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.21';
+    const APP_VERSION = 'v7.4.22';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -7618,7 +7630,8 @@
         t.style.left = ''; t.style.top = '';
         Game.shownSlotUntil = 0;
         const l2 = document.querySelector('.seat.me .seat-hand-label.swapped-out');
-        if(l2 && !(Game.bubbles && Game.bubbles[Game.myIdx])) l2.classList.remove('swapped-out');
+        if(l2 && !(Game.bubbles && Game.bubbles[Game.myIdx]) && !(Game._actBub && Game._actBub[Game.myIdx] && Game._actBub[Game.myIdx].show)) l2.classList.remove('swapped-out');
+        if(Game.view && typeof renderGame==='function') renderGame(Game.view); // 已亮牌占槽结束，常驻下注气泡回来
       }, ms || 2600);
     }
     /* 堆叠展开：桌面 hover 展开看全部并暂停计时，移开折叠续计时；
@@ -7676,9 +7689,12 @@
       const v = Math.max(0, Math.round(Number(totalBet)||0));
       return v > 0 ? '已下 ' + fmtPlateChips(v) : '';
     }
+    /* v7.4.22 行动气泡常驻：显示每人最近一次动作（跟注/加注/闷/看/弃+金额），
+       直到该玩家下一次行动换新或本局结束（phase!=='playing' 不渲染）——
+       没及时看桌面也能回看上家下了多少。fresh 只首帧播入场动画。 */
     function actBubbleState(prev, key, now){
-      if(prev && prev.key === key) return { key, until:prev.until, fresh:false, show:now < prev.until };
-      return { key, until:now + 3000, fresh:true, show:true };
+      if(prev && prev.key === key) return { key, until:Infinity, fresh:false, show:true };
+      return { key, until:Infinity, fresh:true, show:true };
     }
     /* @table-design-end */
     /* SVG 线性图标（与页首图标库一一对应）+ 头像配色 class */
@@ -9193,16 +9209,11 @@
            显示（不被 seatMucked 遮蔽门挡下）；闷赢未亮开时牌背无标签 */
         const myStayUp = isMeSeat && myCardsStayUp({ revealedHand:Game.myRevealedHand, handId:view.handId, coverMine:Game.coverMine });
         const myHideOwn = isMeSeat && view.phase==='ended' && view.wonByFolds && !view.winnerShown && view.winner===view.you && !p.seen && !myStayUp;
-        const labelHtml = (p.inHand && p.handLabel && !myHideOwn && (!faceBlocked || myStayUp) && !(srSeat && Game.seatReveal && !Game.seatReveal.verdict && !Game.seatReveal.late) && (view.phase==='ended'
-          || (isMeSeat ? (((p.seen && !Game.coverMine) || mySeatConfirmWin || myStayUp)) : p.revealed)))
-          ? `<div class="seat-hand-label${((Game.bubbles && Game.bubbles[seatIdx]) || (isMeSeat && Game.shownSlotUntil > Date.now())) ? ' swapped-out' : ''}" aria-hidden="true"><span class="hand-label sm ${handLabelTier(p.handLabel)}">${esc(p.handLabel)}</span></div>` : '';
-        if(labelHtml) seat.classList.add('has-hlabel');
-        /* 看牌气泡遮挡修复：定位结论——行动气泡 .bubble 与（旧）自己的牌型
-           标签同挂在手牌上方同一带，气泡 z 9 压标签 z 7，看牌后 lastAction
-           变「看牌」，气泡正好盖住刚出现的牌型标签；其后每次行动气泡同理。
-           修法：自己座位在标签显示期间不再弹行动气泡（自己的动作由操作坞
-           提示行与状态行确认，信息不缺）；他人座位由 CSS .has-hlabel 规则
-           把气泡上移错开。两种情形下牌型标签都完整可见、与气泡永不重叠 */
+        /* v7.4.22 下注气泡常驻（用户纠正评估）：3 秒消失会错过上家动作与
+           金额，故改为常驻最近一次动作到下一次行动/局末，全桌含自己；
+           此前自己看牌后牌型标签在场时自己气泡被抑制，现一并补齐。
+           同槽轮换不叠加：牌型胶囊暂退（swapped-out），互动/已亮牌短暂
+           盖过下注气泡，消失后下注气泡回来。 */
         /* v6.9.2 行动气泡防闪烁:座位每帧innerHTML重建,同一行动气泡只首帧播入场动画,
            其后重建带no-anim静默贴回,不再随每次render闪烁重播 */
         Game._actBub = Game._actBub || {};
@@ -9211,15 +9222,13 @@
         if(p.lastAction && view.phase==='playing'){
           actBubState = actBubbleState(Game._actBub[seatIdx], actBubKey, Date.now());
           Game._actBub[seatIdx] = actBubState;
-          if(actBubState.fresh){
-            clearTimeout(actBubState.timer);
-            actBubState.timer = setTimeout(()=>{
-              const el = document.querySelector(`.seat[data-seat="${seatIdx}"] .bubble[data-act-bub="${actBubKey}"]`);
-              if(el){ el.classList.add('fading'); setTimeout(()=>el.remove(), 220); }
-            }, 3000);
-          }
         }
-        const bubble = (actBubState && actBubState.show && !(isMeSeat && labelHtml) && !(foldHold && p.lastAction==='比牌落败')) ? `<div class="bubble${actBubState.fresh?'':' no-anim'}" data-act-bub="${actBubKey}" aria-hidden="true">${esc(p.lastAction)}</div>` : '';
+        const actBubShow = !!(actBubState && actBubState.show && !(foldHold && p.lastAction==='比牌落败') && !(isMeSeat && Game.shownSlotUntil > Date.now()));
+        const bubble = actBubShow ? `<div class="bubble${actBubState.fresh?'':' no-anim'}" data-act-bub="${actBubKey}" aria-hidden="true">${esc(p.lastAction)}</div>` : '';
+        const labelHtml = (p.inHand && p.handLabel && !myHideOwn && (!faceBlocked || myStayUp) && !(srSeat && Game.seatReveal && !Game.seatReveal.verdict && !Game.seatReveal.late) && (view.phase==='ended'
+          || (isMeSeat ? (((p.seen && !Game.coverMine) || mySeatConfirmWin || myStayUp)) : p.revealed)))
+          ? `<div class="seat-hand-label${((Game.bubbles && Game.bubbles[seatIdx]) || actBubShow || (isMeSeat && Game.shownSlotUntil > Date.now())) ? ' swapped-out' : ''}" aria-hidden="true"><span class="hand-label sm ${handLabelTier(p.handLabel)}">${esc(p.handLabel)}</span></div>` : '';
+        if(labelHtml) seat.classList.add('has-hlabel');
         const isTurn = view.phase==='playing' && view.turn===seatIdx;
         const pctLeft = view.turnLeft!=null ? Math.max(0,Math.min(1, view.turnLeft/(view.turnSecs||20))) : 1;
         // v7.3.6 倒计时环绕整个名牌胶囊（头像光环去掉）：进度/颜色走
@@ -10997,7 +11006,8 @@
               const cur = seatEl && seatEl.querySelector(`.bubble[data-bid="${entry.id}"]`);
               if(cur) cur.remove();
               const lab = seatEl && seatEl.querySelector('.seat-hand-label.swapped-out');
-              if(lab && !(Game.shownSlotUntil > Date.now())) lab.classList.remove('swapped-out'); // v7.4.7 已亮牌占槽时不提前淡回
+              if(lab && !(Game.shownSlotUntil > Date.now()) && !(Game._actBub && Game._actBub[seatIdx] && Game._actBub[seatIdx].show)) lab.classList.remove('swapped-out'); // v7.4.7 已亮牌占槽时不提前淡回
+              if(Game.view) renderGame(Game.view); // v7.4.22 互动气泡消失，常驻下注气泡回来
             }
           }, 210);
         }
