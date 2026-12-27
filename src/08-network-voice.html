@@ -1574,13 +1574,24 @@
       mask.classList.add('open');
     }
     function closeTransferModal(){ const m = $('#transfer-mask'); if(m) m.classList.remove('open'); }
-    function openTransferPicker(){
+    function openTransferPicker(context){
+      const forSpec = context==='to-spec';
       if(Game.mode!=='host'){ toast('只有房主能转让房间'); return; }
-      if(Game.E && Game.E.phase==='playing'){ toast('局中不能转让，打完这局再说'); return; }
-      if(Game.transferPending){ toast('已有一份转让邀请在等待对方确认'); return; }
+      if(Game.E && Game.E.phase==='playing'){
+        toast(forSpec ? '房主转观战需先转让房主，局中不能转让，打完这局再说' : '局中不能转让，打完这局再说');
+        return;
+      }
+      if(Game.transferPending){
+        toast(forSpec ? '房主转观战需先转让房主，已有一份转让邀请在等待对方确认' : '已有一份转让邀请在等待对方确认');
+        return;
+      }
       const cands = transferCandidates();
-      if(!cands.length){ toast('没有在线的真人客人可以接任'); return; }
-      transferModal('转让房主', '选一位在线朋友接任房主。对方接受后房号会变，全员自动重连，筹码与账本原样保留。',
+      if(!cands.length){
+        toast(forSpec ? '房主转观战需先转让房主，但没有在线真人可接任' : '没有在线的真人客人可以接任');
+        return;
+      }
+      transferModal('转让房主', (forSpec ? '房主转观战需先转让房主。' : '') +
+        '选一位在线朋友接任房主。对方接受后房号会变，全员自动重连，筹码与账本原样保留。',
         cands.map(c=>'<button type="button" class="seat-row transfer-pick" data-tid="' + esc(c.id) + '" style="width:100%;text-align:left;cursor:pointer">' +
           '<span class="avatar ' + (c.color ? avCls(c.color) : 'avc0') + '">' + esc((c.name||'?').slice(0,1)) + '</span><span>' + esc(c.name) + '</span><span class="tag">在线</span></button>').join(''),
         [{ label:'取消', ghost:true, fn:closeTransferModal }]);
@@ -2227,7 +2238,7 @@
     function hostToSpec(seat){
       const list = roomList(); const p = list[seat];
       if(!p || p.isAI) return;
-      if(p.id==='host'){ toast('房主转观战需先转让房主'); openTransferPicker(); return; }
+      if(p.id==='host'){ openTransferPicker('to-spec'); return; } // v7.4.28 原因并入转让提示，只提示一条
       if(Game.E && Game.E.phase==='playing'){
         if(p.inHand && !p.folded) applyAction(Game.E, seat, {type:'fold'});
         p.pendingSpec = true;
@@ -2259,8 +2270,7 @@
       if(Game.mode==='single'){ toast('单机没有观战席'); return; }
       if(Game.spectating){ toast('你已经在观战了'); return; }
       if(Game.mode==='host'){
-        if(transferCandidates().length){ toast('房主转观战需先转让房主'); openTransferPicker(); }
-        else toast('没有在线真人可接任房主，先转让或解散房间');
+        openTransferPicker('to-spec'); // v7.4.28 不再预弹 toast，转让流程内只提示一条
         closeGameMenu(); return;
       }
       if(Game.hostConn && Game.hostConn.open){
