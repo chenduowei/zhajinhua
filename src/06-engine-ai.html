@@ -289,7 +289,7 @@
       });
       E.players.forEach(p=>{
         p.cards=[]; p.seen=false; p.folded=false; p.outByCompare=false; p.totalBet=0; p.potWon=0; p.lastAction=''; p.handLabel=''; p.revealedTo=[];
-        p.inHand = !p.spectator && p.chips >= S.ante;
+        p.inHand = !p.spectator && !p.leftRoom && p.chips >= S.ante; // v7.4.26 主动退出者下一局不发牌
         if(!p.inHand) p.folded = true;
       });
       const inPlayers = E.players.filter(p=>p.inHand);

@@ -43,7 +43,9 @@ const FNS = [
   // 房主入站校验层
   'function hostSeatOf(peerId)', 'function pwdGuardFor(peerId)',
   'function hostOnData(conn, msg)', 'function hostOnDataInner(conn, msg)',
-  'function hostOnTransferReply(conn, msg)',
+  'function hostOnTransferReply(conn, msg)', 'function hostSeatGuest(conn, name, avatar)',
+  'function queueJoinApproval(conn, name, avatar)', 'function showNextJoinApproval()',
+  'function decideJoinApproval(req, accept, reason)',
 ];
 
 function harness() {
@@ -55,7 +57,7 @@ function harness() {
     toast: (m) => calls.toast.push(m),
     afterChange: () => { calls.after++; },
     broadcastState: () => {}, broadcastLobby: () => {}, broadcastVoiceList: () => {},
-    renderHostLobby: () => {}, closeTransferModal: () => {},
+    renderHostLobby: () => {}, closeTransferModal: () => {}, transferModal: (t,x,l,a)=>{calls.modal={t,x,a};}, roomToastAll:()=>{}, showSpecBubble:()=>{},
     guestAutoMove: () => {},
     pushChat: (e) => calls.chat.push(e),
     showChatBubble: () => {}, showEmojiBubble: () => {},
@@ -81,7 +83,7 @@ function harness() {
      function setGame(g){ Game = g; }\n` +
     FNS.map((m) => declaration(html, m)).join('\n') + '\n' +
     `globalThis.api = { MSG, Protocol, PROTO_VERSION, createEngine, startHand, applyAction,
-       hostOnData, setGame, getGame: () => Game };`,
+       hostOnData, decideJoinApproval, setGame, getGame: () => Game };`,
     context
   );
   return { api: context.api, calls };
@@ -248,6 +250,9 @@ test('HELLO 滥用：超长昵称截到协议上限、非法头像回落、版�
   t.Game.E = null; t.Game.roster = [{ id: 'host', name: '房主' }];
   const c1 = conn('peer-new');
   t.api.hostOnData(c1, { t: t.MSG.HELLO, ver: t.api.PROTO_VERSION, name: '长'.repeat(100), avatar: 'red;evil' });
+  assert.equal(t.Game.roster.length, 1, '入座需房主同意，未批准不入座');
+  assert.ok(c1.sent.some(m => m.kind === 'join-pending'));
+  t.api.decideJoinApproval(t.Game.joinQueue[0], true);
   assert.equal(t.Game.roster.length, 2);
   assert.equal(Array.from(t.Game.roster[1].name).length, 16, '昵称只留 16 字协议上限');
   assert.equal(t.Game.roster[1].color, '#b3372f', '非法头像色回落默认');
