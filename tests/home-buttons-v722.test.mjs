@@ -62,8 +62,8 @@ test('出现淡入 + 关闭平滑收起（WAAPI），减弱动效直接清除，
   assert.match(block, /\.restore-panel\{[^}]*animation:home-card-in/);
   assert.match(block, /\.room-card\.closing\{\s*animation:none; overflow:hidden; pointer-events:none; min-height:0;/);
   assert.match(html, /card\.animate\(\[\s*\{ height:card\.offsetHeight \+ 'px'/);
-  assert.match(html, /anim\.onfinish = done; anim\.oncancel = done;/);
+  assert.match(html, /anim\.onfinish = \(\)=>\{ anim\.cancel\(\); done\(\); \};/); // v7.4.30 不留 fill 残留
   assert.match(html, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches/);
-  assert.match(html, /const APP_VERSION = 'v7\.4\.29';/);
+  assert.match(html, /const APP_VERSION = 'v7\.4\.30';/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/);
 });

@@ -3,7 +3,7 @@
 > 🍵 三张牌，一桌江湖。打开链接就能开局——不注册、不下载、无广告、无充值。
 > 整个游戏装进一个 HTML 文件，界面按顶级牌室打磨：呼吸感、零遮挡、零挤压。
 
-![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v7.4.29-brightgreen)
+![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v7.4.30-brightgreen)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-%E5%9C%A8%E7%BA%BF%E6%B8%B8%E7%8E%A9-blue)](https://chenduowei.github.io/zhajinhua/)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
@@ -11,7 +11,7 @@
 
 | 入口 | 说明 |
 | --- | --- |
-| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | 最新版 v7.4.29，推荐 |
+| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | 最新版 v7.4.30，推荐 |
 | ☁️ [腾讯云 CloudBase](https://zhajinhua-d9g06qyzda75a60a4-1551875811.tcloudbaseapp.com/) | 国内入口 |
 
 👋 和朋友开局三步：写个昵称 → 房主创建房间、复制邀请文案发给大家 → 朋友点开链接自动填房号，加入入座。手机可「添加到主屏幕」装成全屏 App，打开过一次后断网也能秒开。
@@ -46,7 +46,7 @@
 - **源分片与合成**：源码按功能域拆在 `src/`（10 个连续字节分片，说明见 [src/README.md](src/README.md)）；改 `src/` 后运行 `node scripts/build.mjs` 重新合成 `index.html`，`node scripts/build.mjs --check`（CI 已接入）校验逐字节一致
 - **本地运行**：克隆后双击 `index.html` 即可单机；联机部署到任意静态托管即可
 - **跨网兜底**：国内可达 STUN 优先、PeerJS 公共 TURN 最后兜底，不内置私有凭证；部署方可运行时注入 `window.ZJH_TURN` 自带中继
-- **质量门**：`node scripts/check.mjs` + `node --test tests/*.test.mjs`（422 项检查 + 464 条单测），CI 同步把关
+- **质量门**：`node scripts/check.mjs` + `node --test tests/*.test.mjs`（422 项检查 + 470 条单测），CI 同步把关
 - **CSS 审计**：重复规则与 `!important` 的审计记录见 [docs/css-audit.md](docs/css-audit.md)
 - **开源**：[MIT License](LICENSE)
 
@@ -55,4 +55,4 @@
 - 📝 [CHANGELOG.md](CHANGELOG.md) —— 版本改动（v7 逐版、此前里程碑摘要）
 - 🗺️ [ROADMAP.md](ROADMAP.md) —— 版本口径与后续候选
 
-当前版本 **v7.4.29** 🃏
+当前版本 **v7.4.30** 🃏
