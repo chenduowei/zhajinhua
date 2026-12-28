@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **87 个文件 / 496 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **88 个文件 / 500 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 422 项静态检查
-node --test tests/*.test.mjs     # 496 条单测
+node --test tests/*.test.mjs     # 500 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -144,3 +144,4 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | [`polish-v7433.test.mjs`](polish-v7433.test.mjs) | 4 | v7.4.33 实物感克制版：牌面纸纹落影/飞筹重量阴影/底池光晕 |
 | [`polish-v7434.test.mjs`](polish-v7434.test.mjs) | 8 | v7.4.34 UI 锦上添花十条：错峰/聚光/倾斜/呼吸/回弹/缓翻/落下/轻震/微光 |
 | [`polish-v7435.test.mjs`](polish-v7435.test.mjs) | 8 | v7.4.35 质感十条：吊灯感/玻璃高光/沉1px/金圈/压暗/齿纹/暗纹/金属金/毛玻璃/弹性 |
+| [`polish-v7436.test.mjs`](polish-v7436.test.mjs) | 4 | v7.4.36 毛玻璃流畅修复：遮罩撤模糊/blur8/滑动归零落定才上 |
