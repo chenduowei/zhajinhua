@@ -1,5 +1,5 @@
-/* 炸金花 · 轻量 Service Worker（v7.4.34）
- * v7.4.34：UI 锦上添花十条——发牌错峰/看牌错峰翻/赢局聚光/弃牌倾斜/名牌呼吸/底池回弹/输家缓翻/首页三牌落下/落池轻震/金签微光。
+/* 炸金花 · 轻量 Service Worker（v7.4.35）
+ * v7.4.35：质感十条——呢面吊灯感/名牌玻璃高光/按钮沉1px/头像金圈/结算压暗/筹码齿纹/牌背暗纹/底池金属金/抽屉毛玻璃/toast弹性。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
  * 双击本地单文件（file://）时根本不会走到这里——单文件离线玩法零影响。
@@ -18,7 +18,7 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.4.34';
+const VERSION = 'v7.4.35';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./index.html', './manifest.webmanifest', './icon-180-v3.png', './icon-192-v3.png', './icon-512-v3.png', './icon-maskable-512-v3.png'];
 

@@ -1,4 +1,4 @@
-// v7.4.34：站起转观战后再申请入座，本人视角提示只留短句
+// v7.4.32：站起转观战后再申请入座，本人视角提示只留短句
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -18,8 +18,8 @@ test('本人再申请入座只提示「已申请」，成功同口径短句', ()
   assert.match(html, /msg:'下一局入座'/);
 });
 
-test('版本 v7.4.34 / 协议 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.34'/);
+test('版本 v7.4.35 / 协议 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.35'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
-  assert.match(sw, /const VERSION = 'v7\.4\.34'/);
+  assert.match(sw, /const VERSION = 'v7\.4\.35'/);
 });
