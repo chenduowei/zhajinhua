@@ -6747,4 +6747,24 @@
         40%,100%{ -webkit-backdrop-filter:blur(0px) saturate(1); backdrop-filter:blur(0px) saturate(1); }
         100%{ opacity:0; transform:translateY(18%) scale(.99); }
       }
+
+      /* 聊天/对局记录抽屉毛玻璃通透度微调（v7.4.36 收尾）：
+         v7.4.36 把底部 sheet 的毛玻璃修顺后，右上角记录/聊天抽屉却仍停在
+         「主题整页氛围」的 96% 近不透明底 + 无 backdrop，叠在深色桌沿上
+         像一块实心暗板。这里换同款 8px 小半径毛玻璃（面板小、开销同级），
+         面板底色放到 80/84% 透出牌桌的绿与栏杆暖色，顶部加一道淡金反光、
+         描边与内高光提亮一档——更清透的玻璃感，文字对比仍由 ≥80% 面板色
+         守住（暗底上对比 > 8:1）。 */
+      .log-panel{
+        background:
+          radial-gradient(120% 58% at 50% -8%, rgba(246,227,174,.15) 0%, rgba(246,227,174,0) 60%),
+          linear-gradient(180deg,
+            color-mix(in srgb, var(--panel) 80%, transparent),
+            color-mix(in srgb, var(--panel2) 84%, transparent));
+        border-color:rgba(246,227,174,.34);
+        -webkit-backdrop-filter:blur(8px) saturate(1.25);
+        backdrop-filter:blur(8px) saturate(1.25);
+        box-shadow:0 24px 52px rgba(0,0,0,.55),
+          inset 0 1px 0 rgba(255,252,240,.22);
+      }
 </style>

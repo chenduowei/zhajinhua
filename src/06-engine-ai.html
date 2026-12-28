@@ -378,7 +378,13 @@
       if(alive.length===1){
         // 靠弃牌独赢（自愿亮牌适用）；但若刚由一手决胜比牌定胜负，比牌本就互亮，不算「无人摊牌获胜」
         E.wonByFolds = !E._decidedByCompare;
-        endHand(E, E.players.indexOf(alive[0]), '其他人弃牌');
+        /* 胜因文案如实写淘汰方式：主动弃牌 / 比牌出局（可能两种都有），
+           不再把比牌出局也写成「其他人弃牌」；全员真弃牌时文案不变 */
+        const out = E.players.filter(p=>p.inHand && p.folded);
+        const cmpOut = out.filter(p=>p.outByCompare).length;
+        const why = !cmpOut ? '其他人弃牌'
+          : (cmpOut === out.length ? '其余比牌出局' : '其他人弃牌/比牌出局');
+        endHand(E, E.players.indexOf(alive[0]), why);
         return;
       }
       // 轮转到下一位未弃牌的玩家；途中越过本圈锚点座位则进入下一圈

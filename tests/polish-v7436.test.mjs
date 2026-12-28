@@ -30,3 +30,10 @@ test('版本 v7.4.36 / 协议 v7.2.0', () => {
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
   assert.match(sw, /const VERSION = 'v7\.4\.36'/);
 });
+
+test('聊天/记录抽屉毛玻璃通透度微调：8px 小半径 + 80/84% 半透明底 + 亮边内高光', () => {
+  assert.match(html, /\.log-panel\{\s*background:\s*radial-gradient\(120% 58% at 50% -8%, rgba\(246,227,174,\.15\) 0%, rgba\(246,227,174,0\) 60%\),\s*linear-gradient\(180deg,\s*color-mix\(in srgb, var\(--panel\) 80%, transparent\),\s*color-mix\(in srgb, var\(--panel2\) 84%, transparent\)\);\s*border-color:rgba\(246,227,174,\.34\);\s*-webkit-backdrop-filter:blur\(8px\) saturate\(1\.25\);\s*backdrop-filter:blur\(8px\) saturate\(1\.25\);/);
+  assert.match(html, /聊天\/对局记录抽屉毛玻璃通透度微调[\s\S]{0,900}inset 0 1px 0 rgba\(255,252,240,\.22\)/);
+  // v7.4.36 的流畅修复原样保留：sheet 遮罩不模糊、面板模糊仍 8px、滑动归零落定才上
+  assert.match(html, /@keyframes sheet-in\{[\s\S]{0,240}backdrop-filter:blur\(0px\) saturate\(1\); [\s\S]{0,240}backdrop-filter:blur\(8px\) saturate\(1\.15\);/);
+});
