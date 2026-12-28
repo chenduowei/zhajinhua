@@ -583,7 +583,7 @@
       }
       if(isNewHand && view.phase==='playing'){
         Game.lastHandRendered = view.handId;
-        /* 发牌更快更脆（清单第 8/11 条）：自桌心沿弧线逐轮派牌，每张交错约 60ms、
+        /* 发牌更快更脆（清单第 8/11 条）：自桌心沿弧线逐轮派牌，每张交错约 80ms（v7.4.34 由 60 放宽，真牌桌一张一张发的停顿感）、
            飞行 380ms（带轻微旋转与阴影，deal-in 关键帧既有），整体时长再乘动画
            呈现倍率 animScale()——标准档全速，减弱动效时不播动画直接落位 */
         const dScale = animScale();
@@ -595,7 +595,7 @@
             deck.classList.add('dealing');
             clearTimeout(Game._deckTimer);
             Game._deckTimer = setTimeout(()=>deck.classList.remove('dealing'),
-              Math.round((dealSeats.length*3*60 + 420) * dScale));
+              Math.round((dealSeats.length*3*80 + 420) * dScale));
           }
         }
         const seatCount = dealSeats.length;
@@ -604,15 +604,15 @@
             seatEl.querySelectorAll('.pcard').forEach((el, k)=>{
               el.style.setProperty('--dx', seatEl.dataset.dx+'px');
               el.style.setProperty('--dy', seatEl.dataset.dy+'px');
-              el.style.animationDelay = ((k*seatCount + s)*0.06*dScale)+'s';
+              el.style.animationDelay = ((k*seatCount + s)*0.08*dScale)+'s';
               el.style.animationDuration = Math.round(380*dScale)+'ms';
               el.classList.add('deal-in');
             });
           });
         }
         AudioFX.shuffle();
-        // 发牌音与视觉 stagger 同一公式：(k×座位数 + s)×60ms×倍率 逐轮派牌
-        for(let s=0;s<seatCount;s++) for(let k=0;k<3;k++) AudioFX.deal((k*seatCount+s)*0.06*dScale);
+        // 发牌音与视觉 stagger 同一公式：(k×座位数 + s)×80ms×倍率 逐轮派牌
+        for(let s=0;s<seatCount;s++) for(let k=0;k<3;k++) AudioFX.deal((k*seatCount+s)*0.08*dScale);
         Haptics.play('tap');
       }
       // 我的牌翻牌动画（看牌、被比牌亮牌、结算摊牌都会翻开到牌面）
@@ -636,7 +636,13 @@
         && Game.duel.flipQueue && Game.duel.flipQueue.some(f=>f.seat===view.you));
       if(myRevealedNow && !Game.prevMySeen && !duelDrivesMine){
         requestAnimationFrame(()=>requestAnimationFrame(()=>{
-          table.querySelectorAll('[data-flip]').forEach(el=>el.classList.add('flipped','sheen'));
+          /* v7.4.34 看牌三张错峰 70ms 依次掀开（减弱动效不延迟）；
+             延迟用完即清，不影响之后比牌/结算的翻牌节奏 */
+          table.querySelectorAll('[data-flip]').forEach((el, i)=>{
+            if(!reducedMotion() && i) el.style.transitionDelay = (i*70)+'ms';
+            el.classList.add('flipped','sheen');
+            if(i) setTimeout(()=>{ el.style.transitionDelay = ''; }, 700 + i*70);
+          });
         }));
         AudioFX.flip();
       }
@@ -653,7 +659,15 @@
           setTimeout(()=>{
             if(Game.seatReveal !== srFlip) return;
             const el = table.querySelector(`.seat[data-seat="${seatIdx}"]`);
-            if(el) el.querySelectorAll('.seat-flip').forEach(n=>n.classList.add('flipped','sheen'));
+            /* v7.4.34 输家牌缓缓翻开：判定已公布才拉长翻牌时长（820ms），
+               判定前双方同速、不泄露胜负；翻完清掉不影响后续 */
+            if(el) el.querySelectorAll('.seat-flip').forEach(n=>{
+              if(seatIdx===srFlip.loser && !reducedMotion()){
+                n.style.transitionDuration = '820ms';
+                setTimeout(()=>{ n.style.transitionDuration = ''; }, 900);
+              }
+              n.classList.add('flipped','sheen');
+            });
           }, k*170);
         });
       }
@@ -874,13 +888,16 @@
        飞出——v5.3.0 改锚桌心，任何阶段起点/落点都是底池中心。 */
     function potAnchorEl(){ return document.querySelector('.table-center') || $('#pot-amount'); }
     function flyChip(seatIdx, amount){
-      if(reducedMotion()) return;
+      /* v7.4.34 落池轻震：只震自己的下注，末枚落地拍触发（见函数尾） */
+      const mine = !!(Game.view && seatIdx===Game.view.you);
+      if(reducedMotion()){ if(mine) Haptics.play('chipLand'); return; }
       const seatEl = document.querySelector(`.seat[data-seat="${seatIdx}"]`);
       const potEl = potAnchorEl();
       if(!seatEl || !potEl) return;
       const chips = decomposeChips(amount);
       const stagger = Math.min(55, 330/Math.max(1, chips.length-1));
       chips.forEach((spec,i)=>setTimeout(()=>flyOneChip(seatEl, potEl, spec, i, chips.length), i*stagger));
+      if(mine) setTimeout(()=>Haptics.play('chipLand'), Math.round((chips.length-1)*stagger + 432));
     }
     /* 单枚飞筹元素：面额印在筹码上；合并出的四位以上面额收小字号（.long/.xlong）
        不溢出圆面。下注飞筹与结算收池共用。 */
