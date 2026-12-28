@@ -6524,4 +6524,33 @@
         font-weight:800; font-size:14px; box-shadow:0 4px 14px rgba(217,164,65,.35); }
       #screen-home .room-card .rc-x{ width:44px; height:44px; border:0; background:transparent;
         color:rgba(255,248,231,.62); font-size:19px; }
+
+      /* v7.4.33 实物感克制版（用户批准「听你的」）：只加三处触感，不加木纹/皮革/
+         筹码堆，不动任何几何——高级感来自克制，实物感只到摸得到为止。
+         1) 牌面纸纹+落影：内联 SVG 噪点纸纹（alpha .05，非编织条纹，守 v7.3.5
+            撤底纹口径）叠回象牙纸面；牌面/牌背双层影——贴桌接触影
+            + 向右下偏的落影，像真牌落在呢面上。赢家金光/决胜描边特异性更高，不受影响。
+         2) 飞筹重量感阴影见 flyOneChip/collectPot 关键帧（升空扩散、落地收紧变深）。
+         3) 桌心底池极淡呢面光晕：::before 宽幅柔光垫在数字下（常驻极淡），
+            ::after 档位辉光留一档底光，池子再小桌心也不发死。 */
+      .pcard .face{
+        background:
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 .47 0 0 0 0 .38 0 0 0 0 .20 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),
+          radial-gradient(140% 108% at 24% 2%, #fffef9 0%, #fdf9ee 42%, #f5eedd 76%, #eadfc6 100%);
+        background-size:120px 120px, auto;
+        box-shadow:0 1px 2px rgba(0,0,0,.38), 2px 7px 16px rgba(0,0,0,.36),
+          inset 0 0 0 1px rgba(146,110,44,.34), inset 0 0 0 2px rgba(255,255,255,.5),
+          inset 0 -8px 14px rgba(146,110,44,.10);
+      }
+      .pcard .back{
+        box-shadow:0 1px 2px rgba(0,0,0,.40), 2px 7px 16px rgba(0,0,0,.38),
+          inset 0 0 0 1px rgba(0,0,0,.34), inset 0 0 0 2px rgba(246,227,174,.20),
+          inset 0 0 16px rgba(0,0,0,.3);
+      }
+      .table-center::before{
+        content:""; display:block; position:absolute; inset:-20% -14%; border:0; border-radius:50%;
+        pointer-events:none; z-index:-1; box-shadow:none;
+        background:radial-gradient(ellipse at 50% 50%, rgba(255,240,200,.10) 0%, rgba(255,240,200,.045) 46%, rgba(255,240,200,0) 72%);
+      }
+      .table-center::after{ opacity:calc(.16 + var(--pot-glow,0)*.84); }
 </style>

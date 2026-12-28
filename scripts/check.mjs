@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.4.32';
+const VERSION = 'v7.4.33';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1061,9 +1061,9 @@ if ((html.match(/classList\.add\('flipped','sheen'\)/g) || []).length === 3
   && /function seatFaceBlocked\(view, seatIdx\)/.test(html))
   ok('翻牌光泽：三处翻牌同拍触发，遮蔽侧座位牌背不泄漏');
 else bad('翻牌光泽未落地或遮蔽口径变化');
-if ((html.match(/boxShadow:'0 16px 20px rgba\(0,0,0,\.18\)/g) || []).length === 2
-  && (html.match(/boxShadow:'0 2px 4px rgba\(0,0,0,\.48\)/g) || []).length === 2)
-  ok('筹码落地阴影：飞筹/收池升空扩散、落地收紧');
+if ((html.match(/boxShadow:'0 22px 26px rgba\(0,0,0,\.16\)/g) || []).length === 2
+  && (html.match(/boxShadow:'0 1px 3px rgba\(0,0,0,\.56\)/g) || []).length === 2)
+  ok('筹码落地阴影：飞筹/收池升空扩散、落地收紧（v7.4.33 重量感）');
 else bad('筹码落地阴影未落地');
 if (/duel-pill-txt/.test(html) && /@keyframes pill-txt-in/.test(html))
   ok('判定条文字入场：单体上浮淡入，停留时序不动');

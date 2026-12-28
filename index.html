@@ -6564,6 +6564,35 @@
         font-weight:800; font-size:14px; box-shadow:0 4px 14px rgba(217,164,65,.35); }
       #screen-home .room-card .rc-x{ width:44px; height:44px; border:0; background:transparent;
         color:rgba(255,248,231,.62); font-size:19px; }
+
+      /* v7.4.33 实物感克制版（用户批准「听你的」）：只加三处触感，不加木纹/皮革/
+         筹码堆，不动任何几何——高级感来自克制，实物感只到摸得到为止。
+         1) 牌面纸纹+落影：内联 SVG 噪点纸纹（alpha .05，非编织条纹，守 v7.3.5
+            撤底纹口径）叠回象牙纸面；牌面/牌背双层影——贴桌接触影
+            + 向右下偏的落影，像真牌落在呢面上。赢家金光/决胜描边特异性更高，不受影响。
+         2) 飞筹重量感阴影见 flyOneChip/collectPot 关键帧（升空扩散、落地收紧变深）。
+         3) 桌心底池极淡呢面光晕：::before 宽幅柔光垫在数字下（常驻极淡），
+            ::after 档位辉光留一档底光，池子再小桌心也不发死。 */
+      .pcard .face{
+        background:
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 .47 0 0 0 0 .38 0 0 0 0 .20 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),
+          radial-gradient(140% 108% at 24% 2%, #fffef9 0%, #fdf9ee 42%, #f5eedd 76%, #eadfc6 100%);
+        background-size:120px 120px, auto;
+        box-shadow:0 1px 2px rgba(0,0,0,.38), 2px 7px 16px rgba(0,0,0,.36),
+          inset 0 0 0 1px rgba(146,110,44,.34), inset 0 0 0 2px rgba(255,255,255,.5),
+          inset 0 -8px 14px rgba(146,110,44,.10);
+      }
+      .pcard .back{
+        box-shadow:0 1px 2px rgba(0,0,0,.40), 2px 7px 16px rgba(0,0,0,.38),
+          inset 0 0 0 1px rgba(0,0,0,.34), inset 0 0 0 2px rgba(246,227,174,.20),
+          inset 0 0 16px rgba(0,0,0,.3);
+      }
+      .table-center::before{
+        content:""; display:block; position:absolute; inset:-20% -14%; border:0; border-radius:50%;
+        pointer-events:none; z-index:-1; box-shadow:none;
+        background:radial-gradient(ellipse at 50% 50%, rgba(255,240,200,.10) 0%, rgba(255,240,200,.045) 46%, rgba(255,240,200,0) 72%);
+      }
+      .table-center::after{ opacity:calc(.16 + var(--pot-glow,0)*.84); }
 </style>
   </head>
   <body>
@@ -6759,7 +6788,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.32</p>
+        <p class="app-version">v7.4.33</p>
       </div>
     </section>
 
@@ -7154,7 +7183,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.32';
+    const APP_VERSION = 'v7.4.33';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
@@ -9783,14 +9812,15 @@
       document.body.appendChild(chip);
       const dx = (p.left + p.width/2) - (s.left + s.width/2) + jx*0.4;
       const dy = (p.top + p.height/2) - (s.top + s.height/2);
-      // v5.7.0 落地阴影：升空扩散变淡、落地收紧变深、小弹松一档（轨迹/时长不动）
+      // v7.4.33 飞筹重量感阴影：接触影贴桌、升空扩散变淡、落地收紧变深、小弹松一档；
+      // 内高光/内暗边全程保留（筹码釉面不因飞行变扁），轨迹/时长不动
       chip.animate([
-        { transform:'translate(0,0) scale(1) rotate(0deg)', opacity:1, boxShadow:'0 3px 6px rgba(0,0,0,.42), inset 0 0 0 2px rgba(0,0,0,.18)' },
-        { transform:`translate(${dx*0.45}px, ${dy*0.45 - 52}px) scale(1.06) rotate(14deg)`, opacity:1, offset:0.45, boxShadow:'0 16px 20px rgba(0,0,0,.18), inset 0 0 0 2px rgba(0,0,0,.18)' },
-        { transform:`translate(${dx*0.86}px, ${dy - 8}px) scale(.82) rotate(26deg)`, opacity:1, offset:0.78, boxShadow:'0 6px 9px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)' },
-        { transform:`translate(${dx}px, ${dy}px) scale(.7) rotate(30deg)`, opacity:.95, offset:0.9, boxShadow:'0 2px 4px rgba(0,0,0,.48), inset 0 0 0 2px rgba(0,0,0,.18)' },
-        { transform:`translate(${dx}px, ${dy - 5}px) scale(.72) rotate(30deg)`, opacity:.92, offset:0.96, boxShadow:'0 5px 8px rgba(0,0,0,.32), inset 0 0 0 2px rgba(0,0,0,.18)' },
-        { transform:`translate(${dx}px, ${dy}px) scale(.7) rotate(30deg)`, opacity:.9, boxShadow:'0 3px 6px rgba(0,0,0,.42), inset 0 0 0 2px rgba(0,0,0,.18)' }
+        { transform:'translate(0,0) scale(1) rotate(0deg)', opacity:1, boxShadow:'0 1px 2px rgba(0,0,0,.5), 2px 5px 10px rgba(0,0,0,.4), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -4px 7px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)' },
+        { transform:`translate(${dx*0.45}px, ${dy*0.45 - 52}px) scale(1.06) rotate(14deg)`, opacity:1, offset:0.45, boxShadow:'0 22px 26px rgba(0,0,0,.16), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -4px 7px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)' },
+        { transform:`translate(${dx*0.86}px, ${dy - 8}px) scale(.82) rotate(26deg)`, opacity:1, offset:0.78, boxShadow:'0 7px 11px rgba(0,0,0,.36), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -4px 7px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)' },
+        { transform:`translate(${dx}px, ${dy}px) scale(.7) rotate(30deg)`, opacity:.95, offset:0.9, boxShadow:'0 1px 3px rgba(0,0,0,.56), 1px 3px 6px rgba(0,0,0,.42), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -4px 7px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)' },
+        { transform:`translate(${dx}px, ${dy - 5}px) scale(.72) rotate(30deg)`, opacity:.92, offset:0.96, boxShadow:'0 6px 10px rgba(0,0,0,.3), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -4px 7px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)' },
+        { transform:`translate(${dx}px, ${dy}px) scale(.7) rotate(30deg)`, opacity:.9, boxShadow:'0 1px 2px rgba(0,0,0,.5), 2px 5px 10px rgba(0,0,0,.4), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -4px 7px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)' }
       ], { duration:480, easing:'cubic-bezier(.25,.6,.35,1)' }).onfinish = ()=>chip.remove();
     }
     /* 结算收池：底池按面额拆分（decomposeChips）从底池中心飞入赢家头像（v5.2.0 落点锚定头像），
@@ -9817,14 +9847,14 @@
           document.body.appendChild(chip);
           const dx = (s.left + s.width/2) - (p.left + p.width/2) + jx*0.4;
           const dy = (s.top + s.height/2) - (p.top + p.height/2);
-          // v5.7.0 落地阴影：同下注飞筹口径（升空扩散、落地收紧、小弹松一档）
+          // v7.4.33 飞筹重量感阴影：同下注飞筹口径（升空扩散、落地收紧、小弹松一档）
           chip.animate([
-            { transform:'translate(0,0) scale(.7) rotate(0deg)', opacity:.9, boxShadow:'0 5px 8px rgba(0,0,0,.36), inset 0 0 0 2px rgba(0,0,0,.18)' },
-            { transform:`translate(${dx*0.45}px, ${dy*0.45 - 56}px) scale(1.07) rotate(-14deg)`, opacity:1, offset:0.45, boxShadow:'0 16px 20px rgba(0,0,0,.18), inset 0 0 0 2px rgba(0,0,0,.18)' },
-            { transform:`translate(${dx*0.86}px, ${dy - 9}px) scale(.94) rotate(-26deg)`, opacity:1, offset:0.78, boxShadow:'0 6px 9px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)' },
-            { transform:`translate(${dx}px, ${dy}px) scale(1) rotate(-30deg)`, opacity:1, offset:0.9, boxShadow:'0 2px 4px rgba(0,0,0,.48), inset 0 0 0 2px rgba(0,0,0,.18)' },
-            { transform:`translate(${dx}px, ${dy - 6}px) scale(1.01) rotate(-30deg)`, opacity:1, offset:0.96, boxShadow:'0 5px 8px rgba(0,0,0,.32), inset 0 0 0 2px rgba(0,0,0,.18)' },
-            { transform:`translate(${dx}px, ${dy}px) scale(1) rotate(-30deg)`, opacity:1, boxShadow:'0 3px 6px rgba(0,0,0,.42), inset 0 0 0 2px rgba(0,0,0,.18)' }
+            { transform:'translate(0,0) scale(.7) rotate(0deg)', opacity:.9, boxShadow:'0 1px 2px rgba(0,0,0,.46), 2px 6px 11px rgba(0,0,0,.38), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -4px 7px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)' },
+            { transform:`translate(${dx*0.45}px, ${dy*0.45 - 56}px) scale(1.07) rotate(-14deg)`, opacity:1, offset:0.45, boxShadow:'0 22px 26px rgba(0,0,0,.16), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -4px 7px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)' },
+            { transform:`translate(${dx*0.86}px, ${dy - 9}px) scale(.94) rotate(-26deg)`, opacity:1, offset:0.78, boxShadow:'0 7px 11px rgba(0,0,0,.36), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -4px 7px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)' },
+            { transform:`translate(${dx}px, ${dy}px) scale(1) rotate(-30deg)`, opacity:1, offset:0.9, boxShadow:'0 1px 3px rgba(0,0,0,.56), 1px 3px 6px rgba(0,0,0,.42), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -4px 7px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)' },
+            { transform:`translate(${dx}px, ${dy - 6}px) scale(1.01) rotate(-30deg)`, opacity:1, offset:0.96, boxShadow:'0 6px 10px rgba(0,0,0,.3), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -4px 7px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)' },
+            { transform:`translate(${dx}px, ${dy}px) scale(1) rotate(-30deg)`, opacity:1, boxShadow:'0 1px 2px rgba(0,0,0,.5), 2px 5px 10px rgba(0,0,0,.4), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -4px 7px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)' }
           ], { duration:Math.round(520*animScale()), easing:'cubic-bezier(.25,.6,.35,1)' }).onfinish = ()=>chip.remove();
         }, i*stagger);
       });
