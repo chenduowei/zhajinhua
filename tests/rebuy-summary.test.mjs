@@ -469,3 +469,80 @@ test('v6.8.7 底池再大不强制开牌：只认封顶圈数', () => {
   assert.equal(api.applyAction(E, E.turn, {type:'call'}), null);
   assert.equal(E.phase, 'playing', '底池超限不再强制摊牌');
 });
+
+/* 胜因文案（对局记录 `赢得底池 …（…）`）：按实际淘汰方式写清——
+   全是主动弃牌 → 其他人弃牌；全是比牌出局 → 其余比牌出局；
+   两种都有 → 其他人弃牌/比牌出局。 */
+function seatWinReasonTable(api) {
+  const E = api.createEngine(
+    [{ id: 'a', name: '小狐' }, { id: 'b', name: '闷神' }, { id: 'c', name: '金花小王子' }],
+    { ante: 10, maxRounds: 10, buyIn: 2000 }
+  );
+  assert.equal(api.startHand(E), true);
+  E.players[0].cards = [{ r: 14, s: 0 }, { r: 14, s: 1 }, { r: 14, s: 2 }]; // 小狐 豹子
+  E.players[1].cards = [{ r: 2, s: 0 }, { r: 5, s: 1 }, { r: 9, s: 2 }];   // 散牌
+  E.players[2].cards = [{ r: 3, s: 0 }, { r: 6, s: 1 }, { r: 10, s: 2 }];  // 散牌
+  return E;
+}
+
+test('胜因文案：两家都被比牌淘汰 → 其余比牌出局（不再写成其他人弃牌）', () => {
+  const api = engineHarness();
+  const E = seatWinReasonTable(api);
+  let guard = 0;
+  while (E.phase === 'playing' && guard++ < 60) {
+    const t = E.turn;
+    if (E.round < 2) { assert.equal(api.applyAction(E, t, { type: 'call' }), null); continue; }
+    if (t === 0) {
+      const target = E.players.findIndex((p, i) => i !== 0 && p.inHand && !p.folded);
+      assert.ok(target > 0, '应还有可比的对手');
+      assert.equal(api.applyAction(E, 0, { type: 'compare', target }), null);
+    } else {
+      assert.equal(api.applyAction(E, t, { type: 'call' }), null);
+    }
+  }
+  assert.equal(E.phase, 'ended');
+  assert.equal(E.winner, 0);
+  assert.equal(E.winLabel, '其余比牌出局');
+  assert.ok(E.log.some((l) => l.includes('小狐 赢得底池') && l.includes('（其余比牌出局）')),
+    '记录应写明其余比牌出局：' + E.log.join(' | '));
+  assert.ok(!E.log.some((l) => l.includes('赢得底池') && l.includes('其他人弃牌')),
+    '比牌出局不得写成其他人弃牌');
+  assert.equal(E.wonByFolds, false, '决胜比牌不算弃牌独赢');
+});
+
+test('胜因文案：一人弃牌 + 一人比牌出局 → 其他人弃牌/比牌出局', () => {
+  const api = engineHarness();
+  const E = seatWinReasonTable(api);
+  let guard = 0;
+  while (E.round < 2 && guard++ < 30) {
+    const t = E.turn;
+    if (t === 1) assert.equal(api.applyAction(E, 1, { type: 'fold' }), null);
+    else assert.equal(api.applyAction(E, t, { type: 'call' }), null);
+  }
+  assert.ok(guard < 30, '第二圈应在有限步内到来');
+  guard = 0;
+  while (E.turn !== 0 && guard++ < 10) assert.equal(api.applyAction(E, E.turn, { type: 'call' }), null);
+  assert.equal(api.applyAction(E, 0, { type: 'compare', target: 2 }), null);
+  assert.equal(E.phase, 'ended');
+  assert.equal(E.winner, 0);
+  assert.equal(E.winLabel, '其他人弃牌/比牌出局');
+  assert.ok(E.log.some((l) => l.includes('小狐 赢得底池') && l.includes('（其他人弃牌/比牌出局）')),
+    '记录应同时写明弃牌与比牌出局：' + E.log.join(' | '));
+});
+
+test('胜因文案：其他人确实全部弃牌 → 文案保持其他人弃牌', () => {
+  const api = engineHarness();
+  const E = seatWinReasonTable(api);
+  let guard = 0;
+  while (E.phase === 'playing' && guard++ < 30) {
+    const t = E.turn;
+    if (t === 0) assert.equal(api.applyAction(E, 0, { type: 'call' }), null);
+    else assert.equal(api.applyAction(E, t, { type: 'fold' }), null);
+  }
+  assert.equal(E.phase, 'ended');
+  assert.equal(E.winner, 0);
+  assert.equal(E.winLabel, '其他人弃牌');
+  assert.ok(E.log.some((l) => l.includes('小狐 赢得底池') && l.includes('（其他人弃牌）')),
+    '全弃牌记录文案不变：' + E.log.join(' | '));
+  assert.equal(E.wonByFolds, true, '全弃牌仍是弃牌独赢');
+});

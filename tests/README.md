@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **88 个文件 / 500 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **88 个文件 / 504 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 422 项静态检查
-node --test tests/*.test.mjs     # 500 条单测
+node --test tests/*.test.mjs     # 504 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -21,7 +21,7 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | 文件 | 用例 | 覆盖内容 |
 | --- | ---: | --- |
 | [`game-protocol.test.mjs`](game-protocol.test.mjs) | 11 | 牌型规则、235 吃豹子、平分底池；下注/比牌/封顶摊牌；联机消息协议与视角裁剪 |
-| [`rebuy-summary.test.mjs`](rebuy-summary.test.mjs) | 17 | 补码记账（chips/totalBuyIn/rebuyCount）、局中与局间补码、全场总结算、筹码守恒、AI 缺钱只补码或弃牌 |
+| [`rebuy-summary.test.mjs`](rebuy-summary.test.mjs) | 20 | 补码记账（chips/totalBuyIn/rebuyCount）、局中与局间补码、全场总结算、筹码守恒、AI 缺钱只补码或弃牌、胜因文案（弃牌/比牌出局） |
 | [`raise-transfer.test.mjs`](raise-transfer.test.mjs) | 9 | 注额阶梯五档加注、跳档与封顶拒绝、闷/看双价、房主转让状态校验 |
 | [`room-features-v720.test.mjs`](room-features-v720.test.mjs) | 6 | v7.2.0 联机功能包：换座合法性、观战入座/转观战、踢人、回房卡有效期、协议升版握手 |
 | [`online-v7415.test.mjs`](online-v7415.test.mjs) | 5 | v7.4.17 联机提示条生命周期、同类合并键（换座/观战/踢人/转让）、结算页去座位调整 |
@@ -144,4 +144,4 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | [`polish-v7433.test.mjs`](polish-v7433.test.mjs) | 4 | v7.4.33 实物感克制版：牌面纸纹落影/飞筹重量阴影/底池光晕 |
 | [`polish-v7434.test.mjs`](polish-v7434.test.mjs) | 8 | v7.4.34 UI 锦上添花十条：错峰/聚光/倾斜/呼吸/回弹/缓翻/落下/轻震/微光 |
 | [`polish-v7435.test.mjs`](polish-v7435.test.mjs) | 8 | v7.4.35 质感十条：吊灯感/玻璃高光/沉1px/金圈/压暗/齿纹/暗纹/金属金/毛玻璃/弹性 |
-| [`polish-v7436.test.mjs`](polish-v7436.test.mjs) | 4 | v7.4.36 毛玻璃流畅修复：遮罩撤模糊/blur8/滑动归零落定才上 |
+| [`polish-v7436.test.mjs`](polish-v7436.test.mjs) | 5 | v7.4.36 毛玻璃流畅修复：遮罩撤模糊/blur8/滑动归零落定才上；聊天/记录抽屉毛玻璃通透度微调 |
