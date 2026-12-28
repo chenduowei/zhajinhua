@@ -4,7 +4,7 @@
 
 ## 📌 现状
 
-- 当前版本为 v7.4.32。线协议 `PROTO_VERSION` 为 v7.2.0，只有协议不兼容时才升协议版，旧版客人握手提示刷新、不混桌。
+- 当前版本为 v7.4.33。线协议 `PROTO_VERSION` 为 v7.2.0，只有协议不兼容时才升协议版，旧版客人握手提示刷新、不混桌。
 - 单机与联机均已真机打磨定版（2026-12-27 用户确认「这下完美了」）。后续以修真问题为主，不堆功能。
 - 双渠道同版：GitHub Pages 自动发布；腾讯云 CloudBase 国内入口同步同一版本（静态托管覆盖 index.html / sw.js / manifest，图标变更时一并覆盖）。
 
@@ -12,7 +12,7 @@
 
 - 语义化版本：补丁随修随升，小打磨升次版本，大改版升主版本。
 - 每版改动记入 [CHANGELOG.md](CHANGELOG.md)；不发 GitHub Release，标签只留 6 个里程碑（v2.0、v3.12、v4.0、v5.0.0、v6.0.0、v7.0.0），补丁版不打标签。
-- 版本号用 `scripts/bump-version.mjs` 一键同步（14 处）；发布前过质量门：`node scripts/check.mjs` + `node --test tests/*.test.mjs`（422 项检查 + 476 条单测），CI 同步把关。
+- 版本号用 `scripts/bump-version.mjs` 一键同步（14 处）；发布前过质量门：`node scripts/check.mjs` + `node --test tests/*.test.mjs`（422 项检查 + 480 条单测），CI 同步把关。
 
 ## 🎉 已收官（摘要）
 
