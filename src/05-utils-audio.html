@@ -824,7 +824,7 @@
       supported: ('vibrate' in navigator),
       /* 震动分档（借鉴清单口径）：轻点 tap/chip = 发牌与下注；中击 win/compareWin = 普通赢牌；
          重击 heavy = 只给豹子 / 顺金与全压，稀有才有分量 */
-      patterns:{ tap:10, medium:[18,30,18], chip:12, call:12, raise:[16,30,16], fold:8, compare:[22,36,22], tick5:[30,40,30], compareWin:[25,40,25], win:[40,40,80], turn:[18,40,18], duelCommit:14, duelVerdict:[35,30,22], heavy:[70,40,110] },
+      patterns:{ tap:10, chipLand:10, medium:[18,30,18], chip:12, call:12, raise:[16,30,16], fold:8, compare:[22,36,22], tick5:[30,40,30], compareWin:[25,40,25], win:[40,40,80], turn:[18,40,18], duelCommit:14, duelVerdict:[35,30,22], heavy:[70,40,110] },
       forAmount(amount){ this.play(amount>=160?'heavy':(amount>=40?'medium':'tap')); },
       play(name){
         if(!this.enabled || !this.supported || document.hidden) return;

@@ -40,7 +40,7 @@ test('零闪烁口径保留：克隆冻结、落位摘当前座、虚拟时钟',
   assert.match(fn, /if\(reducedMotion\(\)\) return;/);
 });
 
-test('版本与协议：APP v7.4.33，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.33'/);
+test('版本与协议：APP v7.4.34，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.4\.34'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
