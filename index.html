@@ -6740,17 +6740,18 @@
         -webkit-text-fill-color:transparent; color:transparent;
       }
       /* 9) 抽屉 sheet 毛玻璃：面板半透明 + 背景模糊，透出牌桌的绿；
-         遮罩只轻压一层，文字对比靠面板 84% 不透明度守住 */
-      .sheet-mask{ background:rgba(2,6,4,.44);
-        -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); }
+         v7.4.36 流畅修复：遮罩撤模糊只压暗，面板 blur 18→8、
+         不透明度 90/93 补可读性（双层大 blur 滑动时掉帧） */
+      .sheet-mask{ background:rgba(2,6,4,.48);
+        -webkit-backdrop-filter:none; backdrop-filter:none; }
       .sheet-mask .modal.sheet{
         background:
           radial-gradient(130% 60% at 50% -8%, rgba(246,227,174,.12) 0%, rgba(246,227,174,0) 55%),
           linear-gradient(180deg,
-            color-mix(in srgb, var(--panel) 86%, transparent),
-            color-mix(in srgb, var(--panel2) 90%, transparent));
-        -webkit-backdrop-filter:blur(18px) saturate(1.25);
-        backdrop-filter:blur(18px) saturate(1.25);
+            color-mix(in srgb, var(--panel) 90%, transparent),
+            color-mix(in srgb, var(--panel2) 93%, transparent));
+        -webkit-backdrop-filter:blur(8px) saturate(1.15);
+        backdrop-filter:blur(8px) saturate(1.15);
       }
       /* 10) toast 入场弹性过冲：轻轻弹出来，峰值 1.02 即收；
          fill 用 backwards——动画结束交还 JS 堆叠变换，旧条露边不被钉死 */
@@ -6764,6 +6765,27 @@
         .toast-item{ animation:none !important; }
         .btn:active,.act-btn:active,.raise-chip:active,
         .icon-btn:active,.seg button:active{ transform:none !important; }
+      }
+
+      /* v7.4.36 抽屉毛玻璃流畅修复（用户真机反馈：质感提升了，但
+         sheet 毛玻璃掉帧）。元凶是双层 backdrop（遮罩 blur3 + 面板
+         blur18）叠在滑动动画上逐帧重算。修法保透绿、砍开销：上方
+         第 9 条已改遮罩撤模糊、面板 blur 18→8、不透明度 90/93；
+         这里再让滑动动画期间 backdrop 归零、落定前才升到 8px，
+         关闭时先撤模糊再滑出——动的时候不算模糊，停稳了才有毛玻璃。 */
+      .sheet-mask.open .modal.sheet{ will-change:transform; }
+      @keyframes sheet-in{
+        0%{ opacity:0; transform:translateY(22%) scale(.985);
+          -webkit-backdrop-filter:blur(0px) saturate(1); backdrop-filter:blur(0px) saturate(1); }
+        65%{ -webkit-backdrop-filter:blur(0px) saturate(1); backdrop-filter:blur(0px) saturate(1); }
+        100%{ opacity:1; transform:none;
+          -webkit-backdrop-filter:blur(8px) saturate(1.15); backdrop-filter:blur(8px) saturate(1.15); }
+      }
+      @keyframes sheet-out{
+        0%{ opacity:1; transform:none;
+          -webkit-backdrop-filter:blur(8px) saturate(1.15); backdrop-filter:blur(8px) saturate(1.15); }
+        40%,100%{ -webkit-backdrop-filter:blur(0px) saturate(1); backdrop-filter:blur(0px) saturate(1); }
+        100%{ opacity:0; transform:translateY(18%) scale(.99); }
       }
 </style>
   </head>
@@ -6960,7 +6982,7 @@
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.35</p>
+        <p class="app-version">v7.4.36</p>
       </div>
     </section>
 
@@ -7355,7 +7377,7 @@
     }
     /* P2P 消息类型枚举：收发两端共用同一份定义（值与历史线协议逐字一致，线上格式不变） */
     /* 展示版本：与首页版本号标签、sw.js VERSION 同步，check.mjs 对齐断言，发版即递增。 */
-    const APP_VERSION = 'v7.4.35';
+    const APP_VERSION = 'v7.4.36';
     /* 线协议版本（v6.9.6 起与 APP_VERSION 解耦）：HELLO / WELCOME 互带的 ver 只认这一项。
        线上格式没变就不动它——改 UI / 小版本号不再把朋友踢出房间。当前沿用线上 v6.9.5
        客户端的握手值，所以 v6.9.6 与 v6.9.5 仍可同桌；只有线协议真的不兼容时才升这一项。 */
