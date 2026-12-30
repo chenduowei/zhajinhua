@@ -6,12 +6,14 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const block = html.slice(html.indexOf('v7.1.1 用户澄清六条'));
-assert.ok(block.length > 500, '缺 v7.1.1 CSS 块');
+// v7.6.0 注释剥离：以胶囊贴合首条现标识符为界
+const block = html.slice(html.indexOf('--nm-base:12.6px; width:max-content; max-width:118px;'));
+assert.ok(block.length > 500, '缺胶囊贴合 CSS 块（v7.6.0 现标识符）');
 
 function polishFns() {
-  const b = html.indexOf('/* @component-polish-begin */');
-  const e = html.indexOf('/* @component-polish-end */', b);
+  // v7.6.0 注释剥离：纯函数块以 rollNumValue → rollTextEm 现标识符为界
+  const b = html.indexOf('function rollNumValue(text)');
+  const e = html.indexOf('function rollTextEm(t)', b);
   const ctx = {};
   vm.createContext(ctx);
   vm.runInContext(html.slice(b, e), ctx);
@@ -73,7 +75,7 @@ test('判定药丸精简自适应：去底池段、字号按文案与槽位宽�
   assert.equal(duelPillFontSize(long, 80), 9);
   // 文案去底池、只报净额；结算条同样去底池
   assert.ok(!/底池 \$\{data\.winAmount\}/.test(html), '判定药丸不再报底池');
-  assert.match(html, /· 净 \$\{data\.winNet>=0\?'\+':''\}\$\{data\.winNet\}/);
+  assert.match(html, /const winTxt = \(data\.final && data\.winNet != null\)\s*\n\s*\? ` · 净 \$\{data\.winNet>0\?'\+':\(data\.winNet<0\?'−':''\)\}\$\{fmtChips\(Math\.abs\(data\.winNet\)\)\}` : '';/);
   assert.ok(!/底池 \$\{potAmt\}/.test(html), '结算条不再报底池');
   assert.match(html, /第 \$\{view\.handId\} 局\$\{myNetRs != null/); // v7.4.17 结算条只报局数与我的净额
   // 接线：估算 + 实测兜底逐档收小；判定期间房号签让位

@@ -1,5 +1,5 @@
 // v7.0.2 创建/加入房间页重设计：邀请卡 / 座位网格 / 四格房号
-// 纯函数从 index.html @room-ui 标记块抽取在 vm 沙盒真跑；
+// 纯函数从 index.html 现标识符边界（otpCellsFromCode→INVITE_LINES）抽取在 vm 沙盒真跑；
 // 结构断言守住邀请卡、四格输入、复制成功态与错误就近呈现不回退。
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,9 +9,10 @@ import vm from 'node:vm';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 function roomUiFns() {
-  const b = html.indexOf('/* @room-ui-begin */');
-  const e = html.indexOf('/* @room-ui-end */', b);
-  assert.ok(b >= 0 && e > b, 'index.html 缺 @room-ui 标记块');
+  // v7.6.0 注释剥离：@room-ui 标记块已删，按现函数名边界抽取
+  const b = html.indexOf('function otpCellsFromCode(code){');
+  const e = html.indexOf('const INVITE_LINES = [', b);
+  assert.ok(b >= 0 && e > b, 'index.html 缺 otp 纯函数块');
   const ctx = {};
   vm.createContext(ctx);
   vm.runInContext(html.slice(b, e), ctx);
@@ -78,17 +79,20 @@ test('四格房号：退格先删本格、空格回退删前格', () => {
   assert.equal(r.focus, 1);
 });
 
-test('空座位收起：有空位一行汇总，满员整行不渲染', () => {
+test('空座位逐座胶囊：汇总口径保留，满员无空位胶囊（现形态逐座渲染）', () => {
   const { emptySeatInfo } = roomUiFns();
   assert.deepEqual({ ...emptySeatInfo(2, 8) }, { empty: 6, label: '空位 6' });
   assert.deepEqual({ ...emptySeatInfo(1, 8) }, { empty: 7, label: '空位 7' });
   assert.equal(emptySeatInfo(8, 8), null);
   assert.equal(emptySeatInfo(9, 8), null); // 超员防御
-  // 渲染口径：房主点空位行加一个 AI，客人只读；不再逐行虚位以待
-  assert.match(html, /function emptySeatsEl\(seated, onAdd\)/);
+  // 现形态：空位逐座胶囊（合并汇总行 emptySeatsEl 已删），满员逐槽无空位即不渲染
+  assert.doesNotMatch(html, /function emptySeatsEl/);
   assert.doesNotMatch(html, /虚位以待/);
-  assert.match(html, /emptySeatsEl\(roster\.length, \(\)=>\{ addAIToRoster\(\); \}\)/);
-  assert.match(html, /emptySeatsEl\(msg\.roster\.length, null\)/);
+  assert.match(html, /function emptySeatChipEl\(i, onAdd\)/);
+  assert.match(html, /for\(let i = 0; i < MAX_SEATS; i\+\+\) if\(!occupied\.has\(i\)\) list\.appendChild\(emptySeatChipEl\(i, onAdd\)\);/);
+  // 房主点空位胶囊加 AI，客人只读（onAdd=null）
+  assert.match(html, /make:\(\)=>emptySeatChipEl\(slot, s=>addAIToRoster\(s\)\)/);
+  assert.match(html, /make:\(\)=>emptySeatChipEl\(slot, null\)/);
 });
 
 test('复制成功态：按钮内变已复制约 1.6 秒恢复，不弹 toast', () => {

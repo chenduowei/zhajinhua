@@ -3,9 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-test('结算条只报局数与我的净额，不报赢家牌型平分（v7.4.26 桌面补余筹）', () => {
-  const block = html.slice(html.indexOf('v7.4.13 结算条只显示'), html.indexOf("const showBtn = $('#rs-show');"));
+test('结算条只报局数、我的净额与余筹，不报赢家牌型平分', () => {
+  // v7.6.0 注释剥离：以现行函数标识符为锚
+  const block = html.slice(html.indexOf('function showResultStrip(view)'), html.indexOf("const showBtn = $('#rs-show');"));
   assert.match(block, /第 \$\{view\.handId\} 局\$\{myNetRs != null \? ' · 你 '/);
+  assert.match(block, /const remainRs = meRs && view\.you >= 0 \? `<span class="rs-remain"> · 余 \$\{fmtChips\(meRs\.chips\)\}<\/span>` : '';/);
   assert.doesNotMatch(block, /w\.name|w\.handLabel|家平分|pillResident|extraRs/);
 });
 test('无决胜药丸的局谁胜也上顶部常驻，信息不丢', () => {
@@ -15,7 +17,7 @@ test('无决胜药丸的局谁胜也上顶部常驻，信息不丢', () => {
 test('决胜药丸落点同步刷新已出现的结算条', () => {
   assert.match(html, /if\(final && Game\.view && Game\.view\.phase==='ended' && Game\.resultStripHand===Game\.view\.handId\)\s*\n\s*showResultStrip\(Game\.view\);/);
 });
-test('版本与协议：APP v7.4.36，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.36'/);
+test('版本与协议：APP v7.6.0，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.6\.0'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

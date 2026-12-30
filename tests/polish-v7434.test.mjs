@@ -8,19 +8,20 @@ const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 test('1 发牌 80ms 错峰：视觉/牌堆/发牌音同一公式', () => {
   assert.match(html, /el\.style\.animationDelay = \(\(k\*seatCount \+ s\)\*0\.08\*dScale\)\+'s';/);
   assert.match(html, /dealSeats\.length\*3\*80 \+ 420/);
-  assert.match(html, /AudioFX\.deal\(\(k\*seatCount\+s\)\*0\.08\*dScale\)/);
+  assert.match(html, /AudioFX\.deal\(\(k\*seatCount\+s\)\*0\.08\*dScale, pan\)/);
 });
 
-test('2 看牌 3D 翻转：透视收紧 480 + 三张错峰 70ms 且用完清除', () => {
+test('2 看牌 3D 翻转：透视收紧 480 + 时间轴错峰（看牌 340ms）且落定清除', () => {
   assert.match(html, /\.pcard\.flip-wrap\{ perspective:480px; \}/);
-  assert.match(html, /el\.style\.transitionDelay = \(i\*70\)\+'ms'/);
-  assert.match(html, /el\.style\.transitionDelay = ''/);
+  assert.match(html, /const raDelay = raLive \? Math\.round\(ra\.startAt \+ i\*\(ra\.kind==='look' \? 340 : 70\) - Date\.now\(\)\) : 0;/);
+  assert.match(html, /animation-delay:\$\{raDelay\}ms;--look-delay:\$\{raDelay\}ms/);
+  assert.match(html, /el\.style\.animationDelay = ''; el\.style\.removeProperty\('--look-delay'\);/);
 });
 
 test('3 赢局焦点 + 4 弃牌倾斜压暗', () => {
   assert.match(html, /\.pcard\.win-glow \.face\{ box-shadow:0 0 0 2px var\(--gold-bright\), 0 0 30px/);
   assert.match(html, /\.table:has\(\.seat\.winner\) \.seat:not\(\.winner\) \.cards\{ filter:brightness\(\.76\) saturate\(\.78\); \}/);
-  assert.match(html, /\.seat\.folded \.cards\{ transform:translateX\(-50%\) rotate\(-3deg\) translateY\(2px\);/);
+  assert.match(html, /\.seat\.folded \.cards\{ transform:translateX\(-50%\) rotate\(-2\.5deg\) translateY\(2px\);/);
 });
 
 test('5 名牌呼吸光（不覆盖交接拍）+ 6 底池数字回弹收一档', () => {
@@ -44,14 +45,14 @@ test('8 首页三牌依次落下扇开 + 10 结算金签微光扫过一次', () 
 });
 
 test('9 筹码落池 10ms 轻震：只震自己、末枚落点、尊重震动开关', () => {
-  assert.match(html, /patterns:\{ tap:10, chipLand:10,/);
+  assert.match(html, /patterns:\{ tap:10, copy:14, chipLand:10,/);
   assert.match(html, /const mine = !!\(Game\.view && seatIdx===Game\.view\.you\);/);
   assert.match(html, /setTimeout\(\(\)=>Haptics\.play\('chipLand'\), Math\.round\(\(chips\.length-1\)\*stagger \+ 432\)\)/);
 });
 
-test('减弱动效整段关闭 + 版本 v7.4.36 / 协议 v7.2.0', () => {
+test('减弱动效整段关闭 + 版本 v7.6.0 / 协议 v7.2.0', () => {
   assert.match(html, /\.seat\.turn:not\(\.turn-in\) \.plate,\.logo-cards \.pcard,\s+#modal-mask\.open \.result-head \.result-hand::after\{ animation:none !important; \}/);
-  assert.match(html, /const APP_VERSION = 'v7\.4\.36'/);
+  assert.match(html, /const APP_VERSION = 'v7\.6\.0'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
-  assert.match(sw, /const VERSION = 'v7\.4\.36'/);
+  assert.match(sw, /const VERSION = 'v7\.6\.0'/);
 });

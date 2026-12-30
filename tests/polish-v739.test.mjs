@@ -6,8 +6,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 function bubblePlaceFn() {
-  const b = html.indexOf('/* @component-polish-begin */');
-  const e = html.indexOf('/* @component-polish-end */', b);
+  const b = html.indexOf('function bubblePlace(anchor, size, viewport, obstacles, opts)');
+  const e = html.indexOf('function nameFontScale(len)', b);
   const ctx = {}; vm.createContext(ctx);
   vm.runInContext(html.slice(b, e), ctx);
   return vm.runInContext('bubblePlace', ctx);
@@ -22,7 +22,7 @@ test('打字互动限 15 字：输入框/发送截断/房主校验/客人接收�
   assert.match(html, /id="chat-input" type="text" maxlength="15" placeholder="说点什么…（最多 15 字）"[^>]*aria-label="聊天输入，最多 15 字"/);
   assert.match(html, /const CHAT_MAX = 15, CHAT_MIN_INTERVAL = 2000;/);
   assert.match(html, /isChatText\(s\)\{ return typeof s === 'string' && s\.trim\(\)\.length > 0 && Array\.from\(s\.trim\(\)\)\.length <= 15; \}/);
-  assert.match(html, /const text = Array\.from\(msg\.text\.trim\(\)\)\.slice\(0, CHAT_MAX\)\.join\(''\); \/\/ v7\.3\.9 旧房主长文也截 15/);
+  assert.match(html, /const text = Array\.from\(msg\.text\.trim\(\)\)\.slice\(0, CHAT_MAX\)\.join\(''\);/); // 客人接收截 15（原注释已剥离）
   assert.doesNotMatch(html, /maxlength="30"|CHAT_MAX = 30|最多 30 字/);
 });
 

@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const block = html.slice(html.indexOf('v7.3.7 四条+互动面板恢复'));
+// v7.6.0 注释剥离：锚点改现 CSS 规则（更新条层）
+const block = html.slice(html.indexOf('.sw-update{\n        top:auto; bottom:calc(env(safe-area-inset-bottom,0px) + 16px);'));
 const body = html.slice(html.indexOf('</style>'));
 
 test('更新条重设计：底部悬浮胶囊可关闭，牌局落顶栏下 toast 让位', () => {
@@ -30,16 +31,15 @@ test('首页删新手三步，三牌+标题再放大一档', () => {
   assert.match(block, /@media \(max-width:640px\) and \(orientation:portrait\)\{[\s\S]*?--w:78px;[\s\S]*?font-size:4\.9rem;/);
 });
 
-test('创建删密码与常用房号，旧房兼容保留', () => {
+test('创建删密码与常用房号，密码逻辑全删（现形态守缺席）', () => {
   assert.ok(!body.includes('id="inp-room-pwd"'));
   assert.ok(!body.includes('id="inp-fixed-code"'));
   assert.ok(!body.includes('常用房号</span>'));
-  assert.match(html, /Game\.roomPassword = '';/);
-  assert.match(html, /Game\.code = genCode\(\); \/\/ v7\.3\.7/);
+  assert.match(html, /Game\.code = genCode\(\);/);
   assert.ok(!html.includes("$('#inp-room-pwd')"));
   assert.ok(!html.includes("$('#inp-fixed-code')"));
-  // 旧版密码房兼容：房主校验与加入密码输入保留
-  assert.match(html, /if\(msg\.pwd !== Game\.roomPassword\)/);
+  // 现形态：roomPassword/房主密码校验已全删，不再有旧房密码兼容
+  assert.doesNotMatch(html, /roomPassword|msg\.pwd/);
   assert.doesNotMatch(body, /id="inp-join-pwd"/); // v7.3.8 加入页密码 UI 已删
   assert.ok(!body.includes('，无密码</span>'));
 });
@@ -67,6 +67,6 @@ test('自己倒计时环与其他玩家同等明显', () => {
 
 test('底池下方无方形底框：单注行无底无边，圈改轮', () => {
   assert.match(block, /\.stake-line\{ background:none !important; border:0 !important;/);
-  assert.match(html, /\$\{view\.maxRounds\} 轮`/);
+  assert.match(html, /\$\{Math\.min\(view\.round, view\.maxRounds\)\}\/\$\{view\.maxRounds\} 轮`/);
   assert.ok(!html.includes('${view.maxRounds} 圈`'));
 });

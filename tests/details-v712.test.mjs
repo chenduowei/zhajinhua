@@ -6,15 +6,31 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const block = html.slice(html.indexOf('v7.1.2 · 用户实测十一条'));
+// v7.6.0 注释剥离后版本块注释已删：以该块首条规则为锚（行动按钮标签基线对齐），其后即原 v7.1.2 块
+const blockStart = html.indexOf('.act-btn .lbl{ display:inline-flex; align-items:baseline;');
+assert.notEqual(blockStart, -1, '缺 v7.1.2 CSS 块（行动按钮标签规则）');
+const block = html.slice(blockStart);
 assert.ok(block.length > 500, '缺 v7.1.2 CSS 块');
 
+function declaration(marker) {
+  const start = html.indexOf(marker);
+  assert.notEqual(start, -1, `源码缺少声明：${marker}`);
+  const open = html.indexOf('{', start);
+  let depth = 0;
+  for (let i = open; i < html.length; i++) {
+    if (html[i] === '{') depth++;
+    else if (html[i] === '}' && --depth === 0) return html.slice(start, i + 1);
+  }
+  assert.fail(`声明未闭合：${marker}`);
+}
+
 function summaryFns() {
-  const b = html.indexOf('/* @summary-text-begin */');
-  const e = html.indexOf('/* @summary-text-end */', b);
-  const ctx = { fmtChips: n => Math.round(n).toLocaleString('en-US') };
+  // @summary-text 标记已随注释剥离删除，改按声明抽取；fmtChips 用源码真身（现为无千分位）
+  const ctx = {};
   vm.createContext(ctx);
-  vm.runInContext(html.slice(b, e), ctx);
+  vm.runInContext([
+    'function fmtChips(n)', 'function summaryWhen(ts)', 'function summaryTextFrom(rows, meta)',
+  ].map(declaration).join('\n'), ctx);
   return vm.runInContext('({ summaryTextFrom, summaryWhen })', ctx);
 }
 
@@ -30,10 +46,11 @@ test('战绩文案：带时间、简洁对齐、无多余信息', () => {
   const lines = text.split('\n');
   assert.equal(lines[0], '🃏 炸金花 · 12月25日 21:30');
   assert.equal(lines[1], '共 12 局 · 底注 10');
-  assert.equal(lines[3], '🥇 笑面虎  +1,200');
+  // fmtChips 现为无千分位（String(Math.round(n))），文案随之无逗号
+  assert.equal(lines[3], '🥇 笑面虎  +1200');
   assert.equal(lines[4], '🥈 阿稳    +300');
   assert.equal(lines[5], '🥉 我      −500');
-  assert.equal(lines[6], '4. 大炮    −1,000');
+  assert.equal(lines[6], '4. 大炮    −1000');
   assert.equal(lines.at(-1), '账已对平，江湖再见 🍵');
   assert.ok(!/买入|剩余|合计/.test(text), '无多余信息');
 });
@@ -43,15 +60,20 @@ test('逐级返回：历史/详情/子页叠层不关下层，Esc 只关最上�
   assert.ok(!/\$\('#history-mask'\)\.classList\.remove\('open'\);\s*\n\s*Game\.summaryFromHome/.test(html), '打开详情不再关历史列表');
   assert.match(html, /function openSubPage\(fold\)/);
   assert.match(html, /function closeSubPage\(instant\)/);
-  assert.match(html, /绑定时折叠区尚未搬入/);
-  assert.match(html, /Esc 逐级返回/);
-  assert.match(html, /'#rank-mask','#summary-mask','#history-mask','#subpage-mask'/);
+  // 注释锚点已剥离，改守代码：fold-head 只在更多设置内触发子页（绑定时折叠区尚未搬入亦不误开）
+  assert.match(html, /if\(!fold \|\| !h\.closest\('#more-mask'\)\) return;/);
+  assert.match(html, /openSubPage\(fold\);/);
+  // Esc 逐级返回：先关最上层叠层（子页走 closeSubPage 回下层），无叠层才关更多设置；
+  // 图鉴已内嵌玩法速览，#rank-mask 不再是叠层
+  assert.match(html, /const top = \['#summary-mask','#history-mask','#subpage-mask'\]/);
+  assert.match(html, /if\(top\.id === 'subpage-mask'\) closeSubPage\(\);/);
+  assert.ok(!html.includes('#rank-mask'), '图鉴弹窗已删，不再参与 Esc 叠层');
   // 子页内容搬入/搬回，关闭回更多设置（下层仍 open）
   assert.match(html, /bodyHost\.appendChild\(body\)/);
   assert.match(html, /subpageFold\.appendChild\(body\)/);
 });
 
-test('补码精简 + 首页收档 + 副标题 + hover 圆角 + 图鉴居中', () => {
+test('补码精简 + 首页收档 + 副标题 + hover 圆角 + 图鉴内嵌玩法速览', () => {
   assert.equal((html.match(/mkBtn\('补码', 'rebuy', \(\)=>doAction\(\{type:'rebuy'\}\), view\.buyIn \+ ' · 剩'/g) || []).length, 2);
   assert.ok(!/mkBtn\('补码（剩'/.test(html));
   assert.match(block, /\.act-btn \.lbl\{ display:inline-flex; align-items:baseline;/);
@@ -60,8 +82,9 @@ test('补码精简 + 首页收档 + 副标题 + hover 圆角 + 图鉴居中', ()
   assert.match(block, /#screen-home \.btn-start\{ max-width:380px; min-height:50px;/);
   assert.match(block, /#screen-home \.id-card \.avatar\{ width:38px; height:38px;/);
   assert.match(block, /#more-mask \.fold-head\{ border-radius:14px; margin:2px 6px;/); // v7.3.7 已改直线分隔，见 polish-v737
-  assert.match(block, /\.rank-btn-row\{ justify-content:center; margin-top:14px;/);
-  assert.match(html, /class="btn-row rank-btn-row"/);
+  // 图鉴按钮行/弹窗已删：牌型图鉴现为玩法速览折叠区内的 rank-list
+  assert.doesNotMatch(html, /rank-btn-row/);
+  assert.match(html, /<div class="rank-list" aria-label="牌型图鉴，从大到小">/);
 });
 
 test('主题整页氛围 + 拖拽统一 + 复制战绩同款效果', () => {
@@ -83,12 +106,18 @@ test('主题整页氛围 + 拖拽统一 + 复制战绩同款效果', () => {
 });
 
 test('v7.1.2 防抖：数字列常驻+宽度过渡、气泡锁定无过渡、底池脉冲收档', () => {
-  assert.match(html, /列结构常驻（v7\.1\.2 防抖）/);
-  assert.match(html, /\.roll-num\{ transition:width \.45s/);
+  // 注释锚点已剥离，改守代码：列结构常驻（plan.cols 逐列输出 roll-col/roll-static）
+  // + data-roll-w 驱动宽度过渡
+  assert.match(html, /plan\.cols\.map\(c=>\{/);
+  assert.match(block, /\.roll-num\{ transition:width \.45s/);
   assert.match(html, /data-roll-w/);
-  assert.ok(!/roll-col\.new\{ animation:roll-col-in/.test(html.split('12) 数字/气泡防抖')[1] || ''));
-  assert.match(html, /位置锁定（v7\.1\.2 防抖）/);
-  assert.match(html, /气泡不做 left\/top 过渡/);
+  assert.match(block, /\.roll-col\.new\{ animation:roll-col-fade \.45s/);
+  assert.doesNotMatch(block, /\.roll-col\.new\{ animation:roll-col-in/);
+  // 气泡位置锁定：lockedPos 命中直接贴回 locked，不重算；过渡只有 opacity，无 left/top
+  assert.match(html, /entry\.lockedPos/);
+  assert.match(html, /bub\.classList\.add\('placed', 'side-' \+ L\.side, 'locked'\);/);
+  assert.match(html, /\.seat \.bubble\{ transition:opacity \.2s var\(--ease-io\); \}/);
+  assert.doesNotMatch(html, /\.seat \.bubble\{[^}]*transition:[^}]*\b(left|top)\b/);
   assert.match(html, /38%\{ transform:scale\(1\.04\)/);
 });
 
@@ -106,9 +135,11 @@ test('v7.1.2 桌面结算条补信息、结算页提示去重复', () => {
 });
 
 test('v7.1.2 底池结算丝滑：金光降档、飞筹钉住尺寸、飞完同尺寸常显（v7.1.6 不变小不消失）', () => {
-  // 判定金光不再 .7→1.45 跳变
-  assert.match(block, /35%\{ filter:brightness\(1\.16\)/);
-  assert.ok(!/brightness\(1\.45\)/.test(block), '金光峰值已降档');
+  // 判定金光不再 .7→1.45 跳变（只查 pot-verdict-flash 本体；别处动画的 1.45 与此无关）
+  const flash = block.slice(block.indexOf('@keyframes pot-verdict-flash{'));
+  const flashBody = flash.slice(0, flash.indexOf('\n      }'));
+  assert.match(flashBody, /35%\{ filter:brightness\(1\.16\)/);
+  assert.ok(!/brightness\(1\.45\)/.test(flashBody), '金光峰值已降档');
   // 同尺寸常显：筹码列不再 display:none/塌高/淡出，字号不砍
   assert.match(block, /\.pot-amount,\.pot-label\{ transition:opacity \.65s/);
   assert.match(block, /\.table-center\.settled \.pot-chips\{ display:flex; opacity:1;/);

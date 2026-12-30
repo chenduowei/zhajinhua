@@ -18,10 +18,14 @@ function declaration(marker) {
   }
   assert.fail(`声明未闭合：${marker}`);
 }
-function markedBlock(begin, end) {
-  const b = html.indexOf(begin), e = html.indexOf(end);
-  assert.notEqual(b, -1); assert.notEqual(e, -1);
-  return html.slice(html.indexOf('\n', b) + 1, html.lastIndexOf('\n', e));
+// v7.6.0 注释剥离后 @engine-core 标记已删：引擎核心段改以现代码标识符为界
+// （evalHand 起、sha256Hex 前，含 compareHands/pickWinnersAmong/resolveShowdownWinner）。
+function engineCore() {
+  const b = html.indexOf('function evalHand(cards){');
+  const e = html.indexOf('function sha256Hex(str){', b);
+  assert.notEqual(b, -1, '源码缺少 function evalHand(cards){');
+  assert.notEqual(e, -1, '源码缺少 function sha256Hex(str){');
+  return html.slice(b, e);
 }
 
 const FNS = [
@@ -39,18 +43,21 @@ const FNS = [
   'function aiDecide(E, idx, diff)', 'function aiWantsRebuy(E, p, per)',
   'function aiDecideCore(E, idx, p, per, diff)',
   'function shuffleDeck(deck)', 'function randBelow(n)',
+  // startHand/endHand 现依赖：发牌承诺（sha256Hex 在引擎段边界之后，单独抽）+ 喜钱净额
+  'function sha256Hex(str)', 'function cardCommit(salt, cards)', 'function handNetOf(p)',
+  'function rebuyGuard(E, p, kind)',
 ];
 const personasSrc = declaration('const PERSONAS = {');
 
 function harness() {
   const context = vm.createContext({});
   vm.runInContext(
-    markedBlock('@engine-core-begin', '@engine-core-end') + '\n' +
+    engineCore() + '\n' +
     `const ENGINE_PHASE = { IDLE:'idle', PLAYING:'playing', ENDED:'ended' };\n` +
     `const TURN_SECONDS = 30; const turnSecondsFor = E => (E.players.filter(q=>q.inHand&&!q.folded).length===2 || E.stake>=E.settings.ante*8) ? 30 : 20; let handSeq = 0;\n` +
     `const AVATAR_COLORS = ['#a','#b','#c','#d','#e','#f'];\n` +
-    `const ANTE_MIN = 1, ANTE_MAX = 100, BUYIN_MIN = 100, BUYIN_MAX = 10000, BUYIN_OPTIONS = [1000,2000];\n` +
-    `const DEFAULT_SETTINGS = { ante:10, maxRounds:10, buyIn:2000 };\n` +
+    `const ANTE_MIN = 1, ANTE_MAX = 100, BUYIN_MIN = 100, BUYIN_MAX = 10000, BUYIN_OPTIONS = [500,1000,2000];\n` +
+    `const DEFAULT_SETTINGS = { ante:10, maxRounds:10, buyIn:2000, joyMoney:true, duelDouble:false };\n` +
     personasSrc + ';\n' +
     FNS.map(declaration).join('\n') + '\n' +
     `globalThis.api = { createEngine, startHand, applyAction, aiDecide, aiPotOdds,
@@ -81,13 +88,15 @@ test('底池赔率：跟注价/(底池+跟注价)，闷牌半价', () => {
   assert.ok(api.aiPotOdds(E, p) > 0.45, '高注额小底池赔率应很差');
 });
 
-test('范围胜率：对手越多越低，看牌对手折扣大于闷牌，困难折扣更准', () => {
+test('范围胜率：对手越多越低，看牌对手折扣大于闷牌，困难折扣更小（v7.5 AI 重校准）', () => {
   const q = 0.85;
   assert.ok(api.aiRangeEquity(q, 0, 1, 'hard') > api.aiRangeEquity(q, 1, 0, 'hard'));
   assert.ok(api.aiRangeEquity(q, 2, 0, 'hard') < api.aiRangeEquity(q, 1, 0, 'hard'));
   assert.ok(api.aiRangeEquity(q, 3, 2, 'hard') < 0.35);
   assert.ok(api.aiRangeEquity(0.99, 5, 0, 'hard') > 0.4, '坚果多路仍占优');
-  assert.ok(api.aiRangeEquity(q, 1, 0, 'hard') < api.aiRangeEquity(q, 1, 0, 'normal'));
+  // 现值：hard seenAdj=0.10 < normal 0.11、blindAdj 0.02 < 0.03，困难估得更高（少打折）
+  assert.ok(api.aiRangeEquity(q, 1, 0, 'hard') > api.aiRangeEquity(q, 1, 0, 'normal'));
+  assert.ok(api.aiRangeEquity(q, 0, 1, 'hard') > api.aiRangeEquity(q, 0, 1, 'normal'));
 });
 
 test('防守频率：困难>正常，底池越大守得越多，恒在 [0.05,0.85]', () => {

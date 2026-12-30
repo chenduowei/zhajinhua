@@ -6,12 +6,14 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const block = html.slice(html.indexOf('v7.1.0 定版'));
-assert.ok(block.length > 500, '缺 v7.1.0 CSS 块');
+// v7.6.0 注释剥离：以胶囊收档首条现标识符为界
+const block = html.slice(html.indexOf('--nm-base:12.4px; width:116px;'));
+assert.ok(block.length > 500, '缺胶囊收档 CSS 块（v7.6.0 现标识符）');
 
 function polishFns() {
-  const b = html.indexOf('/* @component-polish-begin */');
-  const e = html.indexOf('/* @component-polish-end */', b);
+  // v7.6.0 注释剥离：纯函数块以 rollNumValue → rollTextEm 现标识符为界
+  const b = html.indexOf('function rollNumValue(text)');
+  const e = html.indexOf('function rollTextEm(t)', b);
   const ctx = {};
   vm.createContext(ctx);
   vm.runInContext(html.slice(b, e), ctx);
@@ -92,9 +94,12 @@ test('胶囊再收一档：解析各档宽度真算最坏预算（5字阶梯字�
 });
 
 test('全面打磨接线：面板互斥、行动收浮层、toast 关闭钮热区、座位坐标微调', () => {
-  assert.match(html, /顶栏面板互斥/);
+  // 顶栏面板互斥：开菜单收记录面板、开记录面板收菜单（v7.6.0 注释剥离，守接线）
+  assert.match(html, /const lp = \$\('#log-panel'\); if\(lp\) lp\.classList\.remove\('open'\);/);
   assert.match(html, /if\(open\) closeGameMenu\(\);/);
-  assert.match(html, /行动即收起聊天面板\/互动托盘\/顶栏菜单/);
+  // 行动即收起聊天面板/互动托盘/顶栏菜单，浮层不遮桌
+  assert.match(html, /const tray = \$\('#interact-tray'\); if\(tray\) tray\.hidden = true;/);
+  assert.match(html, /const gm = \$\('#game-menu'\); if\(gm\) gm\.hidden = true;/);
   assert.match(block, /\.toast-item \.toast-x::after\{ content:""; position:absolute; inset:-8px; \}/);
   // 手机 8 人坐标：上排外移拉开与顶座胶囊间距
   assert.match(html, /8:\[\[50,84\.5\],\[13,75\],\[13,46\],\[16\.5,17\.5\],\[50,11\.5\],\[83\.5,17\.5\]/);

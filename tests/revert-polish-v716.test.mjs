@@ -5,8 +5,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const block = html.slice(html.indexOf('v7.1.5 · 同槽轮换'));
-assert.ok(block.length > 500, '缺 v7.1.5/v7.1.6 CSS 块');
+// v7.6.0 注释剥离：以同槽轮换首条现标识符为界
+const block = html.slice(html.indexOf('.seat-hand-label{ transition:opacity .18s'));
+assert.ok(block.length > 500, '缺同槽轮换/首页两行 CSS 块（v7.6.0 现标识符）');
 
 test('首页两行：名片与单机按钮同宽同高、纵向排列、间距恒定', () => {
   assert.match(block, /\.home-main-row\{ max-width:380px; margin:0 auto; display:flex; flex-direction:column; gap:12px; \}/);
@@ -45,7 +46,8 @@ test('底池金光收束动画：微缩放+金辉缓升缓落定格，减弱动�
 
 test('已下药丸图标：v7.4.11 与结算底池总额前同款 coin，全金额同款', () => {
   assert.match(html, /const BET_COIN_HTML = '<svg class="ic sm bet-coin" aria-hidden="true"><use href="#i-coin"\/><\/svg>';/);
-  assert.match(html, /<div class="bet-pill" aria-hidden="true">\$\{BET_COIN_HTML\}<span class="static-num">/);
+  assert.match(html, /const betTxt = fmtPlateChips\(p\.totalBet\);/);
+  assert.match(html, /<div class="bet-pill\$\{betTxt\.length>=5\?' d5':\(betTxt\.length===4\?' d4':''\)\}" aria-hidden="true">\$\{BET_COIN_HTML\}<span class="static-num">\$\{esc\(betTxt\)\}<\/span><\/div>/);
   assert.doesNotMatch(block, /\.seat \.bet-pill \.bet-coin::before\{/);
   assert.doesNotMatch(html, /betChipTier|betChipsHTML|_betTier|bet-chip-pop/);
 });

@@ -26,12 +26,15 @@ function declaration(source, marker) {
   assert.fail(`声明未闭合：${marker}`);
 }
 
+// v7.6.0 注释剥离：@engine-core 标记已删，引擎核心改以现行标识符为界
+// （evalHand 起、sha256Hex 前，含 compareHands/pickWinnersAmong/resolveShowdownWinner；
+//  sha256Hex/cardCommit/handNetOf/rebuyGuard 在 ENGINE_FNS 单独抽取补依赖）。
 function markedBlock(begin, end) {
   const b = html.indexOf(begin);
-  const e = html.indexOf(end);
-  assert.notEqual(b, -1, `源码缺少标记：${begin}`);
-  assert.notEqual(e, -1, `源码缺少标记：${end}`);
-  return html.slice(html.indexOf('\n', b) + 1, html.lastIndexOf('\n', e));
+  const e = html.indexOf(end, b);
+  assert.notEqual(b, -1, `源码缺少标识符：${begin}`);
+  assert.notEqual(e, -1, `源码缺少标识符：${end}`);
+  return html.slice(b, e);
 }
 
 const ENGINE_FNS = [
@@ -48,10 +51,13 @@ const ENGINE_FNS = [
   'function mcEquity(E, p, trials)',
   'function aiPotOdds(E, p)', 'function aiRangeEquity(q, seenOpp, blindOpp, diff)',
   'function aiDefenseP(diff, per, potRatio)', 'function aiOpponentModel(E, diff)', 'function shuffleDeck(deck)', 'function randBelow(n)',
+  // startHand/endHand/applyAction 现依赖：发牌承诺 + 喜钱净额 + 补码/借筹码守卫
+  'function sha256Hex(str)', 'function cardCommit(salt, cards)', 'function handNetOf(p)',
+  'function rebuyGuard(E, p, kind)',
 ];
 
 function engineHarness() {
-  const core = markedBlock('@engine-core-begin', '@engine-core-end');
+  const core = markedBlock('function evalHand(cards)', 'function sha256Hex(str)');
   const context = vm.createContext({});
   vm.runInContext(
     `${core}\n` +
@@ -59,15 +65,9 @@ function engineHarness() {
     `const TURN_SECONDS = 30; const turnSecondsFor = E => (E.players.filter(q=>q.inHand&&!q.folded).length===2 || E.stake>=E.settings.ante*8) ? 30 : 20;\n` +
     `let handSeq = 0;\n` +
     `const AVATAR_COLORS = ['#a','#b','#c','#d','#e','#f'];\n` +
-    `const ANTE_MIN = 1, ANTE_MAX = 100, BUYIN_MIN = 100, BUYIN_MAX = 10000, BUYIN_OPTIONS = [1000,2000];\n` +
-    `const DEFAULT_SETTINGS = { ante:10, maxRounds:10, buyIn:2000 };\n` +
-    `const PERSONAS = {\n` +
-    `  steady: { name:'阿稳', lookP:0.88, lookRound:2, foldLine:0.19, raiseP:0.14, bluffP:0.02, raisePLine:0.50, compareP:0.36, compareLine:0.62, compareRound:3, swing:0, raiseJumps:[1,1,1,2], eqOff:0.05, rebuyP:0.80 },\n` +
-    `  cannon: { name:'大炮', lookP:0.62, lookRound:3, foldLine:0.16, raiseP:0.46, bluffP:0.09, raisePLine:0.45, compareP:0.42, compareLine:0.44, compareRound:2, swing:0, raiseJumps:[1,2,2,2], eqOff:0, rebuyP:0.92 },\n` +
-    `  blind:  { name:'闷神', lookP:0.14, lookRound:5, foldLine:0.30, raiseP:0.12, bluffP:0.03, blindFoldP:0.45, raisePLine:0.50, compareP:0.10, compareLine:0.58, compareRound:3, swing:0, raiseJumps:[1,1,2,1], eqOff:0.05, rebuyP:0.66 },\n` +
-    `  fox:    { name:'小狐', lookP:0.70, lookRound:3, foldLine:0.19, raiseP:0.20, bluffP:0.13, raisePLine:0.50, compareP:0.50, compareLine:0.48, compareRound:2, swing:0.16, raiseJumps:[1,2,2,2], eqOff:0, rebuyP:0.84 },\n` +
-    `  rich:   { name:'豪哥', lookP:0.55, lookRound:3, foldLine:0.17, raiseP:0.36, bluffP:0.08, raisePLine:0.48, compareP:0.34, compareLine:0.50, compareRound:2, swing:0, raiseJumps:[1,2,2,2], eqOff:0.01, rebuyP:0.95 },\n` +
-    `};\n` +
+    `const ANTE_MIN = 1, ANTE_MAX = 100, BUYIN_MIN = 100, BUYIN_MAX = 10000, BUYIN_OPTIONS = [500,1000,2000];\n` +
+    `const DEFAULT_SETTINGS = { ante:10, maxRounds:10, buyIn:2000, joyMoney:true, duelDouble:false };\n` +
+    declaration(html, 'const PERSONAS = {') + ';\n' +
     ENGINE_FNS.map((m) => declaration(html, m)).join('\n') + '\n' +
     `globalThis.api = { createEngine, startHand, applyAction, aiDecide, rebuyChips, voidInProgressHand, costOf, compareCostOf, normSettings, pickRaiseTarget, settleShowdown, PERSONAS };`,
     context
@@ -78,7 +78,8 @@ function engineHarness() {
 function summaryHarness() {
   const context = vm.createContext({});
   vm.runInContext(
-    `${declaration(html, 'function summaryRows(E)')}\n` +
+    `const hostLedgerRows = () => [];\n` + // summaryText 现依赖离场账本，单测无离场者
+    `${declaration(html, 'function summaryRows(E, extraRows)')}\n` +
     `${declaration(html, 'function fmtChips(n)')}\n` +
     `${declaration(html, 'function summaryWhen(ts)')}\n` +
     `${declaration(html, 'function summaryTextFrom(rows, meta)')}\n` +
@@ -251,9 +252,9 @@ test('总结算：按净盈亏排序、净盈亏 = 筹码 − 总买入、文案
   // v5.4.1 极简版：一人一行只留输赢，无买入/余额
   const lines = text.split('\n');
   assert.equal(lines[2], '————————');
-  assert.equal(lines[3], '🥇 阿稳  +1,400');
+  assert.equal(lines[3], '🥇 阿稳  +1400');
   assert.equal(lines[4], '🥈 闷神  +400');
-  assert.equal(lines[5], '🥉 我    −1,800');
+  assert.equal(lines[5], '🥉 我    −1800');
   assert.ok(!text.includes('买入') && !text.includes('余 '), '文案不含买入/余额');
 });
 

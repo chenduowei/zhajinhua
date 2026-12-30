@@ -21,17 +21,25 @@ function declaration(source, marker) {
   assert.fail(`声明未闭合：${marker}`);
 }
 
-function markedBlock(source, begin, end) {
+// v7.6.0 注释剥离后无 @engine-core/@pot-view 标记：引擎核心按现标识符边界
+// evalHand…sha256Hex 切片，buildView 的现依赖（winnerSeatsOf 含 potSharesOf、
+// settleCenterMsg）逐个补抽，隐私口径断言不变。
+function sliceBetween(source, begin, end) {
   const b = source.indexOf(begin);
-  const e = source.indexOf(end);
-  assert.notEqual(b, -1, `源码缺少标记：${begin}`);
-  assert.notEqual(e, -1, `源码缺少标记：${end}`);
-  return source.slice(source.indexOf('\n', b) + 1, source.lastIndexOf('\n', e));
+  const e = source.indexOf(end, b);
+  assert.notEqual(b, -1, `源码缺少标识符：${begin}`);
+  assert.notEqual(e, -1, `源码缺少标识符：${end}`);
+  assert.ok(e > b, `标识符顺序异常：${begin} … ${end}`);
+  return source.slice(b, e);
 }
 
 function viewHarness() {
-  const core = markedBlock(html, '@engine-core-begin', '@engine-core-end');
-  const potView = markedBlock(html, '@pot-view-begin', '@pot-view-end');
+  const core = sliceBetween(html, 'function evalHand(cards)', 'function sha256Hex(str)');
+  const potView = [
+    declaration(html, 'function potSharesOf(r)'),
+    declaration(html, 'function winnerSeatsOf(view)'),
+    declaration(html, 'function settleCenterMsg(ended, winnerName, potResults)'),
+  ].join('\n');
   const buildViewSource = declaration(html, 'function buildView(E, youIdx)');
   const canShowHandSource = declaration(html, 'function canShowHand(E, seat)');
   const viewCanShowHandSource = declaration(html, 'function viewCanShowHand(view)');

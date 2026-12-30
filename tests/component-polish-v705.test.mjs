@@ -1,5 +1,6 @@
 // v7.0.5 组件手法融入：数字滚动 / toast 堆叠 / 气泡避让 / 四格打磨
-// 纯函数从 index.html @component-polish 标记块抽取真跑；结构断言守住
+// 纯函数从 index.html 按现标识符逐个抽取真跑（v7.6.0 注释剥离后无标记块，
+// rollPlan 的依赖 rollNumValue 一并补抽）；结构断言守住
 // 接线（底池/名牌滚动、堆叠容器、气泡落位、四格状态）不回退。
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,13 +9,31 @@ import vm from 'node:vm';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
+function declaration(source, marker) {
+  const start = source.indexOf(marker);
+  assert.notEqual(start, -1, `源码缺少声明：${marker}`);
+  const open = source.indexOf('{', start);
+  assert.notEqual(open, -1, `声明缺少函数体：${marker}`);
+  let depth = 0;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    else if (source[i] === '}' && --depth === 0) return source.slice(start, i + 1);
+  }
+  assert.fail(`声明未闭合：${marker}`);
+}
+
 function polishFns() {
-  const b = html.indexOf('/* @component-polish-begin */');
-  const e = html.indexOf('/* @component-polish-end */', b);
-  assert.ok(b >= 0 && e > b, 'index.html 缺 @component-polish 标记块');
+  const src = [
+    'function rollNumValue(text)',
+    'function rollPlan(fromText, toText)',
+    'function digitRollPos(fromD, toD, dir)',
+    'function toastStackLayout(count, expanded)',
+    'function bubblePlace(anchor, size, viewport, obstacles, opts)',
+    'function otpVisualState(cells, focusIdx, error)',
+  ].map(m => declaration(html, m)).join('\n');
   const ctx = {};
   vm.createContext(ctx);
-  vm.runInContext(html.slice(b, e), ctx);
+  vm.runInContext(src, ctx);
   return vm.runInContext('({ rollPlan, digitRollPos, toastStackLayout, bubblePlace, otpVisualState })', ctx);
 }
 

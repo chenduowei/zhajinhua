@@ -12,13 +12,29 @@ import vm from 'node:vm';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const root = new URL('..', import.meta.url).pathname;
 
+function declaration(source, marker) {
+  const start = source.indexOf(marker);
+  assert.notEqual(start, -1, `源码缺少声明：${marker}`);
+  const open = source.indexOf('{', start);
+  assert.notEqual(open, -1, `声明缺少函数体：${marker}`);
+  let depth = 0;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    else if (source[i] === '}' && --depth === 0) return source.slice(start, i + 1);
+  }
+  assert.fail(`声明未闭合：${marker}`);
+}
+
 function inviteFns() {
-  const b = html.indexOf('/* @invite-begin */');
-  const e = html.indexOf('/* @invite-end */', b);
-  assert.ok(b >= 0 && e > b, 'index.html 缺 @invite 标记块');
+  // v7.6.0 注释剥离后无 @invite 标记块：按现标识符逐个抽取
+  const src = [
+    'function parseRoomParam(search)',
+    'function inviteLinkFor(code, loc)',
+    'function stripRoomParam(pathname, search, hash)',
+  ].map(m => declaration(html, m)).join('\n');
   const ctx = { URLSearchParams };
   vm.createContext(ctx);
-  vm.runInContext(html.slice(b, e) + '\n;({ parseRoomParam, inviteLinkFor, stripRoomParam })', ctx);
+  vm.runInContext(src, ctx);
   return vm.runInContext('({ parseRoomParam, inviteLinkFor, stripRoomParam })', ctx);
 }
 

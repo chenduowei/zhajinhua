@@ -17,10 +17,15 @@ test('真人互换与换空位都走动画（performSwap / moveToEmptySeat）', 
   assert.match(html, /function moveToEmptySeat\(a\)\{[\s\S]*?map\[i\] = i===a \? list\.length-1 : \(i>a \? i-1 : i\)[\s\S]*?playSwapAnim\(pending\);/);
 });
 
-test('弧线飞行（v7.2.6 平滑轮转）：时长随弧长、依次错峰、克隆体无光晕不挡操作', () => {
-  assert.match(html, /椭圆弧/); // v7.3.6 单轨迹
+test('弧线飞行（v7.2.6 平滑轮转）：时长随弧长、不错峰、克隆体无光晕不挡操作', () => {
+  // 椭圆弧现形态：归一化极坐标 pol + posAt 按 Rx/Ry 还原（注释已剥离）
+  assert.match(html, /const pol = r => \{ const u=\(r\.left\+r\.width\/2-C\.x\)\/Rx, v=\(r\.top\+r\.height\/2-C\.y\)\/Ry;/);
+  assert.match(html, /const cy = C\.y \+ Math\.sin\(a\)\*r\*Ry/);
   assert.match(html, /const unwrap = \(a, ref\)/);
-  assert.match(html, /不错峰/); // 第二步依次错峰
+  // 不错峰现形态：全员同一 moveDur、无 delay
+  const swapFn = html.slice(html.indexOf('function playSwapAnim'), html.indexOf('function playPendingSwapAnim'));
+  assert.ok(!/delay\s*:/.test(swapFn), '换座动画不应有错峰 delay');
+  assert.match(swapFn, /\{ duration:moveDur, easing:'linear', fill:'forwards' \}/);
   assert.doesNotMatch(html, /两步位置正弦混合/); // v7.3.6 单轨迹替混合
   assert.ok(!/\.swap-ghost\{[^}]*drop-shadow/.test(html)); // v7.2.6 去光晕滤镜防闪烁
 });

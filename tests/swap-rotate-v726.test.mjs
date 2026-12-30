@@ -19,8 +19,12 @@ test('闪烁源二：rAF 统一时钟连续求值，虚拟时钟防掉帧瞬移'
   assert.match(fn, /const smoother = t => t\*t\*t\*\(t\*\(t\*6-15\)\+10\)/);
   assert.match(fn, /ghost\.animate\(frames/);
   assert.ok(fn.includes('ghost.animate(frames')); // v7.3.8 WAAPI 合成层驱动
-  assert.match(fn, /不错峰/); // 第二步依次错峰
-  assert.match(fn, /椭圆弧/); // v7.3.6 单轨迹
+  assert.ok(!/delay\s*:/.test(fn), '换座动画不应有错峰 delay'); // 不错峰
+  assert.match(fn, /\{ duration:moveDur, easing:'linear', fill:'forwards' \}/);
+  // 椭圆弧现形态：归一化极坐标 pol + posAt 按 Rx/Ry 还原
+  assert.match(fn, /const pol = r => \{ const u=\(r\.left\+r\.width\/2-C\.x\)\/Rx, v=\(r\.top\+r\.height\/2-C\.y\)\/Ry;/);
+  assert.match(fn, /const cx = C\.x \+ Math\.cos\(a\)\*r\*Rx/);
+  assert.match(fn, /const cy = C\.y \+ Math\.sin\(a\)\*r\*Ry/);
 });
 
 test('闪烁源三：落位摘当前 DOM 座位隐藏、移出隐藏集合防重渲染再隐藏', () => {
@@ -33,7 +37,7 @@ test('闪烁源三：落位摘当前 DOM 座位隐藏、移出隐藏集合防重
 test('减弱动效直接落位不空拍，协议保持 v7.2.0', () => {
   assert.match(fn, /if\(reducedMotion\(\)\) return;/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
-  assert.match(html, /const APP_VERSION = 'v7\.4\.36'/);
+  assert.match(html, /const APP_VERSION = 'v7\.6\.0'/);
 });
 
 test('App 图标居中：各尺寸 alpha 包围盒中心与画布中心偏差 ≤0.5px', () => {

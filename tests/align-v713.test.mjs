@@ -6,15 +6,31 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const block = html.slice(html.indexOf('v7.1.3 · 用户实测四条对齐'));
+// v7.6.0 注释剥离后版本块注释已删：以该块首条规则为锚（托盘等宽），其后即原 v7.1.3 块
+const blockStart = html.indexOf('.interact-tray{ width:min(620px, calc(100% - 20px)); }');
+assert.notEqual(blockStart, -1, '缺 v7.1.3 CSS 块（托盘等宽规则）');
+const block = html.slice(blockStart);
 assert.ok(block.length > 300, '缺 v7.1.3 CSS 块');
 
+function declaration(marker) {
+  const start = html.indexOf(marker);
+  assert.notEqual(start, -1, `源码缺少声明：${marker}`);
+  const open = html.indexOf('{', start);
+  let depth = 0;
+  for (let i = open; i < html.length; i++) {
+    if (html[i] === '{') depth++;
+    else if (html[i] === '}' && --depth === 0) return html.slice(start, i + 1);
+  }
+  assert.fail(`声明未闭合：${marker}`);
+}
+
 function polishFns() {
-  const b = html.indexOf('/* @component-polish-begin */');
-  const e = html.indexOf('/* @component-polish-end */', b);
+  // @component-polish 标记已随注释剥离删除，改按声明抽取
   const ctx = {};
   vm.createContext(ctx);
-  vm.runInContext(html.slice(b, e), ctx);
+  vm.runInContext(
+    declaration('function nameFontScale(len)') + '\n' +
+    declaration('function plateFitWidth(name, chipsText, tier)'), ctx);
   return vm.runInContext('({ nameFontScale, plateFitWidth })', ctx);
 }
 

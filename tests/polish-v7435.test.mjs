@@ -16,7 +16,8 @@ test('2 名牌玻璃高光 + 4 头像 1px 金圈（段位/状态框不被覆盖�
   assert.match(html, /inset 0 1px 0 rgba\(255,252,240,\.16\)/);
   assert.match(html, /\.avatar\{\s+border:1px solid rgba\(227,188,94,\.72\);/);
   assert.match(html, /\.avatar\.frame-gold\{ border-color:#f0d078;/);
-  assert.match(html, /\.seat\.winner \.avatar\{/);
+  assert.match(html, /\.seat\.winner \.plate\{/); // 现形态赢家高光在名牌/手牌，头像只留段位框
+  assert.match(html, /\.seat\.winner \.cards\{ filter:brightness\(1\.07\) saturate\(1\.05\); \}/);
 });
 
 test('3 按钮按下沉 1px：主按钮/操作钮/加注钮/图标钮，禁用不沉', () => {
@@ -50,11 +51,11 @@ test('9 抽屉 sheet 毛玻璃：面板半透明 + 背景模糊透出牌桌', ()
   assert.match(html, /backdrop-filter:blur\(8px\) saturate\(1\.15\);/);
 });
 
-test('10 toast 入场弹性过冲 1.02 + 减弱动效关闭 + 版本 v7.4.36 / 协议 v7.2.0', () => {
+test('10 toast 入场弹性过冲 1.02 + 减弱动效关闭 + 版本 v7.6.0 / 协议 v7.2.0', () => {
   assert.match(html, /\.toast-item\{ animation:toast-elastic-in \.34s cubic-bezier\(\.22,1\.32,\.36,1\) backwards; \}/);
   assert.match(html, /68%\{ opacity:1; transform:translateY\(0\) scale\(1\.02\); \}/);
   assert.match(html, /@media \(prefers-reduced-motion: reduce\)\{\s+\.toast-item\{ animation:none !important; \}/);
-  assert.match(html, /const APP_VERSION = 'v7\.4\.36'/);
+  assert.match(html, /const APP_VERSION = 'v7\.6\.0'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
-  assert.match(sw, /const VERSION = 'v7\.4\.36'/);
+  assert.match(sw, /const VERSION = 'v7\.6\.0'/);
 });

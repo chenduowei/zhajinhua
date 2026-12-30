@@ -1,9 +1,9 @@
 // v6.9.6 稳健性加固 · 纯逻辑单测
-// 从 index.html 的标记块 / 函数声明中抽取源码，在 vm 沙盒里跑：
+// 从 index.html 以现行标识符切片 / 函数声明抽取源码，在 vm 沙盒里跑：
 //   1) reportErr 诊断环形缓冲（30 条上限、截断、全局 error/unhandledrejection 监听、不抛错）
 //   2) 客人稳定身份按房号存 localStorage（24h 过期、跨页复用、轮换、过期清理、三级降级、转让随行）
 //   3) copyText 共享复制（Clipboard API → textarea + execCommand 兜底，两条都失败返回 false）
-//   4) TURN 配置：默认不注入凭证、仅接受 turn/turns、支持 window.ZJH_TURN / localStorage['zjh-turn']
+//   4) TURN 配置：默认无自有 TURN（PeerJS 公共 TURN 兜底）、注入仅接受 turn/turns、支持 window.ZJH_TURN / localStorage['zjh-turn']
 //   5) sw.js 更新确认：安装不自动 skipWaiting、只认 SKIP_WAITING 消息
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,12 +14,14 @@ import vm from 'node:vm';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 
+// v7.6.0 注释剥离：原 @*-begin/end 标记已删，改以现行代码标识符为界切片
+// （含 begin、不含 end）。
 function markedBlock(begin, end) {
   const b = html.indexOf(begin);
   const e = html.indexOf(end, b);
-  assert.notEqual(b, -1, `源码缺少标记：${begin}`);
-  assert.notEqual(e, -1, `源码缺少标记：${end}`);
-  return html.slice(html.indexOf('\n', b) + 1, html.lastIndexOf('\n', e));
+  assert.notEqual(b, -1, `源码缺少标识符：${begin}`);
+  assert.notEqual(e, -1, `源码缺少标识符：${end}`);
+  return html.slice(b, e);
 }
 
 function declaration(source, marker) {
@@ -44,7 +46,7 @@ class FakeStorage {
 }
 
 test('诊断日志（v6.9.6）：__zjhErrLog 环形缓冲只留 30 条，截断超长消息，全局监听接入且绝不抛错', () => {
-  const diagSrc = markedBlock('/* @diag-begin */', '/* @diag-end */');
+  const diagSrc = markedBlock('window.__zjhErrLog = window.__zjhErrLog || [];', 'const ENGINE_PHASE');
   const listeners = {};
   const warns = [];
   const win = {
@@ -84,7 +86,7 @@ test('诊断日志（v6.9.6）：__zjhErrLog 环形缓冲只留 30 条，截断�
 
 // 每次「重开页面」= 新 vm 上下文（内存 Map 清空），共享同一对假 localStorage / sessionStorage
 function loadGuestId(storages, opts = {}) {
-  const src = markedBlock('/* @guest-id-begin */', '/* @guest-id-end */');
+  const src = markedBlock("const GUEST_ID_KEY = 'zjh-guest-id-';", 'const LAST_JOIN_KEY');
   const reports = [];
   const localStorage = opts.localStorage || storages.localStorage;
   const sessionStorage = opts.sessionStorage || storages.sessionStorage;
@@ -161,7 +163,7 @@ test('客人身份降级（v6.9.6）：localStorage 不可用 → sessionStorage
 });
 
 function loadCopyText({ navigator, execCommand, createElement } = {}) {
-  const src = markedBlock('/* @clipboard-begin */', '/* @clipboard-end */');
+  const src = declaration(html, 'function copyText(text)');
   const reports = [];
   const tas = [];
   const ctx = vm.createContext({
@@ -244,12 +246,12 @@ function loadTurnConfig(windowObj, localStorageObj) {
     localStorage: localStorageObj || new FakeStorage(),
     reportErr: (tag, err) => reports.push({ tag, msg: String(err && err.message || err) }),
   });
-  vm.runInContext(markedBlock('/* @turn-config-begin */', '/* @turn-config-end */'), ctx);
+  vm.runInContext(markedBlock('const PEER_HOSTS =', 'const AVATAR_COLORS'), ctx);
   vm.runInContext('globalThis.__api = { peerConfig, extraTurnServers };', ctx);
   return { api: ctx.__api, reports, ctx };
 }
 
-test('TURN 配置（v6.9.6）：默认不注入任何凭证，国内 STUN 优先；运行时/本地注入仅接受 turn/turns', () => {
+test('TURN 配置（v6.9.6）：默认无自有 TURN、国内 STUN 优先+PeerJS 公共 TURN 兜底；运行时/本地注入仅接受 turn/turns', () => {
   // 1) 默认：内置 4 个 STUN + PeerJS 公共 TURN 兜底不变
   {
     const { api } = loadTurnConfig({}, new FakeStorage());

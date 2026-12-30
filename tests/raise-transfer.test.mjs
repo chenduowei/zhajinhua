@@ -19,7 +19,7 @@ function declaration(source, marker) {
 function markedBlock(begin, end) {
   const b = html.indexOf(begin), e = html.indexOf(end);
   assert.notEqual(b, -1); assert.notEqual(e, -1);
-  return html.slice(html.indexOf('\n', b) + 1, html.lastIndexOf('\n', e));
+  return html.slice(b, e);
 }
 const FNS = [
   'function normSettings(s)', 'function engLog(E, msg)', 'function createEngine(defs, settings)',
@@ -36,10 +36,12 @@ const FNS = [
   'function mcEquity(E, p, trials)',
   'function aiPotOdds(E, p)', 'function aiRangeEquity(q, seenOpp, blindOpp, diff)',
   'function aiDefenseP(diff, per, potRatio)', 'function aiOpponentModel(E, diff)', 'function shuffleDeck(deck)', 'function randBelow(n)',
+  'function sha256Hex(str)', 'function cardCommit(salt, cards)', 'function handNetOf(p)',
   'function sanitizeTransferState(s)',
 ];
 function harness() {
-  const core = markedBlock('@engine-core-begin', '@engine-core-end');
+  // v7.6.0 注释剥离：引擎核心以 evalHand → sha256Hex 现标识符为界（sha256Hex/cardCommit/handNetOf 在 FNS 单独抽）
+  const core = markedBlock('function evalHand(cards)', 'function sha256Hex(str)');
   const context = vm.createContext({});
   vm.runInContext(
     `${core}\n` +
@@ -179,7 +181,8 @@ test('转让状态校验：畸形状态整体拒绝', () => {
   assert.equal(bad((s) => { s.roster = s.roster.slice(0, 1); }), null, '人数不足');
   assert.equal(bad((s) => { s.targetId = 'nobody'; }), null, '目标不在名单');
   assert.equal(bad((s) => { s.claim = 'xyz'; }), null, 'claim 格式');
-  assert.equal(bad((s) => { s.pwd = '12'; }), null, '密码格式');
+  // 房密码已删：旧 pwd 字段不校验也不带入（守不传播红线）
+  assert.equal('pwd' in bad((s) => { s.pwd = '12'; }), false, 'pwd 不得带入转让状态');
   assert.equal(bad((s) => { s.roster[1].chips = -5; })?.roster[1].chips, 0, '负筹码钳制为 0');
   assert.equal(bad((s) => { s.roster[1].chips = 'rich'; }), null, '非数值筹码拒绝');
   assert.equal(bad((s) => { s.roster[1].name = 42; }), null, '非字符串昵称拒绝');

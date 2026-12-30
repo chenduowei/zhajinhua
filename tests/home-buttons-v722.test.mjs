@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const start = html.indexOf('v7.2.2 · 首页大按钮统一');
-assert.ok(start > 0, '缺 v7.2.2 首页大按钮统一块');
+const start = html.indexOf('--home-col:'); // v7.6.0 注释剥离：以首页令牌为锚
+assert.ok(start > 0, '缺首页大按钮统一块（--home-col 令牌）');
 const block = html.slice(start, html.indexOf('</style>', start));
 
 const token = (name) => {
@@ -64,6 +64,6 @@ test('出现淡入 + 关闭平滑收起（WAAPI），减弱动效直接清除，
   assert.match(html, /card\.animate\(\[\s*\{ height:card\.offsetHeight \+ 'px'/);
   assert.match(html, /anim\.onfinish = \(\)=>\{ anim\.cancel\(\); done\(\); \};/); // v7.4.30 不留 fill 残留
   assert.match(html, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches/);
-  assert.match(html, /const APP_VERSION = 'v7\.4\.36';/);
+  assert.match(html, /const APP_VERSION = 'v7\.6\.0';/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/);
 });

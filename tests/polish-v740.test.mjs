@@ -30,8 +30,10 @@ test('结算顶部文案：新开回顶、刷新保位，不被滚出屏外', ()
 test('换座两步清晰：第一步互换、停 150ms、第二步就近轮转', () => {
   assert.match(html, /const holdMs = \(step1Dur && step2Dur\) \? 150 : 0;/);
   assert.match(html, /Game\.swapAnimPlan = \{ step1:step1Dur, hold:holdMs, step2:step2Dur, total:moveDur \};/);
-  assert.match(html, /第一步只有互换两人沿椭圆弧/);
-  assert.doesNotMatch(html, /轨迹一条连续曲线/);
+  // 第一步只有互换两人径向让行（原注释「第一步只有互换两人沿椭圆弧」已剥离，改守现标识符）
+  assert.match(html, /const lift = moved1 && k && \(it\.from===anchor \? 8 : \(disp1Of\(it\)===0 \? -8 : 0\)\);/);
+  assert.match(html, /if\(step1Dur && ms < step1Dur\)\{/);
+  assert.match(html, /else if\(ms < step1Dur \+ holdMs \|\| !step2Dur\)\{/);
 });
 
 test('首页提示条落底部避开三张牌；首页 dvh 安全区口径键盘不上移', () => {
@@ -41,7 +43,10 @@ test('首页提示条落底部避开三张牌；首页 dvh 安全区口径键盘
 });
 
 test('加入页打开清旧红框+不自动弹输入法（v7.4.11）', () => {
-  assert.match(html, /打开加入页不自动弹系统输入法/);
+  // 打开加入页不自动弹系统输入法（原注释已剥离，改守 openJoinSheet 作用域）
+  const joinFn = html.slice(html.indexOf('function openJoinSheet(){'), html.indexOf('function otpCellEls()'));
+  assert.match(joinFn, /clearJoinError\(\);/);
+  assert.doesNotMatch(joinFn, /\.focus\(/);
   assert.doesNotMatch(html, /els\[idx\]\.focus\(\{ preventScroll:true \}\)/);
   assert.doesNotMatch(html, /setTimeout\(\(\)=>\{ renderOtpCells\(cells, Math\.max\(0, cells\.findIndex/);
 });

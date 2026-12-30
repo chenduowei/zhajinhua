@@ -1,5 +1,5 @@
 // v7.0.4 已下注融入名牌 / 状态角标放大 / 手机创建页补位行随座位下移
-// 纯函数从 index.html @table-design 标记块抽取真跑；结构断言守住
+// 纯函数从 index.html 按现标识符逐个抽取真跑（v7.6.0 注释剥离后无标记块）；结构断言守住
 // 手牌下药丸退役、角标新尺寸、等候卡 flex+网格滚动区不回退。
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,13 +8,27 @@ import vm from 'node:vm';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
+function declaration(source, marker) {
+  const start = source.indexOf(marker);
+  assert.notEqual(start, -1, `源码缺少声明：${marker}`);
+  const open = source.indexOf('{', start);
+  assert.notEqual(open, -1, `声明缺少函数体：${marker}`);
+  let depth = 0;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    else if (source[i] === '}' && --depth === 0) return source.slice(start, i + 1);
+  }
+  assert.fail(`声明未闭合：${marker}`);
+}
+
 function tableDesignFns() {
-  const b = html.indexOf('/* @table-design-begin */');
-  const e = html.indexOf('/* @table-design-end */', b);
-  assert.ok(b >= 0 && e > b, 'index.html 缺 @table-design 标记块');
+  const src = [
+    'function fmtPlateChips(n)',
+    'function plateBetText(totalBet)',
+  ].map(m => declaration(html, m)).join('\n');
   const ctx = {};
   vm.createContext(ctx);
-  vm.runInContext(html.slice(b, e), ctx);
+  vm.runInContext(src, ctx);
   return vm.runInContext('({ plateBetText, fmtPlateChips })', ctx);
 }
 
@@ -35,7 +49,8 @@ test('已下注大额与剩余筹码同一缩写口径', () => {
 });
 
 test('已下注药丸在手牌与胶囊间距（v7.0.7 用户定版，推翻 v7.0.4 并入名牌），aria 保留', () => {
-  assert.match(html, /<div class="bet-pill" aria-hidden="true">\$\{BET_COIN_HTML\}<span class="static-num">/); // v7.1.4 静态数字
+  // 现形态：药丸按金额位数带 d4/d5 紧凑档，静态数字（v7.1.4）不变
+  assert.match(html, /<div class="bet-pill\$\{betTxt\.length>=5\?' d5':\(betTxt\.length===4\?' d4':''\)\}" aria-hidden="true">\$\{BET_COIN_HTML\}<span class="static-num">/);
   assert.doesNotMatch(html, /class="plate-bet"/);
   assert.doesNotMatch(html, /class=\\"bet-chip\\"/);
   assert.doesNotMatch(html, /const midRow/);
