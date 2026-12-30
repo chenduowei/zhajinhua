@@ -14,10 +14,14 @@ test('创建房间页精简：无入口提示条、无复制房号，只留复�
   assert.match(html, /已复制 ✓/);
 });
 
-test('加入房间页是可关闭 sheet：标题栏+关闭钮，关闭不丢已填内容', () => {
+test('加入房间页是可关闭 sheet：无关闭钮（下拉/点遮罩/Esc 关），关闭不丢已填内容', () => {
   assert.match(html, /id="join-mask" role="dialog" aria-modal="true" aria-label="加入房间"/);
   assert.match(html, /<h2>加入房间<\/h2>/);
-  assert.match(html, /id="join-close"[^>]*aria-label="关闭"/);
+  // 现形态：抽屉无关闭 ×，下拉/点遮罩/Esc 关闭（已删守现形态）
+  assert.doesNotMatch(html, /id="join-close"/);
+  assert.match(html, /joinMaskEl\.addEventListener\('click', e=>\{ if\(e\.target === joinMaskEl\) closeJoinSheet\(\); \}\)/);
+  assert.match(html, /jm\.classList\.contains\('open'\)\)\{ closeJoinSheet\(\); return; \}/);
+  assert.match(html, /initSheetDrag\('#join-mask', \(\)=>closeJoinSheet\(\)\);/);
   assert.match(html, /function openJoinSheet\(\)/);
   assert.match(html, /function closeJoinSheet\(instant\)/);
   // 关闭只收起 sheet，不清输入框（房号/密码保留）
@@ -30,13 +34,16 @@ test('加入房间页是可关闭 sheet：标题栏+关闭钮，关闭不丢已�
     assert.match(html, new RegExp(`id="${id}"`));
 });
 
-test('创建房间页同风格卡片页：标题栏+关闭钮，关闭即离房', () => {
+test('创建房间页同风格卡片页：标题栏+关闭钮，关闭回首页且房间保留', () => {
   assert.match(html, /id="lobby-title">创建房间</);
-  assert.match(html, /id="lobby-close"[^>]*aria-label="关闭并离开房间"/);
-  assert.match(html, /\$\('#lobby-close'\)[\s\S]{0,200}leaveToHome\(\)/);
+  assert.match(html, /id="lobby-close"[^>]*aria-label="关闭开房页，房间保留"/);
+  assert.match(html, /lobbyCloseBtn\.addEventListener\('click', \(\)=>\{ AudioFX\.click\(\); closeLobbyToHome\(\); \}\)/);
+  // 关闭只回首页保留房间（lobbyParked+回房入口），不走离房 leaveToHome
+  assert.match(html, /function closeLobbyToHome\(\)\{[\s\S]*?Game\.lobbyParked = true;[\s\S]*?showScreen\('screen-home'\);/);
+  assert.doesNotMatch(html, /function closeLobbyToHome\(\)\{[^}]*leaveToHome/);
   // 客人/观战标题动态切换，同一页同结构
   assert.match(html, /lt2\.textContent = Game\.spectating \? '观战本桌' : '加入房间'/);
-  assert.match(html, /lt\.textContent = '创建房间'/);
+  assert.match(html, /setLobbyText\(\$\('#lobby-title'\), '创建房间'\);/);
   // 等候功能不丢：座位列表/开始/解散/转让/加 AI 渲染口径不变
   assert.match(html, /id="lobby-seats"/);
   assert.match(html, /startBtn\.textContent='开始对局'/);

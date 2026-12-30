@@ -64,6 +64,7 @@ test('结算判定只标净额不报底池（v7.1.1 精简，底池桌心已显�
   const context = vm.createContext({});
   vm.runInContext(
     `const esc = (s) => String(s);\nconst duelDecide = () => ({ tie: false, factor: '', handTxt: '' });\n` +
+    `${declaration(html, 'function fmtChips(n)')}\n` + // 现行 verdictPillHTML 净额走 fmtChips，补依赖
     `${src}\nglobalThis.verdictPillHTML = verdictPillHTML;`,
     context
   );

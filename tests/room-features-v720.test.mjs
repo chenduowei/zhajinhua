@@ -27,7 +27,8 @@ test('暂离托管已删（v7.2.4）：无入口无徽章无代打，旧端请�
   assert.equal(RoomLogic.awayCap, undefined);
   assert.ok(!html.includes('id="btn-away"'));
   assert.ok(!html.includes('state-dot away'));
-  assert.match(html, /kind==='away' \|\| kind==='back'\)\{ \/\* v7\.2\.4 托管已删：旧端请求忽略兼容 \*\//);
+  // v7.6.0 注释剥离：旧端 away/back 空分支忽略、紧接 to-spec 正常处理为现形态
+  assert.match(html, /kind==='away' \|\| kind==='back'\)\{\s*\}\s*\n\s*else if\(kind==='to-spec'\)\{ hostToSpec\(seat\); \}/);
 });
 
 test('回房卡片有效期：3 小时内且房号合法', () => {
@@ -60,7 +61,8 @@ test('功能接线：菜单设置/换座/观战互转/踢人/回房卡片', () =
   assert.match(html, /function hostSpecJoinApprove\(accept\)/);
   assert.match(html, /function convertSeatToSpec\(seat\)/);
   assert.match(html, /bank = \{ chips:p\.chips/);
-  assert.match(html, /function hostKickSeat\(seat\)/);
+  assert.match(html, /function hostKickSeat\(seat, expectId\)/);
+  assert.match(html, /if\(expectId && \(!p \|\| p\.id!==expectId\)\)\{ toast\('座位已变化，踢人取消'\); return; \}/);
   assert.match(html, /saveRoomCard\(\);/);
   assert.match(html, /leaveToHome\(\{ noCard:true \}\)/);
 });

@@ -1,8 +1,6 @@
-    /* ================= MODULE: engine（纯逻辑 · 无 DOM / 无网络，可独立在 Node 中跑模拟） ================= */
-    /* ---------------- 牌型判定 ---------------- */
     function rankTxt(r){ return RANK_TXT[r] || String(r); }
-    /* @engine-core-begin —— scripts/check.mjs 与 tests/ 从这对标记之间抽取纯函数源码做 vm 沙盒单测（勿删勿改） */
-    /* 本段只允许无副作用、无外部依赖的纯函数：不得引用 DOM / 网络 / 全局可变状态。 */
+     
+     
     function evalHand(cards){
       const ranks = cards.map(c=>c.r).sort((a,b)=>b-a);
       const flush = cards.every(c=>c.s===cards[0].s);
@@ -10,7 +8,7 @@
       let straightHigh = 0;
       if(uniq.length===3){
         if(uniq[0]-uniq[2]===2) straightHigh = uniq[0];
-        else if(uniq[0]===14 && uniq[1]===3 && uniq[2]===2) straightHigh = 3; // A23 最小顺
+        else if(uniq[0]===14 && uniq[1]===3 && uniq[2]===2) straightHigh = 3; 
       }
       const is235 = uniq.length===3 && uniq.includes(2) && uniq.includes(3) && uniq.includes(5) && !flush;
       let cat, tie, label;
@@ -26,7 +24,7 @@
       else { cat=1; tie=ranks; label='散牌'; }
       return { cat, tie, label, is235, flush };
     }
-    /* 返回 1: a 大, -1: b 大, 0: 平 */
+     
     function compareHands(a, b){
       if(a.is235 && b.cat===6) return 1;
       if(b.is235 && a.cat===6) return -1;
@@ -37,16 +35,16 @@
       }
       return 0;
     }
-    /* 封顶多人开牌的赢家判定（纯函数 · 与座位顺序无关，单测见 scripts/check.mjs 与 tests/）。
-       为什么单独抽出来：compareHands 的 235 破例与常规大小不是同一个全序（235 > 豹子 > 金花 > 235），
-       若按座位顺序两两替换 best，赢家会随入座顺序变化。这里先按牌型分成互斥的两支再选，结果与顺序无关：
-       1) 场上同时有杂牌 235 与豹子：杂牌 235 封顶夺池（夹在中间的金花 / 顺金不会把它替换掉），
-          不止一家杂牌 235 时它们同为赢家（235 之间同点同型，天然并列）；
-       2) 其余一律走 compareHands 常规比较（此时 235 就是普通散牌，输给金花、顺子、对子）。
-       v4.0.5 起：同牌力完全并列时返回全体并列赢家（不再只取座位靠前一家），由调用方平分该池；
-       赢家数组恒按座位下标升序（余数筹码也按这个顺序各分 1 枚，总额严格守恒）。
-       idxs 为 players 下标数组（调用方已按资格过滤）；返回 { winners, label, tie }，
-       winners 为空数组表示无人可判；label 为赢家牌型短名（并列时不加后缀，平分文案由视图层拼）。 */
+     
+
+
+
+
+
+
+
+
+
     function pickWinnersAmong(players, idxs){
       const alive = [];
       (idxs || []).forEach(i => {
@@ -68,9 +66,9 @@
       const winners = tied.map(x => x.index).sort((a, b) => a - b);
       return { winners, label:best.hand.label, tie:winners.length > 1 };
     }
-    /* 单人赢家视图（纯函数）：封顶 / 摊牌的兜底出口与单测用，口径就是 pickWinnersAmong
-       的第一位并列赢家（座位序最先者），单赢家时与 v4.0.4 完全一致。
-       入参就是引擎的 players 数组；返回 { index, label }，index 为 players 下标（无人可判为 -1）。 */
+     
+
+
     function resolveShowdownWinner(players){
       const idxs = [];
       (players || []).forEach((p, i) => {
@@ -80,10 +78,10 @@
       return w.winners.length ? { index:w.winners[0], label:w.label } : { index:-1, label:'' };
     }
 
-    /* ---- 发牌承诺-揭示（v5.5.0）：同步 SHA-256（纯函数，无外部依赖）----
-       开局每座公布 commit = SHA256(salt + 座位牌面)，salt 引擎侧保管；
-       局末只揭示已公开牌面座位与本人座位的 salt，本端自动验算。
-       弃牌座位 salt/牌面永不揭示。实现为标准 SHA-256（FIPS 180-4）。 */
+     
+
+
+
     function sha256Hex(str){
       const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
       let h = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
@@ -122,53 +120,56 @@
     function verifyCommit(commit, salt, cards){
       return !!(commit && salt && cards && cards.length===3 && cardCommit(salt, cards) === commit);
     }
-    /* @engine-core-end */
+     
+     
+
+    function handNetOf(p){ return ((p && p.potWon) || 0) - ((p && p.totalBet) || 0) + ((p && p.joyNet) || 0); }
     function handStrength(cards){
       const h = evalHand(cards);
-      let s = (h.cat-1)/5; // 0..1
+      let s = (h.cat-1)/5; 
       s += (h.tie[0]||0)/14 * 0.08;
       return Math.min(1, s);
     }
 
-    /* ---------------- 游戏引擎（房主 / 单机 共用） ---------------- */
+     
     let handSeq = 0;
     function createEngine(defs, settings){
       const S = normSettings(settings);
       return {
         settings: S,
-        phase:ENGINE_PHASE.IDLE, // ENGINE_PHASE: IDLE | PLAYING | ENDED
+        phase:ENGINE_PHASE.IDLE, 
         players: defs.map((d,i)=>({
           id:d.id, name:d.name, isAI:!!d.isAI, persona:d.persona||null,
           color: d.color || AVATAR_COLORS[i % AVATAR_COLORS.length],
           chips: d.chips!=null ? d.chips : S.buyIn,
-          /* v5.1.0 补码记账：totalBuyIn = 初始带入 + 每次补码累计；rebuyCount = 补码次数。
-             本场净盈亏 = chips − totalBuyIn，全场各人净盈亏之和恒为 0（筹码守恒）。 */
+           
+
           totalBuyIn: Number.isFinite(d.totalBuyIn) ? d.totalBuyIn : (d.chips!=null ? d.chips : S.buyIn), rebuyCount: Number.isFinite(d.rebuyCount) ? d.rebuyCount : 0,
-          cards:[], seen:false, folded:true, inHand:false, spectator:false, debt:0, borrowed:false, grudge:{},
-          totalBet:0, potWon:0, lastAction:'', handLabel:'', connected:true, revealedTo:[],
+          cards:[], seen:false, folded:true, inHand:false, spectator:false, debt:Number.isFinite(d.debt)?d.debt:0, borrowed:!!d.borrowed, grudge:{}, cautiousHands:0,
+          totalBet:0, potWon:0, joyNet:0, lastAction:'', handLabel:'', connected:true, revealedTo:[],
         })),
         pot:0, stake:S.base, turn:-1, round:1, dealer:0,
         handId:0, winner:-1, winLabel:'', log:[], lastEvent:null,
         turnDeadline:0, compareSeq:0, lastCompare:null,
-        /* 摊牌结算明细（v5.1.0 起恒为单池）：[{amount, winner, winners:[…], shares:[{index, amount}], label, tie}]
-           随 view 广播；平局平分时 shares 为各赢家的实得份额、winners 按座位序、tie 为真；
-           _awards = endHand 的派彩指令（内部字段，不进 view）；
-           potWon（玩家级）= 本局实际赢得的金额，净胜负一律以它为准。
-           handsPlayed = 本场已打完的局数（总结算页「至少 1 局」的唯一判据）。 */
+         
+
+
+
+
         potResults:null, _awards:null, handsPlayed:0,
-        /* 自愿亮牌（v3.8）：wonByFolds = 本局靠其他人全部弃牌获胜（无摊牌、无决胜比牌）；
-           winnerShown = 赢家已在结算期自愿亮牌。两者均为引擎/房主权威状态，随 view 广播。 */
+         
+
         wonByFolds:false, winnerShown:false, _decidedByCompare:false,
       };
     }
-    function engLog(E, msg){ E.log.push(msg); if(E.log.length>60) E.log.shift(); }
-    /* 安全随机整数（洗牌专用）：优先 crypto.getRandomValues，拒绝采样消除模偏差；
-       仅当 WebCrypto 完全不可用（极老旧 WebView）时回落 Math.random——只影响随机强度，不影响规则。
-       AI 决策、音效等非公平敏感场景仍可用 Math.random，不在此列。 */
+    function engLog(E, msg){ E.log.push(msg); E.logSeq = (E.logSeq||0) + 1; if(E.log.length>60) E.log.shift(); }
+     
+
+
     function randBelow(n){
       const c = (typeof globalThis!=='undefined' && globalThis.crypto && globalThis.crypto.getRandomValues) ? globalThis.crypto : null;
       if(c){
-        const RANGE = 4294967296; // 2^32
+        const RANGE = 4294967296; 
         const limit = RANGE - (RANGE % n);
         const buf = new Uint32Array(1);
         do { c.getRandomValues(buf); } while(buf[0] >= limit);
@@ -176,37 +177,37 @@
       }
       return (Math.random()*n)|0;
     }
-    /* Fisher-Yates 洗牌：牌组由构造保证 52 张互不重复（4 花色 × 13 点），此处只打乱顺序 */
+     
     function shuffleDeck(deck){
       for(let i=deck.length-1;i>0;i--){ const j = randBelow(i+1); const t = deck[i]; deck[i] = deck[j]; deck[j] = t; }
       return deck;
     }
     function alivePlayers(E){ return E.players.filter(p=>p.inHand && !p.folded); }
-    function costOf(E, p){ return p.seen ? E.stake*2 : E.stake; } // 单注=闷牌价，看牌双倍；闷牌不限圈数(v6.8.5取消自动看牌)
-    /* 比牌费（v6.8.7 决胜双倍开关，Chen 定）：默认关=比牌费=跟注价（看牌封顶
-       跟 320、比牌也 320）；开关开时恢复 v6.4.0 口径——只剩两家且双方都看牌
-       决胜比牌付双倍，闷牌参与的决胜不双倍。引擎/UI/AI 同一口径 */
+    function costOf(E, p){ return p.seen ? E.stake*2 : E.stake; } 
+     
+
+
     function compareCostOf(E, p, t){
       const alive = alivePlayers(E);
       const opp = t || alive.find(q=>q!==p) || null;
       const dbl = !!(E.settings && E.settings.duelDouble) && alive.length===2 && p.seen && opp && opp.seen;
       return costOf(E,p) * (dbl ? 2 : 1);
     }
-    /* 注额阶梯（v5.6.2）：单注只有五档，底注 ×[1,2,4,8,16]，逐档翻倍。
-       加注不是「加多少」，而是「升到哪一档」——闷牌与看牌选同一组目标档，
-       闷牌付目标单注 ×1、看牌 ×2，闷牌施压天然半价，不再需要升幅翻倍的换算。
-       引擎裁决 / UI 按钮 / AI 选档共用下面三个纯函数，呈现与裁决永不脱节。 */
-    function stakeLevels(ante){ return [1,2,4,8,16].map(m=>ante*m); } // 五档翻倍，单注=闷牌价，看牌双倍（v6.7.0 定版）
-    /* 可选目标档：升一档 / 升两档 / 直达封顶，去重后至多三个；已在封顶返回空。 */
+     
+
+
+
+    function stakeLevels(ante){ return [1,2,4,8,16].map(m=>ante*m); } 
+     
     function raiseTargets(stake, ante, seen, pot){
       const above = stakeLevels(ante).filter(l=>l > stake && !(seen && l > ante*16));
       if(!above.length) return [];
-      let out = above.slice(0,3); // 升一/二/三档,不直达封顶(v6.7.0)
-      const potTier = pot ? above.find(l=>l >= pot/4) : null; // 底池参考档:不低于底池1/4的最近阶梯档
+      let out = above.slice(0,3); 
+      const potTier = pot ? above.find(l=>l >= pot/4) : null; 
       if(potTier && !out.includes(potTier)) out = [...new Set([out[0], potTier, out[out.length-1]])].sort((a,b)=>a-b);
       return out.slice(0,3);
     }
-    /* 目标档是否合法且付得起：必须是阶梯档、严格高于当前单注、全额应付 ≤ 余额。 */
+     
     function raiseTargetOk(stake, target, ante, seen, chips){
       return stakeLevels(ante).includes(target) && target > stake && !(seen && target > ante*16)
         && (seen ? target*2 : target) <= chips;
@@ -216,30 +217,45 @@
       p.chips -= pay; p.totalBet += pay; E.pot += pay;
       return pay;
     }
-    /* 补码（引擎权威记账，房主与单机共用）：给一位玩家补 1 份带入（units 份可一次补多份），
-       金额同时记进 totalBuyIn 与 rebuyCount——本场净盈亏 = chips − totalBuyIn，
-       任何一次注资都有账可查，全场净盈亏之和恒为 0。观战者不参局、不给补。 */
+     
+
+
+     
+
+
+    function rebuyGuard(E, p, kind){
+      if(!p || p.spectator) return '观战中不能补码';
+      if(kind==='borrow'){
+        if(p.borrowed) return '本场已借过筹码';
+        if((p.rebuyCount||0) < 3) return '补码未达上限，请先补码';
+        if(E.phase!==ENGINE_PHASE.PLAYING) return '借筹码只在局中救急，局间请补码';
+      } else {
+        if(E.phase===ENGINE_PHASE.IDLE) return '对局还没开始';
+        if((p.rebuyCount||0) >= 3) return '本场补码已达上限（3 次）';
+      }
+      return '';
+    }
     function rebuyChips(E, idx, units){
       const p = E.players[idx];
-      if(!p || p.spectator || (p.rebuyCount||0) >= 3) return 0; // v6.7.0 每场最多补3次
-      const n = Math.max(1, Math.min(10, Math.floor(units || 1)));
+      if(!p || p.spectator || (p.rebuyCount||0) >= 3) return 0; 
+      const n = Math.max(1, Math.min(3 - (p.rebuyCount||0), Math.floor(units || 1))); 
       const add = E.settings.buyIn * n;
       p.chips += add; p.totalBuyIn += add; p.rebuyCount = (p.rebuyCount || 0) + n;
       return add;
     }
-    /* 摊牌结算（v5.1.0 起只有一个底池）：在全部「在局未弃牌」的玩家之间用
-       pickWinnersAmong 比牌，整池 E.pot 归赢家；同牌型完全并列时按人数平分——
-       base = floor(金额 / 人数)，余数按座位序（winners 升序）依次各分 1 枚，各份额之和
-       恒等于底池（筹码守恒）。potResults 恒为一条明细（带 winners / shares / tie），
-       三端（房主、客人、观战）都从同一份视图分钱，不存在各端自行猜平分。
-       本局赢家（E.winner）取座位序最先的赢家，用于座位高亮与结算标题。
-       无人可判（winners 空）返回 false 不结算。 */
+     
+
+
+
+
+
+
     function settleShowdown(E, prefix){
       const idxs = [];
       E.players.forEach((p, i)=>{ if(p.inHand && !p.folded && Array.isArray(p.cards) && p.cards.length===3) idxs.push(i); });
       const w = pickWinnersAmong(E.players, idxs);
       if(!w.winners.length){
-        // 兜底（理论不可达：摊牌时必有未弃牌玩家）：保持旧出口
+        
         const winner = resolveShowdownWinner(E.players);
         if(winner.index < 0) return false;
         E.wonByFolds = false;
@@ -252,14 +268,14 @@
       const base = Math.floor(amount / n);
       const rem = amount % n;
       const shares = w.winners.map((idx, k) => ({ index:idx, amount: base + (k < rem ? 1 : 0) }));
-      /* 闷牌隐私（v5.4.3）：赢家含未看牌且未自愿亮牌者时，牌型不得经
-         winLabel / potResults.label / 日志文案泄漏给全桌——牌面被
-         blindHidden 挡住，文案通道同样要挡。全部赢家已看牌才带牌型。 */
-      const labelPublic = true;   // v5.4.17 摊牌/决胜双方亮牌，牌型随之公开
+       
+
+
+      const labelPublic = true;   
       const pubLabel = labelPublic ? w.label : '';
       E.potResults = [{ amount, winner:w.winners[0], winners:w.winners.slice(), shares, label:pubLabel, tie:!!w.tie }];
-      E.wonByFolds = false; E.showdownReveal = true; // v6.7.0 封顶摊牌全员亮牌(含闷牌赢家)
-      // 摊牌结算：胜负来自比牌大小，不是「弃牌独赢」（闷牌者仍不随摊牌亮牌，见 buildView）
+      E.wonByFolds = false; E.showdownReveal = true; 
+      
       const endLabel = pubLabel ? prefix + ' · ' + pubLabel : prefix;
       if(n === 1){
         endHand(E, w.winners[0], endLabel);
@@ -276,27 +292,28 @@
       E.lastCompare = null; E.compareSeq = 0;
       E.potResults = null; E._awards = null;
       E.wonByFolds = false; E.showdownReveal = false; E.winnerShown = false; E._decidedByCompare = false; E.joyMoney=null;
-      E.players.forEach(p=>{ if(p.grudge) Object.keys(p.grudge).forEach(k=>{ p.grudge[k]*=0.6; if(p.grudge[k]<0.15) delete p.grudge[k]; }); }); // v6.7.0 恩怨衰减
+      E.players.forEach(p=>{ if(p.grudge) Object.keys(p.grudge).forEach(k=>{ p.grudge[k]*=0.6; if(p.grudge[k]<0.15) delete p.grudge[k]; }); }); 
+      
       const deck = [];
       for(let s=0;s<4;s++) for(let r=2;r<=14;r++) deck.push({r,s});
       shuffleDeck(deck);
-      // AI 局间不够底注：自动补 1 份带入（计入 totalBuyIn / rebuyCount），照常入局；
-      // 补码记一行日志，账目在「对局记录」里可查，不悄悄加钱
+      
+      
       E.players.forEach((p, i)=>{
         if(!p.isAI || p.spectator || p.chips >= S.ante) return;
         const add = rebuyChips(E, i);
         if(add) engLog(E, `${p.name} 补码 ${add}，本场带入 ${p.totalBuyIn}`);
       });
       E.players.forEach(p=>{
-        p.cards=[]; p.seen=false; p.folded=false; p.outByCompare=false; p.totalBet=0; p.potWon=0; p.lastAction=''; p.handLabel=''; p.revealedTo=[];
-        p.inHand = !p.spectator && !p.leftRoom && p.chips >= S.ante; // v7.4.26 主动退出者下一局不发牌
+        p.cards=[]; p.seen=false; p.folded=false; p.outByCompare=false; p.totalBet=0; p.potWon=0; p.joyNet=0; p.lastAction=''; p.handLabel=''; p.revealedTo=[];
+        p.inHand = !p.spectator && !p.leftRoom && p.chips >= S.ante; 
         if(!p.inHand) p.folded = true;
       });
       const inPlayers = E.players.filter(p=>p.inHand);
       if(inPlayers.length < 2){ E.phase=ENGINE_PHASE.IDLE; return false; }
       inPlayers.forEach(p=>{ payInto(E,p,S.ante); p.cards = [deck.pop(),deck.pop(),deck.pop()]; });
-      /* 发牌承诺（v5.5.0）：每座随机 salt + 牌面哈希随 view 公布，salt 引擎侧保管，
-         局末只揭示已公开座位与本人座位——房主开局后换牌会在验算时暴露 */
+       
+
       E.commitSalts = {}; E.commits = {};
       E.players.forEach((p,i)=>{
         if(!p.inHand) return;
@@ -306,7 +323,7 @@
         E.commitSalts[i] = salt;
         E.commits[i] = cardCommit(salt, p.cards);
       });
-      // 庄家下一位先行动（只跳过未入局者）；无全下概念，每个人都轮得到行动
+      
       let t = E.dealer, firstGuard = 0;
       do { t = (t+1) % E.players.length; } while(!E.players[t].inHand && ++firstGuard <= E.players.length);
       E.turn = t; E.dealer = t; E.anchor = t;
@@ -318,7 +335,7 @@
     }
     function endHand(E, winnerIdx, label){
       const w = E.players[winnerIdx];
-      // 派彩：平局时按份额逐人入账（份额之和恒等于底池），单赢家时整池归他
+      
       const awards = E._awards || [{ index:winnerIdx, amount:E.pot }];
       const total = E.pot;
       E._awards = null;
@@ -334,27 +351,45 @@
       } else {
         engLog(E, `${w.name} 赢得底池 ${total}${label ? '（'+label+'）' : ''}`);
       }
-      // v6.7.0 喜钱:豹子/顺金赢家向每位发牌玩家收底注x10(剩余为限),守恒转移
+      
+      
+      
+      
       E.joyMoney = null;
-      if(E.settings && E.settings.joyMoney && w.cards && w.cards.length===3){
-        const wh = evalHand(w.cards);
-        if(wh.cat>=5){
-          let joyTotal = 0; const joyFrom = [];
-          E.players.forEach((q,i)=>{ if(i!==winnerIdx && q.cards && q.cards.length===3){ const pay = Math.min((E.settings.ante||10)*10, q.chips); if(pay>0){ q.chips-=pay; w.chips+=pay; joyTotal+=pay; joyFrom.push({index:i, amount:pay}); } } });
-          if(joyTotal>0){ E.joyMoney = { winner:winnerIdx, label:wh.label, total:joyTotal, from:joyFrom }; engLog(E, `${w.name} ${wh.label} 收喜钱 ${joyTotal}`); }
+       
+
+      const joyWinners = awards.map(a=>a.index).filter(i=>{
+        const q = E.players[i];
+        return q && q.cards && q.cards.length===3 && evalHand(q.cards).cat>=5;
+      });
+      if(E.settings && E.settings.joyMoney && !E.wonByFolds && joyWinners.length){
+        let joyTotal = 0; const joyFrom = [];
+        E.players.forEach((q,i)=>{
+          if(joyWinners.includes(i) || !q.cards || q.cards.length!==3) return;
+          const pay = Math.min((E.settings.ante||10)*10, q.chips);
+          if(pay>0){ q.chips-=pay; q.joyNet=(q.joyNet||0)-pay; joyTotal+=pay; joyFrom.push({index:i, amount:pay}); }
+        });
+        if(joyTotal>0){
+          const base = Math.floor(joyTotal / joyWinners.length), rem = joyTotal % joyWinners.length;
+          const shares = joyWinners.map((idx,k)=>({ index:idx, amount:base + (k<rem?1:0) }));
+          shares.forEach(sh=>{ const q=E.players[sh.index]; q.chips+=sh.amount; q.joyNet=(q.joyNet||0)+sh.amount; });
+          E.joyMoney = { winner:joyWinners[0], winners:joyWinners.slice(), shares, total:joyTotal, from:joyFrom };
+          engLog(E, `${joyWinners.map(i=>E.players[i].name).join('、')} 收喜钱 ${joyTotal}`);
         }
       }
-      // v6.7.0 大池恩怨:赢大池者被AI输家记住
+      
       if(E.settings && total >= E.settings.ante*50) E.players.forEach((q,i)=>{ if(q.isAI && i!==winnerIdx && q.inHand){ q.grudge=q.grudge||{}; q.grudge[winnerIdx]=Math.min(2,(q.grudge[winnerIdx]||0)+0.6); } });
+      
+      if(E.settings) E.players.forEach(q=>{ q.cautiousHands = (q.isAI && q.inHand && handNetOf(q) <= -E.settings.ante*50) ? 1 : 0; });
       E.pot = 0; E.winner = winnerIdx; E.winLabel = label||'';
       E.phase=ENGINE_PHASE.ENDED; E.turn=-1;
       E.handsPlayed = (E.handsPlayed||0) + 1;
       E.players.forEach(p=>{ if(p.inHand && !p.folded && p.cards.length===3) p.handLabel = evalHand(p.cards).label; });
       E.lastEvent = {type:'win', player:winnerIdx};
     }
-    /* 本场收场（引擎权威口径）：房主 / 单机在局中结束本场时，进行中的这一局作废——
-       各人本局下注原路退回、底池清零、相位落到 ended。这样「剩余筹码」与「总买入」
-       才在同一口径上，总结算的净盈亏之和恒为 0，不会把还没派出去的钱算成亏损。 */
+     
+
+
     function voidInProgressHand(E){
       if(!E || E.phase!==ENGINE_PHASE.PLAYING) return false;
       E.players.forEach(p=>{ if(p.totalBet > 0){ p.chips += p.totalBet; p.totalBet = 0; } });
@@ -362,24 +397,24 @@
       engLog(E, '本场结束，进行中的这一局作废，下注已原路退回');
       return true;
     }
-    /* 自愿亮牌资格（引擎权威口径·单点写入）：结算期 + 本人是赢家 + 尚未亮过 +
-       牌面对别人仍是秘密——靠弃牌独赢（wonByFolds），或赢下决胜比牌 / 封顶摊牌
-       但全程闷牌（!seen：v5.0.1 起闷牌者的牌面不再随摊牌公开，只能自愿亮）。
-       单机/房主本地直接看这个函数置 winnerShown；客人发 SHOWHAND，房主用同一
-       函数校验——两套判断绝不分叉。 */
+     
+
+
+
+
     function canShowHand(E, seat){
       if(!E || E.phase!==ENGINE_PHASE.ENDED || seat<0 || E.winner!==seat || E.winnerShown) return false;
       const p = E.players && E.players[seat];
       if(!p) return false;
-      return !!E.wonByFolds;   // v5.4.17 决胜/摊牌已亮牌，自愿亮牌只剩弃牌独赢
+      return !!E.wonByFolds;   
     }
     function nextTurn(E){
       const alive = alivePlayers(E);
       if(alive.length===1){
-        // 靠弃牌独赢（自愿亮牌适用）；但若刚由一手决胜比牌定胜负，比牌本就互亮，不算「无人摊牌获胜」
+        
         E.wonByFolds = !E._decidedByCompare;
-        /* 胜因文案如实写淘汰方式：主动弃牌 / 比牌出局（可能两种都有），
-           不再把比牌出局也写成「其他人弃牌」；全员真弃牌时文案不变 */
+         
+
         const out = E.players.filter(p=>p.inHand && p.folded);
         const cmpOut = out.filter(p=>p.outByCompare).length;
         const why = !cmpOut ? '其他人弃牌'
@@ -387,34 +422,32 @@
         endHand(E, E.players.indexOf(alive[0]), why);
         return;
       }
-      // 轮转到下一位未弃牌的玩家；途中越过本圈锚点座位则进入下一圈
+      
       let t = E.turn, passedAnchor = false, guard = 0;
       while(guard++ < E.players.length + 2){
         t = (t+1) % E.players.length;
         if(t === E.anchor) passedAnchor = true;
         if(E.players[t].inHand && !E.players[t].folded) break;
       }
-      if(passedAnchor){ E.round++; E.anchor = t; } // v6.8.5 取消闷满4圈自动看牌:seen只由自愿look写入
+      if(passedAnchor){ E.round++; E.anchor = t; } 
       E.turn = t;
       E._rbResetDone = false;
       E.turnSecs = turnSecondsFor(E); E.turnDeadline = Date.now() + E.turnSecs*1000;
       if(E.round > E.settings.maxRounds){
-        settleShowdown(E, '封顶开牌'); // v6.8.7 删底池×200强制开牌:只认圈数封顶,底池再大也打到过瘾
+        settleShowdown(E, '封顶开牌'); 
       }
     }
-    /* 执行动作；返回错误字符串或 null。actorIdx 为座位下标。
-       补码是唯一的例外动作：局中只能在自己回合补（补完回合不结束，可继续跟注 / 比牌 / 弃牌）；
-       局间（phase=ended）任何在座玩家都能补，用来在下一局前把筹码补回一手带入。
-       其余动作一律要求「对局中 + 轮到你 + 本局未弃牌」。 */
+     
+
+
+
     function applyAction(E, actorIdx, act){
       const p = E.players[actorIdx];
       if(!p) return '座位无效';
-      if(act.type==='borrow'){ // v6.7.0 补码达上限后借筹码一次,记负账总结算扣
-        if(p.spectator) return '观战中不能借筹码';
-        if(p.borrowed) return '本场已借过筹码';
-        if((p.rebuyCount||0) < 3) return '补码未达上限，请先补码';
+      if(act.type==='borrow'){ 
+        const bg = rebuyGuard(E, p, 'borrow'); if(bg) return bg;
         if(E.phase===ENGINE_PHASE.PLAYING && E.turn!==actorIdx && p.inHand) return '还没轮到你';
-        if(E.phase===ENGINE_PHASE.PLAYING && p.inHand && p.chips >= compareCostOf(E,p,null)) return '筹码足够，无需借筹码'; // 决胜双倍付不起也可借(v6.8.7)
+        if(E.phase===ENGINE_PHASE.PLAYING && p.inHand && p.chips >= compareCostOf(E,p,null)) return '筹码足够，无需借筹码'; 
         const add = E.settings.buyIn;
         p.chips += add; p.totalBuyIn += add; p.debt = (p.debt||0) + add; p.borrowed = true;
         p.lastAction = '借筹码 ' + add;
@@ -423,23 +456,21 @@
         return null;
       }
       if(act.type==='rebuy'){
-        if(p.spectator) return '观战中不能补码';
-        if(E.phase===ENGINE_PHASE.IDLE) return '对局还没开始';
-        // 局中只有「轮到你」或「你这局没入局（筹码不够底注，正在等下一局）」两种情形可以补
+        const rg = rebuyGuard(E, p, 'rebuy'); if(rg) return rg;
+        
         if(E.phase===ENGINE_PHASE.PLAYING && E.turn!==actorIdx && p.inHand) return '还没轮到你';
-        // 局中在局补码只在付不起跟注时开放（与 UI「筹码不够」同一口径 costOf）：
-        // 付得起就不许局中加深筹码，也堵住反复补码重置倒计时的拖局路径。
-        // 局间补码与未入局等待补码不受此限（记账口径不变，总结算照样对平）。
-        const cmpNeed = compareCostOf(E,p,null); // v6.8.7 补码守卫与比牌费同口径:付得起跟注、付不起决胜双倍也可补,补完同回合比牌
+        
+        
+        
+        const cmpNeed = compareCostOf(E,p,null); 
         if(E.phase===ENGINE_PHASE.PLAYING && p.inHand && p.chips >= cmpNeed) return '筹码足够，无需补码';
-        if((p.rebuyCount||0) >= 3) return '本场补码已达上限（3 次）';
         const add = rebuyChips(E, actorIdx);
         if(!add) return '补码失败';
         p.lastAction = '补码 ' + add;
         engLog(E, `${p.name} 补码 ${add}（第 ${p.rebuyCount} 次），本场带入 ${p.totalBuyIn}`);
         E.lastEvent = {type:'rebuy', player:actorIdx, amount:add};
-        // 只有轮到本人补码才重置其倒计时，且每回合至多重置一次——
-        // 一份带入仍付不起时反复补码不能无限拖局（v5.4.3）
+        
+        
         if(E.phase===ENGINE_PHASE.PLAYING && E.turn===actorIdx && !E._rbResetDone){
           E._rbResetDone = true;
           E.turnSecs = turnSecondsFor(E); E.turnDeadline = Date.now() + E.turnSecs*1000;
@@ -456,7 +487,7 @@
         p.seen = true; p.lastAction='看牌';
         engLog(E, `${p.name} 看牌`);
         E.lastEvent = {type:'look', player:actorIdx};
-        return null; // 看牌不结束回合
+        return null; 
       }
       if(act.type==='fold'){
         p.folded = true; p.lastAction='弃牌';
@@ -465,7 +496,7 @@
         nextTurn(E); return null;
       }
       if(act.type==='call'){
-        // v5.1.0：没有「全下」——跟注必须付得起全额，付不起只能补码或弃牌（由 UI 引导，引擎同样硬校验）
+        
         const c = costOf(E,p);
         if(p.chips < c) return '筹码不足，请补码或弃牌';
         const paid = payInto(E,p,c);
@@ -475,15 +506,16 @@
         nextTurn(E); return null;
       }
       if(act.type==='raise'){
+        if(E.round >= E.settings.maxRounds) return '已是封顶圈，不能再加注'; 
         const S = E.settings;
-        // 加注 = 跳档：amount 是目标单注，只接受注额阶梯上严格高于当前单注的档位
-        // （与 UI 三个目标钮、AI 选档同一口径）；非阶梯 / 向下 / 同档一律拒绝，不做静默改写
+        
+        
         const target = act.amount;
         if(E.stake >= S.maxStake) return '已达单注上限';
         if(!raiseTargets(E.stake, S.ante, p.seen, E.pot).includes(target)) return '加注金额无效';
-        // 资金校验先于注额变更：先算目标档全额应付，付不起直接拒绝——E.stake 不涨、状态不变，
-        // 杜绝「先涨注额再被余额封顶实付」让零筹码玩家凭空抬注迫使全桌跟高注。
-        // 闷牌付目标单注 ×1、看牌 ×2：同一目标档，闷牌施压天然半价
+        
+        
+        
         const newStake = target;
         const newCost = p.seen ? newStake*2 : newStake;
         if(p.chips < newCost) return '筹码不足，无法加注';
@@ -495,90 +527,90 @@
         nextTurn(E); return null;
       }
       if(act.type==='compare'){
-        if(E.round<2) return '首圈不能比牌'; // v6.8.2 首圈禁比恢复
+        if(E.round<2) return '首圈不能比牌'; 
         const tIdx = act.target;
         const t = E.players[tIdx];
         if(tIdx===actorIdx || !t || !t.inHand || t.folded) return '比牌对象无效';
         const c = compareCostOf(E,p,t);
-        // 比牌费必须全额付得起才放行（目标不付款，规则不变）
+        
         if(p.chips < c) return '筹码不足，无法比牌';
         payInto(E,p,c);
         const ha = evalHand(p.cards), hb = evalHand(t.cards);
         const cmp = compareHands(ha, hb);
-        // 比牌 = 双方互相亮牌：从这一刻起，两人都能看到对方的牌——可见性只走
-        // revealedTo（参战双方互见、第三方无通道）。绝不写 seen：比牌亮牌是被迫的
-        // 对决揭示，不是自愿看牌，seen 只由 look 动作写入。闷牌者比牌获胜后仍是
-        // 闷牌——下注半价、座位翻回牌背、保留「点击看牌」、不留牌型标签、之后
-        // 仍可点看牌；已看牌者比牌后保持已看牌。座位手牌翻开、座位手牌翻开、
-        // 判定期的牌型标签都只是呈现层临时状态（seatReveal / seatMucked），
-        // 与引擎 seen 彻底解耦，广播出去的 seen 恒为玩家真实看牌状态。
+        
+        
+        
+        
+        
+        
+        
         if(!p.revealedTo.includes(tIdx)) p.revealedTo.push(tIdx);
         if(!t.revealedTo.includes(actorIdx)) t.revealedTo.push(actorIdx);
-        const tieBlindWin = cmp===0 && !p.seen; // v6.7.0 闷牌发起方平局判胜
+        const tieBlindWin = cmp===0 && !p.seen; 
         const loserIdx = (cmp > 0 || tieBlindWin) ? tIdx : actorIdx;
         const winnerIdx = (cmp > 0 || tieBlindWin) ? actorIdx : tIdx;
         E.compareSeq = (E.compareSeq||0) + 1;
-        /* v4.0：比牌结果一次带齐完整判定锚点——at = 判定落定的权威时刻（揭示时间点），
-           各端据此对齐信息时钟：迟到/重连端拿到过期 at 直接落定、不重播仪式；cost = 本次
-           比牌费（公开信息，底池变化全桌可见）。双方牌型/决定牌不另下发：参战双方的 view
-           本就互见牌面（revealedTo），本端用同一 evalHand/compareHands 本地算出判定行，
-           第三方 view 里牌面恒为 null，lastCompare 也只含胜负与锚点，隐私口径与 v3.2 一致。 */
+         
+
+
+
+
         E.lastCompare = { a:actorIdx, b:tIdx, loser:loserIdx, seq:E.compareSeq, at:Date.now(), cost:c };
         p.lastAction = '比牌 ' + t.name;
         E.lastEvent = {type:'compare', player:actorIdx, target:tIdx};
         const loserP = E.players[loserIdx];
-        if(loserP.isAI){ loserP.grudge = loserP.grudge||{}; loserP.grudge[winnerIdx] = Math.min(2,(loserP.grudge[winnerIdx]||0)+1); } // v6.7.0 AI记仇
-        loserP.folded = true; loserP.outByCompare = true; loserP.lastAction = '比牌落败'; // v6.9.8 淘汰原因字段：结算明细区分比牌出局/主动弃牌
-        // 日志对全桌广播，只记胜负不记牌型：双方牌型只经各自 view 下发给参战两人，第三方日志不得泄露
-        if(cmp === 0) engLog(E, tieBlindWin ? `${p.name} 与 ${t.name} 比牌，平局，闷牌发起方胜` : `${p.name} 与 ${t.name} 比牌，平局，看牌发起方落败`);
-        else if((ha.is235 && hb.cat===6) || (hb.is235 && ha.cat===6)) engLog(E, `${p.name} 与 ${t.name} 比牌，235 吃豹子，${E.players[winnerIdx].name} 胜`);
-        else engLog(E, `${p.name} 与 ${t.name} 比牌，${E.players[winnerIdx].name} 胜`);
-        E._decidedByCompare = true; // 本次推进若定胜负，胜负来自比牌而非弃牌独赢
+        if(loserP.isAI){ loserP.grudge = loserP.grudge||{}; loserP.grudge[winnerIdx] = Math.min(2,(loserP.grudge[winnerIdx]||0)+1); } 
+        loserP.folded = true; loserP.outByCompare = true; loserP.lastAction = '比牌落败'; 
+        
+        
+        engLog(E, `${p.name} 与 ${t.name} 比牌，${E.players[winnerIdx].name} 胜`);
+        E._decidedByCompare = true; 
         nextTurn(E);
-        // 决胜判定（引擎/房主权威，单点写入）：本次比牌结算后全场恰剩 1 名未弃牌玩家即决胜。
-        // 标记随 lastCompare 经 buildView 进入广播状态，客人端据此走延长仪式，禁止各端本地猜测。
-        // 封顶开牌摊牌结束时存活 ≥2 人，final 恒为 false，不在本轮改动范围；比牌规则本身一行不动。
+        
+        
+        
         if(E.lastCompare) E.lastCompare.final = alivePlayers(E).length === 1;
         return null;
       }
       return '未知动作';
     }
 
-    /* ---------------- AI 决策（纯逻辑，同属 engine 模块） ---------------- */
-    /* AI 性格参数（单机与联机补位共用同一套）：
-       lookP 看牌倾向 / lookRound 最晚看牌圈 / foldLine 弃牌线（越高越易弃） /
-       raiseP 加注频率 / raisePLine 加注牌力门槛 / bluffP 诈唬频率 / compareP 比牌频率 / compareLine 比牌门槛（牌力） /
-       compareRound 最早比牌圈 / swing 门槛波动（小狐专用） / blindFoldP 高圈闷弃率（闷神专用，其余默认 0.03） / raiseJumps 加注跳档分布（1 升一档 / 2 升两档 / 3 直达封顶，加权） /
-       eqOff 困难档胜率门槛偏移（正=更谨慎、负=更激进，仅困难档 mcEquity 决策使用，正常/简单档不读） */
+     
+     
+
+
+
+
     const PERSONAS = {
-      steady:  { name:'阿稳', lookP:0.88, lookRound:2, foldLine:0.19, raiseP:0.14, bluffP:0.02, raisePLine:0.50, compareP:0.36, compareLine:0.62, compareRound:3, swing:0,    raiseJumps:[1,1,1,2], eqOff:0.05,  rebuyP:0.80 },
-      cannon:  { name:'大炮', lookP:0.62, lookRound:3, foldLine:0.16, raiseP:0.46, bluffP:0.09, raisePLine:0.45, compareP:0.42, compareLine:0.44, compareRound:2, swing:0,    raiseJumps:[1,2,2,2], eqOff:0,     rebuyP:0.92 },
-      blind:   { name:'闷神', lookP:0.14, lookRound:5, foldLine:0.30, raiseP:0.12, bluffP:0.03, blindFoldP:0.45, raisePLine:0.50, compareP:0.10, compareLine:0.58, compareRound:3, swing:0,    raiseJumps:[1,1,2,1], eqOff:0.05,  rebuyP:0.66 },
-      fox:     { name:'小狐', lookP:0.70, lookRound:3, foldLine:0.19, raiseP:0.20, bluffP:0.13, raisePLine:0.50, compareP:0.50, compareLine:0.48, compareRound:2, swing:0.16, raiseJumps:[1,2,2,2], eqOff:0,     rebuyP:0.84 },
-      rich:    { name:'豪哥', lookP:0.55, lookRound:3, foldLine:0.17, raiseP:0.36, bluffP:0.08, raisePLine:0.48, compareP:0.34, compareLine:0.50, compareRound:2, swing:0,    raiseJumps:[1,2,2,2], eqOff:0.01,  rebuyP:0.95 },
+      steady:  { name:'阿稳', lookP:0.88, lookRound:2, foldLine:0.19, raiseP:0.14, bluffP:0.02, raisePLine:0.50, compareP:0.36, compareLine:0.62, compareRound:3, swing:0,    raiseJumps:[1,1,1,2], eqOff:0.05,  rebuyP:0.80, think:[1100,1900] },
+      cannon:  { name:'大炮', lookP:0.62, lookRound:3, foldLine:0.16, raiseP:0.46, bluffP:0.09, raisePLine:0.45, compareP:0.42, compareLine:0.44, compareRound:2, swing:0,    raiseJumps:[1,2,2,2], eqOff:0,     rebuyP:0.92, think:[450,950] },
+      blind:   { name:'闷神', lookP:0.14, lookRound:5, foldLine:0.30, raiseP:0.12, bluffP:0.03, blindFoldP:0.45, raisePLine:0.50, compareP:0.10, compareLine:0.58, compareRound:3, swing:0,    raiseJumps:[1,1,2,1], eqOff:0.05,  rebuyP:0.66, think:[900,1600] },
+      fox:     { name:'小狐', lookP:0.70, lookRound:3, foldLine:0.19, raiseP:0.20, bluffP:0.13, raisePLine:0.50, compareP:0.50, compareLine:0.48, compareRound:2, swing:0.16, raiseJumps:[1,2,2,2], eqOff:0,     rebuyP:0.84, think:[750,1450] },
+      rich:    { name:'豪哥', lookP:0.55, lookRound:3, foldLine:0.17, raiseP:0.36, bluffP:0.08, raisePLine:0.48, compareP:0.34, compareLine:0.50, compareRound:2, swing:0,    raiseJumps:[1,2,2,2], eqOff:0.01,  rebuyP:0.95, think:[600,1200] },
     };
     function pickRaiseTarget(E, p, per, diff){
-      // 候选 = 阶梯目标档（升一档/升两档/封顶）中付得起全额应付的那些——
-      // 保证 AI 给出的加注永远不会被引擎拒绝（驱动层报错即代为弃牌，绝不能走到那条路）
+      if(E.round >= E.settings.maxRounds) return 0; 
+      
+      
       const targets = raiseTargets(E.stake, E.settings.ante, p.seen, E.pot)
         .filter(t=>raiseTargetOk(E.stake, t, E.settings.ante, p.seen, p.chips));
       if(!targets.length) return 0;
-      // 简单档 mostly 升一档，不玩跳档施压
+      
       if(diff === 'easy') return Math.random() < 0.8 ? targets[0] : targets[Math.min(1, targets.length-1)];
       const jumps = per.raiseJumps || [1,2];
       let idx = Math.min(jumps[(Math.random()*jumps.length)|0] - 1, targets.length - 1);
-      // 底池够大时价值加注更敢跳：四分之一机会再往上跳一档（仍在付得起的目标内；v5.6.3 模拟调参收紧触顶率）
+      
       if(E.pot >= E.settings.ante * 80 && idx < targets.length - 1 && Math.random() < 0.25) idx++;
       return targets[idx];
     }
-    /* 困难档胜率估计（蒙特卡洛，纯函数）：以 p 自己的 3 张牌为准，从未见的 49 张牌中
-       无放回随机抽 3 张作随机对手手牌，用 evalHand + compareHands 与 p 的牌比较，
-       胜计 1、平计 0.5，返回单挑胜率 q（trials 默认 240、上限 400）。
-       公平自证——本函数读取的对局字段仅有 p.cards（AI 自己的牌）一项；对手手牌只来自
-       「完整 52 张牌组 − p.cards」的均匀分布构造，不读取任何其他玩家的 cards 或其他私有状态，
-       与全档位 AI 同一条红线：只用自己的牌 + 公开信息，严禁偷看他人底牌。
-       采样用 Math.random 即可：这是 AI 决策随机、非公平敏感（不参与发牌 / 洗牌），
-       发牌公平只由 randBelow 的加密洗牌保证，两者互不相干。 */
+     
+
+
+
+
+
+
+
     function mcEquity(E, p, trials){
       let t = trials == null ? 240 : (trials|0);
       if(t < 1) t = 1; if(t > 400) t = 400;
@@ -598,44 +630,49 @@
       }
       return score / t;
     }
-    /* AI 决策入口：diff 为难度档位（'easy' | 'normal' | 'hard'，缺省 / 非法一律 'normal'）。
-       - easy：旧粗牌型线 + 噪声（门槛扰动 + 动作替换），保持可战胜；
-       - normal/hard（v5.6.4 结构性决策）：看牌后走 mcEquity 胜率 → 范围胜率 →
-         底池赔率跟/弃、防守频率抓诈唬、价值/薄价值加注、对手建模（正常轻量/困难完整）；
-         闷牌看牌时机看价格，贵注额早看、便宜多闷。 */
+     
+
+
+
+
     function aiDecide(E, idx, diff){
       const d = (diff==='easy' || diff==='hard') ? diff : 'normal';
       const p = E.players[idx];
-      const per = PERSONAS[p.persona] || PERSONAS.steady;
-      /* v5.1.0 钱不够：按人格决定补码还是弃牌——补一份带入后仍付得起当前应付才补，
-         否则补了也跟不了，直接弃牌（避免「补完还是不够」的死循环）。 */
+      const basePer = PERSONAS[p.persona] || PERSONAS.steady;
+      const per = p.cautiousHands>0
+        ? {...basePer, lookP:Math.min(.97,(basePer.lookP||0)+.15), bluffP:(basePer.bluffP||0)*.5,
+           raiseP:(basePer.raiseP||0)*.7, compareP:(basePer.compareP||0)*.7,
+           rebuyP:Math.max(.3,(basePer.rebuyP!=null?basePer.rebuyP:.8)-.15)}
+        : basePer; 
+       
+
       const need = costOf(E, p);
-      const cmpNeedAI = compareCostOf(E, p, null); // v6.8.7 决胜双倍开关开时AI同口径
+      const cmpNeedAI = compareCostOf(E, p, null); 
       if(p.chips >= need && p.chips < cmpNeedAI && (p.rebuyCount||0) < 3 && p.chips + E.settings.buyIn >= cmpNeedAI && aiWantsRebuy(E, p, per)) return {type:'rebuy'};
       if(p.chips < need){
         const canPayAfter = (p.rebuyCount||0) < 3 && p.chips + E.settings.buyIn >= need;
         if(canPayAfter && aiWantsRebuy(E, p, per)) return {type:'rebuy'};
-        if((p.rebuyCount||0)>=3 && !p.borrowed && aiWantsRebuy(E, p, per)) return {type:'borrow'}; // v6.7.0
+        if((p.rebuyCount||0)>=3 && !p.borrowed && aiWantsRebuy(E, p, per)) return {type:'borrow'}; 
         return {type:'fold'};
       }
       let act = aiDecideCore(E, idx, p, per, d);
-      if(act.type==='compare' && E.round < 2) act = {type:'call'}; // v6.8.6 兜底:首圈AI恒不比牌(任何路径漏网都改跟注)
+      if(act.type==='compare' && E.round < 2) act = {type:'call'}; 
       if(d==='easy' && Math.random() < 0.15){
-        // v6.7.0 简单档人格化失误:贪跟(豪哥/大炮)/怂弃(阿稳)/乱加(小狐/大炮)/闷神多闷
+        
         const persona = p.persona || 'steady';
         if(!p.seen){
           if(persona==='blind') return {type:'call'};
           return {type: Math.random() < 0.5 ? 'look' : 'call'};
         }
-        if(persona==='rich' || persona==='cannon') return {type:'call'}; // 贪跟
-        if(persona==='steady') return {type:'fold'}; // 怂弃
-        if(persona==='fox'){ const amt = pickRaiseTarget(E, p, per, d); if(amt && p.chips >= amt*2) return {type:'raise', amount:amt}; return {type:'call'}; } // 乱加
+        if(persona==='rich' || persona==='cannon') return {type:'call'}; 
+        if(persona==='steady') return {type:'fold'}; 
+        if(persona==='fox'){ const amt = pickRaiseTarget(E, p, per, d); if(amt && p.chips >= amt*2) return {type:'raise', amount:amt}; return {type:'call'}; } 
         return {type: Math.random() < 0.7 ? 'call' : 'fold'};
       }
       return act;
     }
-    /* AI 补码意愿：闷牌时看人格的补码倾向（闷神偏省、大炮豪哥偏冲）；看牌后先看自己这手值不值——
-       低于人格弃牌线六成的烂牌不补（除非本来就在诈唬），其余按人格概率补。 */
+     
+
     function aiWantsRebuy(E, p, per){
       const rnd = Math.random();
       if(!p.seen) return rnd < (per.rebuyP != null ? per.rebuyP : 0.8);
@@ -643,35 +680,35 @@
       if(s < (per.foldLine || 0.19) * 0.6 && rnd > (per.bluffP || 0.02)) return false;
       return rnd < (per.rebuyP != null ? per.rebuyP : 0.8);
     }
-    /* ---- v5.6.4 结构性决策助手（纯函数，只读公开信息 + 自己牌面推导的 q） ---- */
-    // 底池赔率：跟注价占「底池+跟注价」的比例，即不考虑后续投入时的盈亏平衡胜率
+     
+    
     function aiPotOdds(E, p){
       const cost = costOf(E, p);
       return cost / (E.pot + cost);
     }
-    /* 范围胜率：q 是对随机手牌的单挑胜率；活到现在的对手是筛选过的范围——
-       已看牌对手范围更强（折扣大），闷牌对手接近随机（折扣小）。逐个对手连乘，
-       得到对全场的有效胜率。困难档折扣更准，正常档略粗。 */
+     
+
+
     function aiRangeEquity(q, seenOpp, blindOpp, diff){
-      const seenAdj = diff==='hard' ? 0.13 : 0.10;
+      const seenAdj = diff==='hard' ? 0.10 : 0.11;
       const blindAdj = diff==='hard' ? 0.02 : 0.03;
       return Math.pow(Math.max(0.01, q - seenAdj), seenOpp) *
              Math.pow(Math.max(0.01, q - blindAdj), blindOpp);
     }
-    /* 防守频率（抓诈唬）：面对跳档加注时，中等牌力按此概率跟注到底，
-       使对手反复诈唬加注不再是免费赚钱。底池相对跟注价越大越该守（赔率好）；
-       困难档接近最小防守频率，正常档守一半左右；人格微调（阿稳守得少、豪哥守得多）。 */
+     
+
+
     function aiDefenseP(diff, per, potRatio){
-      let base = diff==='hard' ? 0.55 : 0.32;
+      let base = diff==='hard' ? 0.62 : 0.32;
       if(potRatio >= 6) base += 0.15;
       else if(potRatio >= 3.5) base += 0.07;
       else if(potRatio < 1.5) base -= 0.12;
       base += ((per.raiseP || 0.2) - 0.2) * 0.35;
       return Math.max(0.05, Math.min(0.85, base));
     }
-    /* 对手建模（只读 E.humanStats 公开动作计数，不看真人牌面）：
-       正常档轻量版、困难档完整版。真人激进→跟注更宽/比牌更慎/少诈唬；
-       真人爱弃→多诈唬；真人跟注站（面对加注很少弃）→停诈唬、价值打满。 */
+     
+
+
     function aiOpponentModel(E, diff){
       const out = { modelAdj:0, bluffBoost:0, callStation:false, foldy:false };
       const hs = E.humanStats;
@@ -700,9 +737,9 @@
           if(rnd > 1 - (per.blindFoldP || 0.03) && E.round>=3) return {type:'fold'};
           return {type:'call'};
         }
-        /* 闷牌节奏（v5.6.4）：看牌时机看价格——注额已跳档/底池已大时闷跟是拿随机牌
-           付高价，早看早决策；注额便宜时多闷一圈施压。闷加只在便宜或对手爱弃时
-           小概率偷（闷加的牌力是随机的，贵注额闷加等于随机送钱），闷神保留性格但封顶。 */
+         
+
+
         const modelB = aiOpponentModel(E, diff);
         const pricey = E.stake >= ante * 4 || E.pot >= ante * 30;
         const lookLine = Math.min(per.lookRound || 4, 4);
@@ -720,8 +757,21 @@
         if(rnd > 1 - (per.blindFoldP || 0.03) && E.round>=3) return {type:'fold'};
         return {type:'call'};
       }
+       
+
+      if(evalHand(p.cards).is235){
+        const cost235 = costOf(E, p);
+        const opps235 = E.players.map((qq,i)=>({q:qq,i})).filter(x=>x.i!==idx && x.q.inHand && !x.q.folded);
+        if(alive===2 && opps235.length && opps235[0].q.seen && E.round>=2
+           && E.pot >= cost235*3 && p.chips >= compareCostOf(E,p,opps235[0].q)
+           && Math.random() < (diff==='hard' ? 0.75 : 0.5))
+          return {type:'compare', target: opps235[0].i};
+        if(cost235 <= ante*4 || E.pot >= cost235*6) return {type:'call'};
+        if(diff!=='easy' && cost235 <= ante*8 && Math.random() < 0.5) return {type:'call'};
+        return {type:'fold'};
+      }
       if(diff==='easy'){
-        // 简单档保持旧粗线 + 扰动：可战胜、好玩，不参与结构性强化
+        
         let foldLine = per.foldLine + (Math.random()*2-1)*0.08 + (E.stake >= E.settings.ante*8 ? 0.05 : 0);
         let cmpBase = (per.compareLine || 0.62) + (Math.random()*2-1)*0.08 + 0.06;
         const raiseP = per.raiseP * 0.5;
@@ -740,12 +790,12 @@
         }
         return {type:'call'};
       }
-      /* 正常/困难看牌后：胜率（mcEquity，只用自己牌）→ 范围胜率 → 与底池赔率比较。
-         人格以 eqOff/频率参数保留性格；困难档估计更准、防守更足、建模完整，
-         正常档估计略粗、留可乘之机但不再按粗牌型线无条件弃/跟。 */
+       
+
+
       const hard = diff==='hard';
       const model = aiOpponentModel(E, diff);
-      const q = mcEquity(E, p, hard ? 240 : 140);
+      const q = mcEquity(E, p, hard ? 320 : 140);
       const opps = E.players.map((qq,i)=>({q:qq,i})).filter(x=>x.i!==idx && x.q.inHand && !x.q.folded);
       const blindT = opps.filter(x=>!x.q.seen);
       const seenOpp = opps.length - blindT.length;
@@ -756,31 +806,31 @@
       let eqOff = (per.eqOff || 0) * (hard ? 1 : 0.6) + (E.stake >= ante*8 ? 0.04 : 0);
       const swing = per.swing ? (Math.random()*2-1)*per.swing : 0;
       const hu = alive === 2;
-      const tiers = E.stake < E.settings.maxStake
-        ? raiseTargets(E.stake, ante, p.seen, E.pot).filter(t=>raiseTargetOk(E.stake, t, ante, p.seen, p.chips)) : [];
-      /* 诈唬：弱牌、底池值得偷、存活人数不多（人多诈唬必被抓）才偷；
-         对手爱弃多偷、跟注站停偷。跳两档施压。 */
+      const tiers = (E.stake < E.settings.maxStake && E.round < E.settings.maxRounds)
+        ? raiseTargets(E.stake, ante, p.seen, E.pot).filter(t=>raiseTargetOk(E.stake, t, ante, p.seen, p.chips)) : []; 
+       
+
       const bluffP = Math.max(0, (per.bluffP || 0.02) + model.bluffBoost)
         * (alive <= 3 ? 1 : alive === 4 ? 0.55 : 0.22);
       if(q < 0.40 && E.pot >= ante * 6 && tiers.length && rnd < bluffP){
         if(E.round >= 2 && alive > 2 && blindT.length && p.chips >= cost && Math.random() < 0.35)
-          return {type:'compare', target: blindT[(Math.random()*blindT.length)|0].i}; // v6.8.6 首圈禁比:诈唬比牌同样受圈数门约束
+          return {type:'compare', target: blindT[(Math.random()*blindT.length)|0].i}; 
         return {type:'raise', amount: tiers[Math.min(1, tiers.length-1)]};
       }
-      /* 比牌：对闷牌者其范围近随机，门槛低；对看牌者门槛高。单挑是决胜一击，
-         门槛再抬、频率压低（v5.6.3 模拟教训：同门槛决胜结束冲到 43%）。 */
+       
+
       const grudgeMax = p.grudge ? Math.max(0, ...Object.values(p.grudge)) : 0;
-      const cmpFreq = per.compareP * (hard ? 1 : 0.8) * (hu ? 0.3 : 1) * (1 + grudgeMax*0.5); // v6.7.0 恩怨针对
+      const cmpFreq = per.compareP * (hard ? 1 : 0.8) * (hu ? 0.3 : 1) * (1 + grudgeMax*0.5); 
       if(alive>=2 && E.round >= Math.max(2, Math.min(per.compareRound || 2, 3)) && rnd < cmpFreq && p.chips >= compareCostOf(E,p,opps.length?opps[0].q:null)){
-        const blindThr = (hard ? 0.80 : 0.80) + eqOff + (hu ? 0.06 : 0);
+        const blindThr = 0.80 + eqOff + (hu ? 0.06 : 0);
         const seenThr = (hard ? 0.88 : 0.87) + eqOff + model.modelAdj + swing + (hu ? 0.05 : 0);
         if(blindT.length && q > blindThr) return {type:'compare', target: blindT[(Math.random()*blindT.length)|0].i};
         if(opps.length && q > seenThr){ const hated = opps.filter(x=>p.grudge && p.grudge[x.i]>=0.5); const pool = hated.length && Math.random()<0.7 ? hated : opps; return {type:'compare', target: pool[(Math.random()*pool.length)|0].i}; }
       }
-      /* 价值加注：强牌积极榨取（对闷牌者尤其——他不会轻易弃）；
-         中强牌后圈薄价值升一档，不再被动跟注把底池送人。 */
+       
+
       if(tiers.length){
-        const valueLine = (blindT.length ? 0.88 : 0.90) + (hard ? 0.02 : 0) + eqOff;
+        const valueLine = (blindT.length ? 0.88 : 0.90) + (hard ? -0.01 : 0) + eqOff;
         const raiseFreq = Math.max(0.15, Math.min(0.9, per.raiseP * (hard ? 1.5 : 1.6)))
           + (model.callStation ? 0.15 : 0);
         if(q > valueLine && rnd < raiseFreq){
@@ -794,20 +844,20 @@
           return {type:'raise', amount: tiers[0]};
         }
       }
-      /* 跟/弃：范围胜率 vs 底池赔率（乘后续投入系数——跟这一注还要跟后面几圈），
-         再加绝对牌力下限（下限随注额上浮、随底池变大下浮）。
-         面对跳档加注时中等牌力按防守频率抓诈唬，不让诈唬加注免费赚钱。 */
+       
+
+
       const futureK = alive >= 4 ? 2.4 : alive === 3 ? 2.0 : 1.6;
-      const need = odds * futureK + (hard ? 0.065 : 0.055) + eqOff - model.modelAdj;
+      const need = odds * futureK + (hard ? 0.045 : 0.055) + eqOff - model.modelAdj;
       const stakePressure = E.stake / E.settings.maxStake;
-      let qFloor = (hard ? 0.71 : 0.655) + stakePressure * 0.12 - (potRatio >= 8 ? 0.07 : potRatio >= 4 ? 0.03 : 0);
-      if(blindT.length && seenOpp === 0) qFloor -= 0.04; // 全是闷牌者，范围近随机
+      let qFloor = (hard ? 0.675 : 0.655) + stakePressure * 0.12 - (potRatio >= 8 ? 0.07 : potRatio >= 4 ? 0.03 : 0);
+      if(blindT.length && seenOpp === 0) qFloor -= 0.04; 
       if(winProb >= need && q >= qFloor) return {type:'call'};
       const facingRaise = E.stake > E.settings.base;
       if(facingRaise && q >= 0.70 + eqOff && winProb >= need * 0.72
          && Math.random() < aiDefenseP(diff, per, potRatio)) return {type:'call'};
       if(q >= 0.74 && potRatio >= 8 && Math.random() < (hard ? 0.6 : 0.4)) return {type:'call'};
-      if(rnd < (per.bluffP || 0.02) * 0.25) return {type:'call'}; // 少量不可预测的跟注
+      if(rnd < (per.bluffP || 0.02) * 0.25) return {type:'call'}; 
       return {type:'fold'};
     }
 </script>

@@ -6,13 +6,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const block = html.slice(html.indexOf('v7.1.4 · 手机端气泡槽位'));
-assert.ok(block.length > 500, '缺 v7.1.4 CSS 块');
+const blockStart = html.indexOf('.seat .bubble.emoji{\n        display:grid; place-items:center;'); // v7.6.0 注释剥离：以定尺寸表情气泡规则为锚
+assert.ok(blockStart > 0, '缺手机端气泡槽位 CSS 块');
+const block = html.slice(blockStart);
 
 test('气泡与牌型胶囊同槽：锚点只认手牌上沿，不再叠胶囊上方遮底池', () => {
   // placeBubble 不再以牌型标签顶为锚（旧 lr/Math.min 叠高路径已删）
   assert.doesNotMatch(html, /Math\.min\(cr\.top, lr\.top\)/);
-  assert.match(html, /v7\.1\.4 气泡槽位统一：锚点只认手牌上沿/);
+  assert.match(html, /function placeBubble\(bub, seatEl\)\{[\s\S]{0,400}?const anchorCx = cr\.left \+ cr\.width \/ 2, anchorTop = cr\.top;/); // 锚点只认手牌上沿
   assert.match(html, /top:cr\.top, bottom:cr\.bottom, height:cr\.height/);
   // 气泡 z 序高于牌型标签：同槽时盖住胶囊，过期胶囊自现
   assert.match(html, /\.seat \.bubble\{[^}]*z-index:9;/);

@@ -18,15 +18,20 @@ function declaration(source, marker) {
   }
   assert.fail(`声明未闭合：${marker}`);
 }
-function markedBlock(begin, end) {
-  const b = html.indexOf(begin), e = html.indexOf(end);
+// v7.6.0 注释剥离：原 @engine-core 标记块改以 evalHand…sha256Hex 为界
+// （evalHand/compareHands/pickWinnersAmong/resolveShowdownWinner；
+//  sha256Hex/cardCommit/verifyCommit 经 FNS 声明抽取补齐）
+function engineBlock() {
+  const b = html.indexOf('function evalHand(cards)');
+  const e = html.indexOf('function sha256Hex(str)', b);
   assert.notEqual(b, -1); assert.notEqual(e, -1);
-  return html.slice(html.indexOf('\n', b) + 1, html.lastIndexOf('\n', e));
+  return html.slice(b, e);
 }
+const EMOJIS_SRC = html.match(/const EMOJIS = \[[^\]]+\];/)[0];
 
 // 协议层（MSG + Protocol + PROTO_VERSION）原样抽取
 const protoStart = html.indexOf("const APP_VERSION");
-const protoEnd = html.indexOf('/* 统一 store', protoStart);
+const protoEnd = html.indexOf('</script>', protoStart); // 协议脚本块尾（原注释锚点已剥离）
 assert.notEqual(protoStart, -1); assert.notEqual(protoEnd, -1);
 
 const FNS = [
@@ -34,14 +39,17 @@ const FNS = [
   'function alivePlayers(E)', 'function costOf(E, p)', 'function compareCostOf(E, p, t)',
   'function stakeLevels(ante)', 'function raiseTargets(stake, ante, seen, pot)',
   'function raiseTargetOk(stake, target, ante, seen, chips)', 'function payInto(E, p, amt)',
-  'function rebuyChips(E, idx, units)', 'function settleShowdown(E, prefix)',
+  'function rebuyGuard(E, p, kind)', 'function rebuyChips(E, idx, units)', 'function settleShowdown(E, prefix)',
   'function startHand(E)', 'function endHand(E, winnerIdx, label)',
   'function canShowHand(E, seat)', 'function nextTurn(E)', 'function applyAction(E, actorIdx, act)',
   'function resolveShowdownWinner(players)', 'function pickWinnersAmong(players, idxs)',
   'function compareHands(a, b)', 'function evalHand(cards)',
   'function shuffleDeck(deck)', 'function randBelow(n)',
+  'function sha256Hex(str)', 'function cardCommit(salt, cards)', 'function verifyCommit(commit, salt, cards)',
   // 房主入站校验层
-  'function hostSeatOf(peerId)', 'function pwdGuardFor(peerId)',
+  'function hostSeatOf(peerId)', 'function inboundRateOk(conn, type)',
+  'function roomList()', 'function hostSeatAny(peerId)',
+  'function rosterSeatOf(r, i)', 'function ensureRosterSeats()', 'function freeLobbySeat()',
   'function hostOnData(conn, msg)', 'function hostOnDataInner(conn, msg)',
   'function hostOnTransferReply(conn, msg)', 'function hostSeatGuest(conn, name, avatar)',
   'function queueJoinApproval(conn, name, avatar)', 'function showNextJoinApproval()',
@@ -59,6 +67,8 @@ function harness() {
     broadcastState: () => {}, broadcastLobby: () => {}, broadcastVoiceList: () => {},
     renderHostLobby: () => {}, closeTransferModal: () => {}, transferModal: (t,x,l,a)=>{calls.modal={t,x,a};}, roomToastAll:()=>{}, showSpecBubble:()=>{},
     guestAutoMove: () => {},
+    $: () => null, sendStateTo: () => {}, aiSocialReply: () => {},
+    trackHumanAction: () => {}, hostOnRoomReq: () => {},
     pushChat: (e) => calls.chat.push(e),
     showChatBubble: () => {}, showEmojiBubble: () => {},
     relayToAll: (payload, except) => calls.relay.push({ payload, exceptPeer: except && except.peer }),
@@ -70,7 +80,7 @@ function harness() {
     AudioFX: { turn: () => {} },
   });
   vm.runInContext(
-    markedBlock('@engine-core-begin', '@engine-core-end') + '\n' +
+    engineBlock() + '\n' + EMOJIS_SRC + '\n' +
     html.slice(protoStart, protoEnd) + '\n' +
     `const ENGINE_PHASE = { IDLE:'idle', PLAYING:'playing', ENDED:'ended' };
      const turnSecondsFor = E => 20; let handSeq = 0;
@@ -104,9 +114,9 @@ function freshTable() {
   assert.equal(api.startHand(E), true);
   E.turn = 1; E.round = 2;
   const Game = {
-    mode: 'host', E, myIdx: 0, code: '1234', settings: E.settings, roomPassword: '',
+    mode: 'host', E, myIdx: 0, code: '1234', settings: E.settings,
     conns: {}, spectators: {}, roster: null, actAt: {}, chatAt: {}, propAt: {}, emojiAt: {},
-    voicePeers: {}, transferPending: null, pwdGuard: null,
+    voicePeers: {}, transferPending: null,
   };
   api.setGame(Game);
   const a = conn('peer-a'), b = conn('peer-b');
@@ -240,9 +250,14 @@ test('聊天/道具/表情/语音：未入座丢弃，伪造 seat/name 被房主
   assert.equal(t.calls.chat[0].name, '客人甲');
   const relayed = t.calls.relay.at(-1).payload;
   assert.equal(relayed.seat, 1); assert.equal(relayed.name, '客人甲');
-  // 语音登记伪造 seat 同理
+  // 语音登记伪造 seat 同理；现形态须带合法 vid（缺失/与 peer 相同一律不登记）
   t.api.hostOnData(t.a, { t: t.MSG.VOICE, on: true, seat: 0 });
-  assert.equal(t.Game.voicePeers['peer-a'], 1);
+  t.api.hostOnData(t.a, { t: t.MSG.VOICE, on: true, seat: 0, vid: 'peer-a' });
+  assert.equal(t.Game.voicePeers['peer-a'], undefined, '无合法 vid 不登记语音');
+  t.api.hostOnData(t.a, { t: t.MSG.VOICE, on: true, seat: 0, vid: 'voice-a-123' });
+  const vp = t.Game.voicePeers['peer-a'];
+  assert.equal(vp.seat, 1, '语音座位以房主认定为准，伪造 seat 不生效');
+  assert.equal(vp.vid, 'voice-a-123'); assert.equal(vp.spec, false);
   // v7.4.29 观战投掷房主权威丢弃：不本地飞、不中转（防底部起点署名误认房主）
   const spec = conn('peer-spec');
   t.Game.spectators['peer-spec'] = { conn: spec, name: '看客', color: null };
@@ -341,19 +356,25 @@ test('超大载荷与深层嵌套不崩溃、不改变状态', () => {
   assert.equal(snap(t.E), s0, '畸形载荷不改变牌局');
 });
 
-test('密码爆破与满员：错 5 次冷却、冷却期正确密码也拒、满员明确拒绝', () => {
+test('入座审批与满员：房间密码已删，HELLO 刷屏不入座、审批队列有界、满员明确拒绝', () => {
+  // 已删功能守现形态：无 roomPassword / pwdGuardFor，入座唯一通道是房主审批
+  assert.doesNotMatch(html, /roomPassword|pwdGuardFor/);
   const t = freshTable();
   t.Game.E = null; t.Game.roster = [{ id: 'host', name: '房主' }];
-  t.Game.roomPassword = '1234';
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 8; i++) {
     const c = conn('peer-brute-' + i);
-    t.api.hostOnData(c, { t: t.MSG.HELLO, ver: t.api.PROTO_VERSION, name: '爆破', pwd: '0000' });
-    assert.ok(c.sent.some(m => m.t === t.MSG.JOIN_DENIED), '错密码拒绝');
+    t.api.hostOnData(c, { t: t.MSG.HELLO, ver: t.api.PROTO_VERSION, name: '刷屏', pwd: '0000' });
+    assert.ok(c.sent.some(m => m.kind === 'join-pending'), '只进审批队列，不直接入座');
   }
-  assert.equal(t.Game.roster.length, 1, '爆破不入座');
-  const cOk = conn('peer-late');
-  t.api.hostOnData(cOk, { t: t.MSG.HELLO, ver: t.api.PROTO_VERSION, name: '迟到', pwd: '1234' });
-  assert.equal(t.Game.roster.length, 1, '冷却期内正确密码也拒绝');
+  assert.equal(t.Game.roster.length, 1, 'HELLO 刷屏（含伪造 pwd 字段）不入座');
+  assert.equal(t.Game.joinQueue.length, 8);
+  const cOver = conn('peer-brute-8');
+  t.api.hostOnData(cOver, { t: t.MSG.HELLO, ver: t.api.PROTO_VERSION, name: '第九个' });
+  assert.ok(cOver.sent.some(m => m.t === t.MSG.JOIN_DENIED), '审批队列满 8 明确拒绝');
+  assert.equal(t.Game.joinQueue.length, 8, '队列有界不无限堆积');
+  // 只有房主批准的那一个入座
+  t.api.decideJoinApproval(t.Game.joinQueue[0], true);
+  assert.equal(t.Game.roster.length, 2, '批准后才入座');
   // 满员（8 人）新客人明确 ROOMFULL，不占座
   const t2 = freshTable();
   t2.Game.E = null;

@@ -11,7 +11,7 @@ test('观战互动盘隐藏并禁用投掷入口，表情与短语保留', () =>
   assert.match(html, /el\.hidden = off;/);
   assert.match(html, /if\('disabled' in el\) el\.disabled = off;/);
   assert.match(html, /if\(bar\.dataset\.done\)\{ syncPropAvailability\(\); return; \}/);
-  assert.match(html, /syncPropAvailability\(\); \/\/ v7\.4\.29 入座\/转观战后互动盘投掷入口同步显隐/);
+  assert.match(html, /\? '取消转观战' : '站起转观战'; \s+syncPropAvailability\(\);/);
   assert.match(html, /if\(Game\.spectating\)\{ pushChat\(\{ seat:-1, name:myName\(\), text:e, spec:true, self:true \}\); showSpecBubble\(myName\(\), e\); \}/);
   assert.match(html, /QUICK_PHRASES\.forEach/);
 });
@@ -24,7 +24,7 @@ test('观战本端不能武装或扔出道具', () => {
 });
 
 test('房主权威丢弃观战投掷，客人忽略旧版 seat=-1 中转', () => {
-  assert.match(html, /v7\.4\.29 观战禁用投掷——发送者必须在座/);
+  assert.match(html, /if\(msg\.t===MSG\.PROP\)\{[\s\S]*?const seat = hostSeatOf\(conn\.peer\);/);
   assert.match(html, /const seat = hostSeatOf\(conn\.peer\);\s+if\(seat<0\) return;\s+const seatCount/);
   assert.match(html, /Number\.isInteger\(msg\.seat\) && msg\.seat >= 0/);
   assert.doesNotMatch(html, /flyProp\(Number\.isInteger\(msg\.seat\) \? msg\.seat : -1, msg\.target, msg\.prop\);/);
@@ -34,11 +34,12 @@ test('已弃牌玩家仍是投掷可选目标', () => {
   assert.match(html, /Game\.propArm \? \(' prop-pick ' \+ \(p\.inHand \? 'prop-eligible' : 'prop-ineligible'\)\)/);
   assert.match(html, /if\(Game\.propArm && !Game\.cmpArm && p\.inHand\)\{/);
   assert.doesNotMatch(html, /prop-pick ' \+ \(\(p\.inHand && !p\.folded\)/);
-  assert.match(html, /toast\(`点一位玩家的座位，把\$\{PROPS\[kind\]\.name\}扔过去（点空桌取消）`, 2200\);/);
+  assert.match(html, /Game\.propArm = kind;/); // 现形态选人反馈只靠名牌金圈，不再弹提示
+  assert.doesNotMatch(html, /点一位玩家的座位，把/);
 });
 
 test('版本同步，协议不变', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.36'/);
-  assert.match(sw, /const VERSION = 'v7\.4\.36'/);
+  assert.match(html, /const APP_VERSION = 'v7\.6\.0'/);
+  assert.match(sw, /const VERSION = 'v7\.6\.0'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

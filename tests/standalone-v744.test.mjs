@@ -4,7 +4,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const block = html.slice(html.indexOf('v7.4.4 主屏幕 standalone'));
+// v7.6.0 注释剥离：以安全区四变量 :root 现块为锚，至其后 modal 安全区规则止
+const blockStart = html.indexOf('--sat:env(safe-area-inset-top,0px);');
+const blockEnd = html.indexOf('.modal-mask{ padding-top:calc(14px', blockStart);
+assert.ok(blockStart > 0 && blockEnd > blockStart, '缺安全区四变量块');
+const block = html.slice(blockStart, blockEnd);
 
 test('安全区四变量统一驱动（sat/sab/sal/sar）', () => {
   assert.match(block, /--sat:env\(safe-area-inset-top,0px\);/);

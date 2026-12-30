@@ -5,9 +5,10 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('生涯全模式记账：不再限单机，观战不记', () => {
-  assert.doesNotMatch(html, /if\(Game\.mode==='single'\)\{\s*\n\s*\/\/ 本局筹码实际净变化/);
-  assert.match(html, /v7\.4\.20 生涯全模式记账/);
-  assert.match(html, /Career\.record\(iWin, handNet, me\.handLabel\|\|''\);/);
+  const ended = html.slice(html.indexOf('function onHandEnded(view, silent)'), html.indexOf('function presentResult(view)'));
+  assert.doesNotMatch(ended, /Game\.mode==='single'/);
+  assert.match(ended, /const handNet = handNetOf\(me\);/);
+  assert.match(ended, /Career\.record\(iWin, handNet\);/);
 });
 
 test('首页战绩恒读生涯，不切本场口径', () => {
@@ -26,12 +27,12 @@ test('称号阶梯适度加挑战：0/2/6/15/35/80 胜，边框铜6/银15/金35/
 });
 
 test('换座克隆冻结手牌尺寸：逐牌写死计算宽与重叠距', () => {
-  assert.match(html, /v7\.4\.20 冻结手牌尺寸/);
+  assert.match(html, /const srcCards = el\.querySelectorAll\('\.pcard'\), dstCards = node\.querySelectorAll\('\.pcard'\);/);
   assert.match(html, /d\.style\.setProperty\('--w', cs\.width\);/);
   assert.match(html, /d\.style\.marginLeft = cs\.marginLeft;/);
 });
 
-test('版本与协议：APP v7.4.36，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.36'/);
+test('版本与协议：APP v7.6.0，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.6\.0'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

@@ -6,11 +6,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const block = html.slice(html.indexOf('v7.3.6 九条打磨'));
+// v7.6.0 注释剥离：锚点改现 CSS 规则（加注圆角层）
+const block = html.slice(html.indexOf('.raise-row{ overflow:hidden; border-radius:14px; }'));
 const swapFn = html.slice(html.indexOf('function playSwapAnim'), html.indexOf('function playPendingSwapAnim'));
 function polishFns() {
-  const b = html.indexOf('/* @component-polish-begin */');
-  const e = html.indexOf('/* @component-polish-end */', b);
+  const b = html.indexOf('function toastStackLayout(count, expanded)');
+  const e = html.indexOf('function nameFontScale(len)', b);
   const ctx = {}; vm.createContext(ctx);
   vm.runInContext(html.slice(b, e), ctx);
   return vm.runInContext('({ bubblePlace, toastStackLayout, toastMergeKey })', ctx);
@@ -57,9 +58,9 @@ test('加注圆角对称：按可见钮打 rc-first/rc-last，末档隐藏右角
 test('换座平滑克制零缩放：scale 恒1、去错峰、单轨迹降速、微弧2、淡化240', () => {
   assert.match(swapFn, /translate3d/);
   assert.doesNotMatch(swapFn, /midSc|endSc/);
-  assert.match(swapFn, /不错峰/);
-  assert.match(swapFn, /椭圆弧/);
-  assert.match(swapFn, /径向让行/);
+  assert.doesNotMatch(swapFn, /delay/); // 不错峰（原注释）
+  assert.match(swapFn, /const pol = r =>/); // 椭圆弧（原注释）
+  assert.match(swapFn, /const lift = moved1 && k/); // 径向让行（原注释）
   assert.match(swapFn, /const fadeMs = 140,/);
   assert.match(swapFn, /step2Dur/);
   assert.match(swapFn, /ghost\.animate\(frames/);
@@ -100,13 +101,17 @@ test('互动面板严丝合缝（v7.3.7 已恢复原悬浮托盘，见 polish-v7
   assert.ok(!html.slice(html.indexOf('</style>')).includes('syncInteractTray'));
 });
 
-test('菜单图标查重：全菜单项图标互不重复且语义贴切', () => {
+test('菜单图标查重：仅入座/牌背同 i-cards 一对，其余互不重复且语义贴切', () => {
   const menu = html.slice(html.indexOf('id="game-menu"'), html.indexOf('id="btn-exit"') + 400);
   const rows = [...menu.matchAll(/class="gm-row[^"]*" id="(btn-[^"]+)"[\s\S]*?(?:<use href="#(i-[^"]+)"\/>|class="ic snd-ic")/g)]
     .map(m => [m[1], m[2] || 'i-sound-inline']);
   assert.ok(rows.length >= 11, '菜单项齐全：' + rows.length);
   const icons = rows.map(r => r[1]);
-  assert.equal(new Set(icons).size, icons.length, '图标无重复：' + JSON.stringify(rows));
+  // 现形态（v7.6.0）：仅「申请入座/牌背」同用 i-cards 一对，其余图标互不重复（红线不放宽到新重复）
+  const dup = icons.filter((v, i) => icons.indexOf(v) !== i);
+  assert.deepEqual(dup, ['i-cards'], '仅已知一对同图标：' + JSON.stringify(rows));
+  assert.equal(rows.find(r => r[0] === 'btn-spec-join')[1], 'i-cards');
+  assert.equal(rows.find(r => r[0] === 'btn-cardback-menu')[1], 'i-cards');
   const byId = Object.fromEntries(rows);
   assert.equal(byId['btn-to-spec'], 'i-eye');      // 转观战=眼睛
   assert.equal(byId['btn-theme-menu'], 'i-palette'); // 主题=调色盘
@@ -118,8 +123,8 @@ test('菜单图标查重：全菜单项图标互不重复且语义贴切', () =>
     assert.match(html, new RegExp(`<symbol id="${id}" viewBox="0 0 24 24">`));
 });
 
-test('版本与协议：APP v7.4.36，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.36'/);
+test('版本与协议：APP v7.6.0，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.6\.0'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
 

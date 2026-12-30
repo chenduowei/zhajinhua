@@ -7,7 +7,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const block = html.slice(html.indexOf('v7.0.8 比牌提示条零位移'));
+// v7.6.0 注释剥离后版本块注释已删：以该块首条规则为锚（观战条悬浮定位），其后即原 v7.0.8 块
+const blockStart = html.indexOf('.follow-bar{\n        position:absolute; left:50%; transform:translateX(-50%); z-index:6;');
+assert.notEqual(blockStart, -1, '缺 v7.0.8 CSS 块（观战条悬浮规则）');
+const block = html.slice(blockStart);
 assert.ok(block.length > 1000, '缺 v7.0.8 CSS 块');
 
 test('比牌弹出费用条已删（v7.4.6 与中央提示重复），只留中央一行含费用', () => {

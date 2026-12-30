@@ -7,10 +7,24 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const start = html.indexOf('function showScreen(id){');
-const end = html.indexOf('\n    function esc(s){', start);
-assert.ok(start > 0 && end > start, '缺 showScreen');
-const src = html.slice(start, end);
+function declaration(source, marker) {
+  const start = source.indexOf(marker);
+  assert.notEqual(start, -1, `源码缺少声明：${marker}`);
+  const open = source.indexOf('{', start);
+  assert.notEqual(open, -1, `声明缺少函数体：${marker}`);
+  let depth = 0;
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    else if (source[i] === '}' && --depth === 0) return source.slice(start, i + 1);
+  }
+  assert.fail(`声明未闭合：${marker}`);
+}
+// 现 showScreen 真切屏时还调 dismissGuideCard / clearNearHandToast，一并补抽真跑
+const src = [
+  'function clearNearHandToast()',
+  'function dismissGuideCard()',
+  'function showScreen(id)',
+].map(m => declaration(html, m)).join('\n');
 
 function harness(activeId){
   const els = {};
@@ -30,7 +44,8 @@ function harness(activeId){
     ? Object.values(els).find(e=>e.classList.contains('screen') && e.classList.contains('active')) || null
     : els[sel.slice(1)] || null;
   const $$ = (sel)=> sel==='.screen' ? ['screen-home','screen-lobby','screen-game'].map(mk) : [];
-  const ctx = vm.createContext({ $, $$ });
+  const document = { querySelectorAll: () => [], querySelector: () => null };
+  const ctx = vm.createContext({ $, $$, document, Game: {}, toastTimer: null, clearTimeout });
   vm.runInContext(src, ctx);
   return { els, showScreen: ctx.showScreen };
 }
@@ -61,6 +76,6 @@ test('真切屏才收起临时浮层并复位三个入口 aria', () => {
 });
 
 test('客人 STATE 路径仍走 showScreen（协议 v7.2.0 升版见 room-features 测试）', () => {
-  assert.match(html, /if\(msg\.view\.phase==='playing'\)\{ showScreen\('screen-game'\); hideModal\(\); \}/);
+  assert.match(html, /if\(msg\.view\.phase==='playing'\)\{ Game\.lobbyParked = false; showScreen\('screen-game'\); hideModal\(\); \}/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

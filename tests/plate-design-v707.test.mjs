@@ -5,12 +5,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const block = html.slice(html.indexOf('v7.0.7 用户亲自定版'), html.indexOf('v7.0.8 比牌提示条'));
-assert.ok(block.length > 1000, '缺 v7.0.7 CSS 块');
+const blockStart = html.indexOf('.seat{ --bet-bottom:41px; }'); // v7.6.0 注释剥离：以药丸/三区胶囊块首规则为锚
+const block = html.slice(blockStart, html.indexOf('.follow-bar{', blockStart));
+assert.ok(blockStart > 0 && block.length > 1000, '缺名牌胶囊 CSS 块');
 
 test('已下注药丸：手牌与胶囊间距居中，小筹码图标+静态数字（v7.1.4），为0不渲染', () => {
   assert.match(html, /const betPill = plateBetText\(p\.totalBet\)/);
-  assert.match(html, /<div class="bet-pill" aria-hidden="true">\$\{BET_COIN_HTML\}<span class="static-num">\$\{esc\(fmtPlateChips\(p\.totalBet\)\)\}<\/span><\/div>/);
+  assert.match(html, /const betTxt = fmtPlateChips\(p\.totalBet\);/);
+  assert.match(html, /<div class="bet-pill\$\{betTxt\.length>=5\?' d5':\(betTxt\.length===4\?' d4':''\)\}" aria-hidden="true">\$\{BET_COIN_HTML\}<span class="static-num">\$\{esc\(betTxt\)\}<\/span><\/div>/);
   // 标记顺序：手牌 → 药丸 → 胶囊
   assert.match(html, /<div class="cards" aria-hidden="true">\$\{cards\}<\/div>\$\{betPill\}/);
   // 筹码图标（v7.1.5 底池同款立体筹码叠片，旧极简金环 svg 已删）
@@ -26,7 +28,7 @@ test('胶囊三区：左头像（庄家徽左上角）| 中间两行左对齐 | 
   assert.match(block, /grid-template-areas:"av nm st" "av ch st";/);
   assert.match(block, /\.seat \.plate \.state-dot\{ position:static; grid-area:st; align-self:center;/);
   // 标记：stateDot 在胶囊末尾（右侧区），不在 avatar-wrap 内；dealerBadge 在头像内
-  assert.match(html, /\$\{dealerBadge\}<\/span>\s*<span class="nm">/); // v7.1.1 字数类挂胶囊
+  assert.match(html, /\$\{dealerBadge\}\$\{crownHTMLFor\(view, seatIdx\)\}<\/span>\s*<span class="nm">/); // 字数类挂胶囊，庄家徽在头像内
   assert.match(html, /fmtPlateChips\(dispChips\)\)\}<\/span><\/span>\$\{stateDot\}<\/div>/);
   // 昵称/筹码两行左对齐，筹码不加图标
   assert.match(block, /\.seat \.plate \.nm\{ justify-self:start;/);

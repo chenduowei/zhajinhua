@@ -49,12 +49,15 @@ test('已亮牌提示贴手牌正上方（JS 锚定），不盖牌面', () => {
   assert.match(html, /a\.top - h - 10/);
   assert.match(html, /\.toast\.toast-near-hand\{top:auto;bottom:auto;/);
   assert.doesNotMatch(html, /toast-near-hand\{top:(30|34)%/);
-  // 两处亮牌调用仍走 near-hand 通道，toast 本身不挡点击
-  assert.equal((html.match(/toast\('已亮牌', 2600, true\)/g) || []).length, 2);
+  // 三处亮牌调用（客人发送/房主亮牌/关结算回桌）仍走 near-hand 通道，toast 本身不挡点击
+  assert.equal((html.match(/toast\('已亮牌', 2600, true\)/g) || []).length, 3);
   assert.match(html, /\.toast\{[^}]*pointer-events:none;/);
 });
 
-const block = html.match(/\/\* @table-design-begin \*\/([\s\S]*?)\/\* @table-design-end \*\//)[1];
+// v7.6.0 注释剥离：原 @table-design 标记块改以首尾函数为界（handLabelTier…icon 前）
+const blockStart = html.indexOf('function handLabelTier(label)');
+const block = html.slice(blockStart, html.indexOf('function icon(name, cls)', blockStart));
+assert.ok(blockStart > 0 && block.includes('function needCallAmount'));
 const { needCallAmount } = new Function(block + '; return { needCallAmount };')();
 
 test('需跟金额：闷牌×1、看牌×2，加注后随单注更新', () => {
@@ -65,7 +68,7 @@ test('需跟金额：闷牌×1、看牌×2，加注后随单注更新', () => {
 });
 
 test('别人回合提示行常驻需跟金额，弃牌/观战不显示', () => {
-  assert.match(html, /等待 <b>\$\{cur \? esc\(cur\.name\) : ''\}<\/b> 行动 · 你需跟 <b>\$\{need\}<\/b>/);
+  assert.match(html, /等待 <b class="hint-name">\$\{cur \? esc\(cur\.name\) : ''\}<\/b> · 需跟 <b>\$\{fmtChips\(need\)\}<\/b>/);
   assert.match(html, /if\(me && me\.inHand && !me\.folded\)\{[\s\S]{0,300}?needCallAmount\(view\.stake, me\.seen\)/);
   assert.match(html, /me\.chips < need \? ' · <b>筹码不够<\/b>'/);
   // 轮到我时按钮金额与需跟共用同一函数

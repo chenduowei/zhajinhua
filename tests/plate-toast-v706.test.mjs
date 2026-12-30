@@ -6,8 +6,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const block = html.slice(html.indexOf('v7.0.6 toast 顶部居中'), html.indexOf('v7.0.7 用户亲自定版'));
-assert.ok(block.length > 1000, '缺 v7.0.6 CSS 块');
+// v7.6.0 注释剥离：以现标识符为界（toast 顶部居中首条 → 名牌定版首条 .seat --bet-bottom）
+const block = html.slice(html.indexOf('.toast-stack{ left:50%; right:auto; bottom:auto; transform:translateX(-50%);'), html.indexOf('.seat{ --bet-bottom:41px; }'));
+assert.ok(block.length > 1000, '缺 toast/名牌 CSS 块（v7.6.0 现标识符）');
 
 test('toast 全场景统一顶部居中，右下角落点退役', () => {
   assert.match(block, /\.toast-stack\{ left:50%; right:auto; bottom:auto; transform:translateX\(-50%\);/);

@@ -6,7 +6,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 
 test('牌面纸纹+落影：SVG 噪点纸纹叠象牙纸面，接触影+右下落影', () => {
-  assert.match(html, /v7\.4\.33 实物感克制版/);
+  assert.match(html, /\.pcard \.face\{\s+background:/);
   assert.match(html, /feTurbulence type='fractalNoise'/);
   assert.match(html, /background-size:120px 120px, auto;/);
   assert.match(html, /\.pcard \.face\{\s+background:[\s\S]*?box-shadow:0 1px 2px rgba\(0,0,0,\.38\), 2px 7px 16px rgba\(0,0,0,\.36\)/);
@@ -15,11 +15,12 @@ test('牌面纸纹+落影：SVG 噪点纸纹叠象牙纸面，接触影+右下�
   assert.match(html, /\.pcard\.win-glow \.face\{ box-shadow:0 0 0 2px var\(--gold-bright\)/);
 });
 
-test('飞筹重量感阴影：下注/收池两路升空扩散、落地收紧变深，釉面内高光全程保留', () => {
+test('飞筹重量感阴影：下注/收池共用 flyOneChip 一路升空扩散、落地收紧变深，釉面内高光全程保留', () => {
   const apex = html.match(/boxShadow:'0 22px 26px rgba\(0,0,0,\.16\)/g) || [];
   const land = html.match(/boxShadow:'0 1px 3px rgba\(0,0,0,\.56\)/g) || [];
-  assert.equal(apex.length, 2);
-  assert.equal(land.length, 2);
+  assert.equal(apex.length, 1);
+  assert.equal(land.length, 1);
+  assert.match(html, /function flyOneChip\(seatEl, potEl, spec, i, count\)/);
   assert.match(html, /inset 0 2px 3px rgba\(255,255,255,\.35\), inset 0 -4px 7px rgba\(0,0,0,\.34\)/);
 });
 
@@ -29,8 +30,8 @@ test('桌心底池极淡呢面光晕：常驻柔光垫底，档位辉光留一�
   assert.match(html, /\.table-center::after\{ opacity:calc\(\.16 \+ var\(--pot-glow,0\)\*\.84\); \}/);
 });
 
-test('版本 v7.4.36 / 协议 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.36'/);
+test('版本 v7.6.0 / 协议 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.6\.0'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
-  assert.match(sw, /const VERSION = 'v7\.4\.36'/);
+  assert.match(sw, /const VERSION = 'v7\.6\.0'/);
 });

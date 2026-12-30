@@ -1,7 +1,7 @@
   </head>
   <body>
     <div id="boot-loading" aria-hidden="true">炸金花 · 正在铺桌…</div>
-    <!-- SVG 线性图标库：viewBox 24 · 描边 1.9 · currentColor，全站界面图标统一从这里取 -->
+    
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
       <defs>
         <symbol id="i-robot" viewBox="0 0 24 24"><path d="M12 8V4.5"/><circle cx="12" cy="3" r="1.15" fill="currentColor" stroke="none"/><rect x="4" y="8" width="16" height="11" rx="2.5"/><path d="M2.5 13v3M21.5 13v3"/><path d="M9 13.2h.01M15 13.2h.01"/><path d="M9.5 16.4h5"/></symbol>
@@ -26,11 +26,12 @@
         <symbol id="i-vibrate" viewBox="0 0 24 24"><rect x="9" y="5" width="6" height="14" rx="1.8"/><path d="M5.8 8.5a5 5 0 0 0 0 7M18.2 8.5a5 5 0 0 1 0 7M3.2 6a8.6 8.6 0 0 0 0 12M20.8 6a8.6 8.6 0 0 1 0 12"/></symbol>
         <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.5 21.5v-18"/><path d="M5.5 4.2c3.2-1.7 6 .9 9.2-.6 1.3-.6 2.6-.7 3.8-.3v8.2c-1.2-.4-2.5-.3-3.8.3-3.2 1.5-6-1.1-9.2.6"/></symbol>
         <symbol id="i-user-x" viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.6"/><path d="M3.8 20.2c.8-3.2 3.2-4.9 6.2-4.9 1.5 0 2.9.4 4 1.3"/><path d="M16.2 15.8l4.6 4.6M20.8 15.8l-4.6 4.6"/></symbol>
+        <symbol id="i-ambience" viewBox="0 0 24 24"><path d="M3 8c2.5-2 5-2 7.5 0s5 2 7.5 0 2.5-1.4 3-1"/><path d="M3 13c2.5-2 5-2 7.5 0s5 2 7.5 0 2.5-1.4 3-1"/><path d="M3 18c2.5-2 5-2 7.5 0s5 2 7.5 0 2.5-1.4 3-1"/></symbol>
       </defs>
     </svg>
-    <!-- ================= HOME（欢迎页已合一：进应用即此页） ================= -->
+    
     <section id="screen-home" class="screen active">
-      <!-- v5.8.0 夜宴牌室氛围层：暖灯下浮尘（纯装饰，减弱动效整段关闭，不挡任何操作） -->
+      
       <div class="home-ambience" aria-hidden="true"><i style="--x:8%;--y:72%;--d:12s;--dl:0s"></i><i style="--x:16%;--y:38%;--d:15s;--dl:2.4s"></i><i style="--x:24%;--y:84%;--d:11s;--dl:1.2s"></i><i style="--x:33%;--y:22%;--d:14s;--dl:3.6s"></i><i style="--x:42%;--y:66%;--d:12s;--dl:0.8s"></i><i style="--x:50%;--y:30%;--d:16s;--dl:2.0s"></i><i style="--x:58%;--y:78%;--d:11s;--dl:4.2s"></i><i style="--x:66%;--y:18%;--d:13s;--dl:1.6s"></i><i style="--x:74%;--y:58%;--d:15s;--dl:3.0s"></i><i style="--x:82%;--y:34%;--d:12s;--dl:0.4s"></i><i style="--x:89%;--y:80%;--d:14s;--dl:2.8s"></i><i style="--x:94%;--y:48%;--d:11s;--dl:1.0s"></i><i style="--x:12%;--y:12%;--d:13s;--dl:4.8s"></i><i style="--x:70%;--y:88%;--d:12s;--dl:5.4s"></i></div>
       <div class="home-card">
         <div class="logo-cards" aria-hidden="true">
@@ -40,11 +41,9 @@
         </div>
         <h1 class="title">炸金花</h1>
         <p class="subtitle">三张牌，一桌江湖</p>
+
         
 
-        <!-- 身份区（v5.1.0）：老用户只有一条个人名片——左头像色标、中昵称 + 当前称号、
-             右一枚轻量「编辑」；新用户 / 修改时名片收起、表单展开（昵称 + 6 色头像 + 保存）。
-             名片左中右一条网格，不再有「左对齐问候 + 居中出现下划线链接」的跳动。 -->
         <div class="home-main-row">
         <div class="id-zone" id="id-zone">
           <div class="id-card" id="id-card" hidden>
@@ -68,7 +67,6 @@
           </div>
         </div>
 
-
         <button class="btn btn-start" id="btn-start" type="button">单机对局</button>
         </div>
 
@@ -86,8 +84,7 @@
             <button class="btn ghost" id="btn-discard-snap" type="button">丢弃</button>
           </div>
         </div>
-        <!-- 1 + 2 主次按钮（v5.1.0）：主行动「单机对局」与头像名片各一行等宽等高
-             （v7.1.6 改回两行），下面只剩提示与联机的两个并列次按钮 -->
+
         <div class="home-start">
           <p class="start-hint" id="start-hint">一个人也能打 · 5 位 AI 陪练</p>
           <div class="home-alt-row">
@@ -98,8 +95,7 @@
         </div>
         <p class="hint-note" id="peer-missing" style="display:none;margin-top:12px">联机组件没能加载：请刷新页面重试；不刷新也可以先玩单机练习。</p>
 
-
-        <!-- 房间设置 / 单机设置两个折叠区的暂存位：构建时由 JS 原样搬进「更多」sheet（ID 与行为不变） -->
+        
         <div id="home-fold-store" hidden>
             <div class="fold in-panel" id="fold-host-set">
               <button class="fold-head" type="button" aria-expanded="false">
@@ -112,7 +108,7 @@
                   <div class="set-row"><span class="set-label">底注</span><span class="seg" id="seg-ante-host"></span></div>
                   <div class="set-row"><span class="set-label">封顶圈数</span><span class="seg" id="seg-rounds-host"></span></div>
                   <div class="set-row"><span class="set-label">筹码带入</span><span class="seg" id="seg-buyin-host"></span></div>
-                  <div class="set-row"><span class="set-label">喜钱</span><span class="seg" id="seg-joy-host"></span><span class="set-hint">豹子/顺金赢家收喜钱（每人底注×10）</span></div>
+                  <div class="set-row"><span class="set-label">喜钱</span><span class="seg" id="seg-joy-host"></span><span class="set-hint">豹子/顺金亮牌赢家收喜钱（每人底注×10）</span></div>
                   <div class="set-row"><span class="set-label">决胜双倍</span><span class="seg" id="seg-duel-host"></span><span class="set-hint">只剩两家且双方看牌时决胜比牌付双倍（闷牌决胜不双倍）</span></div>
                 </div>
               </div></div>
@@ -128,14 +124,13 @@
                   <div class="set-row"><span class="set-label">底注</span><span class="seg" id="seg-ante-single"></span></div>
                   <div class="set-row"><span class="set-label">封顶圈数</span><span class="seg" id="seg-rounds-single"></span></div>
                   <div class="set-row"><span class="set-label">筹码带入</span><span class="seg" id="seg-buyin-single"></span></div>
-                  <div class="set-row"><span class="set-label">喜钱</span><span class="seg" id="seg-joy-single"></span><span class="set-hint">豹子/顺金赢家收喜钱（每人底注×10）</span></div>
+                  <div class="set-row"><span class="set-label">喜钱</span><span class="seg" id="seg-joy-single"></span><span class="set-hint">豹子/顺金亮牌赢家收喜钱（每人底注×10）</span></div>
                   <div class="set-row"><span class="set-label">决胜双倍</span><span class="seg" id="seg-duel-single"></span><span class="set-hint">只剩两家且双方看牌时决胜比牌付双倍（闷牌决胜不双倍）</span></div>
                   <div class="set-row"><span class="set-label">AI 难度</span><span class="seg" id="seg-diff-single"></span></div>
                 </div>
               </div></div>
             </div>
         </div>
-
 
         <div class="home-group">
         <div class="panel fold fold-panel" id="fold-mine">
@@ -180,31 +175,37 @@
             <svg class="ic sm fold-arrow" aria-hidden="true"><use href="#i-chev"/></svg>
           </button>
           <div class="fold-body" hidden><div class="fold-inner"><div class="fold-pad">
-            <div class="btn-row rank-btn-row"><button class="btn ghost small" id="btn-rank">牌型图鉴</button></div>
+            <div class="rank-list" aria-label="牌型图鉴，从大到小">
+              <div class="rank-row"><b>豹子</b><span>三张同点</span><small>如 AAA</small></div>
+              <div class="rank-row"><b>顺金</b><span>同花顺子</span><small>如 QKA 同花</small></div>
+              <div class="rank-row"><b>金花</b><span>三张同花色</span><small>如 ♠2 ♠7 ♠K</small></div>
+              <div class="rank-row"><b>顺子</b><span>三张连号</span><small>A23 最小 · QKA 最大</small></div>
+              <div class="rank-row"><b>对子</b><span>一对加单张</span><small>先比对子，再比单张</small></div>
+              <div class="rank-row"><b>散牌</b><span>以上皆非</span><small>235 杂牌专吃豹子</small></div>
+            </div>
+            <p class="rank-note">从大到小：豹子 ＞ 顺金 ＞ 金花 ＞ 顺子 ＞ 对子 ＞ 散牌；同型比点数，A 最大。杂牌 235（不同花）只专吃豹子，对其他牌型按散牌比。</p>
             <div class="rule-rows">
-              <div class="rule-row"><b>牌型</b><span>豹子 ＞ 顺金 ＞ 金花 ＞ 顺子 ＞ 对子 ＞ 散牌。杂牌 235，专吃豹子。</span></div>
               <div class="rule-row"><b>下注</b><span>点手牌看牌。闷牌付单注，看牌付双倍；加注升一、二、三档。</span></div>
               <div class="rule-row"><b>比牌</b><span>第 2 圈起可比，输者弃牌。比牌费等于跟注价。</span></div>
-              <div class="rule-row"><b>补码</b><span>筹码不够可补一份带入，每场最多 3 次。</span></div>
-              <div class="rule-row"><b>喜钱</b><span>豹子、顺金赢家收喜钱，每人付底注 ×10。</span></div>
-              <div class="rule-row"><b>结算</b><span>打满封顶圈数全员摊牌；弃牌独赢不亮牌。</span></div>
+              <div class="rule-row"><b>联机</b><span>房主是裁判并掌握全桌牌面，请与可信朋友同桌；未看牌不下发本人底牌。</span></div>
+              <div class="rule-row"><b>补码</b><span>筹码不够可补一份带入，每场最多 3 次；补满后局中可借筹码一次（记负账），局间不能借。</span></div>
+              <div class="rule-row"><b>喜钱</b><span>豹子/顺金亮牌赢家收：发牌者（含弃牌）每人付底注 ×10；平分互免，未亮牌独赢不收。</span></div>
+              <div class="rule-row"><b>结算</b><span>打满封顶圈全员摊牌，封顶圈不再加注；平分余数按座位序分；弃牌独赢不亮牌，可自愿亮。</span></div>
             </div>
             </div></div></div>
         </div>
         </div>
-        <p class="app-version">v7.4.36</p>
+        <p class="app-version">v7.6.0</p>
       </div>
     </section>
 
-    <!-- ================= LOBBY ================= -->
     <section id="screen-lobby" class="screen">
       <div class="lobby-wrap">
         <div class="room-head">
           <h2 id="lobby-title">创建房间</h2>
-          <button class="modal-close" id="lobby-close" type="button" aria-label="关闭并离开房间"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+          <button class="modal-close" id="lobby-close" type="button" aria-label="关闭开房页，房间保留" title="关闭开房页，房间保留"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
         </div>
-        <!-- 邀请卡（v7.0.2）：房号四格瓷砖 + 参数一行 + 全宽复制主按钮 + 状态行；
-             标题行之外不再叠副题/说明，客人/观战的必要提示收进卡下小字 -->
+
         <div class="invite-card">
           <div class="code-tiles" id="lobby-code" role="status" aria-label="房号">
             <span class="code-tile">-</span><span class="code-tile">-</span><span class="code-tile">-</span><span class="code-tile">-</span>
@@ -214,6 +215,7 @@
           <p class="invite-state"><span class="conn-dot" id="conn-dot" aria-hidden="true"></span><span id="conn-text" role="status" aria-live="polite">正在连接联机服务…</span></p>
         </div>
         <p class="lobby-note" id="lobby-note" hidden></p>
+        <div class="lobby-seats-head"><b>座位</b><span id="lobby-seat-count"></span></div>
         <div class="seat-grid" id="lobby-seats"></div>
         <div class="lobby-foot">
           <p id="lobby-status" role="status" aria-live="polite"></p>
@@ -223,50 +225,46 @@
       </div>
     </section>
 
-    <!-- ================= GAME ================= -->
     <section id="screen-game" class="screen">
       <div class="topbar">
         <span class="pill" id="pill-room">单机</span>
         <span class="pill" id="pill-stake" aria-hidden="true"></span>
         <span class="spacer"></span>
-        <!-- 比牌判定药丸（本轮改位）：自牌桌移入顶栏正中——弹性居中槽位夹在
-             左右弹性间隔之间，物理上不可能与左侧房号签、右侧聊天/菜单钮重叠；
-             判定出现的那一拍由 duelVerdictShow 填文案显示，对决落定即收起，
-             牌桌上不再有任何比牌结果遮挡物 -->
+
         <div class="duel-pill" id="duel-pill" hidden role="status" aria-live="polite"></div>
         <span class="spacer"></span>
         <button class="icon-btn" id="btn-chat-top" type="button" title="聊天与记录" aria-label="聊天与记录" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span class="chat-dot" id="chat-top-dot" hidden></span></button>
         <button class="icon-btn" id="btn-menu" type="button" title="菜单" aria-label="菜单" aria-expanded="false"><svg class="ic menu-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="ml ml1" d="M4 7h16"/><path class="ml ml2" d="M4 12h16"/><path class="ml ml3" d="M4 17h16"/></svg></button>
         <div class="game-menu" id="game-menu" hidden>
-          <!-- v7.4.22 单机/联机共用同一菜单 DOM，相同选项恒同图标（data-icon 锁定映射，模式只切 hidden）；
-               v7.2.4 菜单合理排序：房间动作（换座/观战互转/总结算）→ 偏好设置
-               （主题/音效/震动/语音）→ 房主管理（转让/踢人）→ 危险区（结束/离开）垫底；v7.2.5 去分组分割线，每行自带分割线 -->
+
           <button class="gm-row" id="btn-swap" data-icon="swap" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-swap"/></svg><span class="gm-label">换座位</span></button>
           <button class="gm-row" id="btn-spec-join" data-icon="cards" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-cards"/></svg><span class="gm-label">申请入座</span></button>
           <button class="gm-row" id="btn-to-spec" data-icon="eye" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg><span class="gm-label">站起转观战</span></button>
           <button class="gm-row" id="btn-summary-peek" data-icon="ledger" type="button"><svg class="ic" aria-hidden="true"><use href="#i-ledger"/></svg><span class="gm-label">查看总结算</span></button>
-          <button class="gm-row" id="btn-theme-menu" data-icon="palette" type="button"><svg class="ic" aria-hidden="true"><use href="#i-palette"/></svg><span class="gm-label">牌桌主题</span><span class="gm-state" id="theme-state">经典绿</span></button>
           <button class="gm-row" id="btn-sound-menu" data-icon="sound" type="button" aria-pressed="true"><svg class="ic snd-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z"/><path class="snd-arc a1" d="M16.2 9a4.4 4.4 0 0 1 0 6"/><path class="snd-arc a2" d="M18.6 6.4a8 8 0 0 1 0 11.2"/><path class="snd-slash" d="M4.5 4.5l15 15"/></svg><span class="gm-label">音效</span><span class="gm-state" id="sound-state">开</span></button>
+          <button class="gm-row" id="btn-ambience-menu" data-icon="ambience" type="button" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-ambience"/></svg><span class="gm-label">音景</span><span class="gm-state" id="ambience-state">关</span></button>
           <button class="gm-row" id="btn-haptics-menu" data-icon="vibrate" type="button" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-vibrate"/></svg><span class="gm-label">震动</span><span class="gm-state" id="haptics-state">开</span></button>
+          <button class="gm-row" id="btn-theme-menu" data-icon="palette" type="button" aria-label="主题：经典绿，点击切换"><svg class="ic" aria-hidden="true"><use href="#i-palette"/></svg><span class="gm-label">主题</span><span class="gm-state gm-cycle"><i class="gm-cycle-dot" id="theme-dot" aria-hidden="true"></i><span id="theme-state">经典绿</span></span></button>
+          <button class="gm-row" id="btn-cardback-menu" data-icon="cards" type="button" aria-label="牌背：经典红，点击切换"><svg class="ic" aria-hidden="true"><use href="#i-cards"/></svg><span class="gm-label">牌背</span><span class="gm-state gm-cycle"><i class="gm-cycle-dot" id="cardback-dot" aria-hidden="true"></i><span id="cardback-state">经典红</span></span></button>
           <button class="gm-row" id="btn-voice" data-icon="mic" type="button"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span class="gm-label">语音</span><span class="gm-state" id="voice-state">关</span></button>
+          <button class="gm-row" id="btn-spec-voice" data-icon="lock" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span class="gm-label">观战语音</span><span class="gm-state" id="spec-voice-state">关</span></button>
           <button class="gm-row" id="btn-transfer" data-icon="crown" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-crown"/></svg><span class="gm-label">转让房主</span></button>
           <button class="gm-row danger" id="btn-kick" data-icon="user-x" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-user-x"/></svg><span class="gm-label">踢出玩家</span></button>
           <button class="gm-row danger" id="btn-settle" data-icon="flag" type="button"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span class="gm-label">结束本场</span></button>
           <button class="gm-row danger" id="btn-exit" data-icon="door" type="button"><svg class="ic" aria-hidden="true"><use href="#i-door"/></svg><span class="gm-label">离开牌桌</span></button>
         </div>
       </div>
-      <!-- 全部记录入口已并入顶栏聊天面板（面板内「对局记录 / 聊天」双页签）：
-           原顶栏下方独立的记录条与聊天钮功能重复，本轮删除——顶栏只剩一个
-           聊天入口，点开面板切到「对局记录」页签即达全部记录，不多占一个按钮 -->
+
       <div class="table-wrap">
         <div class="table" id="table">
           <div class="swap-banner" id="swap-banner" hidden>点一个座位换过去 · 点空处取消</div>
-          <!-- v6.8.0 手牌直比：无幽灵层，双方座位手牌原地放大翻开；判定药丸在顶栏 -->
-          <svg class="duel-arrow" id="duel-arrow" aria-hidden="true"><path id="duel-arrow-path" d=""/><polygon id="duel-arrow-head" points=""/></svg>
+          
+          <svg class="duel-arrow" id="duel-arrow" aria-hidden="true"><defs><linearGradient id="duel-trail-grad" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="rgba(255,217,122,0)"/><stop offset=".7" stop-color="rgba(255,217,122,.28)"/><stop offset="1" stop-color="rgba(255,217,122,.55)"/></linearGradient></defs><path class="duel-trail" id="duel-arrow-trail" d=""/><path id="duel-arrow-path" d=""/><polygon id="duel-arrow-head" points=""/></svg>
           <div class="turn-glow" id="turn-glow" aria-hidden="true"></div>
+          <div class="decisive-veil" aria-hidden="true"></div>
           <div class="deck-visual" id="deck-visual" aria-hidden="true"></div>
-          <!-- 牌堆已删除：底池上方不再有常驻牌堆，发牌弧线改从桌心托盘中心出发；
-               结算条也已移出牌桌、改放操作坞（见 actionbar 内 #result-strip），桌心保持干净 -->
+          <div class="deal-sweep" id="deal-sweep" aria-hidden="true"></div>
+
           <div class="table-center">
             <div class="pot-label">底 池</div>
             <div class="pot-amount" id="pot-amount">0</div>
@@ -279,7 +277,7 @@
         </div>
       </div>
       <div class="actionbar">
-        <!-- v3.13 观战视角条：仅观战时出现，跟随任一在座玩家把牌桌旋转到以其座位为底部主视角；只换镜头不换数据，底牌照常保密 -->
+        
         <div class="follow-bar" id="follow-bar" hidden>
           <span class="fb-label">观战视角</span>
           <span class="fb-btns" id="follow-btns"></span>
@@ -289,18 +287,15 @@
           <div class="turn-hint" id="turn-hint" role="status" aria-live="polite"></div>
           <span class="turn-count" id="turn-count" hidden></span>
         </div>
-        <!-- 互动盘：表情 / 快捷短语 / 扔道具 / 发言同盘——单一入口点开，覆盖按钮槽位不改变坞高 -->
+        
         <div class="interact-tray" id="interact-tray" hidden>
           <div class="emoji-bar" id="emoji-bar"></div>
           <div class="chat-bar" id="chat-bar">
             <input id="chat-input" type="text" maxlength="15" placeholder="说点什么…（最多 15 字）" autocomplete="off" enterkeyhint="send" aria-label="聊天输入，最多 15 字" />
-            <button class="btn small" id="chat-send" type="button">发送</button> <!-- v7.3.9 删小飞机图标，纯文字发送（大道至简） -->
+            <button class="btn small" id="chat-send" type="button">发送</button> 
           </div>
         </div>
-        <!-- 结算条（本轮改位）：局末唯一呈现，从桌心移进操作坞占操作行这一排——
-             赢家 + 净胜 + 亮牌（需亮牌时）/ 查看结算 / 下一局；条出现时操作行原有的
-             亮牌、下一局按钮由 renderActions 同步收起，不重复、不遮桌、不遮底池；
-             完整结算只在点「查看结算」后打开，× 关闭回牌桌时条重新呈现 -->
+
         <div class="result-strip" id="result-strip" hidden>
           <span class="rs-text" id="rs-text"></span>
           <span class="rs-btns">
@@ -311,15 +306,15 @@
           </span>
         </div>
         <div class="btn-row" id="action-btns"></div>
-        <!-- v4.0 第二步 · 语音簇（右下角，仅语音开启时出现）：在座玩家「按住说话」+ 静音；观战者只收听 -->
+        
         <div class="voice-cluster" id="voice-cluster" hidden>
           <button class="vchip" id="btn-vmute" type="button">静音</button>
           <button class="ptt-btn" id="btn-ptt" type="button">按住<br />说话</button>
         </div>
         <div class="raise-row" id="raise-row">
-          <button class="raise-chip chip c20" data-jump="0" aria-label="加注，单注升至 20"><span class="rc-amt">升至 20</span></button>
-          <button class="raise-chip chip c50" data-jump="1" aria-label="加注，单注升至 40"><span class="rc-amt">升至 40</span></button>
-          <button class="raise-chip chip c100" data-jump="2" aria-label="加注，单注升至 160"><span class="rc-amt">升至 160</span></button>
+          <button class="raise-chip chip c20" data-jump="0" aria-label="加注，单注升至 20"><span class="rc-amt">加到 20</span></button>
+          <button class="raise-chip chip c50" data-jump="1" aria-label="加注，单注升至 40"><span class="rc-amt">加到 40</span></button>
+          <button class="raise-chip chip c100" data-jump="2" aria-label="加注，单注升至 160"><span class="rc-amt">加到 160</span></button>
         </div>
       </div>
       <div class="log-panel" id="log-panel">
@@ -332,32 +327,24 @@
       </div>
     </section>
 
-    <!-- 「更多」底部 sheet：首页收纳层——身份、房间设置、单机设置、我的战绩、设置、玩法速览
-         全部收在这里；五个折叠区在构建时由 JS 从首页原位搬入（节点搬家，ID 与行为不变） -->
-    <!-- 加入房间 sheet（v7.0.1）：与「更多设置」同形态的底部抽屉——标题栏 + × 关闭，
-         点遮罩空白处也关；已填房号/密码在 DOM 里保留，关掉再打开不丢 -->
-    <!-- 创建房间抽屉（v7.3.8）：与加入房间/更多设置同形态底部抽屉统一；
-         房间设置节点搬入此处展开呈现，点「创建房间」才真正建房 -->
-    <div class="modal-mask sheet-mask" id="create-mask" role="dialog" aria-modal="true" aria-label="创建房间">
+    
+
+    <div class="modal-mask sheet-mask" id="create-mask" role="dialog" aria-modal="true" aria-label="创建房间" aria-keyshortcuts="Escape">
       <div class="modal sheet">
         <div class="room-head">
           <h2>创建房间</h2>
-          <button class="modal-close" id="create-close" type="button" aria-label="关闭"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
         </div>
         <div id="create-set-host"></div>
-        <button class="btn room-main-btn" id="btn-create-go" type="button">创建房间</button>
+        <button class="btn room-main-btn" id="btn-create-go" type="button">开房</button>
       </div>
     </div>
 
-    <div class="modal-mask sheet-mask" id="join-mask" role="dialog" aria-modal="true" aria-label="加入房间">
+    <div class="modal-mask sheet-mask" id="join-mask" role="dialog" aria-modal="true" aria-label="加入房间" aria-keyshortcuts="Escape">
       <div class="modal sheet">
         <div class="room-head">
           <h2>加入房间</h2>
-          <button class="modal-close" id="join-close" type="button" aria-label="关闭"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
         </div>
-        <!-- 四格房号（v7.0.2）：逐格跳格/退格回退/粘贴分填，隐藏的 #inp-code
-             仍是房号唯一数据源（加入/观战/邀请填入逻辑不变）；密码可展开、
-             观战降文字链，错误就近呈现在按钮上方 -->
+
         <div class="join-area" id="join-area">
           <div class="otp-row" role="group" aria-label="4 位房号">
             <input class="otp-cell" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" aria-label="房号第 1 位" />
@@ -368,7 +355,7 @@
           <input id="inp-code" type="hidden" />
           <p class="join-error" id="join-error" role="alert" hidden></p>
           <p id="join-full-note" style="display:none">这个房间已满员，8 人都在座，暂时进不了座位。可以先观战本桌，等有人离开后再加入。<button class="btn ghost small" id="btn-spectate2" type="button">观战本桌</button></p>
-          <button class="btn room-main-btn join-main" id="btn-join" type="button" disabled>加入房间</button>
+          <button class="btn room-main-btn join-main" id="btn-join" type="button" disabled>进入房间</button>
           <div class="join-links">
             <button class="join-link" id="btn-spectate" type="button">只看牌？观战本桌</button>
           </div>
@@ -376,37 +363,17 @@
       </div>
     </div>
 
-    <div class="modal-mask sheet-mask" id="more-mask" role="dialog" aria-modal="true" aria-label="更多设置">
+    <div class="modal-mask sheet-mask" id="more-mask" role="dialog" aria-modal="true" aria-label="更多设置" aria-keyshortcuts="Escape">
       <div class="modal sheet">
         <h2>更多设置</h2>
-        <button class="modal-close" id="more-close" type="button" aria-label="关闭"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
         <div class="panel sheet-fold-wrap" id="sheet-single-set"></div>
         <div id="sheet-rest"></div>
       </div>
     </div>
 
-    <!-- rank modal -->
-    <div class="modal-mask" id="rank-mask" role="dialog" aria-modal="true" aria-label="牌型图鉴">
-      <div class="modal left">
-        <h2 class="tc"><svg class="ic" aria-hidden="true"><use href="#i-cards"/></svg> 牌型图鉴</h2>
-        <p class="tc">从大到小 · 同牌型比点数，A 最大</p>
-        <div class="rank-list">
-          <div class="rank-row"><b>豹子</b> 三张同点 <small>如 AAA · 概率 0.24%</small></div>
-          <div class="rank-row"><b>顺金</b> 同花顺子 <small>如 QKA 同花</small></div>
-          <div class="rank-row"><b>金花</b> 同花色 <small>如 ♠2 ♠7 ♠K</small></div>
-          <div class="rank-row"><b>顺子</b> 三张连号 <small>A23 最小 · QKA 最大</small></div>
-          <div class="rank-row"><b>对子</b> 一对+单张 <small>先比对子，再比单张</small></div>
-          <div class="rank-row"><b>散牌</b> 以上皆非 <small>235 杂牌专吃豹子</small></div>
-        </div>
-        <p><svg class="ic sm" aria-hidden="true"><use href="#i-bulb"/></svg> 闷牌成本只有看牌的一半，前期闷牌性价比最高；拿到金花以上别急着比牌，多圈养池往往赢得更多。</p>
-        <p><svg class="ic sm" aria-hidden="true"><use href="#i-bulb"/></svg> 发牌公平：每局用系统安全随机洗牌；开局公布每人牌面哈希承诺，局末亮牌自动验算，房主换牌会被发现。</p>
-        <div class="btn-row"><button class="btn" id="rank-close">知道了</button></div>
-      </div>
-    </div>
-    <!-- result modal -->
     <div class="modal-mask" id="modal-mask" role="dialog" aria-modal="true" aria-label="本局结算">
       <div class="modal">
-        <!-- v3.12：结算手动关闭（×，44px 热区）——点后只关弹窗回到牌桌（本局已结束状态），不自动开始下一局；「下一局」仍是开始下一局的唯一入口 -->
+        
         <button class="modal-close" id="modal-close" type="button" aria-label="关闭结算，回到牌桌"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
         <div class="result-head">
           <p class="result-eyebrow" id="modal-eyebrow">本局结算</p>
@@ -424,9 +391,6 @@
       </div>
     </div>
 
-    <!-- 全场总结算（v5.1.0）：房主点「结束本场」/ 单机收场时出现，只要本场打完过至少 1 局。
-         每人一行：总买入（初始带入 + 补码次数）、最终剩余筹码、净盈亏（chips − totalBuyIn）；
-         按净盈亏从高到低排，负数红、正数绿；可一键复制战绩摘要或返回首页。 -->
     <div class="modal-mask" id="summary-mask" role="dialog" aria-modal="true" aria-label="全场总结算">
       <div class="modal summary-modal">
         <button class="modal-close" id="summary-close" type="button" aria-label="关闭总结算"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
@@ -441,7 +405,6 @@
       </div>
     </div>
 
-    <!-- 手机横屏禁用（v7.3.1 用户定：手机直接禁用横屏）：仅手机量级横屏（landscape + 高 ≤520px + 宽 ≤1024px + 粗指针）全屏遮罩，桌面窄窗（细指针）/平板宽屏（高 >520px）不触发；转回竖屏自动消失 -->
     <div class="rotate-lock" id="rotate-lock" role="alert">
       <div>
         <div class="rl-ic"><svg class="ic" aria-hidden="true"><use href="#i-rotate"/></svg></div>
@@ -450,7 +413,6 @@
       </div>
     </div>
 
-    <!-- 房主转让（v5.6.0）：选人/等待 与 接受确认共用一个弹窗，内容由 JS 填 -->
     <div class="modal-mask" id="transfer-mask" role="dialog" aria-modal="true" aria-label="转让房主">
       <div class="modal">
         <h2 class="tc" id="transfer-title">转让房主</h2>
@@ -460,7 +422,6 @@
       </div>
     </div>
 
-    <!-- 好友对局历史（v5.5.0）：本地保存历次总结算，点开回看/复制 -->
     <div class="modal-mask" id="history-mask" role="dialog" aria-modal="true" aria-label="对局历史">
       <div class="modal summary-modal">
         <button class="modal-close" id="history-close" type="button" aria-label="关闭对局历史"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
@@ -470,8 +431,6 @@
       </div>
     </div>
 
-    <!-- 设置子页弹窗（v7.1.2）：更多设置各选项点开为居中弹窗，不再向下展开挤版；
-         内容节点由 JS 从折叠区搬入、关闭搬回，更多设置留在下层逐级返回 -->
     <div class="modal-mask" id="subpage-mask" role="dialog" aria-modal="true" aria-label="设置子页">
       <div class="modal subpage-modal">
         <button class="modal-close" id="subpage-close" type="button" aria-label="关闭并返回上一级"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
@@ -480,14 +439,13 @@
       </div>
     </div>
 
-    <!-- v4.0 第二步：全屏金辉层（仅豹子 / 顺金触发，JS 控制 .go） -->
     <div class="gold-flash" id="gold-flash" aria-hidden="true"></div>
-    <!-- 语音远端音频元素容器（不可见） -->
+    
     <div id="voice-audios" hidden></div>
 
     <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <!-- PWA 更新提示条（v6.9.6）：新版 Service Worker 等待时才亮出，点击后才切换并刷新，不在对局中途强刷 -->
+    
     <div class="sw-update" id="sw-update" role="status" aria-live="polite" hidden>
       <span class="sw-update-dot" aria-hidden="true"></span>
       <span class="sw-update-text">有新版本可用</span>

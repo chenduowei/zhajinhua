@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const block = html.match(/\/\* @table-design-begin \*\/([\s\S]*?)\/\* @table-design-end \*\//)[1];
+// v7.6.0 注释剥离：纯函数块以 handLabelTier → icon 现标识符为界
+const block = html.slice(html.indexOf('function handLabelTier(label)'), html.indexOf('function icon(name, cls)'));
 const { handLabelTier, fmtPlateChips, actBubbleState } = new Function(
   block + '; return { handLabelTier, fmtPlateChips, actBubbleState };'
 )();

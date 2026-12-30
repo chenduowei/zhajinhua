@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const block = html.slice(html.indexOf('v7.3.3 四条打磨'));
+// v7.6.0 注释剥离：锚点改现 CSS 规则（加注零缝层）
+const block = html.slice(html.indexOf('.raise-row{ gap:0; background:rgba(6,18,11,.96); }'));
 const swapFn = html.slice(html.indexOf('function playSwapAnim'), html.indexOf('function playPendingSwapAnim'));
 
 test('换座完成零闪烁：全员等齐、末 240ms 真交叉淡化（v7.3.6）', () => {
@@ -33,8 +34,8 @@ test('八人气泡零遮挡：间隙收紧、坐标纵向拉开、带气泡座�
 });
 
 test('气泡落位障碍感知：上方重叠时同侧微调/翻侧，不硬压名牌', () => {
-  const b = html.indexOf('/* @component-polish-begin */');
-  const e = html.indexOf('/* @component-polish-end */', b);
+  const b = html.indexOf('function bubblePlace(anchor, size, viewport, obstacles, opts)');
+  const e = html.indexOf('function nameFontScale(len)', b);
   const ctx = {}; vm.createContext(ctx);
   vm.runInContext(html.slice(b, e), ctx);
   const { bubblePlace } = vm.runInContext('({ bubblePlace })', ctx);
@@ -62,7 +63,7 @@ test('首页上下边缘连续：theme-color 与背景顶色同值、氛围层�
   assert.match(manifest, /"background_color": "#03130b"/);
 });
 
-test('版本与协议：APP v7.4.36，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.36'/);
+test('版本与协议：APP v7.6.0，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.6\.0'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

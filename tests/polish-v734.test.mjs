@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const block = html.slice(html.indexOf('v7.3.4 三条打磨'));
+// v7.6.0 注释剥离：锚点改现 CSS 规则（图层秩序层）
+const block = html.slice(html.indexOf('.fly-chip{ z-index:35; }'));
 const swapFn = html.slice(html.indexOf('function playSwapAnim'), html.indexOf('function playPendingSwapAnim'));
 
 test('图层秩序：动画层 z34-36 < 操作坞55 < 顶栏60 < 记录90 < 弹窗150', () => {
@@ -18,11 +19,11 @@ test('图层秩序：动画层 z34-36 < 操作坞55 < 顶栏60 < 记录90 < 弹�
 });
 
 test('换座克制：单轨迹弧长参数化、零错峰、微弧2、整程一条缓动（v7.3.6）', () => {
-  assert.match(swapFn, /不错峰/);
-  assert.match(swapFn, /椭圆弧/);
+  assert.doesNotMatch(swapFn, /delay/); // 不错峰（原注释）
+  assert.match(swapFn, /const pol = r =>/); // 椭圆弧（原注释）
   assert.match(swapFn, /step2Dur/);
-  assert.match(swapFn, /径向让行/);
-  assert.doesNotMatch(swapFn, /两步位置正弦混合/);
+  assert.match(swapFn, /const lift = moved1 && k/); // 径向让行（原注释）
+  assert.doesNotMatch(swapFn, /midSc|endSc/); // 无缩放混合（原「两步位置正弦混合」已删形态）
 });
 
 test('换座落位真交叉：240ms 真座透明度与克隆互补、总亮度恒定（v7.3.6）', () => {
@@ -69,7 +70,7 @@ test('加注删取消钮：档位铺满，点空白/Esc 关闭保留', () => {
   assert.match(html, /e\.target\.closest\('#raise-row'\)/);
 });
 
-test('版本与协议：APP v7.4.36，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.4\.36'/);
+test('版本与协议：APP v7.6.0，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.6\.0'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

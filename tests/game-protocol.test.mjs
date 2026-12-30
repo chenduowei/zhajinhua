@@ -29,12 +29,13 @@ const hand = (...cards) => evalHand(cards.map(([r, s]) => ({ r, s })));
 const seat = (name, cards, patch) => Object.assign({ name, cards: cards.map(([r, s]) => ({ r, s })), inHand: true, folded: false }, patch || {});
 const permutations = (arr) => arr.length <= 1 ? [arr] : arr.flatMap((x, i) => permutations([...arr.slice(0, i), ...arr.slice(i + 1)]).map(p => [x, ...p]));
 
-const protocolStart = html.indexOf('const MSG = Object.freeze({');
-const protocolEnd = html.indexOf('/* 统一 store', protocolStart);
-assert.notEqual(protocolStart, -1, '源码缺少消息协议定义');
-assert.notEqual(protocolEnd, -1, '消息协议定义边界缺失');
+// v7.6.0 注释剥离后段落边界注释已删：协议定义改按声明抽取（MSG + Protocol，
+// 中间夹的 RoomLogic 与协议校验无关，不必带入）。
+const msgSource = declaration(html, 'const MSG = Object.freeze({');
+const protocolSource = declaration(html, 'const Protocol = {');
 const protocolContext = vm.createContext({});
-vm.runInContext(`${html.slice(protocolStart, protocolEnd)}\nglobalThis.protocol = { MSG, Protocol };`, protocolContext);
+// declaration 只配平到 Object.freeze 的对象字面量右括号，须补回调用右括号
+vm.runInContext(`${msgSource});\n${protocolSource};\nglobalThis.protocol = { MSG, Protocol };`, protocolContext);
 const { MSG, Protocol } = protocolContext.protocol;
 
 test('牌型按规则分类：豹子、顺金、金花、顺子、对子、散牌', () => {
@@ -216,14 +217,14 @@ test('客户端和房主消息方向及牌局动作校验', () => {
   assert.equal(Protocol.isAction({ type: 'cheat' }), false);
 });
 
-// 分池派彩（v4.0.4）：从 index.html 的 @pot-view-begin / @pot-view-end 标记之间抽三个纯函数，
+// 分池派彩（v4.0.4）：v7.6.0 注释剥离后 @pot-view 标记已删，改按声明抽三个纯函数
+// （另带现依赖 potSharesOf；collectPotsForView 内的 animScale/goldDustBurst 均有 typeof 守卫），
 // stub 掉 collectPot 与 setTimeout 记录调用顺序，守住「每池飞给自己的赢家」「按实得滚分」「顶栏分池文案」
 function potViewHelpers() {
-  const begin = html.indexOf('@pot-view-begin');
-  const end = html.indexOf('@pot-view-end');
-  assert.notEqual(begin, -1, '源码缺少分池视图段起点标记');
-  assert.notEqual(end, -1, '源码缺少分池视图段终点标记');
-  const source = html.slice(html.indexOf('\n', begin) + 1, html.lastIndexOf('\n', end));
+  const source = [
+    'function potSharesOf(r)', 'function potWonBySeat(view, potAmt)',
+    'function collectPotsForView(view, potAmt)', 'function settleCenterMsg(ended, winnerName, potResults)',
+  ].map(marker => declaration(html, marker)).join('\n');
   const events = [];
   const context = vm.createContext({
     collectPot: (seat, amt) => { events.push({ kind: 'fly', seat, amt }); },

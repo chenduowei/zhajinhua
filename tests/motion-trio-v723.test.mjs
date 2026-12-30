@@ -31,13 +31,14 @@ test('流光边框：只轮到自己时挂 .my-turn，跟注主按钮流光，�
 });
 
 test('果冻按压：主要按钮微压 squash + 弹簧过冲回弹，只动 transform', () => {
-  assert.match(html, /\.btn,\.act-btn,\.raise-chip,\.id-edit,\.emoji-toggle,\.raise-cancel,\.icon-btn\{\s*transition:transform \.46s cubic-bezier\(\.34,1\.75,\.4,1\)/);
+  assert.match(html, /\.btn, \.act-btn, \.raise-chip, \.id-edit, \.emoji-toggle, \.icon-btn \{\s*transition:transform \.46s cubic-bezier\(\.34,1\.75,\.4,1\)/);
+  assert.doesNotMatch(html, /raise-cancel/); // 已删的取消加注钮不得复活进果冻名单
   assert.match(html, /\.act-btn:active\{ transform:scale\(\.955,\.92\) translateY\(1px\);/);
-  assert.match(html, /\.btn:active,\.id-edit:active[\s\S]*?transform:scale\(\.97,\.94\);/);
+  assert.match(html, /\.btn:active, \.id-edit:active, \.emoji-toggle:active, \.icon-btn:active \{\s*transform:scale\(\.97,\.94\);/);
   assert.match(html, /\.btn:disabled:active,\.act-btn:disabled:active\{ transform:none; \}/);
 });
 
-test('协议保持 v7.2.0、版本仍 v7.2.3', () => {
+test('协议保持 v7.2.0、版本 v7.6.0', () => {
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
-  assert.match(html, /v7\.2\.3/);
+  assert.match(html, /const APP_VERSION = 'v7\.6\.0'/);
 });

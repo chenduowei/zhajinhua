@@ -4,7 +4,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const block = html.slice(html.indexOf('v7.3.2 三条打磨'));
+// v7.6.0 注释剥离：锚点改现 CSS 规则（7/8 人舱高层），block 仍为该层起的尾段
+const block = html.slice(html.indexOf('height:100px; margin-top:-50px; --bet-bottom:37px; }\n'
+  + '        .table[data-seats="7"] .seat.me,.table[data-seats="8"] .seat.me{\n'
+  + '          height:104px; margin-top:-52px; --bet-bottom:38px; }}'));
 const fn = html.slice(html.indexOf('function playSwapAnim'), html.indexOf('function playPendingSwapAnim'));
 
 test('竖屏 7-8 人间隙约 5px：舱高 100/104、320 档 92/98', () => {
@@ -15,13 +18,15 @@ test('竖屏 7-8 人间隙约 5px：舱高 100/104、320 档 92/98', () => {
 });
 test('换座克制：降速时长、零错峰、正弦缓动（v7.3.6）', () => {
   assert.match(fn, /const step1Dur =/); assert.match(fn, /const step2Dur =/);
-  assert.match(fn, /椭圆弧/);
-  assert.match(fn, /不错峰/);
+  assert.match(fn, /const pol = r =>/); // 椭圆极坐标（原注释「椭圆弧」）
+  assert.match(fn, /Math\.cos\(a\)\*r\*Rx/);
+  assert.doesNotMatch(fn, /delay/); // 不错峰：全员同 moveDur、无 delay
   assert.match(fn, /smoother/);
 });
 test('换座弦线微弧：路径短、峰值速度低', () => {
-  assert.match(fn, /椭圆弧/);
-  assert.match(fn, /径向让行/);
+  assert.match(fn, /const pol = r =>/); // 椭圆弧
+  assert.match(fn, /const lift = moved1 && k/); // 径向让行（原注释）
+  assert.match(fn, /Math\.sin\(t\*Math\.PI\)\*f\.lift/);
 });
 test('互动面板悬浮不挤桌：牌桌 transform none、贴坞底毛玻璃', () => {
   assert.match(block, /#screen-game:has\(#interact-tray:not\(\[hidden\]\)\) \.table-wrap\{ transform:none; \}/);

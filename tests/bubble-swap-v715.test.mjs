@@ -6,8 +6,23 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const block = html.slice(html.indexOf('v7.1.5 · 同槽轮换'));
+// v7.6.0 注释剥离后版本块注释已删：以该块首条规则为锚（牌型胶囊同槽过渡），其后即原 v7.1.5 块
+const blockStart = html.indexOf('.seat-hand-label{ transition:opacity .18s var(--ease-io), transform .18s var(--ease-io); }');
+assert.notEqual(blockStart, -1, '缺 v7.1.5 CSS 块（同槽轮换规则）');
+const block = html.slice(blockStart);
 assert.ok(block.length > 500, '缺 v7.1.5 CSS 块');
+
+function declaration(marker) {
+  const start = html.indexOf(marker);
+  assert.notEqual(start, -1, `源码缺少声明：${marker}`);
+  const open = html.indexOf('{', start);
+  let depth = 0;
+  for (let i = open; i < html.length; i++) {
+    if (html[i] === '{') depth++;
+    else if (html[i] === '}' && --depth === 0) return html.slice(start, i + 1);
+  }
+  assert.fail(`声明未闭合：${marker}`);
+}
 
 test('同槽轮换：胶囊淡出下沉退出、气泡延迟淡入，两元素不同时可见', () => {
   assert.match(block, /\.seat-hand-label\{ transition:opacity \.18s var\(--ease-io\), transform \.18s var\(--ease-io\); \}/);
@@ -15,7 +30,7 @@ test('同槽轮换：胶囊淡出下沉退出、气泡延迟淡入，两元素�
   assert.match(html, /\.seat \.bubble\.swap-in\{ animation-delay:0s; \}/); // v7.3.6 取消延迟空窗
   // attach 时胶囊退出；座位重建时按 Game.bubbles 贴 swapped-out 不闪现
   assert.match(html, /const lab = seatEl\.querySelector\('\.seat-hand-label'\);\s*\n\s*if\(lab\) lab\.classList\.add\('swapped-out'\);/);
-  assert.match(html, /seat-hand-label\$\{mergedLabel \? ' merged' : ''\}\$\{\(\(Game\.bubbles && Game\.bubbles\[seatIdx\]\) \|\| \(isMeSeat && Game\.shownSlotUntil > Date\.now\(\)\)\) \? ' swapped-out' : ''\}/); // v7.4.24 动作并入牌型胶囊，不再挤掉牌型
+  assert.match(html, /seat-hand-label\$\{mergedLabel \? ' merged' : ''\}\$\{isMeSeat && lookLabelHold \? ' look-hold' : ''\}\$\{\(\(Game\.bubbles && Game\.bubbles\[seatIdx\]\) \|\| \(isMeSeat && Game\.shownSlotUntil > Date\.now\(\)\)\) \? ' swapped-out' : ''\}/); // v7.4.24 动作并入牌型胶囊；后加 look-hold 段，同槽 swapped-out 口径不变
 });
 
 test('同槽轮换时序：首发延迟、连续发送不延迟、过期气泡先淡出胶囊再淡回', () => {
@@ -71,9 +86,12 @@ test('决胜后底池不变小且常显（v7.1.6）：金光收束定格，不�
   assert.doesNotMatch(html, /\.table-center\.settled \.pot-chips\{[^}]*height:0;/);
 });
 
-test('追加：投掷选人提示走顶部 toast 堆叠，不再贴牌桌中部遮底池', () => {
-  // armProp 提示无 dock 特殊落点，与普通 toast 同进顶部堆叠
-  assert.match(html, /toast\(`点一位玩家的座位，把\$\{PROPS\[kind\]\.name\}扔过去（点空桌取消）`, 2200\);/);
+test('追加：投掷选人不再弹提示（v7.5.45 删 toast），只靠名牌金圈，不遮底池', () => {
+  // 旧「点一位玩家…」toast 已删：armProp 只置 propArm 并重渲染，选人反馈走 prop-pick 金圈
+  const arm = html.slice(html.indexOf('function armProp(kind){'), html.indexOf('function cancelPropArm(){'));
+  assert.doesNotMatch(arm, /点一位玩家的座位/);
+  assert.match(arm, /Game\.propArm = kind;/);
+  assert.match(html, /Game\.propArm \? \(' prop-pick ' \+ \(p\.inHand \? 'prop-eligible' : 'prop-ineligible'\)\) : ''/);
   assert.doesNotMatch(html, /toast-dock/);
   assert.doesNotMatch(html, /'dock'/);
   assert.match(html, /if\(nearHand !== true\)\{ pushToastStack\(msg, ms\); return; \}/);
@@ -90,9 +108,11 @@ test('追加：名牌胶囊左右间隙对称，封顶同步放宽不截断', as
   assert.match(block, /@media \(orientation:landscape\) and \(max-height:520px\)\{\s*\.seat \.plate,\.seat\.me \.plate\{ padding-left:6px; max-width:124px; \}/);
   // 贴合宽预算真跑：pad=左右内边距和，最坏/旧6字装进新封顶
   const vm = (await import('node:vm')).default;
-  const b = html.indexOf('/* @component-polish-begin */');
-  const e = html.indexOf('/* @component-polish-end */', b);
-  const ctx = {}; vm.createContext(ctx); vm.runInContext(html.slice(b, e), ctx);
+  // @component-polish 标记已随注释剥离删除，改按声明抽取（plateFitWidth 依赖 nameFontScale）
+  const ctx = {}; vm.createContext(ctx);
+  vm.runInContext(
+    declaration('function nameFontScale(len)') + '\n' +
+    declaration('function plateFitWidth(name, chipsText, tier)'), ctx);
   const { plateFitWidth } = vm.runInContext('({ plateFitWidth })', ctx);
   const tiers = [
     [12.6, 12, 24, 8, 17, 122], [13.8, 16, 30, 10, 19, 143],
