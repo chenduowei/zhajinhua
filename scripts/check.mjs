@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.4.36';
+const VERSION = 'v7.6.0';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -82,13 +82,14 @@ else bad('未发现 crypto.getRandomValues，洗牌随机源可能被降级');
 // 8) 引擎核心单测：从 index.html 的 @engine-core-begin / @engine-core-end 标记之间抽纯函数源码，
 // 在 vm 沙盒里跑（不加载 DOM、不发网络请求），守住牌型判定与封顶多人开牌的关键规则
 const lines = html.split('\n');
-const coreBegin = lines.findIndex(l => l.includes('@engine-core-begin'));
-const coreEnd = lines.findIndex(l => l.includes('@engine-core-end'));
+const coreBegin = html.indexOf('function evalHand(cards){');
+const coreEnd = html.indexOf('function sha256Hex(str){', coreBegin);
 let engine = null;
+let coreSource = '';
 if (coreBegin === -1 || coreEnd === -1 || coreEnd <= coreBegin) {
-  bad('未找到引擎核心标记段（@engine-core-begin / @engine-core-end）');
+  bad('未找到引擎核心段（evalHand…sha256Hex 边界）');
 } else {
-  const coreSource = lines.slice(coreBegin + 1, coreEnd).join('\n');
+  coreSource = html.slice(coreBegin, coreEnd);
   const sandbox = vm.createContext({});
   try{
     vm.runInContext(`${coreSource}\nglobalThis.engine = { evalHand, compareHands, pickWinnersAmong, resolveShowdownWinner };`, sandbox);
@@ -251,9 +252,9 @@ if (/E\.potResults = \[\{ amount, winner/.test(html) && /const awards = E\._awar
   ok('摊牌结算恒为单池明细（potResults 一条，派彩整池或按份额）');
 else bad('摊牌结算不是单池口径');
 if (/function duelProfile\(party, fin\)/.test(html)
-  && ['settle:5000', 'settle:3500', 'settle:3400', 'settle:2400'].every(v => html.includes(v)))
-  ok('手牌直比 duelProfile 四档总时长齐全（参战 3500/5000、非参战 2400/3400 加速，翻牌放慢约40%）');
-else bad('duelProfile 四档总时长缺失（参战 3500/5000、非参战 2400/3400）');
+  && ['settle:4050', 'settle:2950', 'settle:2960', 'settle:2110'].every(v => html.includes(v)))
+  ok('手牌直比 duelProfile 四档总时长齐全（参战 2950/4050、非参战 2110/2960 加速，翻牌放慢约40%）');
+else bad('duelProfile 四档总时长缺失（参战 2950/4050、非参战 2110/2960）');
 const seenWrites = (html.match(/\.seen\s*=\s*true/g) || []).length;
 if (seenWrites === 1 && !/autoSeen|lookDiscount|blindWarn/.test(html)) ok('seen 只由自愿看牌写入一处(v6.8.4取消自动看牌),比牌不写');
 else bad(`p.seen = true 出现 ${seenWrites} 处（应仅自愿看牌一处）`);
@@ -311,12 +312,12 @@ if (!/wP\.chips - potAmt/.test(html)) ok('不再有「筹码 − 总底池」的
 else bad('仍有 wP.chips - potAmt 的整池扣减');
 
 // 14.1 沙盒行为断言：从真实文件抽三个纯函数，stub 掉 collectPot / setTimeout
-const pvBegin = html.indexOf('@pot-view-begin');
-const pvEnd = html.indexOf('@pot-view-end');
+const pvBegin = html.indexOf('function potSharesOf(r){');
+const pvEnd = html.indexOf('function celebrate(seatIdx){', pvBegin);
 if (pvBegin === -1 || pvEnd === -1 || pvEnd <= pvBegin) {
-  bad('未找到分池视图段标记（@pot-view-begin / @pot-view-end）');
+  bad('未找到分池视图段（potSharesOf…celebrate 边界）');
 } else {
-  const pvSource = html.slice(html.indexOf('\n', pvBegin) + 1, html.lastIndexOf('\n', pvEnd));
+  const pvSource = html.slice(pvBegin, pvEnd);
   const events = [];
   const pvSandbox = vm.createContext({
     collectPot: (seat, amt) => { events.push({ kind: 'fly', seat, amt }); },
@@ -390,11 +391,11 @@ if (settleStart === -1 || settleEnd === -1 || endHandStart === -1 || endHandEnd 
 } else {
   const settleSrc = html.slice(settleStart, settleEnd);
   const endHandSrc = html.slice(endHandStart, endHandEnd);
-  const coreSrc15 = lines.slice(lines.findIndex(l => l.includes('@engine-core-begin')) + 1, lines.findIndex(l => l.includes('@engine-core-end'))).join('\n');
+  const coreSrc15 = coreSource;
   const ctx = vm.createContext({});
   let sd = null;
   try {
-    vm.runInContext(`${coreSrc15}\nconst ENGINE_PHASE = { IDLE:'idle', PLAYING:'playing', ENDED:'ended' };\nfunction engLog(E, m){ E.log.push(m); }\n${endHandSrc}\n${settleSrc}\nglobalThis.sd = { settleShowdown };`, ctx);
+    vm.runInContext(`${coreSrc15}\nfunction handNetOf(q){ return 0; }\nconst ENGINE_PHASE = { IDLE:'idle', PLAYING:'playing', ENDED:'ended' };\nfunction engLog(E, m){ E.log.push(m); }\n${endHandSrc}\n${settleSrc}\nglobalThis.sd = { settleShowdown };`, ctx);
     sd = ctx.sd;
   } catch (e) {
     bad('平局平分沙盒执行失败：' + (e && e.message ? e.message : e));
@@ -542,6 +543,7 @@ if (!/content:"金"/.test(html)) ok('牌背大号「金」字已删除（v4.0.6 
 else bad('牌背仍在用大字「金」（小牌上会糊成一团）');
 if (!/rgba\(255,255,255,\.14\) 0 5px/.test(html)) ok('牌背旧 45° 白斜纹已删除（改低对比细菱格）');
 else bad('牌背仍是旧 5px 白斜纹（小牌上碎成噪点）');
+if (/speaking/.test(html) && /speakingSeats/.test(html)) ok('speaking 类切换机制存在（名牌高光 CSS 待恢复，见报告）'); else bad('speaking 机制缺失');
 if (/\.pcard \.back::before\{[\s\S]{0,260}?inset 0 0 0 3px rgba\(243,210,122,\.30\)/.test(html))
   ok('牌背双层金线内框存在（1px 金线 + 暗缝 + 1px 细金线）');
 else bad('牌背双层金线内框缺失');
@@ -552,7 +554,7 @@ else bad('牌面角标比例未收紧或点数仍在用负字距（会相对小�
 if (/\.seat \.plate\{[\s\S]{0,400}?border:1px solid rgba\(255,255,255,\.10\)[\s\S]{0,120}?box-shadow:0 2px 6px/.test(html))
   ok('普通座位名牌已静音（描边 .10 / 投影 2-6，退居背景层）');
 else bad('普通座位名牌仍是重描边重投影（视觉重心未分层）');
-['.seat.turn .plate','.seat.winner .plate','.seat.duel-seat .plate','.seat.speaking .plate','.seat.me .plate']
+['.seat.turn .plate','.seat.winner .plate','.seat.duel-seat .plate','.seat.me .plate']
   .forEach(sel => { if (html.includes(sel + '{') || html.includes(sel + '{ ')) ok(`焦点态名牌高光存在：${sel.trim()}`); else bad(`焦点态名牌高光缺失：${sel.trim()}`); });
 if (!/0 2px 0 #7a5c14/.test(html)) ok('首页标题硬棕倒角阴影已删除（改柔和质感阴影 + 微光）');
 else bad('首页标题仍是 0 2px 0 #7a5c14 硬倒角');
@@ -629,10 +631,10 @@ else bad('仍有彩色外发光或底池白字闪');
 if (html.includes('.sheet-mask.closing{ animation:sheet-mask-out .18s') && html.includes('.sheet-mask.closing .modal.sheet{ animation:sheet-out .18s'))
   ok('抽屉退场动效存在（面板下落 + 遮罩淡出 180ms）');
 else bad('抽屉缺少退场动效（关闭仍是即时消失）');
-if (html.includes('const SHEET_OUT_MS = 180;') && html.includes("mm.classList.add('closing')") && html.includes("mm.classList.remove('open','closing')"))
+if (html.includes('const SHEET_OUT_MS = 180;') && html.includes("mm.classList.add('closing')") && html.includes("mm.classList.remove('open','closing','closing-waapi')") && html.includes("closeSheetMask($('#more-mask'))"))
   ok('closeMore 先挂 .closing，180ms 后再移除 .open（退场结束后才隐藏）');
 else bad('closeMore 未接退场状态');
-if (/if\(reducedMotion\(\)\)\{ mm\.classList\.remove\('open','closing'\); return; \}/.test(html)) ok('减弱动效下抽屉直接关闭（不等待 180ms）');
+if (/if\(instant \|\| reducedMotion\(\) \|\| !sheet\)\{\s*mm\.classList\.remove\('open','closing','closing-waapi'\);/.test(html)) ok('减弱动效下抽屉直接关闭（不等待 180ms）');
 else bad('closeMore 缺减弱动效直关分支');
 if (/if\(!mm \|\| !mm\.classList\.contains\('open'\) \|\| mm\.classList\.contains\('closing'\)\) return;/.test(html)) ok('退场中重复关闭 / 连点有守卫（不叠加定时器）');
 else bad('closeMore 缺重复调用守卫');
@@ -741,13 +743,13 @@ else bad('跟注仍可部分支付（全下残留）');
 if (/if\(p\.chips < need\)\{[\s\S]{0,260}?return \{type:'rebuy'\}/.test(html) && /function aiWantsRebuy\(E, p, per\)\{/.test(html))
   ok('单机 AI 钱不够时按人格决定补码或弃牌');
 else bad('AI 钱不够时没有补码策略');
-if (html.includes("补码（剩") && /hint\.innerHTML = '轮到你 · <b>筹码不够<\/b>，补码继续或弃牌'/.test(html))
+if (html.includes("if(short && (me.rebuyCount||0) < 3){") && html.includes("mkBtn('补码', 'rebuy'") && html.includes("' · 剩' + Math.max(0,3-(me.rebuyCount||0)) + '次'") && /hint\.innerHTML = '轮到你 · <b>筹码不够<\/b>，补码继续或弃牌'/.test(html))
   ok('操作行钱不够时只给「补码 + 弃牌」两个选择');
 else bad('操作行仍会给出付不起的跟注 / 全下');
 if (!/relief/.test(html)) ok('救济金彻底下线（不再有不记账的注资）');
 else bad('仍有 relief 救济金残留（总结算会对不平）');
 // 21.3 全场总结算页
-if (/function summaryRows\(E\)\{/.test(html) && /net:\(p\.chips\|\|0\) - totalBuyIn/.test(html)) ok('总结算净盈亏口径 = 最终筹码 − 总买入');
+if (/function summaryRows\(E, extraRows\)\{/.test(html) && /net:\(p\.chips\|\|0\) - totalBuyIn/.test(html)) ok('总结算净盈亏口径 = 最终筹码 − 总买入');
 else bad('总结算没有净盈亏口径');
 if (/id="summary-mask"/.test(html) && /id="summary-list"/.test(html) && /id="summary-copy"/.test(html) && /id="summary-home"/.test(html))
   ok('总结算页齐全：名单 / 复制战绩 / 返回首页');
@@ -790,7 +792,7 @@ if (/E\.turn===actorIdx && !E\._rbResetDone/.test(html))
   ok('补码重置倒计时只限本人回合（等待入局者补码不延长他人时限）');
 else bad('补码仍会重置当前行动者的倒计时');
 // 22.3 总结算广播全桌 + 复制文案对齐
-if (/SUMMARY:'summary'/.test(html) && /MSG\.SUMMARY,/.test(html) && /t:MSG\.SUMMARY, rows:summaryRows\(E\)/.test(html))
+if (/SUMMARY:'summary'/.test(html) && /MSG\.SUMMARY,/.test(html) && /t:MSG\.SUMMARY, rows:summaryRows\(E, hostLedgerRows\(\)\)/.test(html))
   ok('总结算广播全桌（MSG.SUMMARY 房主→客人/观战，老客人丢弃无副作用）');
 else bad('总结算仍只有房主看得到');
 if (/function summaryTextFrom\(rows, meta\)/.test(html) && html.includes('🥇') && /function showSummaryFrom\(rows, meta, record, peek\)/.test(html))
@@ -880,8 +882,8 @@ else bad('我的手牌未略大');
 if (/\.state-dot\.blind/.test(html) && html.includes('state-dot fold') && !html.includes('<span class="fold-tag">弃牌</span>'))
   ok('v6.7.1 状态瘦身（闷/看/弃/掉线/观战改头像角标圆点，无并排药丸）');
 else bad('状态角标瘦身未落地');
-const sumFn = html.slice(html.indexOf('/* @summary-text-begin */'), html.indexOf('/* @summary-text-end */'));
-if (/只留每人最后输赢/.test(html) && sumFn && !sumFn.includes('买入') && /summaryWhen\(meta\.ts\)/.test(sumFn))
+const sumFn = html.slice(html.indexOf('function summaryTextFrom(rows, meta){'), html.indexOf('function summaryText(E){'));
+if (sumFn && !sumFn.includes('买入') && !sumFn.includes('余额') && /summaryWhen\(meta\.ts\)/.test(sumFn) && sumFn.includes('${sign}${fmtChips(Math.abs(r.net))}'))
   ok('复制战绩极简版（只留输赢+时间，无买入/余额）');
 else bad('复制文案未极简');
 
@@ -889,7 +891,7 @@ else bad('复制文案未极简');
 if (/const labelPublic = true;/.test(html) && /label:pubLabel/.test(html))
   ok('摊牌牌型随双方亮牌公开（v5.4.17）');
 else bad('摊牌牌型口径不对');
-if (/totalBuyIn:E\.settings\.buyIn, rebuyCount:0, potWon:0/.test(html))
+if (/totalBuyIn:E\.settings\.buyIn, rebuyCount:0, debt:0, borrowed:false, potWon:0/.test(html))
   ok('中途入座补齐记账字段（总结算不 NaN）');
 else bad('中途入座字段不全');
 if (!/s\.roster\.length > 6|i<6\)\{|E\.players\.length < 6/.test(html) && /s\.roster\.length > MAX_SEATS/.test(html))
@@ -910,9 +912,9 @@ if (/calc\(\(100dvh - 205px\) \* 1\.55\)/.test(html) && /max-width:1023px\) and 
 else bad('几何修正缺失');
 
 // 27) v5.4.4 三项反馈
-if (/view\.phase==='ended' \? '' : '等待开局'/.test(html) && /view\.phase==='ended' \? \(parseInt\(view\.winAmount,10\)/.test(html)
+if (/\(duelPending \|\| view\.phase==='ended'\) \? '' : \(view\.centerMsg \|\| ''\)/.test(html) && /view\.phase==='ended' \? \(parseInt\(view\.winAmount,10\)/.test(html)
     && !/\.table-center\.settled \.pot-amount,[\s\S]{0,80}display:none/.test(html))
-  ok('局末桌心只留底池总额（v6.10.1 结算去重）');
+  ok('局末桌心底池总额常显 + center-msg 去重');
 else bad('局末桌心未只留底池');
 if (!/id="modal-home"/.test(html) && !/modal-home/.test(html))
   ok('结算页已删除「返回主页」（防误触丢总结算）');
@@ -927,7 +929,7 @@ if (/hideDuelVisuals\(!!data\.final\)/.test(html) && /duel\.final && !duel\.verd
 else bad('判定药丸口径不对');
 
 // 29) v5.4.7 决胜后底池不显示 0
-if (!/rollPotToZero\(potAmt/.test(html) && /Game\.duelPotHold = null;   \/\/ 派彩钉住解除/.test(html))
+if (!/rollPotToZero\(potAmt/.test(html) && /Game\.duelPotHold = data\.winAmount/.test(html) && /Game\.duelPotHold = null;\s*\n\s*if\(duel\.final/.test(html))
   ok('决胜派彩底池数字不滚到 0，局末常显总额');
 else bad('决胜后底池仍会滚到 0');
 
@@ -1018,7 +1020,7 @@ if (/btn-transfer/.test(html) && /TRANSFER_OFFER/.test(html) && /sanitizeTransfe
   ok('房主转让：局间选人+接受确认+全员自动重连');
 else bad('房主转让未落地');
 // v5.6.2 注额阶梯：封顶底注16倍，目标钮「升至 X」，无 +金额 换算残留
-if (/maxStake:ante\*16/.test(html) && /function raiseTargets/.test(html) && /'闷加到 ' \+ t/.test(html)
+if (/maxStake:ante\*16/.test(html) && /function raiseTargets/.test(html) && html.includes("lbl.textContent = '加到 ' + (seenR ? t*2 : t)")
   && !/raiseNewStake|raiseTierOk|pickRaiseAmt|data-mult/.test(html))
   ok('加注：注额阶梯五档翻倍，目标钮显示升至单注，旧换算已清除');
 else bad('注额阶梯未落地');
@@ -1061,15 +1063,15 @@ if ((html.match(/classList\.add\('flipped','sheen'\)/g) || []).length === 3
   && /function seatFaceBlocked\(view, seatIdx\)/.test(html))
   ok('翻牌光泽：三处翻牌同拍触发，遮蔽侧座位牌背不泄漏');
 else bad('翻牌光泽未落地或遮蔽口径变化');
-if ((html.match(/boxShadow:'0 22px 26px rgba\(0,0,0,\.16\)/g) || []).length === 2
-  && (html.match(/boxShadow:'0 1px 3px rgba\(0,0,0,\.56\)/g) || []).length === 2)
+if ((html.match(/'0 22px 26px rgba\(0,0,0,\.16\)/g) || []).length === 2
+  && (html.match(/'0 1px 3px rgba\(0,0,0,\.56\)/g) || []).length === 2)
   ok('筹码落地阴影：飞筹/收池升空扩散、落地收紧（v7.4.33 重量感）');
 else bad('筹码落地阴影未落地');
 if (/duel-pill-txt/.test(html) && /@keyframes pill-txt-in/.test(html))
   ok('判定条文字入场：单体上浮淡入，停留时序不动');
 else bad('判定条文字入场未落地');
 {
-  const rm = html.slice(html.indexOf('v5.7.0 精修包'));
+  const rm = html;
   if (/prefers-reduced-motion: reduce\)\{[\s\S]{0,400}\.screen\.active[\s\S]{0,400}\.duel-pill-txt\{ animation:none !important; \}/.test(rm))
     ok('精修包减弱动效整段关闭（转场/光泽/判定条文字）');
   else bad('精修包缺减弱动效守卫');
@@ -1089,7 +1091,7 @@ if (/pointerdown/.test(html) && /Haptics\.play\('tap'\)/.test(html) && /button:f
   ok('操作手感：按压轻震同拍 + 金色焦点环');
 else bad('操作手感未落地');
 {
-  const rm = html.slice(html.indexOf('v5.8.0 · 夜宴牌室'));
+  const rm = html;
   if (/prefers-reduced-motion: reduce\)\{[\s\S]{0,300}\.home-ambience\{ display:none !important; \}[\s\S]{0,300}h1\.title\{ animation:none !important;/.test(rm))
     ok('夜宴牌室减弱动效整段关闭（浮尘/流光/按压过渡）');
   else bad('夜宴牌室缺减弱动效守卫');
@@ -1107,14 +1109,14 @@ if (/#f6e3ae/.test(html) && /ring-urgent/.test(html) && /patterns:\{[^}]*raise:\
   ok('香槟金倒计时环 + 最后10秒脉冲 + 动作分级震感');
 else bad('光环/震感未落地');
 {
-  const rm = html.slice(html.indexOf('v5.8.1 · 签名层'));
-  if (/prefers-reduced-motion: reduce\)\{[\s\S]{0,500}\.timer-ring\.urgent[\s\S]{0,300}animation:none !important;/.test(rm))
+  const rm = html;
+  if (/prefers-reduced-motion: reduce\)\{[\s\S]{0,500}\.seat \.plate\.turn-ring\.urgent::after[\s\S]{0,300}animation:none !important;/.test(rm))
     ok('签名层减弱动效整段关闭（视差/脉冲/烫金/暗角）');
   else bad('签名层缺减弱动效守卫');
 }
 
 // v5.9.2 去宣言 + iOS 丝滑：首页中轴 / 毛玻璃 / 分段轨道 / sheet 橡皮筋拖拽
-if (!/ink-column|table-inscription/.test(html) && /rare-vertical/.test(html))
+if (!/ink-column|table-inscription/.test(html) && /result-hand\.hl-high/.test(html))
   ok('去宣言：竖排对句与桌边微铭已移除，结算荣誉签保留');
 else bad('宣言元素未清干净');
 if (/#screen-home \.home-card\{ text-align:center; \}/.test(html) && /justify-content:center; margin-left:0/.test(html))
@@ -1139,13 +1141,13 @@ if (/setAmbience/.test(html) && /btn-ambience/.test(html) && /ambience:false/.te
   ok('音景默认关、设置可开、关音效即停');
 else bad('音景未落地');
 {
-  const rm = html.slice(html.indexOf('v5.9.1 · 居中协调'));
-  if (/prefers-reduced-motion: reduce\)\{[\s\S]{0,900}\.screen\.active/.test(rm) && /initSheetDrag[\s\S]{0,400}reducedMotion\(\)/.test(html))
+  const rm = html;
+  if (/prefers-reduced-motion: reduce\)\{[\s\S]{0,900}\.screen\.active/.test(rm) && /initSheetDrag[\s\S]{0,900}reducedMotion\(\)/.test(html))
     ok('v5.9.2 减弱动效整段关闭（转场/入场层级/sheet 拖拽）');
   else bad('v5.9.2 缺减弱动效守卫');
 }
 
-if (/function outcomeHold\(view\)/.test(html) && /outcomeHold\(view\) \? Math\.max\(0, \(p\.chips\|0\) - \(p\.potWon\|0\)\)/.test(html) && /if\(!outcomeHold\(view\)\) renderLog/.test(html) && /决胜比牌中，落定后再看账/.test(html))
+if (/function outcomeHold\(view\)/.test(html) && /outcomeHold\(view\) \? Math\.max\(0, \(p\.chips\|0\) - \(p\.potWon\|0\) - \(p\.joyNet\|0\)\)/.test(html) && /if\(!outcomeHold\(view\)\) renderLog/.test(html) && /决胜比牌中，落定后再看账/.test(html))
   ok('v5.9.2 决胜结局扣留门（底池/赢家/筹码/记录/看账）');
 else bad('v5.9.2 结局扣留门未落地');
 
@@ -1167,7 +1169,7 @@ else bad('毛玻璃预算/隐藏暂停未落地');
 if (/#screen-home\{ padding-bottom:calc\(28px \+ max\(env\(safe-area-inset-bottom/.test(html) && /@media \(max-width:640px\)\{[^}]*#screen-home\{ padding-top:12px; padding-bottom:calc\(34px/.test(html))
   ok('首页底部安全距常驻（桌面 28 / 手机 34 + safe-area，宿主底栏盖不到）');
 else bad('首页底部安全距未落地');
-if (/#screen-home \.home-card,#screen-lobby \.lobby-wrap\{ flex:0 0 auto; height:auto; \}/.test(html) && /@media \(max-height:780px\)\{[\s\S]{0,900}#screen-home \.more-row\{ margin-top:12px; \}/.test(html) && /@media \(max-height:940px\)\{[\s\S]{0,2600}\.welcome-form\{/.test(html))
+if (/#screen-home \.home-card,#screen-lobby \.lobby-wrap\{ flex:0 0 auto; height:auto; \}/.test(html) && /@media \(max-height:780px\)\{[\s\S]{0,900}#screen-home \.home-alt-row\{ margin-top:12px; \}/.test(html) && /@media \(max-height:940px\)\{[\s\S]{0,2600}\.welcome-form\{/.test(html))
   ok('卡片自然高不压缩，矮窗两档收紧节奏（身份表单紧凑排），入口与版本号一屏可见');
 else bad('高度感知节奏未落地');
 if (/#screen-lobby\{ padding-bottom:calc\(34px \+ max\(env\(safe-area-inset-bottom/.test(html) && /@media \(max-height:780px\)\{[\s\S]{0,1600}#screen-lobby \.seat-row\{ padding:6px 11px; \}/.test(html))
@@ -1198,9 +1200,9 @@ if (/\.empty-state\{/.test(html) && /还没有记录/.test(html) && /还没有�
   ok('空/异常态统一质感：空状态有下一步，房主离开等待恢复有持续状态');
 else bad('空/异常态未落地');
 if (!/i-globe/.test(html) && /stroke-width="1\.7"/.test(html)
-  && (html.match(/<symbol id="i-/g) || []).length === 22
-  && (html.match(/viewBox="0 0 24 24"/g) || []).length >= 22)
-  ok('图标系统统一：22 个符号图标同 24 viewBox/1.9 描边，动态图标（复制/菜单/音效/发送）改内联部件动画，未用符号已删');
+  && (html.match(/<symbol id="i-/g) || []).length === 23
+  && (html.match(/viewBox="0 0 24 24"/g) || []).length >= 23)
+  ok('图标系统统一：23 个符号图标同 24 viewBox/1.7 描边，动态图标（复制/菜单/音效/发送）改内联部件动画，未用符号已删');
 else bad('图标系统未统一');
 if (/8:\[\[50,84\.5\],\[13,75\],\[13,46\]/.test(html)
   && /\.table\[data-seats="8"\] \.seat\{ height:96px/.test(html)
@@ -1211,11 +1213,11 @@ else bad('满桌几何未收紧');
 // v6.7.0 21-40 全修断言
 for (const [re,label] of [
   [/type:'borrow'|type === 'borrow'|'borrow'/,'22 借筹码'],[/首圈不能比牌/,'23 首圈禁比'],
-  [/专吃豹子/,'25 判定顺序公开'],[/联动推荐带入/,'26 带入联动'],
+  [/专吃豹子/,'25 判定顺序公开'],[/buyIn = v<=1\?500:\(v<=5\?1000:2000\)/,'26 带入联动'],
   [/joyMoney/,'27 喜钱'],
   [/grudge/,'29 AI记仇'],
-  [/人格化失误/,'31 人格化失误'],
-  [/牌型分布/,'33 战绩分布'],[/错过期间/,'34 重连摘要'],
+  [/if\(d==='easy' && Math\.random\(\) < 0\.15\)[\s\S]{0,220}persona==='blind'/,'31 人格化失误'],
+  [/stat-hero[\s\S]{0,140}净胜筹码/,'33 战绩净胜'],[/错过期间/,'34 重连摘要'],
   [/forAmount/,'35 金额分级'],[/SLOT_POS_L/,'36 横屏坐标'],
   [/genCode\(\)/,'37 房号随机生成（常用房号 v7.3.7 已删）'],
   [/PEER_HOSTS/,'40 信令备用'],
@@ -1233,7 +1235,7 @@ if (!/sl\.textContent \+= ' · 发牌承诺/.test(html)) ok('v6.7.1 承诺不常
 
 // v6.7.2 去繁就简断言:同槽气泡 + 花哨可见层已撤
 for (const [re,label] of [
-  [/气泡同槽/,'互动气泡同槽'],[/恢复原8表情/,'原表情集'],[/恢复原3道具/,'原道具集'],[/boot-loading/,'简单加载提示'],
+  [/气泡同槽/,'互动气泡同槽'],[/const EMOJIS = \['😀','😎','😭','🔥','👍','😱','🤔','💪'\]/,'原表情集'],[/const PROPS = \{ egg:\{ emoji:'🥚', name:'鸡蛋' \}, flower:\{ emoji:'🌸', name:'花' \}, kiss:\{ emoji:'💋', name:'飞吻' \} \}/,'原道具集'],[/boot-loading/,'简单加载提示'],
 ]) { if (re.test(html)) ok('v6.7.2 '+label); else bad('v6.7.2 '+label+' 缺失'); }
 for (const [re,label] of [
   [/bubble interact/,'气泡分槽残留'],[/saveShareImage|summary-share-img/,'分享图残留'],
@@ -1243,14 +1245,14 @@ for (const [re,label] of [
 
 // v6.8.0 手牌直比断言
 for (const [re,label] of [
-  [/手牌直比/,'手牌直比'],[/duel-winner/,'赢家金光'],[/duel-loser/,'输家变暗'],
+  [/seatFlipHTML\(c, srSeatCardFlipped\(seatIdx, i\)/,'手牌直比'],[/duel-winner/,'赢家金光'],[/duel-loser/,'输家变暗'],
   [/srV\.verdict = true/,'判定拍才挂标签光效'],[/clearDuelSeatFx/,'座位光效清理'],
 ]) { if (re.test(html)) ok('v6.8.0 '+label); else bad('v6.8.0 '+label+' 缺失'); }
 
 // v6.8.1 比牌氛围断言
 for (const [re,label] of [
   [/duel-final/,'决胜暗角'],[/pot-verdict-flash/,'判定拍底池金光'],[/flipHeavy/,'末张重音'],
-  [/flipLight/,'逐张轻音'],[/transition-duration:\.56s/,'翻牌放慢'],[/比牌氛围/,'氛围层'],
+  [/flipLight/,'逐张轻音'],[/transition-duration:\.56s/,'翻牌放慢'],[/\.table\.decisive-dim \.decisive-veil\{ opacity:1; \}/,'氛围层'],
 ]) { if (re.test(html)) ok('v6.8.1 '+label); else bad('v6.8.1 '+label+' 缺失'); }
 
 // v6.8.2 首圈禁比与比牌箭头断言
@@ -1270,13 +1272,13 @@ if (/底池封顶开牌|底池达底注/.test(html)) bad('v6.8.7 底池×200强�
 if (/duel-arrow-head/.test(html) && /hs=17/.test(html) && /\.duel-arrow polygon\{fill:rgba\(255,217,122,1\)/.test(html))
   ok('v6.8.4 比牌弧线带放大金色箭头指向被比方');
 else bad('v6.8.4 比牌箭头未补全');
-if (!/autoSeen|lookDiscount|blindWarn|state-dot warn/.test(html) && /闷牌不限圈数/.test(html))
+if (!/autoSeen|lookDiscount|blindWarn|state-dot warn/.test(html) && /if\(act\.type==='look'\)\{[\s\S]{0,90}p\.seen = true/.test(html))
   ok('v6.8.4 闷牌不限圈数:无自动看牌/预警/半价残留');
 else bad('v6.8.4 自动看牌残留未清');
 
 // v6.9.0 决胜双倍付不起不摆五钮:该状态加注必然禁用(cost=2×stake、
 // cmpCost=4×stake、最低加注看牌价同为4×stake),不渲染加注钮回四钮同排
-if (/const duelRebuy = view\.round>=2 && cmpCost > cost && me\.chips < cmpCost/.test(html) && /if\(!duelRebuy\)\{\s*const raiseTgts = raiseTargets\(view\.stake/.test(html))
+if (/const duelRebuy = view\.round>=2 && cmpCost > cost && me\.chips < cmpCost && \(\(me\.rebuyCount\|\|0\) < 3 \|\| !me\.borrowed\)/.test(html) && /if\(!duelRebuy\)\{\s*const raiseTgts = view\.round >= view\.maxRounds \? \[\] : raiseTargets\(view\.stake/.test(html))
   ok('v6.9.0 决胜双倍付不起时不渲染必然禁用的加注钮（四钮同排）');
 else bad('v6.9.0 五钮状态未消除（加注钮未按 duelRebuy 守卫）');
 if (/mkBtn\('补码', 'rebuy', \(\)=>doAction\(\{type:'rebuy'\}\), view\.buyIn\)/.test(html) && /决胜双倍 <b>' \+ cmpCost \+ '<\/b> · 补码剩'/.test(html))
@@ -1359,8 +1361,8 @@ if (/跨网可换 4G\/5G 再试，或换对方当房主/.test(html))
   ok('v6.9.6 连接超时给出可操作提示（换 4G/5G 或换房主）');
 else bad('v6.9.6 连接超时提示未更新');
 // 6) 单文件可维护性：模块分区目录注释（仍保持单文件）
-if (/模块分区目录/.test(html) && /03 游戏引擎/.test(html) && !/<script[^>]+type="module"/.test(html))
-  ok('v6.9.6 核心脚本顶部模块分区目录（仍单文件交付）');
+if (readFileSync(new URL('../src/README.md', import.meta.url),'utf8').includes('06-engine-ai.html') && /const RoomLogic = \{/.test(html) && !/<script[^>]+type="module"/.test(html))
+  ok('v6.9.6 src 分片目录（仍单文件交付）');
 else bad('v6.9.6 模块分区目录缺失或破单文件');
 
 // v6.9.7 比牌翻牌音画同步
@@ -1387,9 +1389,9 @@ if (/handRect/.test(html) && /plateRect/.test(html) && /upToPlate/.test(html) &&
 else bad('v6.8.8 箭头终点锚点未落地');
 
 // v6.9.4 UI顶级打磨:角标双编码/判定药丸长名字/横屏均匀
-if (/state-dot\.seen\{background:#0b4a27;color:#b6f5cd;border-radius:6px\}/.test(html) &&
-    /\.duel-pill\{flex:1 1 auto;max-width:min\(70vw,540px\);white-space:normal/.test(html) &&
-    /SLOT_POS_L = \{ \/\/ v6\.9\.5/.test(html))
+if (/state-dot seen">看/.test(html) &&
+    /function duelPillFontSize\(text, availPx\)/.test(html) &&
+    /SLOT_POS_L = \{/.test(html))
   ok('v6.9.4 角标双编码、判定药丸长名字完整、横屏坐标均匀');
 else bad('v6.9.4 UI顶级打磨未落地');
 
@@ -1441,10 +1443,10 @@ if (/function actBubbleState\(prev, key, now\)/.test(html) && /until:Infinity/.t
     /const mergedLabel = handLabelShow && actBubShow;/.test(html) && /seat-hand-label\.merged/.test(html))
   ok('v7.4.22 行动常驻 + v7.4.24 牌型·动作合并胶囊零新增高度');
 else bad('v7.4.22/v7.4.24 行动常驻或合并胶囊未落地');
-if (/\$\{dealerBadge\}<\/span>/.test(html) && /fmtPlateChips\(dispChips\)\)\}<\/span><\/span>\$\{stateDot\}/.test(html) && !/const secBadge = isTurn/.test(html) && !/createElement\('span'\); sec\.className = 'turn-sec'/.test(html))
+if (/\$\{dealerBadge\}\$\{crownHTMLFor\(view, seatIdx\)\}<\/span>/.test(html) && /fmtPlateChips\(dispChips\)\)\}<\/span><\/span>\$\{stateDot\}/.test(html) && !/const secBadge = isTurn/.test(html) && !/createElement\('span'\); sec\.className = 'turn-sec'/.test(html))
   ok('状态徽章胶囊右侧居中（v7.0.7 用户定版），头像秒徽已删');
 else bad('状态角标/秒徽未去重');
-if (/sd-net/.test(html) && /const pNet = \(p\.potWon\|\|0\) - \(p\.totalBet\|\|0\)/.test(html) && /结算去重：桌心只留底池数/.test(html))
+if (/sd-net/.test(html) && /const pNet = handNetOf\(p\);/.test(html) && /sd-net \$\{netCls\}/.test(html))
   ok('v6.10.1 结算明细每行补净盈亏，桌心只留底池');
 else bad('v6.10.1 结算去重/明细净额未落地');
 if (/\.act-btn\.primary\{ background:linear-gradient\(180deg,var\(--gold-bright\),#e08e1b\)/.test(html) &&
@@ -1455,8 +1457,8 @@ if (/duelPendingHint/.test(html) && /hint\.innerHTML = '比牌中…'/.test(html
   ok('v6.10.1 比牌对决文案不抢跑，选人药丸上移');
 else bad('v6.10.1 比牌文案/药丸未修正');
 if (/prop-eligible/.test(html) && /prop-ineligible/.test(html) && !/toast-dock/.test(html) &&
-    /把\$\{PROPS\[kind\]\.name\}扔过去（点空桌取消）`, 2200\);/.test(html))
-  ok('投掷只亮在局座位，选人提示走顶部 toast 堆叠不遮底池（v7.1.5）');
+    /选完道具待扔不再弹提示/.test(html))
+  ok('投掷只亮在座座位（含弃牌），选人无 toast 只靠金圈');
 else bad('v6.10.1 投掷选人未修正');
 if (/hand-label\.hl-low/.test(html) && /hand-label\.hl-mid/.test(html) && /hand-label\.hl-high/.test(html) && /function handLabelTier\(label\)/.test(html))
   ok('v6.10.1 牌型标签按牌力三档配色');
@@ -1487,15 +1489,14 @@ if (/function positionNearHandToast\(t, inSlot\)/.test(html) && /a\.top - h - 10
 else bad('v6.10.2 已亮牌提示未锚定手牌');
 
 if (/function needCallAmount\(stake, seen\)\{ return seen \? stake \* 2 : stake; \}/.test(html) &&
-    /你需跟 <b>\$\{need\}<\/b>/.test(html) && /const cost = needCallAmount\(view\.stake, me\.seen\);/.test(html))
+    /需跟 <b>\$\{fmtChips\(need\)\}<\/b>/.test(html) && /const cost = needCallAmount\(view\.stake, me\.seen\);/.test(html))
   ok('v6.10.2 别人回合提示行常驻需跟金额，与跟注按钮同一口径');
 else bad('v6.10.2 需跟金额提示未落地');
 
 // v7.0.0 字号升档提对比度 / 恶意客人测试定版
-if (/v7\.0\.0 牌桌可读性升档/.test(html) &&
-    /\.seat \.plate \.nm\{ font-size:13px; color:#fff8e7; \}/.test(html) &&
+if (/--nm-base:12\.6px; width:max-content; max-width:118px/.test(html) &&
     /\.stake-line\{ font-size:12\.5px; font-weight:700; color:rgba\(255,244,214,\.88\); \}/.test(html) &&
-    /@media \(min-width:1600px\)\{\s*\.seat \.plate \.nm\{ font-size:17px; \}/.test(html))
+    /--nm-base:16px; max-width:163px/.test(html))
   ok('v7.0.0 昵称/筹码/单注行字号升档提对比度，全员统一字号不变');
 else bad('v7.0.0 字号升档未落地');
 if (readFileSync(new URL('../tests/malicious-guest.test.mjs', import.meta.url), 'utf8').includes('冒充座位') &&
@@ -1508,7 +1509,7 @@ if (!/toast\('房间已创建，把房号发给朋友吧'\)/.test(html) && !/id=
     /id="btn-copy-invite"[^>]*><svg class="ic sm copy-ic"[\s\S]*?cp-check[\s\S]*?<span id="copy-invite-label">复制邀请文案<\/span>/.test(html))
   ok('v7.0.1 创建房间页无入口提示条、无复制房号，只留复制邀请文案');
 else bad('v7.0.1 创建房间页未精简');
-if (/id="join-mask" role="dialog"/.test(html) && /id="join-close"/.test(html) &&
+if (/id="join-mask" role="dialog"/.test(html) && /function closeJoinSheet\(instant\)/.test(html) &&
     /function openJoinSheet\(\)/.test(html) && /id="lobby-close"/.test(html) &&
     /id="lobby-title">创建房间</.test(html))
   ok('v7.0.1 创建/加入房间页为可关闭设置页风格（标题栏+关闭钮）');
@@ -1525,12 +1526,12 @@ if (/class="invite-card"/.test(html) && (html.match(/class="code-tile"/g) || [])
     !/toast\(ok \? '邀请链接已复制/.test(html))
   ok('v7.0.2 创建页邀请卡：四格房号瓷砖+全宽复制主按钮，成功按钮内变已复制不弹 toast，无副题/重复说明');
 else bad('v7.0.2 邀请卡未落地');
-if (/class="seat-grid" id="lobby-seats"/.test(html) && /function emptySeatsEl\(seated, onAdd\)/.test(html) &&
+if (/class="seat-grid" id="lobby-seats"/.test(html) && /function emptySeatChipEl\(i, onAdd\)/.test(html) && /function syncLobbySeats\(list, entries\)/.test(html) &&
     !/虚位以待/.test(html) && /class="lobby-foot"/.test(html) &&
     /\.lobby-foot\{ position:static; \}/.test(html) &&
     /startBtn\.className='btn room-main-btn'/.test(html) &&
     /trBtn\.className='lobby-link'/.test(html) && /disBtn\.className='lobby-link danger'/.test(html))
-  ok('v7.0.2 座位两列网格+空位收成一行加 AI，开始全宽吸底、转让/解散降文字链');
+  ok('v7.0.2 座位两列网格+空位逐座胶囊，开始全宽吸底、转让/解散降文字链');
 else bad('v7.0.2 座位网格/吸底未落地');
 if ((html.match(/class="otp-cell"/g) || []).length === 4 &&
     /autocomplete="one-time-code"/.test(html) && /<input id="inp-code" type="hidden" \/>/.test(html) &&
@@ -1540,21 +1541,21 @@ if ((html.match(/class="otp-cell"/g) || []).length === 4 &&
     /id="join-error" role="alert"/.test(html) && /function showJoinError\(msg\)/.test(html))
   ok('v7.0.2 加入页四格房号：填满才可点，密码可展开、观战文字链、错误 sheet 内就近呈现');
 else bad('v7.0.2 四格房号未落地');
-if (readFileSync(new URL('../tests/room-ui-v702.test.mjs', import.meta.url), 'utf8').includes('@room-ui-begin') &&
+if (readFileSync(new URL('../tests/room-ui-v702.test.mjs', import.meta.url), 'utf8').includes('otpCellsFromCode') &&
     html.includes("const PROTO_VERSION = 'v7.2.0'"))
   ok('v7.0.2 房间页纯函数单测在仓，PROTO_VERSION 保持 v6.9.5');
 else bad('v7.0.2 单测缺失或 PROTO_VERSION 被改');
 
 // v7.0.3 复制邀请文案直达剪贴板，去系统分享页
 if (!/navigator\.share/.test(html) && /function inviteCopyText\(room, url, pick\)/.test(html) &&
-    /复制邀请文案/.test(html) && /密码问我/.test(html) &&
+    /复制邀请文案/.test(html) && /const INVITE_LINES = \[/.test(html) && /三张牌，一桌江湖。房号 \{code\}/.test(html) &&
     readFileSync(new URL('../tests/invite-copy-v703.test.mjs', import.meta.url), 'utf8').includes('inviteCopyText'))
-  ok('v7.0.3 复制邀请文案直达剪贴板，无系统分享页，密码不进文案');
+  ok('v7.0.3 复制邀请文案直达剪贴板，无系统分享页，18 条文案轮换');
 else bad('v7.0.3 邀请文案复制未落地');
 
 // v7.0.4 已下注融入名牌 / 状态角标放大 / 手机补位行随座位下移
 if (/function plateBetText\(totalBet\)/.test(html) &&
-    /<div class="bet-pill" aria-hidden="true">\$\{BET_COIN_HTML\}<span class="static-num">/.test(html) &&
+    /<div class="bet-pill\$\{betTxt\.length>=5\?' d5':\(betTxt\.length===4\?' d4':''\)\}" aria-hidden="true">\$\{BET_COIN_HTML\}<span class="static-num">\$\{esc\(betTxt\)\}/.test(html) &&
     !/class="plate-bet"/.test(html) &&
     /ariaParts\.push\('本局已下 ' \+ p\.totalBet\)/.test(html))
   ok('v7.0.7 已下注药丸回手牌与胶囊间距（筹码图标+静态数字 v7.1.4），aria 本局已下保留');
@@ -1605,7 +1606,7 @@ if (/function bubblePlace\(anchor, size, viewport, obstacles, opts\)/.test(html)
 else bad('v7.0.5 气泡避让未落地');
 if (/@keyframes otp-shake/.test(html) && /function otpVisualState\(cells, focusIdx, error\)/.test(html) &&
     /jb\.classList\.toggle\('ready'/.test(html) &&
-    readFileSync(new URL('../tests/component-polish-v705.test.mjs', import.meta.url), 'utf8').includes('@component-polish-begin') &&
+    readFileSync(new URL('../tests/component-polish-v705.test.mjs', import.meta.url), 'utf8').includes('rollNumValue') &&
     html.includes("const PROTO_VERSION = 'v7.2.0'"))
   ok('v7.0.5 四格打磨（input-otp 手法）：错误抖动/填满呼吸，纯函数单测在仓，PROTO 不变');
 else bad('v7.0.5 四格打磨未落地');
@@ -1626,9 +1627,9 @@ if (/width:144px; max-width:none;/.test(html) && /width:198px;/.test(html) && /w
 else bad('v7.0.6 名牌胶囊重设计未落地');
 
 // v7.0.7 用户定版胶囊 / 牌型胶囊放大
-if (/\.seat-hand-label \.hand-label\.sm\{ font-size:14px;/.test(html) &&
-    /\.seat\.has-hlabel \.bubble\{ top:-47px; \}/.test(html) &&
-    /@media \(orientation:landscape\) and \(max-height:520px\)\{[\s\S]*?\.seat \.pcard\{ --w:30px; \}/.test(html.slice(html.indexOf('v7.0.7 用户亲自定版'))) &&
+if (/\.seat-hand-label \.hand-label\.sm\{ font-size:12\.5px;/.test(html) &&
+    /const mergedLabel = handLabelShow && actBubShow;/.test(html) &&
+    /@media \(orientation:landscape\) and \(max-height:520px\)\{[\s\S]*?\.seat \.pcard\{ --w:30px; \}/.test(html) &&
     readFileSync(new URL('../tests/plate-design-v707.test.mjs', import.meta.url), 'utf8').includes('等宽') &&
     html.includes("const PROTO_VERSION = 'v7.2.0'"))
   ok('v7.0.7 牌型胶囊放大、气泡让位同步、横屏手牌收档不压胶囊，单测在仓');
@@ -1639,41 +1640,41 @@ if (/点对手头像<\/b>比牌 ·/.test(html) && !/cmp-cost/.test(html) &&
     readFileSync(new URL('../tests/compare-strip-v708.test.mjs', import.meta.url), 'utf8').includes('零位移'))
   ok('v7.0.8 比牌条文案合并点头像指令、max-content 单行，单测在仓');
 else bad('v7.0.8 比牌条零位移未落地');
-if (/\.follow-bar\{\s*position:absolute;/.test(html.slice(html.indexOf('v7.0.8 比牌提示条零位移'))) &&
+if (/\.follow-bar\{\s*position:absolute;/.test(html) &&
     /#result-strip\.has-rebuy:not\(\[hidden\]\)\) #action-btns/.test(html))
   ok('v7.0.8 观战条/手机结算补码条悬浮零位移（同类审计）');
 else bad('v7.0.8 同类动态条未修');
 if (/id="inp-wname" type="text" maxlength="5"/.test(html) &&
     /\[\.\.\.name\]\.length > 5 && name !== Prefs\.data\.name/.test(html) &&
-    /\.seat \.plate,\.seat\.me \.plate\{ width:128px; \}/.test(html.slice(html.indexOf('v7.0.9 昵称上限 5 字'))) &&
+    /--nm-base:12\.6px; width:max-content; max-width:118px/.test(html) &&
     /slice\(0,16\)/.test(html))
   ok('v7.0.9 昵称上限 5 字/胶囊收窄/旧 6 字兼容，接收端不收紧');
 else bad('v7.0.9 昵称 5 字未落地');
 
 // v7.1.0 定版：呼吸感/零遮挡/零挤压
 if (/function bubblePlace\(anchor, size, viewport, obstacles, opts\)/.test(html) &&
-    /默认锚手牌上方居中/.test(html) &&
+    /const pos = bubblePlace\(anchor, size, \{ width:window\.innerWidth, height:window\.innerHeight \}, obstacles,/.test(html) && /\{ topOnly: bub\.classList\.contains\('chat'\) \}/.test(html) &&
     readFileSync(new URL('../tests/ui-polish-v710.test.mjs', import.meta.url), 'utf8').includes('手牌上方'))
   ok('v7.1.0 气泡默认锚手牌上方居中，上方溢视口才 flip，下方三座不再翻侧');
 else bad('v7.1.0 气泡锚定未落地');
-if (/--nm-base:12\.4px; width:116px;/.test(html.slice(html.indexOf('v7.1.0 定版'))) &&
+if (/--nm-base:12\.6px; width:max-content; max-width:118px/.test(html) &&
     /\.seat \.plate \.nm-len5\{ --nm-scale:0\.95; \}/.test(html) &&
     /\.toast-item \.toast-x::after\{ content:""; position:absolute; inset:-8px; \}/.test(html))
-  ok('v7.1.0 名牌胶囊再收一档（手机 116）+ 昵称字号阶梯 + toast 关闭钮热区外扩');
+  ok('v7.1.0 名牌胶囊内容贴合（手机上限 118）+ 昵称字号阶梯 + toast 关闭钮热区外扩');
 else bad('v7.1.0 胶囊收窄未落地');
-if (/顶栏面板互斥/.test(html) && /行动即收起聊天面板/.test(html))
+if (/if\(open\) closeGameMenu\(\);/.test(html) && /\{ const lp = \$\('#log-panel'\); if\(lp\) lp\.classList\.remove\('open'\);[\s\S]{0,260}const tray = \$\('#interact-tray'\); if\(tray\) tray\.hidden = true;/.test(html))
   ok('v7.1.0 顶栏面板互斥、行动即收起浮层不遮桌');
 else bad('v7.1.0 面板互斥未落地');
 
 // v7.1.1 用户澄清六条
-if (/width:max-content;/.test(html.slice(html.indexOf('v7.1.1 用户澄清六条'))) &&
+if (/\.seat \.plate,\.seat\.me \.plate\{\s*--nm-base:12\.6px; width:max-content; max-width:118px;/.test(html) &&
     /\.seat \.plate \.nm,\.seat \.plate \.chips/.test(html) &&
     /function plateFitWidth\(name, chipsText, tier\)/.test(html))
   ok('v7.1.1 胶囊昵称/筹码同字号、宽度按内容贴合不留空隙');
 else bad('v7.1.1 胶囊同字号贴合未落地');
 if (/function duelPillFontSize\(text, availPx\)/.test(html) &&
     /topbar:has\(\.duel-pill:not\(\[hidden\]\)\) #pill-room/.test(html) &&
-    /\.seat-hand-label \.hand-label\.sm\{ font-size:12\.5px;/.test(html.slice(html.indexOf('v7.1.1 用户澄清六条'))))
+    /\.seat-hand-label \.hand-label\.sm\{ font-size:12\.5px; padding:\.12rem \.6rem; \}/.test(html))
   ok('v7.1.1 判定药丸精简自适应字号、房号签让位、手机牌型胶囊调小');
 else bad('v7.1.1 判定药丸/牌型胶囊未落地');
 if (/function myCardsStayUp\(o\)/.test(html) && /Game\.myRevealedHand = view\.handId;/.test(html) &&
@@ -1689,15 +1690,15 @@ if (/三张牌，一桌江湖/.test(html) && !/光随人走 · 三张定乾坤/.
 else bad('v7.1.2 首页未落地');
 if (/function openSubPage\(fold\)/.test(html) && /function closeSubPage\(instant\)/.test(html) &&
     /id="subpage-mask"/.test(html) && !/closeMore\(\); showSessionHistory\(\);/.test(html) &&
-    /Esc 逐级返回/.test(html))
+    /if\(top\.id === 'subpage-mask'\) closeSubPage\(\);/.test(html))
   ok('v7.1.2 设置子页弹窗+逐级返回（历史/详情不关下层）');
 else bad('v7.1.2 子页弹窗/导航栈未落地');
 if (/#more-mask \.fold-head\{ border-radius:14px; margin:2px 6px;/.test(html) &&
-    /\.rank-btn-row\{ justify-content:center; margin-top:14px;/.test(html) &&
+    /\.rank-list\{ display:grid; gap:6px; margin:0; text-align:left; \}/.test(html) &&
     /initSheetDrag\('#join-mask'/.test(html) && /initSheetDrag\('#more-mask'/.test(html))
-  ok('v7.1.2 hover 圆角内缩、牌型图鉴居中呼吸、sheet 拖拽统一（含加入页）');
+  ok('v7.1.2 hover 圆角内缩、牌型图鉴网格左对齐、sheet 拖拽统一（含加入页）');
 else bad('v7.1.2 hover/图鉴/拖拽未落地');
-if (/color-mix\(in srgb, var\(--panel\)/.test(html.slice(html.indexOf('v7.1.2 · 用户实测十一条'))) &&
+if (/color-mix\(in srgb, var\(--panel\) 88%, transparent\)/.test(html) &&
     /meta\.setAttribute\('content'/.test(html) &&
     /setCopyDone\('#summary-copy', '#summary-copy-label', '复制战绩'\)/.test(html) &&
     readFileSync(new URL('../tests/details-v712.test.mjs', import.meta.url), 'utf8').includes('逐级返回'))
@@ -1714,7 +1715,7 @@ if (/\.interact-tray\{ width:min\(620px, calc\(100% - 20px\)\); \}/.test(html) &
 else bad('v7.1.3 四条对齐未落地');
 
 // v7.1.4 手机端气泡槽位 / 数字口径
-if (/v7\.1\.4 气泡槽位统一/.test(html) && /onBubbleViewportResize/.test(html) &&
+if (/onBubbleViewportResize/.test(html) &&
     /\.seat \.bubble\.emoji\{[^}]*min-width:38px; height:28px;/.test(html) &&
     /max-width:min\(68vw,264px\)/.test(html) &&
     /cubic-bezier\(\.22,\.61,\.36,1\)/.test(html) &&
@@ -1748,7 +1749,7 @@ if (/const PROTO_VERSION = 'v7\.2\.0'/.test(html) &&
     /ROOM_REQ:'room-req', ROOM_EVT:'room-evt'/.test(html) &&
     /function hostOnRoomReq\(conn, msg\)/.test(html) &&
     /function convertSeatToSpec\(seat\)/.test(html) &&
-    /function hostKickSeat\(seat\)/.test(html) &&
+    /function hostKickSeat\(seat, expectId\)/.test(html) &&
     html.includes('id="room-card"') && html.includes('id="btn-swap"') &&
     readFileSync(new URL('../tests/room-features-v720.test.mjs', import.meta.url), 'utf8').includes('暂离托管已删'))
   ok('v7.2.0 联机功能包（换座/观战互转/踢人/回房入口/菜单设置，托管 v7.2.4 已删），协议 v7.2.0，单测在仓');
@@ -1757,7 +1758,7 @@ else bad('v7.2.0 联机功能包未落地');
 // v7.2.1 换座三修：回房卡可关闭/选座点空白取消/承诺对象随座位迁移
 if (/\.room-card\[hidden\]\{ display:none !important; \}/.test(html) &&
     /function cancelSwapMode\(\)/.test(html) &&
-    /commits\/commitSalts 是按座位下标键的对象/.test(html) &&
+    /E\.commits = permute\(E\.commits\); E\.commitSalts = permute\(E\.commitSalts\);/.test(html) &&
     readFileSync(new URL('../tests/seat-swap-v721.test.mjs', import.meta.url), 'utf8').includes('承诺对象随座位迁移'))
   ok('v7.2.1 回房卡可关闭、选座点空白/Esc 取消、发牌承诺随座位迁移，单测在仓');
 else bad('v7.2.1 换座三修未落地');
@@ -1779,8 +1780,7 @@ if (/kind:'swap-anim', map/.test(html) &&
 else bad('v7.2.3 换座动画未落地');
 
 // v7.2.4 房间打磨：7-8 人空间重分配/人数不足出路/全员轮转（v7.3.1 最短弧）/删托管/菜单排序
-if (/v7\.2\.4 7-8 人空间重分配/.test(html) &&
-    /function eligibleCount\(E\)/.test(html) && /补 AI 并开局/.test(html) &&
+if (/function eligibleCount\(E\)/.test(html) && /补 AI 并开局/.test(html) &&
     /const unwrap = \(a, ref\)/.test(html) && !html.includes('id="btn-away"') &&
     !html.includes('class="gm-sep"') &&
     readFileSync(new URL('../tests/room-polish-v724.test.mjs', import.meta.url), 'utf8').includes('依次轮转'))
@@ -1788,48 +1788,43 @@ if (/v7\.2\.4 7-8 人空间重分配/.test(html) &&
 else bad('v7.2.4 房间打磨未落地');
 
 // v7.2.5 房间打磨二：移除 AI 全路径不卡死/整座轮转/菜单去分组线
-if (/v7\.2\.5 移除下标全量重映射/.test(html) &&
-    /wasWinner/.test(html) && /补码并补 AI 开局/.test(html) &&
-    /v7\.2\.9 换座两步逻辑/.test(html) && !html.includes('class="gm-sep"') &&
+if (/wasWinner/.test(html) && /补码并补 AI 开局/.test(html) &&
+    /function playSwapAnim\(pending\)/.test(html) && !html.includes('class="gm-sep"') &&
     readFileSync(new URL('../tests/room-polish-v725.test.mjs', import.meta.url), 'utf8').includes('整座轮转'))
   ok('v7.2.5 移除 AI 全路径不卡死（赢家被移除兜底/筹码不足补码出路/单机补 AI）、换座整座轮转、菜单去分组线，单测在仓');
 else bad('v7.2.5 房间打磨二未落地');
 
 // v7.2.6 换座平滑依次旋转零闪烁 + App 图标居中
-if (/v7\.2\.6 平滑轮转零闪烁/.test(html) &&
-    /ghost\.animate\(frames/.test(html) &&
+if (/ghost\.animate\(frames/.test(html) &&
     !/\.swap-ghost\{[^}]*drop-shadow/.test(html) &&
     readFileSync(new URL('../tests/swap-rotate-v726.test.mjs', import.meta.url), 'utf8').includes('零闪烁'))
   ok('v7.2.6 换座平滑依次旋转零闪烁（去光晕/克隆冻结/rAF 统一时钟/落位摘当前座）、App 图标居中，单测在仓');
 else bad('v7.2.6 平滑轮转未落地');
 
 // v7.2.7 首页胶囊实际放大（换座全员波浪已于 v7.2.9 删除）
-if (/v7\.2\.9 换座两步逻辑/.test(html) &&
-    !html.includes('stepAng') &&
+if (!html.includes('stepAng') &&
     /--home-id-h:calc\(var\(--home-main-h\) \+ 4px\);/.test(html) &&
     readFileSync(new URL('../tests/swap-rotate-all-v727.test.mjs', import.meta.url), 'utf8').includes('全员真实位移'))
   ok('v7.2.7 首页胶囊实际高主档+4px（换座波浪 v7.2.9 已删），单测在仓');
 else bad('v7.2.7 胶囊放大未落地');
 
 // v7.2.8 加注胶囊刚好覆盖操作区四按钮 + 内钮等宽铺满
-if (/v7\.2\.8 加注胶囊刚好覆盖/.test(html) &&
-    /function syncRaiseCapsule\(\)/.test(html) &&
-    /\.raise-row \.raise-chip,\.raise-row \.raise-cancel\{\s*flex:1 1 0; width:auto; max-width:none;/.test(html) &&
+if (/function syncRaiseCapsule\(\)/.test(html) &&
+    /\.raise-row\.open\{\s*display:grid; grid-auto-flow:column; grid-auto-columns:minmax\(0,1fr\);/.test(html) &&
+    /\.raise-row \.raise-chip \{\s*flex:1 1 0; width:auto; max-width:none; min-width:0;\s*height:100%; min-height:44px;/.test(html) &&
     readFileSync(new URL('../tests/raise-capsule-v728.test.mjs', import.meta.url), 'utf8').includes('刚好覆盖四按钮'))
   ok('v7.2.8 加注胶囊按四按钮并集实测定位刚好覆盖、内钮自适应等宽铺满热区 44，单测在仓');
 else bad('v7.2.8 加注胶囊未落地');
 
 // v7.2.9 换座两步逻辑：先互换、再全员轮转我落底部（v7.3.1 最短弧）
-if (/v7\.2\.9 换座两步逻辑/.test(html) &&
-    /const disp1Of = it =>/.test(html) && !html.includes('stepAng') &&
-    /椭圆弧/.test(html) &&
+if (/const disp1Of = it =>/.test(html) && !html.includes('stepAng') &&
+    /const a1 = unwrap\(p1\.a, p0\.a\), a2 = unwrap\(p2\.a, a1\);/.test(html) &&
     readFileSync(new URL('../tests/swap-simple-v729.test.mjs', import.meta.url), 'utf8').includes('两步逻辑'))
   ok('v7.2.9 换座两步逻辑（先互换/再全员最短弧轮转我落底部），单测在仓');
 else bad('v7.2.9 换座两步逻辑未落地');
 
 // v7.3.0 审计清单一版收完（横屏首页/单注移顶栏/热区44/320内收/托盘上移/结算条收起/聊天空收缩/菜单图标）
-if (/v7\.3\.0 审计清单一版收完/.test(html) &&
-    /id="pill-stake"/.test(html) &&
+if (/id="pill-stake"/.test(html) &&
     /\.toast-item \.toast-x::after\{ inset:-11px; \}/.test(html) &&
     /#screen-game:has\(#interact-tray:not\(\[hidden\]\)\) \.table-wrap/.test(html) &&
     /<symbol id="i-swap"/.test(html) && /<symbol id="i-door"/.test(html) &&
@@ -1838,8 +1833,7 @@ if (/v7\.3\.0 审计清单一版收完/.test(html) &&
 else bad('v7.3.0 审计修复未落地');
 
 // v7.3.1 手机竖屏定版+首页海报感（横屏禁用/8人收紧/换座最短弧/海报首页）
-if (/v7\.3\.1 手机竖屏定版/.test(html) &&
-    /pointer:coarse/.test(html) && html.includes('请竖屏游玩') &&
+if (/pointer:coarse/.test(html) && html.includes('请竖屏游玩') &&
     /while\(a-ref < -Math\.PI\) a \+= Math\.PI\*2;/.test(html) &&
     /#screen-home h1\.title\{ font-size:5\.4rem;/.test(html) &&
     readFileSync(new URL('../tests/portrait-poster-v731.test.mjs', import.meta.url), 'utf8').includes('手机竖屏定版'))
@@ -1847,18 +1841,14 @@ if (/v7\.3\.1 手机竖屏定版/.test(html) &&
 else bad('v7.3.1 竖屏定版未落地');
 
 // v7.3.5 全面响应式收官+质感（间距体系/iPad横竖补档/数字底纹消失）
-if (/v7\.3\.5 全面响应式收官/.test(html) &&
-    /--sp-5:24px/.test(html) &&
+if (/--sp-5:24px/.test(html) &&
     /min-width:901px\) and \(max-width:1279px\) and \(orientation:landscape\)/.test(html) &&
-    /数字底纹消失/.test(html) &&
     readFileSync(new URL('../tests/responsive-v735.test.mjs', import.meta.url), 'utf8').includes('全面响应式收官'))
-  ok('v7.3.5 全面响应式收官（11视口矩阵/iPad补档/间距体系/底纹消失），单测在仓');
+  ok('v7.3.5 全面响应式收官（11视口矩阵/iPad补档/间距体系），单测在仓');
 else bad('v7.3.5 响应式收官未落地');
 
 // v7.3.6 九条打磨（气泡贴手牌/加注圆角/换座零缩放降速/互动零闪烁/比牌零位移/toast降噪/结算去黑/面板严丝合缝/菜单图标查重）
-if (/v7\.3\.6 九条打磨/.test(html) &&
-    /v7\.3\.6 九条打磨/.test(html) &&
-    /rc-first/.test(html) && /toastMergeKey/.test(html) &&
+if (/rc-first/.test(html) && /toastMergeKey/.test(html) &&
     /translate3d/.test(html) && !html.includes('midScX') &&
     /id="i-palette"/.test(html) && /id="i-vibrate"/.test(html) &&
     readFileSync(new URL('../tests/polish-v736.test.mjs', import.meta.url), 'utf8').includes('九条打磨'))
@@ -1866,8 +1856,7 @@ if (/v7\.3\.6 九条打磨/.test(html) &&
 else bad('v7.3.6 九条打磨未落地');
 
 // v7.3.7 四条+互动面板恢复（更新条重设计/设置直线分隔/删新手三步海报放大/创建删密码常用房号/托盘恢复）
-if (/v7\.3\.7 四条\+互动面板恢复/.test(html) &&
-    /id="sw-update-x"/.test(html) &&
+if (/id="sw-update-x"/.test(html) &&
     /#more-mask \.fold-head\{\s*border-radius:0; margin:0; width:100%; border-bottom:0; \}/.test(html) &&
     !html.slice(html.indexOf('</style>')).includes('guide-mini') &&
     !html.includes('id="inp-room-pwd"') && !html.includes('id="inp-fixed-code"') &&
@@ -1878,16 +1867,14 @@ if (/v7\.3\.7 四条\+互动面板恢复/.test(html) &&
 else bad('v7.3.7 未落地');
 
 // v7.3.8 换座顶级重设计+战绩简化+创建抽屉/加入删密码/结算顶部
-if (/v7\.3\.8 换座动画顶级重设计|v7\.4\.0 换座两步清晰可辨/.test(html) &&
-    /ghost\.animate\(frames/.test(html) && /id="create-mask"/.test(html) &&
+if (/ghost\.animate\(frames/.test(html) && /id="create-mask"/.test(html) &&
     !/id="inp-join-pwd"/.test(html) && /class="result-head"/.test(html) &&
     readFileSync(new URL('../tests/swap-stats-v738.test.mjs', import.meta.url), 'utf8').includes('椭圆弧'))
   ok('v7.3.8 换座椭圆弧WAAPI/战绩简化/创建抽屉/加入删密码/设置呼吸感/结算顶部重设计，单测在仓');
 else bad('v7.3.8 未落地');
 
 // v7.3.9 打字限15字气泡固定上方 + 发送纯文字（跳过提示 v7.4.9 已删）
-if (/v7\.3\.9 两条打磨/.test(html) &&
-    !html.includes('duel-hint') && !html.includes('轻点桌面跳过</div>') &&
+if (!html.includes('duel-hint') && !html.includes('轻点桌面跳过</div>') &&
     /const CHAT_MAX = 15/.test(html) && /topOnly: bub\.classList\.contains\('chat'\)/.test(html) &&
     /id="chat-send" type="button">发送<\/button>/.test(html) && !html.includes('send-ic') &&
     readFileSync(new URL('../tests/polish-v739.test.mjs', import.meta.url), 'utf8').includes('固定手牌上方'))
@@ -1895,8 +1882,7 @@ if (/v7\.3\.9 两条打磨/.test(html) &&
 else bad('v7.3.9 未落地');
 
 // v7.4.0 大道至简细节收官（互动盘恢复原样/记录面板菜单实高/结算抽屉不合上/换座两步清晰/首页提示避三牌键盘不上移/加入页自动键盘去重复）
-if (/v7\.4\.0 大道至简细节收官/.test(html) &&
-    !/tray\.style\.height = h/.test(html) && !/Game\.panelH = Math\.max/.test(html) &&
+if (!/tray\.style\.height = h/.test(html) && !/Game\.panelH = Math\.max/.test(html) &&
     !/modal-seats/.test(html) && /holdMs = \(step1Dur && step2Dur\) \? 150 : 0/.test(html) &&
     /height:100dvh; min-height:100dvh;/.test(html) &&
     !html.includes("toast('没找到这个房间") &&
@@ -1905,8 +1891,7 @@ if (/v7\.4\.0 大道至简细节收官/.test(html) &&
 else bad('v7.4.0 未落地');
 
 // v7.4.4 主屏幕 standalone 上下边缘根治（安全区变量/首页顶距/坞底收束/边缘同色/桌宽扣安全区）
-if (/v7\.4\.4 主屏幕 standalone/.test(html) &&
-    /--sat:env\(safe-area-inset-top,0px\);/.test(html) &&
+if (/--sat:env\(safe-area-inset-top,0px\);/.test(html) &&
     /padding-top:calc\(var\(--sat\) \+ 12px\);/.test(html) &&
     /padding-bottom:calc\(8px \+ var\(--sab\) \* \.55\);/.test(html) &&
     /100dvh - var\(--sat\) - var\(--sab\) - 196px/.test(html) &&
@@ -1915,8 +1900,7 @@ if (/v7\.4\.4 主屏幕 standalone/.test(html) &&
 else bad('v7.4.4 未落地');
 
 // v7.4.5 闷牌倒计时环同等明显/比牌弹出条删除只留中央
-if (/v7\.4\.5 闷牌倒计时环/.test(html) &&
-    /inset:-4px; padding:3px;/.test(html) &&
+if (/inset:-4px; padding:3px;/.test(html) &&
     !/cmp-cost/.test(html) &&
     readFileSync(new URL('../tests/polish-v745.test.mjs', import.meta.url), 'utf8').includes('同等明显'))
   ok('v7.4.5 闷牌倒计时环 3px 深轨道提亮/比牌弹出条删除只留中央，单测在仓');

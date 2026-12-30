@@ -14,15 +14,15 @@ import { createHash } from 'node:crypto';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PARTS = [
   'src/00-head.html',          // doctype / head 元信息 / 标题
-  'src/01-vendor-peerjs.html', // 内联 PeerJS v1.5.4（原样第三方库）
   'src/02-styles.html',        // 全量内联 <style>
   'src/03-body.html',          // </head> + body 标记 + 更新细条
+  'src/01-vendor-peerjs.html', // 内联 PeerJS v1.5.4（原样第三方库，v7.5.28 起移出 head、body 后加载）
   'src/04-arch-diag.html',     // 架构层（类型契约 / store / 协议 / reportErr）
   'src/05-utils-audio.html',   // 工具常量 / TURN 与信令配置 / Prefs / AudioFX / Haptics
   'src/06-engine-ai.html',     // 游戏引擎（牌型沙盒 / 下注结算 / 发牌承诺）+ AI 决策
   'src/07-render-duel-ui.html',// 渲染层 / 手牌直比 / 生涯战绩 / 聊天道具 / 操作栏
   'src/08-network-voice.html', // 联机 P2P / 语音 / 房主转让 / 总结算 / 设置 / 事件绑定 / 初始化
-  'src/09-components-pwa.html',// 组件登记 + PWA Service Worker 注册与更新提示
+  'src/09-components-pwa.html',// PWA Service Worker 注册与更新提示
 ];
 
 const out = join(root, 'index.html');
