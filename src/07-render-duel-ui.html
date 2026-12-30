@@ -1,80 +1,120 @@
     <script>
-    /* ================= 渲染层 ================= */
+     
     const Game = {
-      mode:'single',           // single | host | guest
+      mode:'single',           
       E:null, myIdx:0, view:null,
       peer:null, code:'', conns:{}, hostConn:null,
-      settings:{ ante:10, maxRounds:10 }, roomPassword:'', joinPwd:'', joinDenied:false,
+      settings:{ ante:10, maxRounds:10 }, joinDenied:false,
       creating:false, joining:false, rejoining:false, rejoinAttempts:0,
       joinTimer:null, rejoinTimer:null, hostSigTimer:null, hostSigRetries:0, hostSigGraceTimer:null, hostSigFailShown:false,
       guestSigTimer:null, guestSigActive:false, guestSigRetries:0, myName:'',
-      /* v3.8：观战（spectators 为房主侧 peerId→{conn,name,color}；spectating 为客人侧标记）、
-         房主恢复（preHandChips 本局开局前筹码表 / hostGoneAt 客人等待恢复起点）、亮牌弹窗刷新守卫 */
+       
+
       spectators:{}, spectating:false, preHandChips:null, hostGoneAt:0, lastJoinCode:'', modalRevealHand:0, restoredNotice:false,
-      hostOpened:false,
+      hostOpened:false, lobbyParked:false, lobbyCount:0,
       cmpArm:null, duelKey:'', cmpRecords:[], lastDuelRec:null, pendingResult:null, duelPotHold:null, potCollectUntil:0, potSettleTimer:null, duelStripTimer:null, duel:null, aiTimer:null, tickTimer:null, rafTimer:null,
-      stats:{hands:0, wins:0, biggestPot:0, streak:0, bestStreak:0, profit:0, startChips:1000, byLabel:{}},
+      stats:{streak:0},
       countedHand:0,
-      prevMySeen:false, lastHandRendered:0, pendingFly:null, prevPot:0, lastTickSec:-1,
+      prevMySeen:false, myRevealAnim:null, lastHandRendered:0, pendingFly:null, dealSoundUntil:0, prevPot:0, lastTickSec:-1,
       lastLogStr:null, lastViewSig:null, lastPotChipsPot:null, lastRoundKey:null,
       prevTurn:null, turnSeen:false, lastActAt:0,
       endedShownFor:0, wakeLock:null, resultTimer:null,
-      /* v3.13：聊天（chatLog 本地呈现缓存 / chatUnread 未读数 / lastChatAt 本端限流 /
-         chatAt 房主侧 per-conn 限流）、观战跟随（followSeat 镜头锚点，-1=默认全景）、
-         结算条已呈现局号（resultStripHand） */
+       
+
+
       chatLog:[], chatUnread:0, lastChatAt:0, chatAt:{}, followSeat:-1, followSig:'', resultStripHand:0,
-      /* v4.0 第二步：扔道具（propArm 待选目标的道具种类 / lastPropAt 本端限流 / propAt 房主侧
-         per-conn 限流）、语音（voicePeers 房主侧 peerId→seat 登记 / speakingSeats 正在说话的
-         座位集合，渲染贴 .speaking）、座位小反应去重（prevFoldMap 上一帧弃牌态 / bounceHand
-         已播赢家轻跳的局号） */
-      propArm:null, lastPropAt:0, propAt:{}, voicePeers:{}, speakingSeats:new Set(),
+       
+
+
+
+      propArm:null, lastPropAt:0, propAt:{}, voicePeers:{}, speakingSeats:new Set(), specVoiceAllowed:false, leftLedger:[], preHandLedger:null,
       prevFoldMap:{}, prevFoldHand:0, bounceHand:0, confettiHand:0,
-      /* 极简第二步：手牌「盖牌」本地防窥开关——纯本端呈现（自己的牌翻回牌背），
-         不进 view、不发消息、不改引擎 seen；新一局与结算摊牌时自动失效 */
+       
+
       coverMine:false,
-      /* v7.1.1：自己手牌已在本人视角亮开的局号（比牌亮明后登记）——
-         本局内保持亮开不翻回，纯本端呈现，不进 view、不发消息 */
+       
+
       myRevealedHand:0,
-      /* 本轮：比牌首次可用提示动效去重（cmpCueKey 已播提示的局号键 / cmpCueT0
-         提示起始时刻，重绘续播用），纯本端呈现，不进 view、不发消息 */
+       
+
       cmpCueKey:'', cmpCueT0:0,
-      /* v7.2.0 联机功能包：swapMode 本端选座态 / swapPending 房主待确认换座 /
-         specJoinPending 房主待批准入座申请 / bannedTokens 被踢封禁 / roomHostName 回房卡片用 */
+       
+
+
+
+
+      crownSeat:-1, crownHand:-1, crownBornAt:0, crownLeaving:null, streakMap:null,
+       
+
       swapMode:false, swapPending:null, specJoinPending:null, bannedTokens:{}, roomHostName:'', fromRoomCard:false,
     };
+     
+
+
+    function archiveSeatLedger(p){
+      if(!p || p.id==='host') return;
+      const totalBuyIn = p.totalBuyIn != null ? p.totalBuyIn : (p.chips||0);
+      const net = (p.chips||0) - totalBuyIn;
+      if(!((Game.E && (Game.E.handsPlayed||0) > 0) || net !== 0 || p.debt || p.rebuyCount)) return;
+      if(!Array.isArray(Game.leftLedger)) Game.leftLedger = [];
+      Game.leftLedger.push({ name:p.name, color:p.color || null, isAI:!!p.isAI, spectator:false,
+        totalBuyIn, rebuyCount:p.rebuyCount||0, debt:p.debt||0, chips:p.chips||0, net, left:true });
+    }
+    function hostLedgerRows(){
+      const rows = (Array.isArray(Game.leftLedger) ? Game.leftLedger : []).map(r=>({ ...r }));
+      Object.values(Game.spectators || {}).forEach(sp=>{
+        if(sp && sp.bank) rows.push({ name:sp.name, color:sp.color || null, isAI:false, spectator:true,
+          totalBuyIn:sp.bank.totalBuyIn, rebuyCount:sp.bank.rebuyCount||0, debt:sp.bank.debt||0,
+          chips:sp.bank.chips, net:(sp.bank.chips||0) - (sp.bank.totalBuyIn||0), left:false });
+      });
+      return rows;
+    }
     const REDUCED_MOTION_MQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     function reducedMotion(){ return !!(REDUCED_MOTION_MQ && REDUCED_MOTION_MQ.matches); }
-    /* 呈现倍率：仪式速度已固定为标准档（原「动画速度」设置删除）——常态恒 1；
-       只有系统减弱动效时为 0（瞬时落定），无障碍口径保留 */
+     
+
     function animScale(){
       return reducedMotion() ? 0 : 1;
     }
-    /* 回合计时金环配色（v5.8.1 香槟金）：金 → 橙 → 红随剩余秒数渐变，环即计时，
-       颜色由 JS 按秒写入 .fg 的 stroke（渲染与轻量 tick 共用同一口径） */
-    function ringColor(left){
-      return left > 13 ? '#ffd76a' : (left > 6 ? '#ffab2e' : '#ff5a4d'); // v5.8.1 香槟金环：常态金、临近转橙、最后 6 秒红
+    /* v7.5.42 发牌静默窗：发牌音序列（洗牌至约 345ms、逐张发牌至参局人数×240ms）
+       结束前不播首个行动音。AI 首动延迟到发牌落定（思考时间照常计，只补差额，
+       不拖节奏）；真人抢先行动不拦动作、只把声音/飞筹延到窗后，避免与发牌声重叠。
+       窗口由 renderGame 新局发牌处按实际参局人数写入 Game.dealSoundUntil。 */
+    function dealQuietLeft(){ return Math.max(0, (Game.dealSoundUntil || 0) - Date.now()); }
+    function afterDealQuiet(fn){
+      const left = dealQuietLeft();
+      if(left <= 0){ fn(); return; }
+      setTimeout(()=>afterDealQuiet(fn), left + 40);
     }
-    /* 全屏金门槛（清单第 1 条）：只有豹子 / 顺金两种稀有牌型够格；判定只读本端 view
-       里可见的赢家牌型标签——闷牌独赢未亮牌时他人端标签为空，天然不触发、不泄密 */
+     
+
+    function ringColor(left){
+      return left > 13 ? '#ffd76a' : (left > 6 ? '#ffab2e' : '#ff5a4d'); 
+    }
+     
+
     function isRareLabel(lbl){ return lbl === '豹子' || lbl === '顺金'; }
     function goldFlash(){
       const el = $('#gold-flash'); if(!el || reducedMotion()) return;
       el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
       setTimeout(()=>{ el.classList.remove('go'); }, 1800);
     }
-    /* 稀有赢牌庆祝（全屏金 + 深和弦 + 重震动）：返回 true 表示已按稀有档庆祝，
-       调用方不再叠普通庆祝；普通赢牌仍走 celebrate + collectPot 的 1–2 秒档 */
+     
+
     function rareCelebrate(view){
       if(!view || view.winner < 0) return false;
       const w = view.players[view.winner];
       if(!w || !isRareLabel(w.handLabel)) return false;
       goldFlash();
-      AudioFX.rareChord();
+      const meR = view.players[view.you];
+      const iLoseR = !!(meR && meR.inHand && view.you!==view.winner
+        && (!meR.folded || (view.lastCompare && view.lastCompare.loser===view.you)));
+      if(iLoseR) AudioFX.lose(); else AudioFX.rareChord(); 
       Haptics.play('heavy');
       return true;
     }
     async function keepAwake(){ try{ if(navigator.wakeLock && !Game.wakeLock){ Game.wakeLock = await navigator.wakeLock.request('screen'); Game.wakeLock.addEventListener('release', ()=>{ Game.wakeLock=null; }); } }catch(e){} }
-    const MAX_SEATS = 8;   // 联机座位上限（v5.3.0 由 6 升 8；单机仍 1+5 AI）
+    const MAX_SEATS = 8;   
     const SLOT_POS = {
       2:[[50,86],[50,14]],
       3:[[50,86],[14,40],[86,40]],
@@ -84,28 +124,28 @@
       7:[[50,86],[9,66],[12,37],[30,15],[70,15],[88,37],[91,66]],
       8:[[50,86],[9.5,70],[8.5,43],[21,17],[50,12],[79,17],[91.5,43],[90.5,70]],
     };
-    /* 竖屏座位坐标（历轮呼吸感再分配）：左右列内收至 18.5/81.5、上排内座
-       22.5/77.5（5 人 24.5/75.5）、顶部 y 17~17.5、上排 y 23~24.5、左右列
-       y 下沉至 57~64.5、自己 y 81——座位与桌边留出一圈明确边距，上下行距
-       随牌桌拉高（CSS 竖屏宽高比 1/1.22）等比拉开，座位与底池托盘的间隙
-       同步变大。桌面 SLOT_POS 一字不动 */
+     
+
+
+
+
     const SLOT_POS_M = {
       2:[[50,84],[50,17]],
       3:[[50,84],[16.5,42],[83.5,42]],
       4:[[50,84],[16.5,58],[50,17],[83.5,58]],
       5:[[50,84],[16.5,60],[20.5,23],[79.5,23],[83.5,60]],
       6:[[50,84],[15,61.5],[18,24],[50,15.5],[82,24],[85,61.5]],
-      7:[[50,84],[13.5,72.5],[13.5,43.5],[27,15.5],[73,15.5],[86.5,43.5],[86.5,72.5]], // v7.3.4 整体单元行距均分+气泡槽，左右镜像
-      8:[[50,84.5],[13,75],[13,46],[16.5,17.5],[50,11.5],[83.5,17.5],[87,46],[87,75]], // v7.3.4 按三件套整体包围盒排：侧排46/下排75 行距均分，单元间留整格气泡槽，左右镜像
+      7:[[50,84],[13.5,72.5],[13.5,43.5],[27,15.5],[73,15.5],[86.5,43.5],[86.5,72.5]], 
+      8:[[50,84.5],[13,75],[13,46],[16.5,17.5],[50,11.5],[83.5,17.5],[87,46],[87,75]], 
     };
-    const SLOT_POS_L = { // v6.9.5 横屏座位坐标均匀化(左右镜像对称,纵向内收防裁切)
+    const SLOT_POS_L = { 
       2:[[50,78],[50,22]],3:[[50,78],[13,45],[87,45]],4:[[50,78],[11,54],[50,22],[89,54]],
       5:[[50,78],[10,60],[21,25],[79,25],[90,60]],6:[[50,79],[10,62],[20,26],[50,21],[80,26],[90,62]],
-      7:[[50,82],[8,74],[6.5,42],[25,16],[75,16],[93.5,42],[92,74]],8:[[50,82],[8,74],[6,42],[22,16],[50,13],[78,16],[94,42],[92,74]] }; // v7.3.0 横屏 7-8 纵向拉开零重叠
+      7:[[50,82],[8,74],[6.5,42],[25,16],[75,16],[93.5,42],[92,74]],8:[[50,82],[8,74],[6,42],[22,16],[50,13],[78,16],[94,42],[92,74]] }; 
     function slotPos(n){
       const t = Math.max(2, Math.min(MAX_SEATS, n));
       const portrait = window.innerHeight >= window.innerWidth;
-      if(!portrait && window.innerHeight <= 500) return SLOT_POS_L[t] || SLOT_POS_L[MAX_SEATS]; // v6.7.0 横屏适配
+      if(!portrait && window.innerHeight <= 500) return SLOT_POS_L[t] || SLOT_POS_L[MAX_SEATS]; 
       return ((window.innerWidth <= 640 || (portrait && window.innerWidth <= 1024)) ? SLOT_POS_M[t] : SLOT_POS[t]) || SLOT_POS[MAX_SEATS];
     }
     function cardHTML(c, extra){
@@ -118,28 +158,38 @@
     }
     function backHTML(extra){ return `<div class="pcard ${extra||''}"><div class="back"></div></div>`; }
     function myFlipHTML(cards, seen, keyRanks, duelFlipped){
+      /* v7.5.46 揭示时间轴：窗口内（含发牌静默等待期）每次重建都按
+         startAt+i*错峰-Date.now() 给 animation-delay（可为负=续播），
+         flipped 类同时带上（动画 fill 覆盖 transform、比牌计划据此
+         不重复翻我；动画结束/被清理后靠 flipped 落定 180°）。 */
+      const ra = (seen && Game.myRevealAnim && Game.view
+        && Game.myRevealAnim.handId===Game.view.handId && !reducedMotion()) ? Game.myRevealAnim : null;
+      const raLive = !!(ra && Date.now() < ra.startAt + (ra.kind==='look' ? 680+720 : 140+950) + 400);
       const faces = cards.map((c, i)=>{
         const red = RED_SUITS.has(c.s);
-        const flipped = (seen&&Game.prevMySeen) || !!(duelFlipped && duelFlipped.has(i));
-        /* v6.9.8 未看牌不入 DOM：未揭示（没看牌、比牌队列还没翻到这一张）时
-           牌面只摆空壳——点数/花色文本与花色 class 一律不写进 DOM，读屏、
-           页面文本提取、查看源码都拿不到闷牌牌面。看牌动作触发重渲染时
-           seen 转真，牌面随翻转动画同帧落位；比牌逐张翻同理（duelFlipped
-           记下的已翻张数在重渲染时带牌面，未翻的仍是空壳）。 */
+        const flipped = (seen&&Game.prevMySeen) || raLive || !!(duelFlipped && duelFlipped.has(i));
+        const raDelay = raLive ? Math.round(ra.startAt + i*(ra.kind==='look' ? 340 : 70) - Date.now()) : 0;
+        const raCls = raLive ? ' sheen my-reveal-anim' + (ra.kind==='look' ? ' look-flip' : '') : '';
+        const raStyle = raLive ? ` style="animation-delay:${raDelay}ms;--look-delay:${raDelay}ms"` : '';
+         
+
+
+
+
         const showFace = !!seen || !!(duelFlipped && duelFlipped.has(i));
         const face = showFace ? `<div class="face ${red?'red':'blk'} s${c.s}">
             <span class="corner tl"><span class="rk">${rankTxt(c.r)}</span><span class="st">${SUITS[c.s]}</span></span>
             <span class="pip">${SUITS[c.s]}</span>
             <span class="corner br"><span class="rk">${rankTxt(c.r)}</span><span class="st">${SUITS[c.s]}</span></span>
           </div>` : '<div class="face" aria-hidden="true"></div>';
-        return `<div class="pcard flip-wrap${showFace&&keyRanks&&keyRanks.has(c.r)?' key':''}"><div class="flip-inner my-flip${flipped?' flipped':''}" data-flip>
+        return `<div class="pcard flip-wrap${showFace&&keyRanks&&keyRanks.has(c.r)?' key':''}"><div class="flip-inner my-flip${flipped?' flipped':''}${raCls}" data-flip${raStyle}>
           <div class="back"></div>
           ${face}</div></div>`;
       }).join('');
       return faces;
     }
-    /* 座位手牌翻牌结构（比牌两段揭示的第二段）：座位翻牌骨架，
-       尺寸随座位 .pcard 阶梯，翻转约 0.4s（.seat-flip），无额外光效 */
+     
+
     function seatFlipHTML(c, flipped, extra){
       const red = RED_SUITS.has(c.s);
       return `<div class="pcard flip-wrap ${extra||''}"><div class="flip-inner seat-flip${flipped?' flipped':''}">
@@ -150,12 +200,12 @@
           <span class="corner br"><span class="rk">${rankTxt(c.r)}</span><span class="st">${SUITS[c.s]}</span></span>
         </div></div></div>`;
     }
-    /* v6.9.7 比牌逐张翻牌状态：进行中（未落定）的对决把已翻过的牌记在 duel.flipped
-       （'座位:牌序'）。座位渲染据此决定该张是否已翻——队列驱动的牌初始不翻，
-       由 duelFlip 逐张加 .flipped，过渡才真正从牌背转到牌面（v6.8.5–v6.9.6 渲染时
-       直接给 flipAnimated 加 flipped，座位牌一出现就是正面，逐张起翻根本没播）。
-       不在队列里的牌（迟到比牌 / 无对决）沿用旧口径：flipAnimated 直接亮出，
-       迟到比牌保持未翻、交给 renderGame 末尾统一补翻 */
+     
+
+
+
+
+
     function duelCardFlipped(seatIdx, i){
       const d = Game.duel;
       return !!(d && !d.settled && d.flipped && d.flipped.has(seatIdx + ':' + i));
@@ -179,46 +229,66 @@
       if(!inQueue) return true;
       return duelCardFlipped(seatIdx, i);
     }
-    /* 座位牌面遮蔽门（比牌两段揭示）：当前比牌的双方座位——判定落定前
-       保持牌背（翻开拍前，哪怕本端 view 已因 revealedTo 拿到牌面也
-       不许座位抢先亮）；判定同拍翻开确认（shown && !done 不遮蔽）；对决
-       落定后（非决胜）翻回牌背。决胜比牌判定后不再遮蔽，保持亮开直接
-       进结算揭示。本局内打完一场比牌的双方座位记入 seatMucked，其后
-       （哪怕又起了别人的比牌）仍保持牌背，直到本人再被卷入新比牌并
-       走到判定。其余座位一律返回 false——它们本就无牌面通道（view 里
-       cards 为 null），全程牌背，隐私口径与改前完全一致。
-       结算摊牌优先（本轮）：本局已结束（phase==='ended'）时以结算
-       口径为准双向判定——buildView 已下发 cards 的座位，桌上座位手牌
-       与结算页同一口径摊开、牌型标签同步显示，优先于 seatMucked（修
-       「打到轮次上限摊牌时，先前比过牌的两家被 seatMucked 盖住、只有
-       结算页摊开」的口子）；cards 未下发的座位一律遮蔽——弃牌者与闷牌
-       独赢未亮牌的赢家照样扣着（hideOwn 不动）。唯一例外是正在进行的
-       对决仪式：决胜比牌引擎先落定 phase、仪式随后走完，判定未落定前
-       （sr 未 done）两段揭示口径优先，结算摊牌不得抢跑 */
-    /* 比牌败方弃牌态扣留（v5.5.3）：以 seatReveal 登记为准（座位构建前已登记），
-       不能只看 duel——对决对象在座位渲染之后才创建，第一帧会漏。
-       迟到比牌（登记即 shown、无仪式）不扣留 */
+     
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+     
+
+
     function compareFoldHold(view, seatIdx){
       const sr = Game.seatReveal;
       return !!(sr && sr.handId===view.handId && !sr.done && !sr.late && (seatIdx===sr.a || seatIdx===sr.b));
     }
-    /* 决胜结局扣留门（v5.9.2）：决胜比牌仪式未落定（sr.done 前、非迟到）时，
-       一切结局呈现扣留——底池「已结束」文案/settled 收托盘/圈点全亮、赢家
-       金辉与轻跳、赢家筹码暴涨、记录日志胜负行、总结算偷看，全部等
-       duelFinish 落定同拍公布；判定拍只放判定药丸与胜负光效。
-       以 seatReveal 登记为准（座位构建前已登记），第一帧不漏（v5.5.3 教训） */
+     
+
+
+
+
     function outcomeHold(view){
+      if(view && view.outcomePending) return true; 
       const sr = Game.seatReveal;
       return !!(view && view.phase==='ended' && sr && sr.final && sr.handId===view.handId && !sr.done && !sr.late);
+    }
+     
+
+
+
+
+    function scrubOutcomeView(view){
+      const v = view, lc = v.lastCompare || {};
+      v.outcomePending = true;
+      v.winner = -1; v.winnerSeats = []; v.potResults = null; v.joyMoney = null;
+      v.winLabel = ''; v.centerMsg = '';
+      v.lastCompare = { a:lc.a, b:lc.b, loser:-1, seq:lc.seq, at:lc.at, cost:lc.cost, final:true };
+      v.log = (v.log || []).filter(t=>!/赢得底池|收喜钱|平分底池/.test(t));
+      v.players.forEach((p,i)=>{
+        p.chips = Math.max(0, (p.chips|0) - (p.potWon|0) - (p.joyNet|0));
+        p.potWon = 0; p.joyNet = 0; p.handLabel = '';
+        if(i===lc.a || i===lc.b){ p.folded = false; p.outByCompare = false; p.lastAction = '比牌'; }
+      });
+      return v;
     }
     function seatFaceBlocked(view, seatIdx){
       const sr = Game.seatReveal;
       const inDuel = !!(sr && sr.handId===view.handId && (seatIdx===sr.a || seatIdx===sr.b));
-      // 对决仪式未落定：判定前牌背、判定同拍翻开——与改前逐项等价，
-      // 且优先于下方结算摊牌（决胜比牌 phase 已 ended 也不提前摊开）
+      
+      
       if(inDuel && !sr.done) return !sr.shown;
-      // 结算摊牌：以 cards 是否下发为准双向判定——公开才摊开，未公开
-      //（弃牌、闷牌独赢未亮牌）一律遮蔽；公开分支盖过 seatMucked
+      
+      
       if(view.phase==='ended'){
         const p = view.players[seatIdx];
         return !(p && p.cards);
@@ -233,14 +303,14 @@
       if(amt>=500) return ['c500','500']; if(amt>=100) return ['c100','100'];
       if(amt>=50) return ['c50','50']; if(amt>=20) return ['c20','20']; return ['c10','10'];
     }
-    /* v7.1.6 已下药丸静态极简筹码图标：全金额同款，不随已下变化 */
-    /* v7.4.11 已下药丸小图标与结算页底池总额前同款 coin 线性图标 */
+     
+     
     const BET_COIN_HTML = '<svg class="ic sm bet-coin" aria-hidden="true"><use href="#i-coin"/></svg>';
-    /* 面额拆分（飞筹动画用）：把一笔金额按 500/100/50/20/10 贪心拆成筹码，
-       从大到小排列，面额之和恒等于金额本身。余数 1–9（自定义底注）单独一枚
-       印实际余数、配色 c10；金额小于 10 就一枚印实际金额；金额 ≤0 返回空数组。
-       枚数封顶 8：超过时反复把最小的两枚合并成一枚（印合并后的和、配色按
-       chipFor(和)），大额底池也不拖节奏，总额始终精确。 */
+     
+
+
+
+
     function decomposeChips(amount){
       let rest = Math.round(Number(amount) || 0);
       if(rest <= 0) return [];
@@ -254,24 +324,53 @@
       return vals.sort((a,b)=>b-a)
         .map(v=>({ cls: v<10 ? 'c10' : chipFor(v)[0], txt:String(v) }));
     }
-    /* v5.8.1 筹码堆：按面额成列堆叠（每列至多 4 枚、顶枚印面额），
-       纯视觉不记账——金额恒以底池数字为准；列数 ≤5、高度封顶不撑桌心 */
-    function potChipsHTML(pot){
+     
+
+
+
+
+
+
+
+    function potChipsHTML(pot, ante){
+      pot = Math.round(Number(pot) || 0);
       if(pot<=0) return '';
-      let rest=pot; const cols=[];
-      [500,100,50,20,10].forEach(v=>{
-        let n=0; while(rest>=v){ rest-=v; n++; }
-        if(n>0) cols.push({ v, n:Math.min(4,n), cls:chipFor(v)[0] });
+      const DENOMS = [
+        { v:10000, cls:'c10000', txt:'10k' }, { v:5000, cls:'c5000', txt:'5k' },
+        { v:1000, cls:'c1000', txt:'1k' },
+        { v:500, cls:'c500', txt:'500' }, { v:100, cls:'c100', txt:'100' },
+        { v:50, cls:'c50', txt:'50' }, { v:20, cls:'c20', txt:'20' },
+        { v:10, cls:'c10', txt:'10' },
+      ];
+      let rest = pot; const cols = [];
+      DENOMS.forEach(d=>{
+        const n = Math.floor(rest / d.v);
+        if(n>0){ cols.push({ v:d.v, n, cls:d.cls, txt:d.txt }); rest -= n * d.v; }
       });
-      return cols.map(c=>{
+      if(rest > 0) cols.push({ v:rest, n:1, cls:'c10', txt:String(rest) });
+       
+
+      const ratio = pot / (ante || 10);
+      const step = ratio < 12 ? 2 : ratio < 30 ? 2.6 : ratio < 80 ? 3.2 : 3.8;
+       
+      const stacks = [];
+      cols.forEach(c=>{ let left = c.n;
+        while(left > 0){ const take = Math.min(4, left);
+          stacks.push({ v:c.v, n:take, cls:c.cls, txt:c.txt }); left -= take; } });
+      const w = stacks.length <= 5 ? 22 : stacks.length === 6 ? 20
+        : stacks.length === 7 ? 18 : stacks.length === 8 ? 16
+        : stacks.length === 9 ? 15 : 13;
+      const fs = w >= 22 ? 9 : w >= 20 ? 8.5 : w >= 18 ? 8 : w >= 15 ? 7.5 : 7;
+      return stacks.map(c=>{
         let chips='';
-        for(let i=0;i<c.n;i++) chips += `<span class="chip sm ${c.cls}${String(c.v).length>=3?' d3':''}" style="bottom:${i*3}px;z-index:${i}">${i===c.n-1?c.v:''}</span>`;
-        return `<span class="chip-stack" aria-hidden="true">${chips}</span>`;
+        for(let i=0;i<c.n;i++)
+          chips += `<span class="chip sm ${c.cls}${c.txt.length>=3?' d3':''}" data-v="${c.v}" style="bottom:${(i*step).toFixed(1)}px;z-index:${i};width:${w}px;height:${w}px;font-size:${c.txt.length>=3 ? Math.max(5.5, fs-1.5) : fs}px">${i===c.n-1?c.txt:''}</span>`;
+        return `<span class="chip-stack" data-v="${c.v}" data-n="${c.n}" style="width:${w}px" aria-hidden="true">${chips}</span>`;
       }).join('');
     }
-    /* 底池数字逐位滚动（v7.0.5 number-flow 手法）：每位独立列翻滚，
-       增向上/减向下（含进位借位续滚）；新一局首帧与减弱动效直接落定，
-       连续变化合并到最新目标不排队。aria 由调用方报最终值 */
+     
+
+
     let potShownVal = null;
     function setPotDisplay(el, to){
       if(potShownVal === to && el.querySelector('.roll-num')) return;
@@ -280,35 +379,65 @@
       el.innerHTML = rollNumHTML('pot', String(to));
       applyRollAnimations(el);
     }
-    /* 视角锚点（v3.13 观战跟随）：座位旋转只认锚点——普通玩家锚点恒为自己（view.you），
-       观战者默认锚点 -1（全景，与旧版一致），跟随某座位时锚点换成该座位，牌桌随之旋转
-       到以其为底部主视角。锚点只参与几何排布（disp / 聚光方向 / 箭头坐标），不参与任何
-       数据裁剪：观战 view 里所有未公开底牌本就为 null，跟随谁都拿不到多一张牌面，
-       被跟随者的牌在结算公开前与第三方完全一致地保密。 */
+     
+
+
+
+
     function viewAnchor(view){
       if(Game.spectating && Game.followSeat >= 0 && view && Game.followSeat < view.players.length) return Game.followSeat;
       return view ? view.you : 0;
     }
+     
+
+
+
+    function crownStateFor(view, seatIdx){
+      const now = Date.now();
+      if(Game.crownSeat===seatIdx && view.handId<=Game.crownHand+1)
+        return (now-(Game.crownBornAt||0)<480 && !reducedMotion()) ? 'in' : 'still';
+      const lv = Game.crownLeaving;
+      if(lv && lv.seat===seatIdx && now-lv.since<320 && !reducedMotion()) return 'out';
+      return '';
+    }
+    function crownHTMLFor(view, seatIdx){
+      const st = crownStateFor(view, seatIdx);
+      if(!st) return '';
+      const age = st==='in' ? Date.now()-(Game.crownBornAt||0)
+        : st==='out' ? Date.now()-Game.crownLeaving.since : 0;
+      const cls = st==='in' ? 'crown-in' : st==='out' ? 'crown-out' : 'no-anim';
+      const style = st==='still' ? '' : ' style="animation-delay:' + (-Math.max(0, age)) + 'ms"';
+      return '<span class="crown-badge ' + cls + '"' + style + ' aria-hidden="true">👑</span>';
+    }
+     
+
+    function crownExpireCheck(view){
+      if(Game.crownSeat>=0 && view.handId>Game.crownHand+1){
+        if(!reducedMotion()) Game.crownLeaving = { seat:Game.crownSeat, since:Date.now() };
+        Game.crownSeat = -1; Game.crownBornAt = 0;
+      }
+      if(Game.crownLeaving && Date.now()-Game.crownLeaving.since>=340) Game.crownLeaving = null;
+    }
     function renderGame(view){
-      // 武装选人只在「轮到我」时有效：回合被外部推进（房主超时弃牌等）时静默撤防
+      
       if(Game.cmpArm && !(view.phase==='playing' && view.turn===view.you)) cancelArmSilent();
       Game.view = view;
-      Game.uiPhase = uiPhaseOf(view); gameStore.set({ view, uiPhase: Game.uiPhase });
+      crownExpireCheck(view); 
       Game.lastViewSig = viewSig(view);
       const table = $('#table');
       table.classList.toggle('in-play', view.phase==='playing');
       table.querySelectorAll('.seat').forEach(el=>el.remove());
       const n = view.players.length;
-      table.dataset.seats = n;   // 7-8 人时 CSS 收一档座位舱保呼吸感
+      table.dataset.seats = n;   
       const pos = slotPos(n);
       const anchor = viewAnchor(view);
       const isNewHand = view.handId !== Game.lastHandRendered;
-      if(isNewHand){ Game.prevMySeen = false; potShownVal = null; Game.potCollectUntil = 0; clearTimeout(Game.potSettleTimer); Game.potSettleTimer = null; hideCompareBannerForNewHand(); hideResultStrip(); Game.coverMine = false; }
-      if(view.phase==='ended') Game.coverMine = false; // 结算摊牌口径优先，本地盖牌自动失效
-      /* 座位两段揭示登记（本轮）：新比牌一出现先登记、先于座位构建——
-         判定前双方座位手牌一律牌背（见 seatFaceBlocked），判定同拍才翻开
-         确认。迟到比牌（>8s、不起对决仪式）信息早已落地，登记即 shown，
-         不补仪式、座位按常态呈现 */
+      if(isNewHand){ clearNearHandToast(); Game.prevMySeen = false; Game.myRevealAnim = null;   potShownVal = null; Game.potCollectUntil = 0; clearTimeout(Game.potSettleTimer); Game.potSettleTimer = null; hideCompareBannerForNewHand(); hideResultStrip(); Game.coverMine = false; }
+      if(view.phase==='ended') Game.coverMine = false; 
+       
+
+
+
       if(view.handId !== Game.seatRevealHand){
         Game.seatRevealHand = view.handId;
         Game.seatReveal = null;
@@ -324,31 +453,82 @@
             done:false, flipAnimated:false };
         }
       } else if(!view.lastCompare){ Game.seatReveal = null; }
-      /* v7.1.1 自己牌亮开登记：比牌翻开拍（sr.shown）本人参战且牌面
-         已在本人视角亮明——已看牌 / 闷牌败方（出局亮明）/ 决胜亮明
-         （含闷牌决胜赢家）——登记局号，本局内保持亮开不翻回；
-         非决胜闷牌赢家全程遮蔽、从未亮开，不登记（仍扣着等亮牌） */
+       
+
+
+
       { const srR = Game.seatReveal, meR = view.you>=0 ? view.players[view.you] : null;
         if(srR && srR.handId===view.handId && srR.shown && meR
           && (view.you===srR.a || view.you===srR.b)
           && (meR.seen || srR.loser===view.you || srR.final))
           Game.myRevealedHand = view.handId; }
+       
+
+
+
+
+
+
+      const meLookP = view.you>=0 ? view.players[view.you] : null;
+      const srLook = Game.seatReveal;
+      const lookRevealNow = !!(meLookP && view.phase==='playing' && meLookP.seen
+        && !Game.prevMySeen && !Game.coverMine
+        && !(srLook && srLook.handId===view.handId && (view.you===srLook.a || view.you===srLook.b)));
+      /* v7.5.46 我的揭示判定提前到座位循环前（原在循环后）：时间轴须在
+         myFlipHTML 生成 HTML 时就存在，重建才能续播。判定口径不变。 */
+      const myP0 = view.players[view.you];
+      const srMine = Game.seatReveal;
+      const mySeatConfirm = !!(srMine && srMine.handId===view.handId && srMine.shown && !srMine.done
+        && (view.you===srMine.a || view.you===srMine.b)
+        && (myP0 && (myP0.seen || srMine.loser===view.you || srMine.final)));
+      const myHiddenWin = !!(view.phase==='ended' && view.wonByFolds && view.winner===view.you && !view.winnerShown && myP0 && !myP0.seen && !myCardsStayUp({ revealedHand:Game.myRevealedHand, handId:view.handId, coverMine:Game.coverMine }));
+      const myRevealedNow = !!(myP0 && !Game.coverMine && (myP0.seen || mySeatConfirm || myCardsStayUp({ revealedHand:Game.myRevealedHand, handId:view.handId, coverMine:Game.coverMine }) || (view.phase==='ended' && !myHiddenWin && !outcomeHold(view))));
+      const duelDrivesMine = !!(Game.duel && !Game.duel.settled && srMine && srMine.handId===view.handId
+        && srMine.shown && !srMine.done && srMine.flipAnimated
+        && (view.you===srMine.a || view.you===srMine.b)
+        && Game.duel.flipQueue && Game.duel.flipQueue.some(f=>f.seat===view.you));
+      const revealKind = lookRevealNow ? 'look'
+        : (myRevealedNow && !Game.prevMySeen && !duelDrivesMine ? 'generic' : null);
+      let revealAnimNew = null;
+      if(revealKind && !reducedMotion()){
+        /* 发牌静默窗：新局首帧 seen 时 dealSoundUntil 要到座位循环后才写，
+           这里按参局人数预测同值，保证动画起点与声音同源对齐。 */
+        let dq = dealQuietLeft();
+        if(isNewHand && view.phase==='playing'){
+          const dealN = view.players.filter(q=>q.inHand && q.cardCount>0).length;
+          dq = Math.max(dq, Math.max(345, Math.round(dealN * 240 * animScale())));
+        }
+        /* look：声音在起点+268+i*340（常态即点击后 300+i*340，与旧
+           flipBase 一致；发牌中点击则动画与声音一起等静默窗，不脱节）。
+           generic：声音在起点-32（常态即时、发牌中为静默窗后 40ms）。 */
+        const startDelay = revealKind==='look'
+          ? 32 + Math.max(0, dq + 40 - 300)
+          : 32 + (dq > 0 ? dq + 40 : 0);
+        revealAnimNew = { handId:view.handId, kind:revealKind, startAt:Date.now() + startDelay };
+        Game.myRevealAnim = revealAnimNew;
+        if(revealKind==='look'){
+          Game.lookFlipHand = view.handId;
+          Game.lookFlipUntil = revealAnimNew.startAt + 1088;
+        }
+      }
+      const lookLabelHold = !!(view.phase==='playing' && Game.lookFlipHand===view.handId
+        && Date.now() < (Game.lookFlipUntil || 0));
       const tr = table.getBoundingClientRect();
       view.players.forEach((p, seatIdx)=>{
         const disp = (seatIdx - anchor + n) % n;
         const [x,y] = pos[disp] || [50,50];
         const posCls = (y<=26 ? ' pos-top' + (x<40 ? ' pos-tl' : (x>60 ? ' pos-tr' : ' pos-tc')) : (y>=76 ? ' pos-bottom' : (x<50 ? ' pos-left' : ' pos-right')))
-          + (x<25 ? ' pos-edge-l' : (x>75 ? ' pos-edge-r' : '')); // v7.0.4 贴边座位名牌内移防出屏
+          + (x<25 ? ' pos-edge-l' : (x>75 ? ' pos-edge-r' : '')); 
         const seat = document.createElement('div');
         const isMeSeat = view.you>=0 && seatIdx===view.you;
         const isFollowed = Game.spectating && seatIdx===Game.followSeat;
-        /* 武装选人态：可比座位 cmp-eligible（抬起发光）、
-           其余在局座位 cmp-ineligible（暗至 40%）；资格按座位号判定，与视角锚点无关 */
+         
+
         const armCls = Game.cmpArm ? (cmpEligible(view, seatIdx)
           ? ' cmp-eligible'
           : (p.inHand && !isMeSeat ? ' cmp-ineligible' : '')) : '';
-        /* 比牌仪式未落定前参战座位不提前显弃牌态（v5.5.1）：状态/变暗/气泡
-           全部等 duelFinish 落定后同拍翻转，与判定公布同序 */
+         
+
         const foldHold = compareFoldHold(view, seatIdx);
         seat.className = 'seat' + posCls + (isMeSeat?' me':'') + (isFollowed?' followed':'') + (p.folded&&p.inHand&&!foldHold?' folded':'') +
           (view.turn===seatIdx && view.phase==='playing' ? ' turn':'') +
@@ -356,22 +536,26 @@
           (view.phase==='ended' && view.winnerShown && seatIdx===view.winner ? ' hand-shown':'') + armCls +
           (Game.speakingSeats && Game.speakingSeats.has(seatIdx) ? ' speaking':'') +
           (Game.propArm ? (' prop-pick ' + (p.inHand ? 'prop-eligible' : 'prop-ineligible')) : '') +
-          /* v7.2.5 整座轮转飞行期间目标座整座隐藏（重渲染同口径，防重影） */
+           
+
+          ((Game.streakMap && (Game.streakMap[seatIdx]||0)>=3) ? ' streak-fire' : '') +
+          ((p.handLabel==='豹子' && view.phase==='ended' && !outcomeHold(view)) ? ' leopard-glow' : '') +
+           
           ((Game.swapAnimTargets && Game.swapAnimTargets.has(seatIdx) && Date.now() < Game.swapAnimUntil) ? ' swap-hidden' : '');
         seat.style.left = x+'%'; seat.style.top = y+'%';
         seat.dataset.seat = seatIdx;
-        /* v7.3.6 换座落位交叉淡化抗重渲染：淡化窗内座位被重建时
-           新座位直接带当前 --swap-reveal 透明度，不全显与克隆叠亮闪烁 */
+         
+
         if(Game.swapRevealSet && Game.swapRevealSet.has(seatIdx)){
           seat.classList.add('swap-reveal');
           seat.style.setProperty('--swap-reveal', String(Game.swapRevealVal || 0));
         }
         if(Game.swapMode && seatIdx!==view.you){ seat.classList.add('swap-pick');
-          seat.addEventListener('click', ()=>{ onSwapPick(seatIdx); }); }
+          seat.addEventListener('pointerdown', e=>e.preventDefault()); seat.addEventListener('mousedown', e=>e.preventDefault()); seat.addEventListener('click', ()=>{ onSwapPick(seatIdx); }); }
         let cards = '';
-        /* 座位两段揭示门：本座是当前比牌双方且判定未落定（或落定后已
-           翻回）时座位手牌保持牌背——翻开拍才逐张翻座位
-           手牌确认；srSeat 标记本座正处在「已判定、未落定」的确认窗 */
+         
+
+
         const faceBlocked = seatFaceBlocked(view, seatIdx);
         const srGlow = (Game.seatReveal && Game.seatReveal.handId===view.handId && Game.seatReveal.verdict
           && (seatIdx===Game.seatReveal.a || seatIdx===Game.seatReveal.b) && seatIdx!==Game.seatReveal.loser && Game.seatReveal.glow)
@@ -380,29 +564,29 @@
           && (seatIdx===Game.seatReveal.a || seatIdx===Game.seatReveal.b));
         if(p.inHand && p.cardCount>0){
           if(isMeSeat && p.cards){
-            // 闷牌赢家未自愿亮牌时，连赢家本人也先不翻开自己的牌——点「亮牌」后才同步看到
-            // （v5.0.1：不再限「靠弃牌独赢」，赢下决胜比牌 / 封顶摊牌的闷牌赢家同样先盖着）
-            /* v7.1.1 自己牌亮开不翻回：比牌中已在本人视角亮明（登记
-               myRevealedHand）后，无论输赢本局保持亮开——hideOwn 不再
-               把决胜闷赢的牌翻回牌背等点亮牌再翻一次；从未亮开过的
-               闷牌赢家（靠弃牌独赢）hideOwn 照旧扣着 */
+            
+            
+             
+
+
+
             const stayUp = myCardsStayUp({ revealedHand:Game.myRevealedHand, handId:view.handId, coverMine:Game.coverMine });
             const hideOwn = view.phase==='ended' && view.wonByFolds && !view.winnerShown && view.winner===view.you && !p.seen && !stayUp;
-            // 自己闷牌比牌时座位手牌不翻开确认（本轮修，与座位手牌同一遮蔽
-            // 口径）：非决胜闷牌赢家本人一手在判定拍保持牌背——seatConfirm
-            // 只对已看牌 / 败方 / 决胜亮明放行（决胜时牌面已在对决中亮明，
-            // v7.1.1 起确认窗与落定后都不再翻回）
+            
+            
+            
+            
             const seatConfirm = !!(srSeat && Game.seatReveal.shown && !Game.seatReveal.done && (p.seen || Game.seatReveal.loser===seatIdx || Game.seatReveal.final));
-            /* v6.9.7 比牌队列逐张翻：自己参战时已翻过的牌按 duel.flipped 逐张落位（初始不翻，
-               由 duelFlip 翻）；判定拍已不再属于确认窗口（!seatConfirm 且非已看牌）时按旧口径回落 */
+             
+
             const myDuelFlip = (Game.seatReveal && Game.seatReveal.verdict && !seatConfirm) ? null : duelSeatFlippedIdx(seatIdx);
             cards = myFlipHTML(p.cards, !hideOwn && !Game.coverMine && (p.seen || view.phase==='ended' || seatConfirm || stayUp), srGlow, myDuelFlip);
           } else if(p.cards){
             if(faceBlocked){
               cards = [0,1,2].map(()=>backHTML()).join('');
             } else if(srSeat && Game.seatReveal.shown && !Game.seatReveal.done){
-              // 判定同拍的座位确认翻开：原位快速翻转（约 .56s），无额外光效、不遮牌型标签/名牌/底池
-              // v6.9.7：逐张状态改由 duel.flipped 决定（队列里的牌初未翻，duelFlip 翻一张亮一张）
+              
+              
               cards = p.cards.map((c,i)=>seatFlipHTML(c, srSeatCardFlipped(seatIdx, i), srGlow&&srGlow.has(c.r)?'key':'')).join('');
             } else {
               const glow = (view.phase==='ended' && !outcomeHold(view) && winnerSeatsOf(view).includes(seatIdx)) ? 'win-glow' : (p.revealed ? 'reveal-glow' : '');
@@ -412,44 +596,45 @@
             cards = [0,1,2].map(()=>backHTML()).join('');
           }
           if(isNewHand){
-            // 发牌弧线起点 = 桌心托盘中心（50%, 47%）：牌堆已删除，牌自桌心发出
+            
             const dx = (0.5 - x/100) * tr.width, dy = (0.47 - y/100) * tr.height;
             seat.dataset.deal = '1'; seat.dataset.dx = dx; seat.dataset.dy = dy;
           }
         }
-        /* v7.0.7 用户定版：已下注药丸回到手牌与胶囊之间的间距居中
-           （静态极简筹码图标 + 已下数，v7.1.6 图标不随金额变化）；
-           已下为 0 不渲染，间距预留恒定、座位定高不变 */
+         
+
+
+        const betTxt = fmtPlateChips(p.totalBet);
         const betPill = plateBetText(p.totalBet)
-          ? `<div class="bet-pill" aria-hidden="true">${BET_COIN_HTML}<span class="static-num">${esc(fmtPlateChips(p.totalBet))}</span></div>` : '';
+          ? `<div class="bet-pill${betTxt.length>=5?' d5':(betTxt.length===4?' d4':'')}" aria-hidden="true">${BET_COIN_HTML}<span class="static-num">${esc(betTxt)}</span></div>` : '';
         const isRevealedCmp = disp!==0 && p.revealed && view.phase==='playing' && !faceBlocked;
         const isOffline = p.connected===false;
         const hasEventTag = isRevealedCmp || isOffline;
-        // 状态标签：看牌 / 闷牌 / 观战，复用同一 seat-mid 槽位，不新增行
-        // v7.0.7 用户定版：状态徽章（闷/看/弃/离/观）放胶囊右侧上下居中；庄家徽保留头像左上角
+        
+        
         const stateDot = isOffline ? '<span class="state-dot off">离</span>'
           : (p.inHand ? ((p.folded && !foldHold) ? '<span class="state-dot fold">弃</span>' : (p.seen ? '<span class="state-dot seen">看</span>' : '<span class="state-dot blind">闷</span>')) : (p.spectator ? '<span class="state-dot spec">观</span>' : ''));
-        /* 牌型标签（全桌统一）：凡本端有权看到该玩家牌型（自己看牌后 / 对我
-           比牌亮牌后 / 结算摊牌）一律用同一枚 .seat-hand-label 挂在手牌上方；
-           handLabel 只在 view 裁剪为「本端可见」时才非空，观战与第三方天然
-           为空——标签不新增任何信息通道，不泄露未公开底牌 */
-        /* 自己座位的标签多一条临时通道：本人参战比牌且座位确认窗开着（判定同拍、
-           未落定）时挂标签——与座位翻开同窗出现、同窗消失，纯对决呈现，不读 seen
-           之外的任何状态；落定后闷牌赢家无标签（手牌已翻回牌背、走「点击看牌」） */
-        // 闷牌参战者本人标签同座位翻开一并遮蔽（含决胜比牌，v5.0.1）
+         
+
+
+
+         
+
+
+        
         const mySeatConfirmWin = !!(isMeSeat && srSeat && Game.seatReveal.shown && !Game.seatReveal.done && (p.seen || Game.seatReveal.loser===seatIdx || Game.seatReveal.final));
-        /* v7.1.1 标签与牌面同口径：自己牌已亮开保持（stayUp）时标签同步
-           显示（不被 seatMucked 遮蔽门挡下）；闷赢未亮开时牌背无标签 */
+         
+
         const myStayUp = isMeSeat && myCardsStayUp({ revealedHand:Game.myRevealedHand, handId:view.handId, coverMine:Game.coverMine });
         const myHideOwn = isMeSeat && view.phase==='ended' && view.wonByFolds && !view.winnerShown && view.winner===view.you && !p.seen && !myStayUp;
-        /* v7.4.22 下注气泡常驻（用户纠正评估）：3 秒消失会错过上家动作与
-           金额，故改为常驻最近一次动作到下一次行动/局末，全桌含自己。
-           v7.4.24 牌型与动作合并成一枚胶囊（「同花 · 跟注 40」）：
-           320×568 八人实测手牌顶到桌心底边仅 28.9px，只容一枚约
-           21px 胶囊，上下双槽必压底池；合并只横向变宽、零新增高度。
-           互动/已亮牌仍短暂占槽，消失后合并胶囊回来。 */
-        /* v6.9.2 行动气泡防闪烁:座位每帧innerHTML重建,同一行动气泡只首帧播入场动画,
-           其后重建带no-anim静默贴回,不再随每次render闪烁重播 */
+         
+
+
+
+
+
+         
+
         Game._actBub = Game._actBub || {};
         const actBubKey = (view.handId||0) + '|' + seatIdx + '|' + (p.lastAction||'') + '|' + (p.totalBet||0);
         let actBubState = null;
@@ -463,42 +648,42 @@
         const mergedLabel = handLabelShow && actBubShow;
         const bubble = (actBubShow && !mergedLabel) ? `<div class="bubble${actBubState.fresh?'':' no-anim'}" data-act-bub="${actBubKey}" aria-hidden="true">${esc(p.lastAction)}</div>` : '';
         const labelHtml = handLabelShow
-          ? `<div class="seat-hand-label${mergedLabel ? ' merged' : ''}${((Game.bubbles && Game.bubbles[seatIdx]) || (isMeSeat && Game.shownSlotUntil > Date.now())) ? ' swapped-out' : ''}" aria-hidden="true"><span class="hand-label sm ${handLabelTier(p.handLabel)}">${esc(p.handLabel)}${mergedLabel ? `<span class="hand-action" data-act-bub="${actBubKey}"> · ${esc(p.lastAction)}</span>` : ''}</span></div>` : '';
+          ? `<div class="seat-hand-label${mergedLabel ? ' merged' : ''}${isMeSeat && lookLabelHold ? ' look-hold' : ''}${((Game.bubbles && Game.bubbles[seatIdx]) || (isMeSeat && Game.shownSlotUntil > Date.now())) ? ' swapped-out' : ''}" aria-hidden="true"><span class="hand-label sm ${handLabelTier(p.handLabel)}">${esc(p.handLabel)}${mergedLabel ? `<span class="hand-action" data-act-bub="${actBubKey}"> · ${esc(p.lastAction)}</span>` : ''}</span></div>` : '';
         if(labelHtml) seat.classList.add('has-hlabel');
         const isTurn = view.phase==='playing' && view.turn===seatIdx;
         const pctLeft = view.turnLeft!=null ? Math.max(0,Math.min(1, view.turnLeft/(view.turnSecs||20))) : 1;
-        // v7.3.6 倒计时环绕整个名牌胶囊（头像光环去掉）：进度/颜色走
-        // plate 上的 CSS 变量，轻量 tick 原地改变量，不重建 DOM
+        
+        
         const ringCls = isTurn && view.turnLeft!=null ? ' turn-ring' + (view.turnLeft<=10 ? ' urgent' : '') : '';
         const ringStyle = ringCls ? ` style="--turn-pct:${pctLeft.toFixed(3)};--ring-c:${ringColor(view.turnLeft)}"` : '';
-        // v6.10.1 倒计时只留胶囊环+底部秒数药丸，删头像秒徽（头像只剩庄家徽）
+        
         const secBadge = '';
         const dealerBadge = (view.dealer===seatIdx) ? '<span class="dealer-badge">庄</span>' : '';
-        // 筹码字号按位数阶梯（v3.12）：≤4 位全尺寸 / 5–6 位 .d5 / ≥7 位 .d7，金额一位不截断；
-        // 网名字号按字数收放、完整显示永不截断（v7.1.0；上限 5 字，旧 6 字最小档适配）
-        const dispChips = outcomeHold(view) ? Math.max(0, (p.chips|0) - (p.potWon|0)) : (p.chips|0);
+        
+        
+        const dispChips = outcomeHold(view) ? Math.max(0, (p.chips|0) - (p.potWon|0) - (p.joyNet|0)) : (p.chips|0); 
         const chipsDigits = String(Math.max(0, dispChips)).length;
         const chipsCls = 'chips' + (chipsDigits>=7 ? ' d7' : (chipsDigits>=5 ? ' d5' : ''));
-        // v7.1.0 昵称字号按字数自动收放（.nm-len1..6，阶梯见 nameFontScale）；
-        // 旧 6 字昵称（旧存档/旧版客人）最小档完整显示、不截断
+        
+        
         const nmCls = nameLenCls(p.name);
-        // 倒计时只保留头像光环（ring），不再在座位下方叠加进度条+秒数，避免座位高度膨胀
-        /* 看牌交互（本轮）：手牌上不再有任何开关——手牌本身可点（绑定见座位生成后）：
-           未看牌且轮到自己时轻点手牌即看牌、长按 0.4s 看牌与进度环保留；看牌后
-           轻点手牌切换本地盖牌 / 揭开 */
-        /* 看牌签（本轮贴回手牌上部）：小签贴在盖着的手牌上部居中，文案
-           「点击看牌」——手牌本身就是看牌入口（点按 / 长按同一慢速翻开，
-           翻开单向、不再盖回）；签为 pointer-events:none 的浮层，不挡
-           点按，下沿停在牌背正中金字（.back::after「金」）的上沿之上，
-           与金字零重叠（几何账见 CSS .look-tag 本体注释） */
-        if(isMeSeat && view.phase==='playing' && p.inHand && !p.folded && !p.seen && p.cards){
+        
+         
+
+
+         
+
+
+
+
+        if(isMeSeat && view.phase==='playing' && p.inHand && !p.folded && !p.seen && p.cardCount>0){
           cards += '<span class="look-tag" aria-hidden="true">点击看牌</span>';
           seat.classList.add('has-looktag');
         }
-        /* 读屏座位标签（v6.7.0）：一句话说清谁/筹码/状态/轮到谁；牌面只在
-           本端真能看到时才报（与座位翻开同一遮蔽口径——闷牌/未公开/比牌
-           遮蔽侧一律「手牌未公开」，标签不构成新信息通道）。座位内视觉元素
-           全部 aria-hidden，避免读屏把名牌/气泡/标签重复念两遍 */
+         
+
+
+
         const ariaParts = [p.name + (isMeSeat ? '（你）' : '')];
         if(view.dealer===seatIdx) ariaParts.push('庄家');
         ariaParts.push('筹码 ' + dispChips);
@@ -518,34 +703,38 @@
         if(actBubShow && p.lastAction) ariaParts.push('最近动作' + p.lastAction);
         seat.setAttribute('aria-label', ariaParts.join('，'));
         seat.innerHTML = `${bubble}${isFollowed && !labelHtml ? '<span class="follow-tag" aria-hidden="true">正在关注</span>' : ''}<div class="cards" aria-hidden="true">${cards}</div>${betPill}
-          <div class="plate ${nmCls.split(' ')[1]}${ringCls}"${ringStyle} aria-hidden="true"><span class="avatar-wrap">${secBadge}<span class="avatar ${avCls(p.color)}${isMeSeat && careerFrameTier() ? ' frame-'+careerFrameTier() : '' }">${esc((p.name||'?').slice(0,1))}</span>${dealerBadge}</span>
+          <div class="plate ${nmCls.split(' ')[1]}${ringCls}"${ringStyle} aria-hidden="true"><span class="avatar-wrap">${secBadge}<span class="avatar ${avCls(p.color)}${isMeSeat && isTurn && careerFrameTier() ? ' frame-'+careerFrameTier() : '' }">${esc((p.name||'?').slice(0,1))}</span>${dealerBadge}${crownHTMLFor(view, seatIdx)}</span>
           <span class="nm">${esc(p.name)}</span><span class="${chipsCls}"><span class="static-num">${esc(fmtPlateChips(dispChips))}</span></span>${stateDot}</div>
           ${labelHtml}`;
         if(Game.cmpArm && cmpEligible(view, seatIdx)){
-          /* 武装态直选：点可比头像立即比牌，没有确认 / 取消步骤 */
+           
           seat.setAttribute('role','button'); seat.tabIndex = 0;
           seat.setAttribute('aria-label', '与' + p.name + '比牌。' + ariaParts.join('，'));
+          seat.addEventListener('pointerdown', e=>e.preventDefault());
+          seat.addEventListener('mousedown', e=>e.preventDefault());
           seat.addEventListener('click', ()=>confirmCompare(seatIdx));
           seat.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); confirmCompare(seatIdx); } });
         }
-        // 扔道具待选目标态：点任意座位即扔出（与武装比牌互斥，比牌只在自己回合出现）
+        
         if(Game.propArm && !Game.cmpArm && p.inHand){
           seat.setAttribute('role','button'); seat.tabIndex = 0;
           seat.setAttribute('aria-label', '把道具扔给' + p.name + '。' + ariaParts.join('，'));
+          seat.addEventListener('pointerdown', e=>e.preventDefault());
+          seat.addEventListener('mousedown', e=>e.preventDefault());
           seat.addEventListener('click', ev=>{ ev.stopPropagation(); doThrowProp(seatIdx); });
           seat.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); doThrowProp(seatIdx); } });
         }
-        /* 手牌可点（本轮）：自己的牌就是看牌 / 盖牌的入口，牌面上零开关——
-           · 未看牌且轮到自己：轻点手牌即看牌，长按 0.4s 看牌（进度环保留），
-             两路都走 doAction 同一入口（bindLookPress 统一处理点按与长按）；
-           · 已看牌：手牌不再绑定点按——翻开是单向的，不盖回。
-           两路都给 .cards 打 .tappable 呈可点形态；click 路 stopPropagation，
-           不触发座位点选（比牌/道具）；对决跳过的 pointerdown 排除规则已含
-           .seat.me .cards，点牌不会误跳对决 */
+         
+
+
+
+
+
+
         const myCardsEl = isMeSeat ? seat.querySelector('.cards') : null;
-        if(myCardsEl && view.phase==='playing' && p.inHand && !p.folded && p.cards && !p.seen){
-          /* 未看牌才可点：点按与长按都走同一慢速翻开（bindLookPress）；看牌后
-             手牌不再绑定任何点按——翻开是单向的，不盖回（无 coverMine 切换） */
+        if(myCardsEl && view.phase==='playing' && p.inHand && !p.folded && p.cardCount>0 && !p.seen){
+           
+
           myCardsEl.classList.add('tappable');
           if(view.turn===seatIdx){
             bindLookPress(myCardsEl);
@@ -557,22 +746,25 @@
         }
         table.appendChild(seat);
       });
-      /* 座位小反应（清单第 5 条）：与上一帧对比弃牌态——新弃牌的座位蔫一下
-         （.fold-slump）；本局首次渲染到结算态时赢家座位轻跳一下（.win-bounce）。
-         纯呈现：只加一次性动画 class，不改任何状态；跨局自动重置去重表 */
+       
+
+
       if(Game.prevFoldHand !== view.handId){ Game.prevFoldHand = view.handId; Game.prevFoldMap = {}; }
       view.players.forEach((p, seatIdx)=>{
         const was = !!Game.prevFoldMap[seatIdx];
         const nowF = !!(p.inHand && p.folded && !compareFoldHold(view, seatIdx));
-        if(nowF && !was && view.phase==='playing'){
+        if(nowF && !was && (view.phase==='playing' || view.phase==='ended')){
           const el = table.querySelector(`.seat[data-seat="${seatIdx}"]`);
-          if(el) el.classList.add('fold-slump');
+           
+
+
+          if(el){ el.classList.add('fold-slump'); if(!p.outByCompare && !reducedMotion()) el.classList.add('fold-fading'); }
         }
         Game.prevFoldMap[seatIdx] = nowF;
       });
       if(view.phase==='ended' && !outcomeHold(view) && view.winner>=0 && Game.bounceHand !== view.handId){
         Game.bounceHand = view.handId;
-        // 平局平分：几位赢家依次轻跳一下（错开 90ms），看得清是谁们分的池
+        
         const seats = winnerSeatsOf(view);
         seats.forEach((s, i)=>{
           const wEl = table.querySelector(`.seat[data-seat="${s}"]`);
@@ -583,13 +775,15 @@
       }
       if(isNewHand && view.phase==='playing'){
         Game.lastHandRendered = view.handId;
-        /* 发牌更快更脆（清单第 8/11 条）：自桌心沿弧线逐轮派牌，每张交错约 80ms（v7.4.34 由 60 放宽，真牌桌一张一张发的停顿感）、
-           飞行 380ms（带轻微旋转与阴影，deal-in 关键帧既有），整体时长再乘动画
-           呈现倍率 animScale()——标准档全速，减弱动效时不播动画直接落位 */
+         
+
+
         const dScale = animScale();
         const dealSeats = Array.from(table.querySelectorAll('.seat[data-deal="1"]'));
-        /* v5.9.0 发牌编舞：桌心牌堆短暂现身，与逐轮派牌同拍收起（减弱动效不现身） */
+         
         if(dScale > 0){
+          const sweep = $('#deal-sweep'); 
+          if(sweep){ sweep.classList.remove('go'); void sweep.offsetWidth; sweep.classList.add('go'); }
           const deck = $('#deck-visual');
           if(deck){
             deck.classList.add('dealing');
@@ -599,6 +793,7 @@
           }
         }
         const seatCount = dealSeats.length;
+        Game.dealSoundUntil = Date.now() + Math.max(345, Math.round(seatCount * 240 * dScale));
         if(dScale > 0){
           dealSeats.forEach((seatEl, s)=>{
             seatEl.querySelectorAll('.pcard').forEach((el, k)=>{
@@ -611,47 +806,55 @@
           });
         }
         AudioFX.shuffle();
-        // 发牌音与视觉 stagger 同一公式：(k×座位数 + s)×80ms×倍率 逐轮派牌
-        for(let s=0;s<seatCount;s++) for(let k=0;k<3;k++) AudioFX.deal((k*seatCount+s)*0.08*dScale);
+        
+        for(let s=0;s<seatCount;s++){ const pan=AudioFX.seatPan(parseInt(dealSeats[s].dataset.seat,10));
+          for(let k=0;k<3;k++) AudioFX.deal((k*seatCount+s)*0.08*dScale, pan); }
         Haptics.play('tap');
       }
-      // 我的牌翻牌动画（看牌、被比牌亮牌、结算摊牌都会翻开到牌面）
-      // 例外：闷牌赢家未亮牌时本人的牌也不翻开，直到点「亮牌」（winnerShown 后此式转真，翻牌动画随之播放）
-      const myP0 = view.players[view.you];
-      // 自己参战比牌、判定同拍座位确认翻开时，自己的翻牌结构同样在此翻起；
-      // 但闷牌参战者不翻（与 seatConfirm / mySeatConfirmWin 同一放行条件：本人已看牌才放行），
-      // 座位手牌全程牌背、不响翻牌音
-      const srMine = Game.seatReveal;
-      const mySeatConfirm = !!(srMine && srMine.handId===view.handId && srMine.shown && !srMine.done
-        && (view.you===srMine.a || view.you===srMine.b)
-        && (myP0 && (myP0.seen || srMine.loser===view.you || srMine.final)));
-      // 闷牌赢家未亮牌：本人牌面也不翻开（v5.0.1 扩到决胜比牌 / 封顶摊牌的闷牌赢家）
-      const myHiddenWin = !!(view.phase==='ended' && view.wonByFolds && view.winner===view.you && !view.winnerShown && myP0 && !myP0.seen && !myCardsStayUp({ revealedHand:Game.myRevealedHand, handId:view.handId, coverMine:Game.coverMine }));
-      const myRevealedNow = !!(myP0 && !Game.coverMine && (myP0.seen || mySeatConfirm || myCardsStayUp({ revealedHand:Game.myRevealedHand, handId:view.handId, coverMine:Game.coverMine }) || (view.phase==='ended' && !myHiddenWin && !outcomeHold(view))));
-      /* v6.9.7 比牌队列驱动本座手牌时：逐张翻与翻牌音全由 duelFlip 管（对齐 90°），
-         这里不再整手补翻、不播点击看牌的 flip 音，prevMySeen 也等判定拍再结算 */
-      const duelDrivesMine = !!(Game.duel && !Game.duel.settled && srMine && srMine.handId===view.handId
-        && srMine.shown && !srMine.done && srMine.flipAnimated
-        && (view.you===srMine.a || view.you===srMine.b)
-        && Game.duel.flipQueue && Game.duel.flipQueue.some(f=>f.seat===view.you));
+      
+      
       if(myRevealedNow && !Game.prevMySeen && !duelDrivesMine){
-        requestAnimationFrame(()=>requestAnimationFrame(()=>{
-          /* v7.4.34 看牌三张错峰 70ms 依次掀开（减弱动效不延迟）；
-             延迟用完即清，不影响之后比牌/结算的翻牌节奏 */
-          table.querySelectorAll('[data-flip]').forEach((el, i)=>{
-            if(!reducedMotion() && i) el.style.transitionDelay = (i*70)+'ms';
-            el.classList.add('flipped','sheen');
-            if(i) setTimeout(()=>{ el.style.transitionDelay = ''; }, 700 + i*70);
-          });
-        }));
-        AudioFX.flip();
+        if(revealAnimNew){
+          /* v7.5.46 动画已由时间轴在 HTML 里起播（重绘续播），这里只按
+             同一起点排声音与落定清理；prevMySeen 随即置真保证只排一次。 */
+          const ra = revealAnimNew;
+          if(ra.kind==='look'){
+            [0,1,2].forEach(i=>setTimeout(()=>{
+              if(Game.view && Game.view.handId===view.handId && Game.view.phase==='playing')
+                AudioFX.flipLight(i);
+            }, Math.max(0, ra.startAt + 268 + i*340 - Date.now())));
+            setTimeout(()=>{
+              if(Game.lookFlipHand===view.handId) Game.lookFlipUntil = 0;
+              const lb = table.querySelector('.seat.me .seat-hand-label.look-hold');
+              if(lb) lb.classList.remove('look-hold');
+            }, Math.max(0, ra.startAt + 1088 - Date.now()));
+          } else {
+            setTimeout(()=>AudioFX.flip(), Math.max(0, ra.startAt - 32 - Date.now()));
+          }
+          /* 落定兜底：窗口结束清动画类，牌面靠 flipped 保持 180°；
+             只动仍带动画类的本手元素，切后台/动画被冻结回来也收尾。 */
+          setTimeout(()=>{
+            if(!Game.view || Game.view.handId!==view.handId) return;
+            table.querySelectorAll('[data-flip].my-reveal-anim').forEach(el=>{
+              el.classList.add('flipped');
+              el.classList.remove('my-reveal-anim','look-flip');
+              el.style.animationDelay = ''; el.style.removeProperty('--look-delay');
+            });
+          }, Math.max(0, ra.startAt + (ra.kind==='look' ? 680+720 : 140+950) + 60 - Date.now()));
+        } else {
+          /* 减弱动效：无动画，即时落定（旧双 rAF 路径保留）。 */
+          requestAnimationFrame(()=>requestAnimationFrame(()=>{
+            table.querySelectorAll('[data-flip]').forEach(el=>el.classList.add('flipped','sheen'));
+          }));
+          afterDealQuiet(()=>AudioFX.flip());
+        }
       }
       if(!duelDrivesMine || (srMine && srMine.verdict)) Game.prevMySeen = myRevealedNow;
-      /* 座位确认翻开的动画推进：判定同拍那次渲染先排出未翻的翻牌结构，
-         此处补上 flipped——被比者（b）先翻、发起者（a）晚约 170ms，每手
-         约 0.4s 翻完，整体折进判定停留（正常档停留 600ms 恰好容下、
-         决胜档 1750ms 更宽裕），不另加总时长；后续重渲染直接以已翻
-         结构落位（flipAnimated），不重播动画 */
+       
+
+
+
+
       const srFlip = Game.seatReveal;
       if(srFlip && srFlip.shown && !srFlip.done && !srFlip.flipAnimated && srFlip.handId===view.handId){
         srFlip.flipAnimated = true;
@@ -659,8 +862,8 @@
           setTimeout(()=>{
             if(Game.seatReveal !== srFlip) return;
             const el = table.querySelector(`.seat[data-seat="${seatIdx}"]`);
-            /* v7.4.34 输家牌缓缓翻开：判定已公布才拉长翻牌时长（820ms），
-               判定前双方同速、不泄露胜负；翻完清掉不影响后续 */
+             
+
             if(el) el.querySelectorAll('.seat-flip').forEach(n=>{
               if(seatIdx===srFlip.loser && !reducedMotion()){
                 n.style.transitionDuration = '820ms';
@@ -671,51 +874,53 @@
           }, k*170);
         });
       }
-      // 中心区
+      
       const potEl = $('#pot-amount');
-      if(view.pot !== Game.prevPot && view.pot>0){ if(view.turn===view.you) Haptics.play('chip'); } // v7.1.4 去底池 pulse 缩放：与数字滚动叠加正是抖动感，只留滚动
+      if(view.pot !== Game.prevPot && view.pot>0){ if(view.turn===view.you) Haptics.play('chip'); } 
       Game.prevPot = view.pot;
-      /* v4.0：决胜对决派彩前底池显示钉住获胜额（duelPotHold），滚到 0 后自动恢复 view 口径 */
+       
       const potDisplayVal = Game.duelPotHold != null ? Game.duelPotHold
         : (view.phase==='ended' ? (parseInt(view.winAmount,10) || view.pot) : view.pot);
       setPotDisplay(potEl, potDisplayVal);
       potEl.setAttribute('aria-label', '底池 ' + potDisplayVal);
-      /* v5.4.4 局末桌心（用户反馈）：决胜开牌后持续显示本局底池总额与
-         本局圈数，不再收起——金额取派彩前总额 winAmount（view.pot 已归 0），
-         只收陶片行防拥挤。只影响呈现，不动底池数值、派彩与结算口径 */
+       
+
+
       const centerEl = document.querySelector('.table-center');
       if(centerEl) centerEl.classList.toggle('settled', view.phase==='ended' && !outcomeHold(view)
         && Date.now() >= (Game.potCollectUntil || 0)
-        && !(view.handId !== Game.endedShownFor && (parseInt(view.winAmount,10) || 0) > 0 && animScale() > 0)); // 飞筹期间钉住底池尺寸，飞完平滑收起（v7.1.2）
-      /* v5.8.1 底池辉光档位：以底注为尺，池子越堆光越盛（0→1 五档），
-         只写 CSS 变量，托盘 ::after 以 opacity/transform 呼吸，不动布局 */
+        && !(view.handId !== Game.endedShownFor && (parseInt(view.winAmount,10) || 0) > 0 && animScale() > 0)); 
+       
+
       if(centerEl){
         const ante = view.ante || 10;
         const tier = potDisplayVal<=0 ? 0 : Math.min(1, Math.log2(potDisplayVal/ante+1)/6);
         centerEl.style.setProperty('--pot-glow', tier.toFixed(3));
       }
-      if(potDisplayVal !== Game.lastPotChipsPot){ Game.lastPotChipsPot = potDisplayVal; $('#pot-chips').innerHTML = potChipsHTML(potDisplayVal); }
-      // 桌心只留变化中的数字（单注 / 圈数）；「看牌后 ×2」与操作行上方的轮次提示重复，已删
-      /* v5.0.0：托盘内元信息收为单行（「单注 60 · 1/10 圈」）。旧文案
-         「当前单注 60 · 第 1 / 10 圈」在 360px 宽下会换行成「…圈」孤字一行，
-         而圈数本身已由下方圆点进度表达——此处只留数字，密度与读法都更稳 */
-      // v6.7.2 桌心只留底池+一行:单注/圈数/庄;发牌承诺正常时收进顶栏title,异常才醒目报警
-      $('#stake-line').textContent = (view.phase==='playing' || outcomeHold(view))
+      { const pcKey = potDisplayVal + '/' + (view.ante || 10); if(pcKey !== Game.lastPotChipsPot){ Game.lastPotChipsPot = pcKey; $('#pot-chips').innerHTML = potChipsHTML(potDisplayVal, view.ante); } }
+      
+       
+
+
+      
+       
+
+      $('#stake-line').textContent = (view.phase==='playing' || view.phase==='ended' || outcomeHold(view))
         ? `单注 ${view.stake} · ${Math.min(view.round, view.maxRounds)}/${view.maxRounds} 轮`
-        : (view.phase==='ended' ? '' : '等待开局'); // v6.10.1 结算桌心只留底池数（验算异常时下方报警行覆盖）
-      { const ps=$('#pill-stake'); if(ps) ps.textContent = $('#stake-line').textContent; } // v7.3.0 横屏 7-8 人单注圈数移顶栏
+        : '等待开局';
+      { const ps=$('#pill-stake'); if(ps) ps.textContent = $('#stake-line').textContent; } 
       { const sl=$('#stake-line'); const meC=view.players[view.you]; const cm=meC&&meC.commit;
         const pr=$('#pill-room'); if(pr) pr.title = cm ? ('发牌承诺 '+String(cm).slice(0,12)+'…（结算页可验算）') : '';
         if(sl) sl.classList.remove('alarm');
         if(sl && view.phase==='ended'){ let bad=0; view.players.forEach(q=>{ if(q.cards&&q.commit&&q.revealSalt&&!verifyCommit(q.commit,q.revealSalt,q.cards)) bad++; });
           if(bad){ sl.textContent='⚠ 发牌承诺验算异常 '+bad+' 处，请反馈'; sl.classList.add('alarm'); } } }
-      // 加注目标钮刷新（注额阶梯）：与操作行同一函数，闷/看同目标、付额不同
+      
       refreshRaiseChips(view);
       const rdKey = (view.phase==='playing' || view.phase==='ended') ? view.phase + view.round + '/' + view.maxRounds + (outcomeHold(view)?'h':'') : -1;
       if(rdKey !== Game.lastRoundKey){ Game.lastRoundKey = rdKey; const rd = $('#round-dots'); if(rd){ rd.innerHTML = (view.phase==='playing' || view.phase==='ended') ? Array.from({length:view.maxRounds},(_,i)=>`<i class="${(view.phase==='ended' && !outcomeHold(view)) ? (i<view.round?'done':'') : (i+1<view.round?'done':(i+1===view.round?'on':''))}"></i>`).join('') : ''; } }
-      // 桌心指向微光：光晕朝当前行动座位方位偏移（按座位几何方向 × 0.60；v3.6 光斑直径
-      // 已收窄到 46%，偏移系数相应加大，让收窄后的光斑中心仍落在行动座位上），
-      // 行动者切换时靠 CSS transition 平滑移动/消退；非对局阶段熄灭
+      
+      
+      
       const glowEl = $('#turn-glow');
       if(glowEl){
         if(view.phase==='playing' && view.turn>=0){
@@ -727,30 +932,30 @@
         } else glowEl.style.opacity = '0';
       }
       const me = view.players[view.you];
-      // v6.7.2 闷牌预警触发式:第4圈自己仍闷牌时每局只弹一次横幅(角标!常驻座位小点)
-      // v6.7.2 闷牌预警横幅撤下:只留座位角标!与行动区提示文案
-      // 看过一次牌后「轻点手牌看牌」提示永久消失（本端偏好，老存档无字段默认未阅）
+      
+      
+      
       if(me && me.seen && !Prefs.data.lookHintSeen){ Prefs.data.lookHintSeen = true; Prefs.save(); }
-      // 倒计时滴答 + 轮到我震动提示（逻辑在 tickCues，轻量 tick 路径共用同一份）
+      
       tickCues(view);
-      /* 决胜比牌仪式未到判定拍前，桌心不公布赢家/牌型（v5.4.18）：
-         底池总额与圈数照常显示，结果等比牌动画判定落点再公布 */
+       
+
       const duelPending = outcomeHold(view) || !!(duel && duel.final && !duel.verdictShown && !duel.settled);
-      // v6.10.1 结算去重：桌心只留底池数，赢家/牌型由底部结算条与明细弹窗呈现
+      
       $('#center-hand').innerHTML = '';
       $('#center-msg').textContent = (duelPending || view.phase==='ended') ? '' : (view.centerMsg || '');
       $('#pill-room').textContent = Game.mode==='single' ? '单机练习' : ('房号 ' + Game.code);
       renderActions(view);
-      if(!outcomeHold(view)) renderLog(view.log); // 决胜仪式未落定：记录胜负行扣留
-      restoreBubbles();   // 座位重建后贴回未到期的互动气泡（固定 3 秒）
-      placeAllBubbles();  // v7.0.5 行动/聊天/表情气泡 flip/shift 避让
-      applyRollAnimations(table); // v7.0.5 名牌数字逐位滚动起播
-      // 筹码飞入动画
+      if(!outcomeHold(view)) renderLog(view.log); 
+      restoreBubbles();   
+      placeAllBubbles();  
+      applyRollAnimations(table); 
+      
       if(Game.pendingFly){
         const f = Game.pendingFly; Game.pendingFly = null;
         requestAnimationFrame(()=>flyChip(f.fromSeat, f.amount));
       }
-      // 重绘后恢复对决聚光（座位每帧重建，双方名牌金环需按当前对决重新贴上）
+      
       if(duelActive() && view.lastCompare){
         table.classList.add('dueling');
         table.classList.toggle('duel-final', !!(duel && duel.final));
@@ -762,42 +967,56 @@
           el.classList.toggle('duel-winner', !!(srD && srD.verdict && (s===lc.a || s===lc.b) && s!==lc.loser));
         });
       }
-      // v4.0 桌上对决：每一端（含第三方/观战者）都呈现，差别只在本端时序档与牌面可见性
+      patchDuelOutcome(view);
+      
       maybeShowDuel(view);
-      // 轮次交接提示：回合换到新座位时给该座位一次性 turn-in；首局首次渲染、回合不变、对决呈现期间均不触发
+      
       if(view.phase==='playing'){
         if(Game.turnSeen && view.turn>=0 && view.turn!==Game.prevTurn && !duelActive()){
           const turnEl = table.querySelector(`.seat[data-seat="${view.turn}"]`);
-          if(turnEl && Date.now() > (Game.swapAnimQuietUntil||0)) turnEl.classList.add('turn-in'); // v7.3.3 换座落位后静默窗不弹跳
-          if(view.turn===view.you){ AudioFX.turn(); Haptics.play('turn'); }
+          if(turnEl && Date.now() > (Game.swapAnimQuietUntil||0)) turnEl.classList.add('turn-in'); 
+          if(view.turn===view.you){ const thId = view.handId;
+            afterDealQuiet(()=>{ if(Game.view && Game.view.handId===thId && Game.view.phase==='playing' && Game.view.turn===Game.view.you){ AudioFX.turn(); Haptics.play('turn'); } }); }
         }
         Game.prevTurn = view.turn; Game.turnSeen = true;
       }
-      // 结算处理
-      if(view.phase==='ended' && view.handId !== Game.endedShownFor){
-        Game.endedShownFor = view.handId;
-        onHandEnded(view);
+      
+      
+      if(Game._pendingEndedView && view.handId !== Game._pendingEndedView.handId){
+        const pv = Game._pendingEndedView; Game._pendingEndedView = null;
+        if(Game.endedShownFor !== pv.handId){ Game.endedShownFor = pv.handId; onHandEnded(pv, true);
+          if(Game._endFxTick) Game._endFxTick(pv); } 
       }
-      // 自愿亮牌广播到达时（结算弹窗已打开）：只刷新一次弹窗内容，让全桌同步看到赢家牌面
+      if(view.phase==='ended' && view.handId !== Game.endedShownFor){
+        if(outcomeHold(view)){ Game._pendingEndedView = view; }
+        else { Game.endedShownFor = view.handId; Game._pendingEndedView = null; onHandEnded(view); }
+      }
+      if(Game._endFxTick) Game._endFxTick(view);
+      if(Game._aiSocialObserve) Game._aiSocialObserve();
+      
       if(view.phase==='ended' && view.winnerShown && Game.modalRevealHand !== view.handId
         && $('#modal-mask').classList.contains('open')){
         Game.modalRevealHand = view.handId;
         showResultModal(view);
+         
+
+        const rm = document.querySelector('#modal-mask .modal');
+        if(rm) rm.scrollTop = 0;
       }
-      // v3.13 观战视角条随名单刷新（仅观战时出现，签名不变不重建，避免按钮闪烁）
+      
       renderFollowBar(view);
-      // 结算条刷新：本局已呈现结算条时，后续状态（如赢家亮牌）同步
-      // 更新条上按钮；弹窗已打开时不抢呈现
+      
+      
       if(view.phase==='ended' && Game.resultStripHand===view.handId
         && !$('#modal-mask').classList.contains('open')){
         showResultStrip(view);
       }
       if(view.phase!=='ended') hideResultStrip();
-      // 语音开关置灰口径随模式刷新（单机不可用）；Voice 在后续脚本定义，渲染均发生在脚本就绪后
+      
       try{ Voice.refreshUI(); }catch(e){}
     }
-    /* 观战视角条（v3.13）：全景 + 每位在座玩家一个跟随钮；点选只改本地锚点并整桌
-       重排（renderGame 按 viewAnchor 旋转），不发任何消息、不改共享状态 */
+     
+
     function renderFollowBar(view){
       const bar = $('#follow-bar'), box = $('#follow-btns');
       if(!bar || !box) return;
@@ -825,19 +1044,20 @@
       mk('全景', -1);
       view.players.forEach((p, i)=>mk(p.name, i));
     }
-    /* 视图签名：除 turnLeft 外的全部状态序列化；签名不变即只有倒计时在变，可走轻量刷新 */
+     
     function viewSig(view){
-      const copy = Object.assign({}, view); delete copy.turnLeft;
+      const copy = Object.assign({}, view); delete copy.turnLeft; delete copy.serverNow;
+      copy.log = view.logSeq || (view.log ? view.log.length : 0); 
       return JSON.stringify(copy);
     }
-    /* 倒计时最后 5 秒滴答音 + tick5 震动：全量渲染与轻量 tick 共用同一份逻辑，参数与之前逐字一致 */
+     
     function tickCues(view){
       if(view.phase==='playing' && view.turn===view.you && view.turnLeft!=null){
         if(view.turnLeft<=5 && view.turnLeft!==Game.lastTickSec){ Game.lastTickSec = view.turnLeft; AudioFX.tone(980 + (5-view.turnLeft)*40,0,0.06,'sine',0.07,null,'alert'); if(view.turnLeft===5) Haptics.play('tick5'); }
       } else Game.lastTickSec = -1;
     }
-    /* 回合剩余秒数胶囊（操作坞首行右侧）：对局中常驻「N 秒」（与左侧「互动」近似等宽对称），≤10 秒转红脉动
-       （增强提示：与头像秒数徽章、倒计时环同一阈值）；全量渲染与轻量 tick 共用同一份更新 */
+     
+
     function setTurnCount(view){
       const el = $('#turn-count'); if(!el) return;
       const show = !!view && view.phase==='playing' && view.turnLeft!=null;
@@ -847,7 +1067,7 @@
       el.textContent = `${left} 秒`;
       el.classList.toggle('urgent', left<=10);
     }
-    /* 轻量倒计时刷新：仅 turnLeft 变化时原地更新当前回合座位的倒计时环，不重建任何座位 DOM */
+     
     function renderTick(view){
       Game.view = view;
       setTurnCount(view);
@@ -860,7 +1080,7 @@
           plate.style.setProperty('--ring-c', ringColor(view.turnLeft));
           plate.classList.toggle('urgent', view.turnLeft<=10);
         }
-        // v6.10.1 头像秒徽已删：轻量 tick 只更新倒计时环，秒数看底部药丸
+        
       }
       tickCues(view);
     }
@@ -869,26 +1089,26 @@
       if(joined === Game.lastLogStr) return;
       Game.lastLogStr = joined;
       const lp = $('#log-list') || $('#log-panel');
-      // v3.9：展开的完整记录按时间倒序展示——最新一条在最上方，越往下越旧。
-      // 只改展示顺序（slice 复制后 reverse），日志数据的记录顺序与存储不动。
-      // v3.13：记录写入面板内的 #log-list 子容器（面板顶部记录/聊天 tab）；
-      // 顶栏聊天钮是该面板的唯一入口（原独立记录条已删，功能重复）。
+      
+      
+      
+      
       lp.innerHTML = (log && log.length) ? log.slice().reverse().map(m=>{
         return esc(m).replace(/^(.*赢得底池.*)$/,'<b>$1</b>');
       }).join('<br>')
         : `<div class="empty-state">${icon('list','sm')}<span><b>还没有记录。</b>开局后跟注、加注、比牌每一步都会记在这里，最新一条在最上方。</span></div>`;
       lp.scrollTop = 0;
     }
-    /* 下注飞筹：从出注座位牌位飞向底池中心（480ms 抛物线，与下注音效同时起步）。
-       筹码按实付金额面额拆分（decomposeChips）：飞出的面额加起来正好等于这笔
-       实际付出的金额，像真牌桌推筹码一样；枚数多时间隔收紧，总起飞跨度约
-       330ms 以内，不拖节奏。 */
-    /* 飞筹的底池锚点恒为桌心（.table-center）中心：#pot-amount 在局末会被
-       .settled 收起（display:none，rect 全零），锚它会让赢家收入从屏幕左上角
-       飞出——v5.3.0 改锚桌心，任何阶段起点/落点都是底池中心。 */
+     
+
+
+
+     
+
+
     function potAnchorEl(){ return document.querySelector('.table-center') || $('#pot-amount'); }
     function flyChip(seatIdx, amount){
-      /* v7.4.34 落池轻震：只震自己的下注，末枚落地拍触发（见函数尾） */
+       
       const mine = !!(Game.view && seatIdx===Game.view.you);
       if(reducedMotion()){ if(mine) Haptics.play('chipLand'); return; }
       const seatEl = document.querySelector(`.seat[data-seat="${seatIdx}"]`);
@@ -899,8 +1119,8 @@
       chips.forEach((spec,i)=>setTimeout(()=>flyOneChip(seatEl, potEl, spec, i, chips.length), i*stagger));
       if(mine) setTimeout(()=>Haptics.play('chipLand'), Math.round((chips.length-1)*stagger + 432));
     }
-    /* 单枚飞筹元素：面额印在筹码上；合并出的四位以上面额收小字号（.long/.xlong）
-       不溢出圆面。下注飞筹与结算收池共用。 */
+     
+
     function flyChipEl(spec){
       const chip = document.createElement('span');
       chip.className = 'chip fly-chip ' + spec.cls
@@ -910,52 +1130,68 @@
     }
     function flyOneChip(seatEl, potEl, spec, i, count){
       if(!seatEl.isConnected) return;
-      // 起点锚定本人头像（筹码从自己面前的筹码堆出发），落点底池中心（v5.2.0）
+      
       const avEl = seatEl.querySelector('.avatar-wrap') || seatEl;
       const s = avEl.getBoundingClientRect(), p = potEl.getBoundingClientRect();
       const chip = flyChipEl(spec);
-      const jx = count>1 ? (i - (count-1)/2) * 9 : 0;   // 叠筹横向错落
+      const jx = count>1 ? (i - (count-1)/2) * 9 : 0;   
       const jy = count>1 ? (i%2) * 6 : 0;
       chip.style.left = (s.left + s.width/2 - 14 + jx)+'px'; chip.style.top = (s.top + s.height/2 - 14 + jy)+'px';
       document.body.appendChild(chip);
-      const dx = (p.left + p.width/2) - (s.left + s.width/2) + jx*0.4;
-      const dy = (p.top + p.height/2) - (s.top + s.height/2);
-      // v7.4.33 飞筹重量感阴影：接触影贴桌、升空扩散变淡、落地收紧变深、小弹松一档；
-      // 内高光/内暗边全程保留（筹码釉面不因飞行变扁），轨迹/时长不动
-      chip.animate([
-        { transform:'translate(0,0) scale(1) rotate(0deg)', opacity:1, boxShadow:'0 1px 2px rgba(0,0,0,.5), 2px 5px 10px rgba(0,0,0,.4), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -4px 7px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)' },
-        { transform:`translate(${dx*0.45}px, ${dy*0.45 - 52}px) scale(1.06) rotate(14deg)`, opacity:1, offset:0.45, boxShadow:'0 22px 26px rgba(0,0,0,.16), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -4px 7px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)' },
-        { transform:`translate(${dx*0.86}px, ${dy - 8}px) scale(.82) rotate(26deg)`, opacity:1, offset:0.78, boxShadow:'0 7px 11px rgba(0,0,0,.36), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -4px 7px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)' },
-        { transform:`translate(${dx}px, ${dy}px) scale(.7) rotate(30deg)`, opacity:.95, offset:0.9, boxShadow:'0 1px 3px rgba(0,0,0,.56), 1px 3px 6px rgba(0,0,0,.42), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -4px 7px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)' },
-        { transform:`translate(${dx}px, ${dy - 5}px) scale(.72) rotate(30deg)`, opacity:.92, offset:0.96, boxShadow:'0 6px 10px rgba(0,0,0,.3), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -4px 7px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)' },
-        { transform:`translate(${dx}px, ${dy}px) scale(.7) rotate(30deg)`, opacity:.9, boxShadow:'0 1px 2px rgba(0,0,0,.5), 2px 5px 10px rgba(0,0,0,.4), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -4px 7px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)' }
-      ], { duration:480, easing:'cubic-bezier(.25,.6,.35,1)' }).onfinish = ()=>chip.remove();
+       
+
+
+      const dx = (p.left + p.width/2) - (s.left + s.width/2) - jx;
+      const dy = (p.top + p.height/2) - (s.top + s.height/2) - jy;
+      const lift = Math.max(26, Math.min(58, Math.hypot(dx, dy) * 0.18));
+      const shadowAt = h => h > 0.6
+        ? '0 22px 26px rgba(0,0,0,.16), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -4px 7px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)'
+        : h > 0.25
+        ? '0 7px 11px rgba(0,0,0,.36), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -4px 7px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)'
+        : '0 1px 3px rgba(0,0,0,.56), 1px 3px 6px rgba(0,0,0,.42), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -4px 7px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)';
+      const frames = [0, 0.25, 0.45, 0.65, 0.82, 0.92].map(t=>{
+        const arc = 4 * t * (1 - t);
+        return { transform:`translate(${(dx*t).toFixed(1)}px, ${(dy*t - lift*arc).toFixed(1)}px) scale(${(1 - 0.3*t).toFixed(3)}) rotate(${(30*t).toFixed(1)}deg)`,
+          opacity:1, offset:t, boxShadow:shadowAt(arc) };
+      });
+      frames.push({ transform:`translate(${dx}px, ${dy - 4}px) scale(.72) rotate(30deg)`, opacity:.94, offset:0.97, boxShadow:shadowAt(0.1) });
+      frames.push({ transform:`translate(${dx}px, ${dy}px) scale(.7) rotate(30deg)`, opacity:.9, offset:1, boxShadow:shadowAt(0) });
+      chip.animate(frames, { duration:480, easing:'cubic-bezier(.25,.6,.35,1)' }).onfinish = ()=>chip.remove();
     }
-    /* 结算收池：底池按面额拆分（decomposeChips）从底池中心飞入赢家头像（v5.2.0 落点锚定头像），
-       面额加起来正好等于赢得的底池金额（抛物线 520ms），结算条出现前播完；
-       枚数少时间隔 90ms、多时收紧到总起飞跨度约 450ms 以内；时长走标准档；
-       系统减弱动效时直接不飞、数字原地落定 */
+     
+
+
+
     function collectPot(seatIdx, amount){
       if(animScale() <= 0) return;
       const potEl = potAnchorEl();
       const seatEl = document.querySelector(`.seat[data-seat="${seatIdx}"]`);
       if(!potEl || !seatEl) return;
-      // 赢家收入恒从底池飞入头像：起点底池中心、落点头像中心，不从别处飞（v5.2.0）
+      
       const avEl = seatEl.querySelector('.avatar-wrap') || seatEl;
       const p = potEl.getBoundingClientRect(), s = avEl.getBoundingClientRect();
       const chips = decomposeChips(amount);
       const stagger = Math.min(90, 450/Math.max(1, chips.length-1));
       chips.forEach((spec,i)=>{
-        // 落点音与飞行节奏对齐：第 i 枚起飞后 520ms 落地时响一声
+        
         AudioFX.chipLand(i*stagger/1000 + 0.52, AudioFX.seatPan(seatIdx));
         setTimeout(()=>{
           const chip = flyChipEl(spec);
-          const jx = chips.length>1 ? (i - (chips.length-1)/2) * 9 : 0;   // 起点横向错落，同下注飞筹
+          const jx = chips.length>1 ? (i - (chips.length-1)/2) * 9 : 0;   
           chip.style.left = (p.left + p.width/2 - 14 + jx)+'px'; chip.style.top = (p.top + p.height/2 - 14)+'px';
           document.body.appendChild(chip);
           const dx = (s.left + s.width/2) - (p.left + p.width/2) + jx*0.4;
           const dy = (s.top + s.height/2) - (p.top + p.height/2);
-          // v7.4.33 飞筹重量感阴影：同下注飞筹口径（升空扩散、落地收紧、小弹松一档）
+          
+          const trail = document.createElement('span'); trail.className='gold-trail';
+          trail.style.left = (p.left + p.width/2 - 2 + jx)+'px'; trail.style.top = (p.top + p.height/2 - 2)+'px';
+          document.body.appendChild(trail);
+          trail.animate([
+            { transform:'translate(0,0) scale(.6)', opacity:0 },
+            { transform:`translate(${dx*0.45}px, ${dy*0.45 - 52}px) scale(1)`, opacity:.5, offset:0.45 },
+            { transform:`translate(${dx}px, ${dy}px) scale(.4)`, opacity:0 }
+          ], { duration:Math.round(520*animScale()), delay:80, easing:'cubic-bezier(.25,.6,.35,1)' }).onfinish = ()=>trail.remove();
+          
           chip.animate([
             { transform:'translate(0,0) scale(.7) rotate(0deg)', opacity:.9, boxShadow:'0 1px 2px rgba(0,0,0,.46), 2px 6px 11px rgba(0,0,0,.38), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -4px 7px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)' },
             { transform:`translate(${dx*0.45}px, ${dy*0.45 - 56}px) scale(1.07) rotate(-14deg)`, opacity:1, offset:0.45, boxShadow:'0 22px 26px rgba(0,0,0,.16), inset 0 2px 3px rgba(255,255,255,.35), inset 0 -4px 7px rgba(0,0,0,.34), inset 0 0 0 2px rgba(0,0,0,.18)' },
@@ -967,20 +1203,20 @@
         }, i*stagger);
       });
     }
-    /* ---------------- 派彩与结算口径（v5.1.0：只有一个底池） ----------------
-       这几个纯函数只服务视图层：结算时按 potResults[0] 的份额飞筹（平局各飞各的）、
-       决胜对决按各赢家实得金额滚分、顶栏文案说清平分。口径与引擎 settleShowdown 一致——
-       各份额之和恒等于派彩前底池（筹码守恒）。 */
-    /* @pot-view-begin */
-    /* 一池的实得份额：新视图走 shares（平局平分时一家一份），旧视图 / 无 shares
-       时回落整池归 winner（与旧口径逐字一致）。 */
+     
+
+
+
+     
+     
+
     function potSharesOf(r){
       if(!r) return [];
       if(Array.isArray(r.shares) && r.shares.length) return r.shares;
       return r.winner >= 0 && r.amount > 0 ? [{ index:r.winner, amount:r.amount }] : [];
     }
-    /* 本局全体赢家座位（按座位序去重）：赢家 + 平分各份，用于
-       结算高亮、座位 win-glow 与「我是否赢了」的统一口径。 */
+     
+
     function winnerSeatsOf(view){
       if(!view) return [];
       const out = new Set();
@@ -989,8 +1225,8 @@
       if(!out.size && view.winner >= 0) out.add(view.winner);
       return [...out].sort((a, b) => a - b);
     }
-    /* 赢家实得：potResults 有明细时按座位汇总各份额（平分时只算自己那一份）；
-       无明细时整池归本局赢家。返回 { 座位下标: 实得金额 }，用于决胜对决的座位滚分起点。 */
+     
+
     function potWonBySeat(view, potAmt){
       const out = {};
       if(!view) return out;
@@ -1008,12 +1244,12 @@
       if(view.winner >= 0 && potAmt > 0) out[view.winner] = potAmt;
       return out;
     }
-    /* 结算收池：平局平分时底池内每份各飞各的（每人只飞自己那份，份与份之间错开
-       160ms）；单赢家整池飞给本局赢家。返回飞出的份数，0 表示没飞。 */
+     
+
     function collectPotsForView(view, potAmt){
       if(!view || !(potAmt > 0)) return 0;
-      /* 底池结算丝滑（v7.1.2）：飞筹全程钉住底池非结算尺寸，最后一枚落地后
-         再加 .settled，字号/筹码列走 CSS 连续过渡收起，不再飞完突然变小 */
+       
+
       if(typeof animScale === 'function' && animScale() > 0 && typeof Game !== 'undefined'){
         const shares0 = (()=>{ const r0 = Array.isArray(view.potResults) ? view.potResults[0] : null;
           return r0 ? potSharesOf(r0) : (view.winner >= 0 ? [{ index:view.winner, amount:potAmt }] : []); })();
@@ -1049,7 +1285,7 @@
       });
       return n;
     }
-    /* 结算顶栏文案：平局平分时点名胜出者并说清几家平分；其余一律「X 赢下本局」。 */
+     
     function settleCenterMsg(ended, winnerName, potResults){
       if(!ended || !winnerName) return '';
       const main = Array.isArray(potResults) ? potResults[0] : null;
@@ -1057,7 +1293,7 @@
       if(tie) return `${winnerName} 等 ${main.winners.length} 家平分本局`;
       return `${winnerName} 赢下本局`;
     }
-    /* @pot-view-end */
+     
     function celebrate(seatIdx){
       const cs = animScale();
       if(cs <= 0) return;
@@ -1078,11 +1314,11 @@
       }
     }
 
-    /* v7.2.3 赢局撒花（精选动效之一，手写同款不装库）：只有自己赢局才播，
-       克制金屑自自己座位上方散开约 1.2s；顺金/豹子更盛（更多金屑、散得更开、
-       约 1.45s）。粒子 z 25 在操作坞之下且落点钳在坞顶之上，不遮结算条；
-       pointer-events none；减弱动效直接不播；按局号去重，决胜派彩拍与
-       普通结算两路只播一次。 */
+     
+
+
+
+
     function winConfetti(view, grand){
       if(!view || reducedMotion()) return 0;
       if(Game.confettiHand === view.handId) return 0;
@@ -1122,17 +1358,17 @@
       }
       return n;
     }
-    /* ================= v6.8.0 手牌直比（幽灵飞牌已删除） =================
-       双方座位手牌原地高光、逐张翻开（不放大），非参战座位压暗、双方名牌金环，
-       底池全程不被遮；判定药丸顶栏正中。仪式时钟本地化：参战者完整、
-       非参战者加速，点桌面跳过只动本端。隐私口径不变：中途比牌第三方
-       不见牌、闷牌赢家不亮、输家同拍亮自己牌、决胜双亮；牌型标签与
-       胜负光效只在判定拍出现，outcomeHold/foldHold 扣留结局呈现。 */
-    let duel = null; // 本端当前对决呈现状态（纯本地，绝不回写共享状态）
+     
+
+
+
+
+
+    let duel = null; 
     function duelActive(){ return !!(duel && !duel.settled); }
-    /* 判定行计算（纯本地、与引擎同一 evalHand/compareHands）：胜方牌型短名 +
-       决定因素（踢脚/大牌/平牌（闷牌发起方胜）/235 吃豹子）+ 决定牌点数集合（金光用）。
-       信息块 ≤4：胜方名、牌型、决定因素、（名牌上的）双方身份。 */
+     
+
+
     function duelDecide(wCards, lCards){
       const hw = evalHand(wCards), hl = evalHand(lCards);
       const rt = rankTxt;
@@ -1152,33 +1388,36 @@
       }
       return { handTxt:named(hw), factor, glow:new Set([decRank]), tie:false };
     }
-    /* v6.9.7 翻牌音画同步：翻牌过渡 .56s（.seat-flip 与比牌期间 .my-flip 同一条）
-       配 --ease-flip = cubic-bezier(.3,.7,.3,1.2)；牌面转过 90°（正面刚好露出）
-       落在进度的 19.2% 处 ≈ 108ms，翻牌音在这 108ms 落点，不再在起翻 0ms 抢先响。
-       各时序档末张（最多 6 张）中点都严格早于 verdict（见 tests/flip-sync-v697.test.mjs） */
+     
+
+
+
     const DUEL_FLIP_MID_MS = 108;
-    /* 时序档见 duelProfile 内注（v6.8.0） */
+     
     function duelProfile(party, fin){
-      // v6.8.1 手牌直比时序（翻牌放慢约40%）：压暗聚光 → 逐张翻开 → 判定 → 派彩 → 落定；
-      // 非参战者更快，决胜更长；减弱动效坍缩为短呈现
+      
+      
       if(reducedMotion()) return { mode:'reduced', flipStart:40, stagger:30, verdict:260, payoff:330, settle:520 };
+       
+
+
       if(!party) return fin
-        ? { mode:'cond', flipStart:420, stagger:125, verdict:1610, payoff:2500, settle:3400 }
-        : { mode:'cond', flipStart:350, stagger:100, verdict:1260, payoff:1750, settle:2400 };
+        ? { mode:'cond', flipStart:420, stagger:125, verdict:1610, payoff:2210, settle:2960 }
+        : { mode:'cond', flipStart:350, stagger:100, verdict:1260, payoff:1660, settle:2110 };
       return fin
-        ? { mode:'full', flipStart:630, stagger:225, verdict:2450, payoff:3950, settle:5000 }
-        : { mode:'full', flipStart:560, stagger:180, verdict:1950, payoff:2650, settle:3500 };
+        ? { mode:'full', flipStart:630, stagger:225, verdict:2450, payoff:3200, settle:4050 }
+        : { mode:'full', flipStart:560, stagger:180, verdict:1950, payoff:2450, settle:2950 };
     }
     function clearDuelTimers(){ if(duel) duel.timers.forEach(id=>clearTimeout(id)); if(duel) duel.timers = []; }
     function duelAt(ms, fn){ if(!duel) return; const id = setTimeout(()=>{ if(duel) fn(); }, ms); duel.timers.push(id); }
-    /* 判定药丸状态化（v5.4.15）：药丸不再只是仪式定时器的副作用——显示时把
-       文案/决胜标记/显示时刻记进 Game.verdictPill，各条打断路径（查看结算、
-       抢开下一局、新局状态先到、迟到/重连状态）据此决定保留还是清除。
-       旁观决胜判定拍在 1.75s、结算条却局末立即出现，房主或本人抢点下一局/
-       查看结算时旧逻辑会把还没显示的决胜判定直接取消或清掉（参战者会看完
-       仪式所以不易中招，旁观者最容易）；现决胜判定被打断时先补显示，并保证
-       至少停留 FINAL_PILL_MIN_MS（跨到下一局也保留，期满自动收起），
-       下一次比牌判定落点照常覆盖。 */
+     
+
+
+
+
+
+
+
     const FINAL_PILL_MIN_MS = 4500;
     function clearVerdictPill(){
       clearTimeout(Game.pillExpireTimer); Game.pillExpireTimer = null; Game.verdictPill = null;
@@ -1191,8 +1430,8 @@
       const pill = $('#duel-pill');
       if(pill){
         pill.innerHTML = '<span class="duel-pill-txt">' + html + '</span>'; pill.hidden = false;
-        /* v7.1.1 字号自适应：先按文案字形宽与顶栏槽位宽估算字号，
-           再实测 scrollWidth 兜底逐档收小，长文案全文可见不截断 */
+         
+
         pill.style.fontSize = '';
         const avail = Math.max(80, pill.clientWidth - 20);
         let fs = duelPillFontSize(pill.textContent, avail);
@@ -1204,23 +1443,23 @@
         }
         pill.classList.remove('pop'); void pill.offsetWidth; pill.classList.add('pop');
       }
-      /* v7.4.8 决胜药丸落点时结算条多已先出现（局末立即呈现），同步刷新
-         一次删掉与顶部重复的赢家/牌型/净胜，只留局数/我的净额/按钮 */
+       
+
       if(final && Game.view && Game.view.phase==='ended' && Game.resultStripHand===Game.view.handId)
         showResultStrip(Game.view);
     }
-    /* 判定文案单点计算（仪式判定拍与迟到状态直显共用同一口径）：
-       谁赢、什么牌型、赢多少（决胜时）；闷牌一方不点牌型——胜方恰是被
-       遮蔽的一手时点名牌型等于把这一手用文字亮出，平牌时双方同型同样
-       泄底，两种情形只报胜负双方名（旁观/观战无牌面时亦然）。 */
+     
+
+
+
     function verdictPillHTML(data){
-      const winner = data.loser===data.a ? data.b : data.a;
+      const winner = data.loser===data.a ? data.b : data.loser===data.b ? data.a : -1;
       const wName = data.winnerName || (winner===data.a ? data.aName : data.bName) || '';
       const lName = (data.loser===data.a ? data.aName : data.bName) || '';
-      /* v7.1.1 精简：底池总额桌心已显示，判定药丸只报净额——文案变短，
-         手机顶栏不再截断（净额缺失时不报金额，绝不把底池当净赚） */
+       
+
       const winTxt = (data.final && data.winNet != null)
-        ? ` · 净 ${data.winNet>=0?'+':''}${data.winNet}` : '';
+        ? ` · 净 ${data.winNet>0?'+':(data.winNet<0?'−':'')}${fmtChips(Math.abs(data.winNet))}` : '';
       if(data.reveal && data.aCards && data.bCards){
         const decide = duelDecide(winner===data.a ? data.aCards : data.bCards,
           winner===data.a ? data.bCards : data.aCards);
@@ -1234,31 +1473,31 @@
       }
       return `<b>${esc(wName)}</b> 胜 ${esc(lName)}` + winTxt;
     }
-    /* v7.4.13 非决胜结束（弃牌独赢/封顶摊牌/平分）谁胜也上顶部常驻：
-       与决胜判定同一药丸、同一常驻口径（下一局首帧清除）；牌型只取
-       view 已裁剪的本端可见 handLabel，闷牌未亮赢家不泄牌型。 */
+     
+
+
     function endPillHTML(view){
       const w = view.players[view.winner];
       if(!w) return '<b>本局结束</b>';
-      const net = (w.potWon||0) - (w.totalBet||0);
+      const net = handNetOf(w);
       const mainPot = view.potResults && view.potResults[0];
       const tiePot = !!(mainPot && mainPot.tie && Array.isArray(mainPot.winners) && mainPot.winners.length > 1);
-      if(tiePot) return `<b>${esc(w.name)}</b> 等 <b>${mainPot.winners.length}</b> 家平分 · 净 ${net>=0?'+':''}${net}`;
-      return `<b>${esc(w.name)}</b>${w.handLabel ? ' ' + esc(w.handLabel) : ''} 胜 · 净 ${net>=0?'+':''}${net}`;
+      if(tiePot) return `<b>${esc(w.name)}</b> 等 <b>${mainPot.winners.length}</b> 家平分 · 净 ${net>0?'+':(net<0?'−':'')}${fmtChips(Math.abs(net))}`;
+      return `<b>${esc(w.name)}</b>${w.handLabel ? ' ' + esc(w.handLabel) : ''} 胜 · 净 ${net>0?'+':(net<0?'−':'')}${fmtChips(Math.abs(net))}`;
     }
-    /* 构建并启动一场对决呈现。data 字段：a/b/loser/final/cost/pot/winAmount/
-       aName/bName/aCards/bCards（非本端可见的牌面为 null）/party/reveal/maskA/maskB/replay。
-       maskA / maskB：该侧手牌在本端只摆牌背（闷牌参战者本人一手，或本端无此侧牌面）。 */
-    /* v6.8.2 比牌箭头(v6.8.8 终点按方向选锚点,v6.9.1 改直实线):直线连接端点,
-       线条在底池托盘下方层级不压底池数字;只指示发起方→被比方,不含胜负信息。
-       终点规则(Chen 定):自上而下或左右横向→被比方手牌边缘外侧;
-       自下而上(纵向为主)→被比方头像胶囊(.plate)边缘外侧,不进手牌 */
+     
+
+
+     
+
+
+
     function showDuelArrow(a,b){
       const table=$('#table'), svg=$('#duel-arrow'); if(!table||!svg||!Game.view) return;
       const view=Game.view, n=view.players.length, pos=slotPos(n), anchor=viewAnchor(view);
       const pt=idx=>{ const d=(idx-anchor+n)%n; const q=pos[d]||[50,50]; return [q[0]/100*table.clientWidth, q[1]/100*table.clientHeight]; };
-      /* 端点落在锚点边缘外侧:取实际DOM矩形,沿连线方向求与矩形(外扩6px间隙)
-         的交点,起点/箭尖都不压牌面/名牌;取不到DOM时退回座位坐标 */
+       
+
       const tr=table.getBoundingClientRect();
       const rectOf=(idx,sel)=>{ const el=table.querySelector(`.seat[data-seat="${idx}"] ${sel}`);
         if(!el) return null; const r=el.getBoundingClientRect();
@@ -1267,12 +1506,12 @@
       const ra=handRect(a), rbHand=handRect(b);
       const ca=ra?[ra.x+ra.w/2,ra.y+ra.h/2]:pt(a), cbHand=rbHand?[rbHand.x+rbHand.w/2,rbHand.y+rbHand.h/2]:pt(b);
       const dx0=cbHand[0]-ca[0], dy0=cbHand[1]-ca[1];
-      const upToPlate = dy0<0 && Math.abs(dy0)>=Math.abs(dx0); // 自下而上且纵向为主
+      const upToPlate = dy0<0 && Math.abs(dy0)>=Math.abs(dx0); 
       const rbPlate = upToPlate ? plateRect(b) : null;
       const rb = rbPlate || rbHand;
       const cb = rb ? [rb.x+rb.w/2,rb.y+rb.h/2] : cbHand;
       const [x1,y1]=ca,[x2,y2]=cb;
-      const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1; // v6.9.1 直实线:不再弯曲绕底池,线条层级在底池托盘之下
+      const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1; 
       const ux=dx/len, uy=dy/len, GAP=6;
       const edge=(r,c,dirx,diry)=>{ if(!r) return [c[0]+dirx*34,c[1]+diry*34];
         const hw=r.w/2+GAP, hh=r.h/2+GAP;
@@ -1285,27 +1524,39 @@
       const ang=Math.atan2(ey-sy,ex-sx), hs=17;
       const p1=[ex,ey],p2=[ex-hs*Math.cos(ang-.48),ey-hs*Math.sin(ang-.48)],p3=[ex-hs*Math.cos(ang+.48),ey-hs*Math.sin(ang+.48)];
       $('#duel-arrow-head').setAttribute('points',`${p1} ${p2} ${p3}`);
-      /* v6.9.5 画过去:先把线藏进 dashoffset 再过渡到 0 生长绘制,
-         箭头由 CSS 延迟在绘制完成时出现;减弱动效由媒体查询直接显示 */
+       
+
       const drawLen=Math.hypot(ex-sx,ey-sy)||1;
+       
+
+      const trailEl=$('#duel-arrow-trail'), gradEl=$('#duel-trail-grad');
+      const trailLen=Math.min(96, drawLen*0.45);
+      if(gradEl){ gradEl.setAttribute('x1',sx); gradEl.setAttribute('y1',sy);
+        gradEl.setAttribute('x2',ex); gradEl.setAttribute('y2',ey); }
+      if(trailEl){ trailEl.setAttribute('d',`M ${sx} ${sy} L ${ex} ${ey}`); }
       svg.classList.remove('on');
       pathEl.style.transition='none';
       pathEl.style.strokeDasharray=String(drawLen);
       pathEl.style.strokeDashoffset=String(drawLen);
+      if(trailEl){ trailEl.style.transition='none';
+        trailEl.style.strokeDasharray=trailLen+' '+drawLen;
+        trailEl.style.strokeDashoffset=String(trailLen); }
       void pathEl.getBoundingClientRect();
       pathEl.style.transition='';
+      if(trailEl) trailEl.style.transition='';
       svg.classList.add('on');
       pathEl.style.strokeDashoffset='0';
+      if(trailEl) trailEl.style.strokeDashoffset=String(-(drawLen-trailLen));
     }
     function hideDuelArrow(){ const svg=$('#duel-arrow'); if(svg) svg.classList.remove('on'); }
     function startDuel(data){
-      // 新比牌接管药丸：取消跨局保留的到期收起；中途比牌开始上一条判定
-      // 药丸即消失（上一手决胜判定刚被打断补显示的除外，见 hideDuelVisuals），
-      // 决胜比牌开始旧条保留，由决胜判定在落点直接覆盖显示（无空白期）
+      
+      
+      
       clearTimeout(Game.pillExpireTimer); Game.pillExpireTimer = null;
       hideDuelVisuals(!!data.final);
       const table = $('#table'); if(!table) return;
-      const winner = data.loser===data.a ? data.b : data.a;
+      const winner = data.loser===data.a ? data.b : data.loser===data.b ? data.a : -1;
       const prof = duelProfile(data.party, data.final);
       duel = { a:data.a, b:data.b, loser:data.loser, winner, final:!!data.final, party:!!data.party,
         maskA: !!data.maskA, maskB: !!data.maskB,
@@ -1314,25 +1565,28 @@
         flipped:new Set(), data };
       Game.duel = duel;
       hideDuelStrip();
-      // 决胜对决期间钉住底池显示为获胜额（结算态 view.pot 已归零），派彩时再滚回 0
+      
       if(data.final && !data.replay && data.winAmount > 0) Game.duelPotHold = data.winAmount;
-      // 提交拍（<80ms 本地反馈）：比牌费筹码飞入底池 + 轻点音/震；回放不重演提交
+      
       if(!data.replay){
-        if(data.cost > 0) flyChip(data.a, data.cost);
-        AudioFX.chip(); Haptics.play('duelCommit');
-        if(Game.mode==='guest' && !data.party) AudioFX.compareSnd();
+        afterDealQuiet(()=>{
+          if(data.cost > 0) flyChip(data.a, data.cost);
+          AudioFX.chip(); Haptics.play('duelCommit');
+          if(Game.mode==='guest' && !data.party && !data.final) AudioFX.compareSnd();
+        });
       }
       table.classList.add('dueling');
-      table.classList.toggle('duel-final', !!data.final); // v6.8.1 决胜暗角收拢,普通比牌不加
-      showDuelArrow(data.a, data.b); // v6.9.5 箭头画过去
+      table.classList.remove('duel-lit'); 
+      table.classList.toggle('duel-final', !!data.final); 
+      showDuelArrow(data.a, data.b); 
       table.querySelectorAll('.seat').forEach(el=>{
         const s = parseInt(el.dataset.seat,10);
         el.classList.toggle('duel-seat', s===data.a || s===data.b);
       });
-      // v6.8.0 手牌直比：双方座位手牌原地放大（.duel-seat CSS），到 flipStart
-      // 才解除座位牌面遮蔽并逐张翻开；遮蔽侧（闷牌赢家本人 / 本端无牌面）
-      // 全程牌背。牌型标签与胜负光效等判定拍（seatReveal.verdict）才出现，
-      // 结局呈现不提前泄露（outcomeHold / foldHold 不变）
+      
+      
+      
+      
       duel.flipQueue = [];
       if(duel.reveal && data.aCards && data.bCards){
         const wCards = winner===data.a ? data.aCards : data.bCards;
@@ -1344,8 +1598,8 @@
           const idxs = cards.map((c,i)=>i);
           return idxs.filter(i=>!keyRanks.has(cards[i].r)).concat(idxs.filter(i=>keyRanks.has(cards[i].r)));
         };
-        const wKey = duel.decide.glow;
-        const lKey = new Set([evalHand(lCards).tie[0]]);
+        const wKey = winner>=0 ? duel.decide.glow : new Set();
+        const lKey = winner>=0 ? new Set([evalHand(lCards).tie[0]]) : new Set();
         const bIsWinner = winner===data.b;
         const seqB = (duel.maskB ? [] : orderFor(data.bCards, bIsWinner ? wKey : lKey)).map(i=>({ seat:data.b, i }));
         const seqA = (duel.maskA ? [] : orderFor(data.aCards, bIsWinner ? lKey : wKey)).map(i=>({ seat:data.a, i }));
@@ -1355,13 +1609,13 @@
         if(!duel || duel.settled) return;
         const sr = Game.seatReveal;
         if(sr && sr.a===duel.a && sr.b===duel.b && !sr.shown){
-          sr.shown = true; sr.flipAnimated = true; // 逐张翻由 flipQueue 推进，抑制整手翻
+          sr.shown = true; sr.flipAnimated = true; 
           if(Game.view) renderGame(Game.view);
         }
         if(!duel || duel.settled || !duel.flipQueue) return;
-        /* v6.9.7 起翻前的初始帧：renderGame 刚插入未翻的牌面，先强制一次 reflow
-           把「未翻」提交为过渡起点，再逐张加 .flipped——否则 k=0 与初渲染合并同帧
-           会被浏览器跳过过渡。随后逐张排程 duelFlip（k*stagger），k=0 也完整翻完 */
+         
+
+
         void table.offsetWidth;
         duel.flipPlan = duel.flipQueue.map(f=>{
           const seatEl = table.querySelector(`.seat[data-seat="${f.seat}"]`);
@@ -1385,12 +1639,12 @@
       const seatEl = document.querySelector(`.seat[data-seat="${f.seat}"]`);
       const inner = seatEl ? seatEl.querySelectorAll('.seat-flip, .my-flip')[f.i] : null;
       if(!inner) return;
-      /* v6.9.7 已经亮着的牌（自己看过的牌 / 判定拍已补翻）不再翻、不补光泽也不响音 */
+       
       if(inner.classList.contains('flipped')) return;
       inner.classList.add('flipped','sheen');
-      /* v6.9.7 音画同步：翻牌音不在起翻 0ms 响，而是在牌面转过 90° 露出正面时（≈108ms，
-         见 DUEL_FLIP_MID_MS）落点；减弱动效没过渡即刻响。判定拍之后（verdictShown /
-         settled）不再补响，避免与 cmpVerdict 撞车。重音只认实际会翻的末张 */
+       
+
+
       if(!duel.verdictShown && !duel.settled){
         const heavy = (k === duel.lastFlipK);
         const mid = (duel.profile && duel.profile.mode==='reduced') ? 0 : DUEL_FLIP_MID_MS;
@@ -1402,65 +1656,76 @@
     }
     function duelVerdictShow(){
       if(!duel || duel.settled || duel.verdictShown) return;
-      /* 重入安全（v5.4.15 真机根因）：客人旁观决胜时房主抢开下一局，
-         新局状态渲染在 hideDuelVisuals 里补调用本函数；旧写法先整桌
-         重渲染座位确认，重入的 renderGame 又走新局边界把全局 duel 置空，
-         回到本函数后旧引用直接抛错——判定药丸永远填不进去，
-         新局渲染也半途崩掉。现捕获本地 cur、先显示药丸，座位确认只在
-         当前 view 仍是本局时才重渲染，后续一律用 cur 不碰全局 duel。 */
+      if(duel.loser<0){ duel.verdictDue = true; return; } 
+       
+
+
+
+
+
       const cur = duel;
       cur.verdictShown = true;
       const d = cur.data;
-      // 判定药丸先显示并登记状态，后续打断路径据 Game.verdictPill 保留/清除
+      
       showVerdictPill(verdictPillHTML(d), cur.final, d.key);
-      hideDuelArrow(); // v6.8.2 判定拍箭头淡出
-      // v6.8.1 判定拍底池金光一闪(判定同拍,不提前;减弱动效 CSS 已关)
+      hideDuelArrow(); 
+      
       { const tc = document.querySelector('.table-center');
         if(tc){ tc.classList.remove('pot-verdict-flash'); void tc.offsetWidth; tc.classList.add('pot-verdict-flash');
           setTimeout(()=>tc.classList.remove('pot-verdict-flash'), 900); } }
-      /* 座位手牌确认（两段揭示第二段）：判定同拍双方座位手牌原位翻开。
-         只翻双方座位、只翻本端真有牌面的座位（闷牌一方在第三方/观战
-         视角仍牌背，seatFaceBlocked 双向把关）；当前 view 已是下一局时
-         跳过——座位已是新局手牌，确认无从谈起，也避免重入渲染。 */
+       
+
+
+
       const sameHand = !!(Game.view && d.key && Game.view.handId === Number(String(d.key).split(':')[0]));
       const srV = Game.seatReveal;
       if(srV && srV.a===cur.a && srV.b===cur.b){ srV.shown = true; srV.verdict = true; }
-      // 未翻完的牌一次性补完（判定落点不等人）
+      
       if(duel === cur && cur.flipQueue) cur.flipQueue.forEach((f, k)=>duelFlip(f, k));
-      // 判定拍才出现：牌型标签、决定牌金光、赢家金光/输家变暗（渲染按 sr.verdict 贴回）
+      
       if(sameHand && duel === cur) renderGame(Game.view);
+       
+
+
+      if(cur.final){ const tb = $('#table');
+        if(tb){ tb.classList.remove('decisive-dim'); tb.classList.add('duel-lit'); } }
       const iWon = Game.view && cur.winner===Game.view.you;
-      if(AudioFX.cmpVerdict) AudioFX.cmpVerdict(!!iWon);
+      if(cur.final && AudioFX.decisiveVerdict){
+        
+        const iParty = !!(Game.view && (Game.view.you===cur.a || Game.view.you===cur.b)); 
+        AudioFX.decisiveVerdict(iWon ? 'win' : (iParty ? 'lose' : 'watch'));
+      } else if(AudioFX.cmpVerdict) AudioFX.cmpVerdict(!!iWon);
       if(iWon) Haptics.play('compareWin');
-      else AudioFX.tone(150, 0, 0.16, 'sine', 0.1, 80, 'ceremony');
+      else if(!cur.final) AudioFX.tone(150, 0, 0.16, 'sine', 0.1, 80, 'ceremony');
     }
-    /* 判定信息呈现（本轮改位）：判定药丸已移出牌桌、常驻顶栏正中（HTML 在
-       .topbar 内、CSS 弹性居中），duelVerdictShow 在判定出现的那一拍填文案
-       并显示，duelFinish 落定时收起——牌桌上不再有任何比牌结果遮挡物，
-       也不再需要桌内定位计算（原 placeDuelPill 已整段删除）。 */
-    /* 派彩拍：仅决胜比牌有筹码流动——底池飞向胜方、胜方筹码原地滚上去 */
+     
+
+
+
+     
     function duelPayoff(){
       if(!duel || duel.settled || duel.payoffDone) return;
+      if(duel.loser<0){ duel.payoffDue = true; return; }
       duel.payoffDone = true;
       const d = duel.data;
-      // v6.8.0 无座位手牌收走：输家座位手牌保持变暗至落定
+      
       if(!duel.final || duel.replay) return;
       const v = Game.view; if(!v) return;
       const potAmt = parseInt(v.winAmount,10) || d.winAmount || 0;
-      // 稀有门槛同样适用于决胜对决的派彩拍：赢家牌型为豹子 / 顺金才升全屏金档
+      
       const rareD = isRareLabel(d.winnerLabel);
-      if(rareD){ goldFlash(); AudioFX.rareChord(); AudioFX.decisiveTail(); Haptics.play('heavy'); }
+      if(rareD){ goldFlash(); Haptics.play('heavy'); } 
       if(duel.winner===v.you) winConfetti(v, rareD);
       else if(!rareD) celebrate(duel.winner);
       if(duel.profile.mode==='off' || duel.profile.mode==='reduced'){
-        // 仪式关/减弱动效：筹码瞬间到位，不飞不滚（数字由常规渲染直接落定）
+        
         Game.duelPotHold = null;
       } else {
-        // 分池派彩：每池飞向自己的赢家；滚分按各赢家实得金额计起点，
-        // 按各赢家实得金额定滚分起点（平分时各算各的份额）
+        
+        
         if(potAmt > 0) collectPotsForView(v, potAmt);
-        // 底池数字不再滚到 0（v5.4.7）：局末常显本局总额，筹码飞入头像
-        // 已表达派彩；duelPotHold 钉住总额，落定后由 ended 口径接管同值显示
+        
+        
         const wonBySeat = potWonBySeat(v, potAmt);
         Object.keys(wonBySeat).forEach((k, i)=>{
           const seat = +k, wP = v.players[seat];
@@ -1469,11 +1734,8 @@
           if(i === 0) run(); else setTimeout(run, i * 260);
         });
       }
-      const me = v.players[v.you];
-      if(rareD){ /* 深和弦已播，不再叠普通胜负音 */ }
-      else if(duel.winner===v.you) AudioFX.win();
-      else if(me && me.inHand && !me.folded) AudioFX.lose();
-      else AudioFX.chipsBig();
+      if(rareD){   }
+      else AudioFX.chipsBig(); 
     }
     function rollSeatChips(seatIdx, from, to, dur){
       const t0 = performance.now();
@@ -1488,19 +1750,20 @@
       };
       requestAnimationFrame(step);
     }
-    /* 落定：聚光解除、座位恢复常态；判定落定后直接进派彩与结算呈现，
-       不再插播任何全桌画面。jump=true 为本地点按跳过：压缩派彩、
-       直接落定——只动本端呈现，共享状态与他人节奏不受影响。 */
+     
+
+
     function duelFinish(jump){
       if(!duel || duel.settled) return;
+      if(duel.loser<0 && !jump){ duel.finishDue = true; return; }
       if(!duel.verdictShown) duelVerdictShow();
       if(!duel.payoffDone) duelPayoff();
       clearDuelTimers();
       duel.settled = true;
-      /* 座位手牌收尾（本轮）：非决胜——双方座位记入本局「已收牌」集，
-         派彩结束、下一家行动开始的下一次渲染起翻回牌背（败方随弃牌态
-         暗淡收走，按既有弃牌处理）；决胜——座位手牌保持亮开，直接进
-         结算揭示（只摊未弃牌者、弃牌保密，沿用结算口径） */
+       
+
+
+
       const srF = Game.seatReveal;
       if(srF && srF.a===duel.a && srF.b===duel.b){
         srF.done = true;
@@ -1508,25 +1771,50 @@
       }
       const d = duel.data;
       const table = $('#table');
-      if(table){ table.classList.remove('dueling','duel-final'); table.querySelectorAll('.seat.duel-seat,.seat.duel-winner,.seat.duel-loser').forEach(el=>el.classList.remove('duel-seat','duel-winner','duel-loser')); }
+      if(table){ table.classList.remove('dueling','duel-final','duel-lit'); table.querySelectorAll('.seat.duel-seat,.seat.duel-winner,.seat.duel-loser').forEach(el=>el.classList.remove('duel-seat','duel-winner','duel-loser')); }
       hideDuelArrow();
-      /* 顶栏判定药丸口径（v5.4.15）：中途比牌结果常显，至下一次比牌开始
-         消失；决胜比牌结果覆盖上一条显示，停留至下一局开局清除——但被
-         抢开下一局/查看结算打断时补显示并保证至少停留 4.5 秒（跨局保留
-         到期满），旁观端不再因流程推进太快而永远看不到决胜判定 */
-      Game.duelPotHold = null;   // 派彩钉住解除，局末总额由 ended 口径同值接管
+       
+
+
+
+      Game.duelPotHold = null;   
       if(duel.final && !duel.replay){
         flushPendingResult();
-        /* v7.4.6 用户定：决胜判定药丸常驻牌桌顶部至下一局开始，不自动消失 */
+         
       }
       showDuelStrip(d);
-      /* 落定同拍刷新座位：败方弃牌态（状态签/变暗/蔫一下）此刻才出现（v5.5.1） */
+       
       if(Game.view) renderGame(Game.view);
     }
     function settleDuel(){ duelFinish(true); }
-    /* 结算条已改为局末立即呈现（onHandEnded 首步），pendingResult 不再有人
-       登记；本函数保留为对决落定的兜底 no-op 兼容点：万一有待呈现登记，
-       仍按 handId 对齐补呈现一次（showResultStrip 本身幂等）。 */
+     
+    function patchDuelOutcome(view){
+      const ci = view && view.lastCompare;
+      if(!duel || duel.settled || duel.loser>=0 || !ci) return;
+      if(!(ci.loser===ci.a || ci.loser===ci.b)) return;
+      if(duel.data && duel.data.key !== view.handId + ':' + ci.seq) return;
+      duel.loser = ci.loser;
+      duel.winner = ci.loser===ci.a ? ci.b : ci.a;
+      const d = duel.data, winP = view.players[duel.winner];
+      d.loser = ci.loser;
+      d.winNet = (d.final && winP) ? handNetOf(winP) : null;
+      const A = view.players[ci.a], B = view.players[ci.b];
+      if(A && B){
+        const rec = recordDuel(view, ci, { ...d, aCards:A.cards, bCards:B.cards,
+          maskA:d.maskA || !A.cards, maskB:d.maskB || !B.cards });
+        d.winnerName = rec.winner===ci.a ? rec.aName : rec.bName;
+        d.winnerLabel = rec.winnerLabel; d.loserLabel = rec.loserLabel;
+        d.aCards = A.cards; d.bCards = B.cards;
+      }
+      const sr = Game.seatReveal;
+      if(sr && sr.a===ci.a && sr.b===ci.b) sr.loser = ci.loser;
+      if(duel.verdictDue){ duel.verdictDue = false; duelVerdictShow(); }
+      if(duel.payoffDue){ duel.payoffDue = false; duelPayoff(); }
+      if(duel.finishDue){ duel.finishDue = false; duelFinish(false); }
+    }
+     
+
+
     function flushPendingResult(){
       const pr = Game.pendingResult;
       if(!pr) return;
@@ -1535,18 +1823,18 @@
       const v = Game.view;
       if(v && v.phase==='ended' && v.handId===pr.handId){ presentResult(v); }
     }
-    /* 对决细条 + 记录：每场比牌记入本端记录（参战者含双方牌型与决定牌；
-       旁观者非决胜只有胜负、决胜比牌因全场公开揭示同样含牌型——记录口径
-       与可见口径一致，不从任何通道补牌面） */
-    /* 对决贴底细条已按真机反馈删除：对决落定后不再出「查看牌型 / 回放」条；
-       比牌记录仍由 recordDuel 记入本端（结算条与对局记录可查），重播入口随
-       细条一并取消。showDuelStrip 保留为空操作，兼容各落定拍的既有调用点。 */
-    function showDuelStrip(d){ /* 细条已删除：无操作 */ }
+     
+
+
+     
+
+
+    function showDuelStrip(d){   }
     function hideDuelStrip(){
       clearTimeout(Game.duelStripTimer); Game.duelStripTimer = null;
       hideDuelDetail();
     }
-    function hideDuelDetail(){ /* 对决详情层已随细条删除：无操作 */ }
+    function hideDuelDetail(){   }
     function recordDuel(view, ci, data){
       const winner = ci.loser===ci.a ? ci.b : ci.a;
       const A = view.players[ci.a], B = view.players[ci.b];
@@ -1554,8 +1842,8 @@
         aName: A ? A.name : '', bName: B ? B.name : '', aColor: A ? A.color : 0, bColor: B ? B.color : 0,
         winner, loser: ci.loser, final: !!ci.final, party: data.party,
         aCards: data.maskA ? null : data.aCards, bCards: data.maskB ? null : data.bCards,
-        /* 被遮蔽的一侧（闷牌一手 / 本端无牌面）不记牌型（与呈现同一口径）：
-           记录面板局内可开，记下闷牌一手牌型等于把免费看牌存进记录里；另一侧照常记 */
+         
+
         aLabel: data.maskA ? '' : (data.aCards && A ? (A.handLabel || evalHand(data.aCards).label) : ''),
         bLabel: data.maskB ? '' : (data.bCards && B ? (B.handLabel || evalHand(data.bCards).label) : ''),
         cost: ci.cost || 0, winAmount: parseInt(view.winAmount,10) || 0 };
@@ -1563,7 +1851,7 @@
       rec.loserLabel = winner===ci.a ? rec.bLabel : rec.aLabel;
       if((data.party || data.reveal) && data.aCards && data.bCards){
         const dec = duelDecide(winner===ci.a ? data.aCards : data.bCards, winner===ci.a ? data.bCards : data.aCards);
-        // 胜方被遮蔽、或平牌（双方同型）时，判定行只报胜负不点牌型
+        
         const maskHide = (winner===ci.a ? data.maskA : data.maskB) || (dec.tie && (data.maskA || data.maskB));
         rec.verdictText = maskHide
           ? `${winner===ci.a ? rec.aName : rec.bName} 胜`
@@ -1579,8 +1867,8 @@
       Game.lastDuelRec = rec;
       return rec;
     }
-    /* 入口（renderGame 每帧调用）：新比牌 → 起对决。过期 at（迟到/重连补发）
-       直接落定：只记记录、不播仪式——信息早已落地，仪式时钟不再回头。 */
+     
+
     function maybeShowDuel(view){
       const ci = view.lastCompare; if(!ci) return;
       const key = view.handId + ':' + ci.seq;
@@ -1589,49 +1877,58 @@
       const A = view.players[ci.a], B = view.players[ci.b];
       if(!A || !B) return;
       const party = ci.a===view.you || ci.b===view.you;
-      /* 揭示口径（v5.0.1）：能否算出牌型只看「本端实拿到两副牌面没有」——
-           · 参战双方互见（revealedTo）→ party 端 A.cards / B.cards 都有；
-           · 旁观/观战：非决胜恒为 null（只见牌背）；决胜比牌只有双方都已看牌
-             才全桌公开，闷牌那一方的牌面在第三方与观战视角仍是 null。
-         所以这里直接以数据为准：两副牌面都有 → reveal（座位手牌亮明、判定含牌型、
-         座位翻牌确认）；缺一侧 → 只报胜负、不点牌型，座位手牌缺的一侧恒为牌背。 */
+       
+
+
+
+
+
       const reveal = !!(A.cards && B.cards);
-      /* 闷牌参战者本人一手遮蔽：本端正是参战者、且本人尚未看牌时，本人一手在本端
-         全程按未揭示处理（座位手牌恒牌背不翻、座位判定拍不翻开确认、判定药丸/小签
-         不点本人牌型、对局记录不记本人牌型）——杜绝「闷牌被比牌时自己的牌被短暂
-         亮出、比完却仍是闷牌」的免费看牌。v5.0.1 起决胜比牌也走这条（闷牌赢家不再
-         被动亮牌，要看得点结算期的「亮牌」，那就等于向全桌公开）；第三方与观战端
-         则按 buildView 的同一隐私口径（闷牌一侧 cards 为 null）遮蔽。
-         遮蔽纯本端呈现：view 数据与引擎 seen 一字不动 */
+       
+
+
+
+
+
+
       const meP = party && view.you>=0 ? view.players[view.you] : null;
-      const selfMask = (party && meP && !meP.seen && !ci.final && ci.loser !== view.you) ? view.you : -1;   // 闷牌赢家继续遮蔽；败方已出局，本人牌面同拍亮明（v6.7.0）
+      const selfMask = (party && meP && !meP.seen && !ci.final && ci.loser !== view.you) ? view.you : -1;   
       const maskA = selfMask===ci.a || !A.cards;
       const maskB = selfMask===ci.b || !B.cards;
-      const winSeat = ci.loser===ci.a ? ci.b : ci.a;
-      const winP = view.players[winSeat];
-      const data = { a:ci.a, b:ci.b, loser:ci.loser, final:!!ci.final, cost:ci.cost||0, key,
+       
+
+      let loser = (ci.loser===ci.a || ci.loser===ci.b) ? ci.loser : -1;
+      if(loser<0 && A.cards && B.cards){
+        const cmp0 = compareHands(evalHand(A.cards), evalHand(B.cards));
+        loser = cmp0>0 ? ci.b : cmp0<0 ? ci.a : (!A.seen ? ci.b : ci.a);
+      }
+      const winSeat = loser===ci.a ? ci.b : loser===ci.b ? ci.a : -1;
+      const winP = winSeat>=0 ? view.players[winSeat] : null;
+      const data = { a:ci.a, b:ci.b, loser, final:!!ci.final, cost:ci.cost||0, key,
         pot: view.pot, winAmount: parseInt(view.winAmount,10)||0,
-        winNet: (ci.final && winP) ? (winP.potWon||0) - (winP.totalBet||0) : null,
+        winNet: (ci.final && winP && !view.outcomePending) ? handNetOf(winP) : null,
         aName:A.name, bName:B.name, aColor:A.color, bColor:B.color,
         aCards: A.cards, bCards: B.cards, party, reveal, replay:false, maskA, maskB };
-      const rec = recordDuel(view, ci, data);
-      data.winnerName = rec.winner===ci.a ? rec.aName : rec.bName;
-      data.winnerLabel = rec.winnerLabel; data.loserLabel = rec.loserLabel;
-      /* 迟到/重连/时钟偏差拿到过期 at：不重播仪式，但判定药丸必须直显——
-         旧逻辑只记记录不显示，决胜判定条在这一端永远缺席（v5.4.15） */
-      if(ci.at && Date.now() - ci.at > 8000){ showVerdictPill(verdictPillHTML(data), data.final, key); return; } // v7.4.13 迟到决胜也补顶部常驻（结算条只报局数/我的净额）
+      if(loser>=0){
+        const rec = recordDuel(view, { ...ci, loser }, data);
+        data.winnerName = rec.winner===ci.a ? rec.aName : rec.bName;
+        data.winnerLabel = rec.winnerLabel; data.loserLabel = rec.loserLabel;
+      } else { data.winnerName = ''; data.winnerLabel = ''; data.loserLabel = ''; }
+       
+
+      if(ci.at && Date.now() - ci.at > 8000){ showVerdictPill(verdictPillHTML(data), data.final, key); return; } 
       startDuel(data);
     }
     function clearDuelSeatFx(keepPill){
       const table = $('#table');
-      if(table){ table.classList.remove('dueling','duel-final'); table.querySelectorAll('.seat.duel-seat,.seat.duel-winner,.seat.duel-loser').forEach(el=>el.classList.remove('duel-seat','duel-winner','duel-loser')); }
+      if(table){ table.classList.remove('dueling','duel-final','duel-lit'); table.querySelectorAll('.seat.duel-seat,.seat.duel-winner,.seat.duel-loser').forEach(el=>el.classList.remove('duel-seat','duel-winner','duel-loser')); }
       if(!keepPill) clearVerdictPill();
       hideDuelArrow();
     }
     function hideDuelVisuals(keepPill){
-      // 决胜仪式被下一局/结算页/下一场比牌打断时，先把决胜判定条补显示
-      // 并保留，不能让决胜结果被上一条判定条盖住或直接消失（v5.4.15：
-      // 补显示优先于调用方的清除意图，保留时长由新局边界逻辑兜底）
+      
+      
+      
       if(duel && duel.final && !duel.verdictShown && !duel.settled){
         duelVerdictShow(); keepPill = true;
       }
@@ -1639,36 +1936,36 @@
       duel = null; Game.duel = null;
       Game.duelPotHold = null;
       const table = $('#table');
-      if(table){ table.classList.remove('dueling','duel-final'); table.querySelectorAll('.seat.duel-seat').forEach(el=>el.classList.remove('duel-seat')); }
+      if(table){ table.classList.remove('dueling','duel-final','duel-lit'); table.querySelectorAll('.seat.duel-seat').forEach(el=>el.classList.remove('duel-seat')); }
       clearDuelSeatFx(keepPill);
       hideDuelArrow();
       hideDuelDetail();
     }
-    /* 兼容旧调用名：撤下对决呈现与细条。keepPill=true 表示判定药丸保留
-       （结算弹窗打开、抢开下一局时先保留，去留由新局边界逻辑决定）；
-       离场不带参，药丸一并清除 */
+     
+
+
     function hideCompareBanner(keepPill){ hideDuelVisuals(keepPill); hideDuelStrip(); }
-    /* 新局边界（本端开局渲染 / 客人收到新局状态同一路径）：上一局中途判定
-       条与已停留够久的决胜判定条清除；决胜判定刚显示或刚被打断补显示
-       （停留未满 FINAL_PILL_MIN_MS）则跨局保留到期满自动收起——房主抢开
-       下一局时旁观/客人端的决胜判定条不再被新局状态直接取消 */
+     
+
+
+
     function hideCompareBannerForNewHand(){
       hideDuelVisuals(true); hideDuelStrip();
-      clearVerdictPill(); // v7.4.6 决胜药丸常驻至下一局开始，新局首帧清除
+      clearVerdictPill(); 
     }
 
-    /* ================= 比牌选人（两家直比 / 三家以上武装 → 点头像立即比牌） =================
-       只剩两家在局时：点底部「比牌」立即与唯一对手比牌，不武装、不点头像。
-       三家及以上在局时：点底部「比牌」武装（拇指区）——可比头像抬起发光 +
-       48dp 热区、不可比座位暗淡、费用条浮在按钮上方（2×单注 · 平牌（闷牌发起方胜））；
-       点任意可比头像立即比牌——没有确认 / 取消按钮这一步。点空桌、再点
-       「比牌」钮或 5 秒无操作自动解除武装。不用选人弹窗、不用纯滑动选人。
-       费用口径两种路径完全一致：都走 doAction 的 compare（2×单注、平牌（闷牌发起方胜））。 */
+     
+
+
+
+
+
+
     function armCompare(){
       const view = Game.view; if(!view) return;
       const eligible = view.players.map((p,i)=>i).filter(i=>cmpEligible(view, i));
       if(eligible.length===1){
-        // 只剩两家：唯一对手确定无歧义，直接比牌，不进入武装态
+        
         doAction({ type:'compare', target: eligible[0] });
         return;
       }
@@ -1687,12 +1984,12 @@
       cancelArmSilent();
       if(Game.view) renderGame(Game.view);
     }
-    /* 静默撤防：动作提交/超时弃牌等流程内部调用，不额外触发渲染（外层自会重绘） */
+     
     function cancelArmSilent(){
       if(Game.cmpArm){ clearTimeout(Game.cmpArm.timer); }
       Game.cmpArm = null;
     }
-    /* 点头像即比牌：撤防后走 doAction 唯一入口（引擎校验轮次 / 对象 / 费用） */
+     
     function confirmCompare(seatIdx){
       if(!Game.cmpArm || seatIdx==null || seatIdx<0) return;
       if(Game.cmpArm){ clearTimeout(Game.cmpArm.timer); }
@@ -1704,103 +2001,92 @@
       return i!==view.you && p && p.inHand && !p.folded;
     }
 
-    function onHandEnded(view){
+    function onHandEnded(view, silent){
       const me = view.players[view.you];
-      /* 输赢口径（平局平分）：赢家与平分的每一家都算「赢了」——
-         胜负统计、连胜、生涯与音效一律走 winnerSeatsOf，不再只认第一位赢家 */
+       
+
       const iWin = winnerSeatsOf(view).includes(view.you);
       if(me && me.inHand){
-        Game.stats.hands++;
-        const potWon = parseInt(view.winAmount,10) || 0;
-        if(iWin){
-          Game.stats.wins++; Game.stats.streak++; Game.stats.bestStreak = Math.max(Game.stats.bestStreak, Game.stats.streak);
-          Game.stats.biggestPot = Math.max(Game.stats.biggestPot, potWon);
-          const lbl = me.handLabel || view.winLabel || ''; if(lbl) Game.stats.byLabel[lbl]=(Game.stats.byLabel[lbl]||0)+1;
-          if(!outcomeHold(view)) Haptics.play('win'); // 决胜未落定不提前震动报喜
-        } else { Game.stats.streak = 0; }
-        // 本场净胜筹码（v5.1.0）：最终筹码 − 本场总买入（初始带入 + 每次补码）
-        Game.stats.profit = me.chips - (me.totalBuyIn != null ? me.totalBuyIn : (view.buyIn || 1000));
-        // v7.4.20 生涯全模式记账（旧版只记单机，联机打完战绩不同步）；
-        // onHandEnded 由 endedShownFor 守卫每局只记一次，观战 me.inHand 为假不记
+        if(iWin){ Game.stats.streak++; if(!outcomeHold(view)) Haptics.play('win'); } else Game.stats.streak = 0;
+        
+        
         if(me.inHand){
-          // 本局筹码实际净变化 = 结算后筹码 − 本局开始前筹码，恒等于 实际赢得（potWon，分池时为各池之和）− 本局总下注。
-          // totalBet 是引擎实付额（底注/跟注/加注/比牌费全含），故不重不漏；
-          // 补码是局间注资、买入是本金，都发生在本局之外，不计入单局净变化。
-          const handNet = (me.potWon||0) - (me.totalBet||0);
-          Career.record(iWin, handNet, me.handLabel||'');
+          
+          
+          
+          const handNet = handNetOf(me); 
+          Career.record(iWin, handNet);
         }
         updateHomeStats();
       }
-      // 局后小记忆（清单第 10 条）：每局记一条本地对局记录（首页「我的」里看），只存公开
-      // 结果信息（赢家 / 底池 / 我的净胜 / 赢家牌型标签），不存任何未公开牌面
-      HandHistory.record(view);
-      // 决胜与否只认引擎/房主权威标记 view.lastCompare.final（随状态广播到每一端），不本地猜测
+      if(silent) return; 
+      
       const finalCompare = !!(view.lastCompare && view.lastCompare.final);
       const potAmt = parseInt(view.winAmount,10) || 0;
-      /* 结算条立即呈现（本轮真机反馈）：手牌一结束就在同一帧把结算条放进
-         操作坞——赢家与净胜在局末已经确定（winAmount / totalBet 都是终局
-         权威值），不需要等任何动画。条在坞里、派彩在桌上：庆祝 / 飞筹 /
-         底池滚数 / 决胜对决的派彩拍照常在下方各分支与桌上对决里播，与条
-         并行、互不遮挡；不再有任何一档延迟定时，也不再登记
-         pendingResult 等对决落定。下一局按钮仍只随条一起
-         出现（renderActions 在条呈现前保持空白恒高行，口径不变）。 */
-      /* 决胜比牌：结算条等对决落定再公布（v5.4.18），不抢在比牌动画前
-         公布赢家；登记 pendingResult，duelFinish 时 flushPendingResult 呈现。
-         点桌面跳过同样走 duelFinish 立即公布。非决胜结束照常立即呈现 */
+       
+
+
+
+
+
+
+       
+
+
       if(finalCompare && duel && !duel.settled && Game.duelKey === view.handId + ':' + view.lastCompare.seq){
         Game.pendingResult = { handId: view.handId };
       } else {
         presentResult(view);
       }
       if(!finalCompare){
-        // v7.4.13 谁胜统一顶部常驻（弃牌独赢/摊牌/平分同决胜口径，覆盖
-        // 上一条中途判定），结算条只留第几局与我的净额
+        
+        
         showVerdictPill(endPillHTML(view), true, 'end:' + view.handId);
       }
       if(finalCompare && duel && Game.duelKey === view.handId + ':' + view.lastCompare.seq){
-        /* 决胜比牌且对决正在本端播：庆祝/收池/滚数全部挂在桌上对决的派彩拍
-           （duelPayoff），与已出现的结算条并行；本处不再做任何呈现排队，
-           对决落定（duelFinish）只收尾聚光。 */
+         
+
+
         return;
       }
       if(finalCompare){
-        // 决胜比牌但本端没有对决在播（迟到状态已落定/仪式关到只剩瞬间呈现等）：
-        // 庆祝拍即时补播，与结算条并行；
-        // 稀有牌型（豹子/顺金）走全屏金档，普通赢牌仍是辉光 + 飞筹的 1–2 秒档
+        
+        
+        
         const rareB = rareCelebrate(view);
         if(iWin) winConfetti(view, rareB);
         else if(!rareB && view.winner>=0) celebrate(view.winner);
         if(potAmt>0) collectPotsForView(view, potAmt);
-        if(rareB){ /* 深和弦 + 重震动已在 rareCelebrate 内播完 */ }
+        if(rareB){   }
         else if(iWin) AudioFX.win();
-        else if(me && me.inHand && !me.folded) AudioFX.lose();
+        else if(me && me.inHand && (!me.folded || (view.lastCompare && view.lastCompare.loser===view.you))) AudioFX.lose(); 
         else AudioFX.chipsBig();
         return;
       }
-      // 普通结束（弃牌独赢 / 封顶摊牌）：庆祝拍立即播，与结算条并行；
-      // 稀有牌型（豹子/顺金）走全屏金档，其余赢牌维持 1–2 秒辉光 + 筹码飞行，保护节奏
+      
+      
       const rareC = rareCelebrate(view);
       if(iWin) winConfetti(view, rareC);
       else if(!rareC && view.winner>=0) celebrate(view.winner);
       if(potAmt>0) collectPotsForView(view, potAmt);
-      if(rareC){ /* 深和弦 + 重震动已在 rareCelebrate 内播完 */ }
+      if(rareC){   }
       else if(iWin) AudioFX.win();
-      else if(me && me.inHand && !me.folded) AudioFX.lose();
+      else if(me && me.inHand && (!me.folded || (view.lastCompare && view.lastCompare.loser===view.you))) AudioFX.lose(); 
       else AudioFX.chipsBig();
     }
-    /* 结算呈现：局末唯一路径——手牌结束的同一帧立即出结算条（onHandEnded
-       首步调用，与桌上派彩动画并行），条放操作坞占操作行一排（赢家 + 净胜 +
-       查看结算/下一局，赢家需亮牌时亮牌钮也在条上），桌心与底池不被任何
-       局末元素遮挡；完整结算弹窗永不自动打开，只在点「查看结算」后作为
-       详情页出现。呈现纯本地：不发消息、不改房主/共享流程，下一局仍由
-       原流程发起。 */
+     
+
+
+
+
+
     function presentResult(view){
       showResultStrip(view);
     }
-    /* 结算期「亮牌」入口统一口径（客户端只读 view，与引擎 canShowHand 条件一致）：
-       本人是本局赢家、尚未亮牌，且牌面对别人仍是秘密（靠弃牌独赢，或赢下决胜
-       比牌 / 封顶摊牌但全程闷牌）。三处入口（结算条、结算弹窗、本端动作）
-       全走这一函数，不各写一套条件。 */
+     
+
+
+
     function viewCanShowHand(view){
       if(!view || view.phase!=='ended' || view.you<0 || view.winner!==view.you || view.winnerShown) return false;
       const meP = view.players && view.players[view.you];
@@ -1817,52 +2103,53 @@
       if(!curView || curView.phase!=='ended' || curView.handId !== view.handId) return;
       view = curView;
       const strip = $('#result-strip'); if(!strip) return;
-      /* v7.2.5 赢家 AI 已被移除（winner=-1）时结算条照常呈现「本局结束」，
-         下一局/查看结算入口不消失（此前整条隐藏，牌桌无出路） */
-      /* v7.4.13 结算条只显示第几局和我净胜/净额多少：谁胜、比牌谁胜、
-         牌型、平分家数全在顶部常驻药丸（决胜判定/非决胜 endPillHTML），
-         余筹（v7.4.12）一并撤下；观战/未入局只报局数。按钮不变。 */
+       
+
+       
+
+
       const meRs = view.players[view.you];
-      const myNetRs = meRs && meRs.inHand ? (meRs.potWon||0) - (meRs.totalBet||0) : null;
-      /* v7.4.25 桌面结算条补余筹（新信息填空，不复制顶部赢家信息；
-         手机 CSS 隐藏 .rs-remain，保 v7.4.13 简洁口径） */
-      const remainRs = meRs && view.you >= 0 ? `<span class="rs-remain"> · 余 ${meRs.chips}</span>` : '';
-      $('#rs-text').innerHTML = `<span class="rs-extra">第 ${view.handId} 局${myNetRs != null ? ' · 你 ' + (myNetRs>0?'+':'') + myNetRs : ''}${remainRs}</span>`;
+      const myNetRs = meRs && meRs.inHand ? handNetOf(meRs) : null;
+       
+
+      const remainRs = meRs && view.you >= 0 ? `<span class="rs-remain"> · 余 ${fmtChips(meRs.chips)}</span>` : '';
+      $('#rs-text').innerHTML = `<span class="rs-extra">第 ${view.handId} 局${myNetRs != null ? ' · 你 ' + (myNetRs>0?'+':(myNetRs<0?'−':'')) + fmtChips(Math.abs(myNetRs)) : ''}${remainRs}</span>`;
       const showBtn = $('#rs-show');
       if(showBtn) showBtn.hidden = !viewCanShowHand(view);
-      /* 补码随条同行（v5.1.0）：本人筹码不够下一局底注时，结算条上直接给「补码 +带入」，
-         条上钮与条同高替换操作行，坞高不因补码多出一行；房主 / 单机本地记账，
-         客人发 ACTION 由房主校验记账（防作弊），观战者不给 */
+       
+
+
       const rebuyBtn = $('#rs-rebuy');
       if(rebuyBtn){
         const meP = view.players[view.you];
-        const canRebuy = !!meP && !Game.spectating && meP.chips < view.ante;
+        const canRebuy = !!meP && !Game.spectating && meP.chips < view.ante && (meP.rebuyCount||0) < 3; 
         rebuyBtn.hidden = !canRebuy;
-        if(canRebuy) rebuyBtn.textContent = '补码 +' + view.buyIn + '（剩'+Math.max(0,3-((meP&&meP.rebuyCount)||0))+'次）';
-        // 补码钮在场时手机上条内改两行（赢家文案一行、按钮一行），文案不再被挤成「陈多伟 净…」
+        if(canRebuy){ rebuyBtn.textContent = '补码 +' + fmtChips(view.buyIn);
+          rebuyBtn.setAttribute('aria-label', '补码 +' + fmtChips(view.buyIn) + '，还剩' + Math.max(0,3-((meP&&meP.rebuyCount)||0)) + '次'); }
+        
         strip.classList.toggle('has-rebuy', canRebuy);
       }
       const nextBtn = $('#rs-next');
       if(nextBtn) nextBtn.style.display = Game.mode==='guest' ? 'none' : '';
       Game.resultStripHand = view.handId;
       strip.hidden = false;
-      /* 条已就位：同步操作行——整行让位隐藏，条以同高 56px 1:1 替换（有补码的窄屏条 76px，见 CSS）；
-         亮牌 / 补码 / 查看结算 / 下一局全套入口都在条上，操作行不重复 */
+       
+
       renderActions(view);
     }
     function showResultModal(view){
       clearTimeout(Game.resultTimer); Game.resultTimer = null;
-      // v3.9 修复（「点了亮牌后结算页不出现」）：不再按视图对象身份拦截。结算等待期内
-      // （普通摊牌 2.8s / 决胜仪式全程）任何状态变化都会换掉 Game.view 对象——赢家点操作坞
-      // 或弹窗里的「亮牌」走 afterChange、客人收到亮牌广播的 STATE、轻量 tick 换视图皆然——
-      // 旧写法 `Game.view !== view` 会把待弹的结算弹窗静默吞掉。改为按 handId + phase 对齐：
-      // 同一局仍在结算期就改用最新视图照常弹出（亮牌后的牌面也随之呈现）；已开下一局或
-      // 已离场（handId/phase 不符）才放弃。弹窗内「亮牌」自此常驻有效，直到点下一局/
-      // 返回主页或下一局开始（startHand 清 winnerShown）才失效，等待期无任何自动跳过。
+      
+      
+      
+      
+      
+      
+      
       if(!view) return;
-      /* v7.4.0 顶部结算文案偶不显示根因：弹窗刷新（增删 AI/亮牌）
-         时滚动位置被内容重排顶走、或上次关弹窗时滚在底部再打开
-         仍停在底部，眉题/标题在屏外像没显示。刷新保位、新开回顶。 */
+       
+
+
       const maskEl = $('#modal-mask');
       const wasOpen = !!(maskEl && maskEl.classList.contains('open'));
       const modalEl = maskEl ? maskEl.querySelector('.modal') : null;
@@ -1870,20 +2157,20 @@
       const curView = Game.view;
       if(!curView || curView.phase!=='ended' || curView.handId !== view.handId) return;
       view = curView;
-      /* v7.2.5 赢家已被移除时弹窗照常打开（下一局入口在里面），
-         此前静默 return 把用户晾在无入口的牌桌上 */
+       
+
       const w = view.players[view.winner] || { name:'', handLabel:'', potWon:0, totalBet:0, cards:null };
-      // 结算弹窗只撤对决呈现、保留判定药丸：弹窗盖住顶栏，关闭后判定条
-      // 还在（旧逻辑打开弹窗即清条，关弹窗后决胜判定条永远消失）
+      
+      
       hideCompareBanner(true);
-      /* 平局平分（v4.0.5）：结算标题不再写成单人赢——几家平分就直说几家；
-         自己不在其中时点名座位序最先的赢家，单赢家文案与旧版逐字一致 */
+       
+
       const mainPot = view.potResults && view.potResults[0];
       const tiePot = !!(mainPot && mainPot.tie && Array.isArray(mainPot.winners) && mainPot.winners.length > 1);
       const tieN = tiePot ? mainPot.winners.length : 0;
       const iWin = winnerSeatsOf(view).includes(view.you);
-      /* v7.3.8 结算顶部文案重设计：眉题（第N局）+ 主标题（谁赢）+
-         赢家牌 + 牌型金签，层级一目了然，不再标题牌型挤一行 */
+       
+
       const eb = $('#modal-eyebrow');
       if(eb) eb.textContent = view.handId ? `第 ${view.handId} 局 · 结算` : '本局结算';
       $('#modal-title').innerHTML = (!view.players[view.winner]
@@ -1891,25 +2178,40 @@
         : tiePot
         ? (iWin ? `你和 ${tieN - 1} 家平分底池` : `${esc(w.name)} 等 ${tieN} 家平分底池`)
         : (view.winner===view.you ? '你赢下这一局' : `${esc(w.name)} 赢下这一局`));
-      // 赢家牌型 = 结算主信息：大字金色紧邻赢家名字，连胜标记同行呈现（连胜为我方现有战绩数据）
+       
+
+
+
+
+
+
+
+      const settleCardsVisible = (pp, ii)=> !!pp && !!pp.cards
+        && !(view.wonByFolds && ii===view.winner && ii===view.you && !view.winnerShown && !pp.seen);
+      const winCardsVisible = settleCardsVisible(w, view.winner);
+      
       const s0 = Game.stats;
       const hlEl = $('#modal-handlabel');
       if(hlEl){
-        const hl = (w.handLabel || '') + ((view.winLabel||'').includes('235') && !(w.handLabel||'').includes('235') ? ' · 235 吃豹子' : '') + (tiePot ? ' · 平分' : '');
-        const rareVert = (isRareLabel(w.handLabel) && w.cards) ? `<span class="rare-vertical" aria-hidden="true">${esc(w.handLabel)}</span>` : '';
-        hlEl.innerHTML = rareVert + (hl ? esc(hl) : '') + (iWin && s0.streak>=2 ? `<span class="result-streak">${icon('flame','sm')}${s0.streak} 连胜</span>` : '');
+        const hl = winCardsVisible ? (w.handLabel || '') + ((view.winLabel||'').includes('235') && !(w.handLabel||'').includes('235') ? ' · 235 吃豹子' : '') + (tiePot ? ' · 平分' : '') : '';
+         
+
+
+
+        hlEl.classList.toggle('rare', winCardsVisible && isRareLabel(w.handLabel));
+        hlEl.classList.remove('hl-low','hl-mid','hl-high');
+        if(hl) hlEl.classList.add(handLabelTier(w.handLabel));
+        hlEl.innerHTML = (hl ? `<span class="hand-name">${esc(hl)}</span>` : '') + (iWin && s0.streak>=2 ? `<span class="result-streak">${icon('flame','sm')}${s0.streak} 连胜</span>` : '');
       }
-      /* 闷牌赢家且未亮牌：赢家本人弹窗里也先摆牌背，点「亮牌」后才展示（他人视角 w.cards 本就为 null）
-         v5.0.1：不再限「靠弃牌独赢」——赢下决胜比牌 / 封顶摊牌但全程闷牌同样先盖着 */
-      const hideWinCards = view.wonByFolds && view.winner===view.you && !view.winnerShown
-        && !(view.players[view.you] && view.players[view.you].seen);
-      $('#modal-cards').innerHTML = (w.cards && !hideWinCards) ? w.cards.map(c=>cardHTML(c)).join('') : [0,1,2].map(()=>backHTML()).join('');
-      /* 亮牌钮只在真正可亮牌时出现：已结束 + 本人是赢家 + 尚未亮过 + 牌面仍保密
-         （弃牌独赢或全程闷牌），全满足才渲染出来，其余状态一律 hidden 不出现 */
+       
+
+      $('#modal-cards').innerHTML = winCardsVisible ? w.cards.map(c=>cardHTML(c)).join('') : [0,1,2].map(()=>backHTML()).join('');
+       
+
       const showBtn = $('#modal-show');
       if(showBtn) showBtn.hidden = !viewCanShowHand(view);
-      /* 发牌承诺验算（v5.5.0）：对本端已拿到牌面+salt 的座位逐一复算哈希，
-         与开局公布的 commit 比对；一行小字，不抢结算主信息 */
+       
+
       const fairEl = $('#modal-fair');
       if(fairEl){
         let okN = 0, badN = 0, firstCommit = '';
@@ -1924,24 +2226,40 @@
           : (okN ? '发牌承诺已验证 ✓' : '');
         fairEl.classList.toggle('bad', badN > 0);
       }
-      // 底池总额独立一行；本局净盈亏只在下方明细表各行右列呈现（自己行金边突出），上方不再重复
+      
       const linesEl = $('#modal-lines');
       if(linesEl){
         const potAmt2 = parseInt(view.winAmount,10) || 0;
-        // 平局平分时补一行明细（金额 + 各家 + 牌型与各得）；单赢家不加行，与旧版一致
+        
         let potRows = '';
         const mainRes = view.potResults && view.potResults[0];
         if(mainRes && tiePot){
           const winners = (Array.isArray(mainRes.winners) && mainRes.winners.length ? mainRes.winners : [mainRes.winner]);
           const names = winners.map(s=>view.players[s]).filter(Boolean).map(p=>p.name).join('、');
           const amts = Array.isArray(mainRes.shares) && mainRes.shares.length ? mainRes.shares.map(s=>s.amount) : [];
-          const each = amts.length ? (new Set(amts).size === 1 ? `各 ${amts[0]}` : amts.join(' / ')) : '';
+          const each = amts.length ? (new Set(amts).size === 1 ? `各 ${fmtChips(amts[0])}` : amts.map(a=>fmtChips(a)).join(' / ')) : '';
           const detail = `${mainRes.label ? mainRes.label + ' · ' : ''}${winners.length} 家平分${each ? '，' + each : ''}`;
-          potRows = `<div class="rl-row"><span class="rl-k">平分</span><span class="rl-v">${icon('coin','sm')} ${mainRes.amount} · ${esc(names)}（${esc(detail)}）</span></div>`;
+          potRows = `<div class="rl-row"><span class="rl-k">平分</span><span class="rl-v">${icon('coin','sm')} ${fmtChips(mainRes.amount)} · ${esc(names)}（${esc(detail)}）</span></div>`;
+        }
+        
+        let joyRow = '';
+        const jm = view.joyMoney;
+        if(jm && jm.total > 0 && view.players[jm.winner]){
+          const fromList = (jm.from||[]).filter(f=>view.players[f.index]);
+          const equalAmt = fromList.length > 1 && fromList.every(f=>f.amount === fromList[0].amount);
+          const fromTxt = equalAmt
+            ? fromList.map(f=>esc(view.players[f.index].name)).join('、') + ' 各 −' + fmtChips(fromList[0].amount)
+            : fromList.map(f=>esc(view.players[f.index].name) + ' −' + fmtChips(f.amount)).join('、');
+          const joyShares = (Array.isArray(jm.shares) && jm.shares.length ? jm.shares : [{index:jm.winner, amount:jm.total}])
+            .filter(sh=>view.players[sh.index]);
+          const joyHead = joyShares.length > 1
+            ? joyShares.map(sh=>esc(view.players[sh.index].name) + ' +' + fmtChips(sh.amount)).join('、')
+            : esc(view.players[jm.winner].name) + ' +' + fmtChips(jm.total);
+          joyRow = `<div class="rl-row"><span class="rl-k">喜钱</span><span class="rl-v">${icon('coin','sm')} ${joyHead}${fromTxt ? '（' + fromTxt + '）' : ''}</span></div>`;
         }
         linesEl.innerHTML =
-          `<div class="rl-row"><span class="rl-k">底池总额</span><span class="rl-v gt">${icon('coin','sm')} ${potAmt2}</span></div>` +
-          potRows;
+          `<div class="rl-row"><span class="rl-k">底池总额</span><span class="rl-v gt">${icon('coin','sm')} ${fmtChips(potAmt2)}</span></div>` +
+          potRows + joyRow;
       }
       const sd = $('#modal-showdown');
       if(sd){
@@ -1949,39 +2267,44 @@
         sd.innerHTML = view.players.map((p,i)=>{
           if(!p.inHand) return '';
           let tag = '';
-          /* v6.9.8 亮牌口径统一：比牌淘汰者标「比牌出局」（牌面只对参战
-             对手可见，第三方仍是牌背+未亮牌）；主动弃牌标「已弃牌」；
-             曾与本人比过牌又主动弃牌者牌面对本人可见，标「已弃牌 · 曾亮牌」
-             说明为什么这家亮着、别家没亮，不再像口径不一致 */
+           
+
+
+
           if(p.folded && (p.outByCompare || p.lastAction==='比牌落败')) tag = '<span class="cmp-out">比牌出局</span>';
           else if(p.folded && p.cards && i!==view.you) tag = '<span class="cmp-out">已弃牌 · 曾亮牌</span>';
           else if(p.folded) tag = '<span class="cmp-out">已弃牌</span>';
-          else if(tiePot) tag = `<span class="cmp-win">${icon('trophy','sm')}平分赢家</span>`;
+          else if(tiePot && winSeats.includes(i)) tag = `<span class="cmp-win">${icon('trophy','sm')}平分赢家</span>`;
           else if(i===view.winner) tag = `<span class="cmp-win">${icon('trophy','sm')}赢家</span>`;
-          // 已弃牌玩家牌面保密：只摆牌背、不给牌型标签（与桌面摊牌同一可见规则）
-          const cardsHtml = 
-            p.cards ? p.cards.map(c=>cardHTML(c)).join('') : [0,1,2].map(()=>backHTML()).join('');
-          const labelHtml = p.cards ? `<span class="sd-label">${esc(p.handLabel||'')}</span>` : '<span class="sd-label sd-muck">未亮牌</span>';
-          const pNet = (p.potWon||0) - (p.totalBet||0);
+          
+          
+          
+          const rowVisible = settleCardsVisible(p, i);
+          const cardsHtml =
+            rowVisible ? p.cards.map(c=>cardHTML(c)).join('') : [0,1,2].map(()=>backHTML()).join('');
+          const labelHtml = (rowVisible && p.handLabel) ? `<span class="sd-label ${handLabelTier(p.handLabel)}">${esc(p.handLabel)}</span>` : '<span class="sd-label sd-muck">未亮牌</span>'; 
+          const pNet = handNetOf(p);
           const netCls = pNet>0 ? 'pos' : (pNet<0 ? 'neg' : 'zero');
           return `<div class="sd-row ${winSeats.includes(i)?'win':''} ${p.folded?'out':''} ${i===view.you?'me':''}">
             <span class="avatar ${avCls(p.color)}">${esc((p.name||'?').slice(0,1))}</span>
             <span class="sd-name">${esc(p.name)}</span>
             <span class="sd-cards">${cardsHtml}</span>
-            ${labelHtml}<span class="sd-tag">${tag}</span><span class="sd-net ${netCls}">${pNet>0?'+':''}${pNet}</span></div>`;
+            ${labelHtml}<span class="sd-tag">${tag}</span><span class="sd-net ${netCls}">${pNet>0?'+':(pNet<0?'−':'')}${fmtChips(Math.abs(pNet))}</span></div>`;
         }).join('');
       }
-      /* v7.4.12 结算页最下方只保留发牌承诺一句（用户定）：删本场
-         进度行（本场局数/净额/胜率在战绩与名牌可查），底部信息
-         只剩 #modal-fair 一行，按钮在其下。 */
+       
+
+
       $('#modal-next').style.display = Game.mode==='guest' ? 'none' : '';
       $('#modal-next').textContent = Game.mode==='guest' ? '' : '下一局';
+      clearGlobalToastsForModal(); 
+      dismissGuideCard();
       $('#modal-mask').classList.add('open');
       if(modalEl) modalEl.scrollTop = wasOpen ? keepScroll : 0;
     }
-    /* 称号阶梯（全站唯一一套，首页与我的战绩共用）：按生涯胜场判定。
-       v7.4.20 适度加挑战：0/2/6/15/35/80（旧 0/1/3/6/12/20 太低）；
-       胜场数据原样保留，按新阶梯重新判定。 */
+     
+
+
     const LEVEL_LADDER = [
       { min:0, name:'新手上路' }, { min:2, name:'初露锋芒' }, { min:6, name:'渐入佳境' },
       { min:15, name:'牌桌老手' }, { min:35, name:'金花高手' }, { min:80, name:'金花王者' },
@@ -1993,10 +2316,10 @@
       }
       return { cur, next };
     }
-    /* v7.4.19 首页称号统一生涯口径（旧版误用本场 Game.stats.wins，
-       与我的战绩 Career.level 不一致）：与战绩同读 Career.data.wins */
+     
+
     function playerLevel(){ return levelForWins((typeof Career !== 'undefined' && Career.data) ? Career.data.wins : 0).cur.name; }
-    /* v5.9.0 段位边框：生涯胜场 → 头像框档位（纯外观，不影响任何玩法） */
+     
     function careerFrameTier(){
       const w = (typeof Career !== 'undefined' && Career.data) ? Career.data.wins : 0;
       return w>=80 ? 'blackgold' : (w>=35 ? 'gold' : (w>=15 ? 'silver' : (w>=6 ? 'bronze' : '')));
@@ -2007,12 +2330,12 @@
       if(av){ av.classList.remove('frame-bronze','frame-silver','frame-gold','frame-blackgold'); if(tier) av.classList.add('frame-'+tier); }
       const card = $('#id-card'); if(card) card.dataset.frame = tier || '';
     }
-    /* v5.9.0 时段氛围：按本地时间给光温（清晨/午后/黄昏/深夜），只写 data 属性 */
+     
     function applyDaypart(){
       const h = new Date().getHours();
       document.documentElement.dataset.daypart = h>=5&&h<9 ? 'dawn' : (h>=9&&h<17 ? 'day' : (h>=17&&h<22 ? 'dusk' : 'night'));
     }
-    /* v5.9.0 胜利金尘：大底池（≥50 倍底注）金尘自底池涌向赢家 + 衬线净额浮字 */
+     
     function goldDustBurst(seatIdx, amount){
       if(reducedMotion() || !(amount>0)) return;
       const ante = (Game.view && Game.view.ante) || 10;
@@ -2043,71 +2366,32 @@
         { transform:'translate(-50%,-160%) scale(1)', opacity:0 }
       ], { duration:1500, easing:'cubic-bezier(.2,.7,.3,1)' }).onfinish = ()=>fl.remove();
     }
-    /* ---------------- 生涯战绩（单机+联机全模式累加，持久化 zjh-career） ----------------
-       net = 生涯累计净胜筹码：每局按真人玩家筹码的实际净变化累加（赢加输减）。
-       向后兼容：老存档没有 net 字段时默认 0，hands / wins / 称号进度原样保留、不报错。 */
+     
+
+
     const Career = {
-      data:{ hands:0, wins:0, net:0, byLabel:{}, biggestWin:0, leopards:0 },
+      data:{ hands:0, wins:0, net:0 },
       load(){
         try{
           const raw = localStorage.getItem('zjh-career');
-          if(raw){ const c = JSON.parse(raw); if(c){ if(Number.isFinite(c.hands)) this.data.hands = c.hands|0; if(Number.isFinite(c.wins)) this.data.wins = c.wins|0; if(Number.isFinite(c.net)) this.data.net = c.net|0; if(c.byLabel&&typeof c.byLabel==='object') this.data.byLabel=c.byLabel; if(Number.isFinite(c.biggestWin)) this.data.biggestWin=c.biggestWin|0; if(Number.isFinite(c.leopards)) this.data.leopards=c.leopards|0; } }
+          if(raw){ const c = JSON.parse(raw); if(c && typeof c==='object'){
+            const nn = v=> Number.isFinite(v) ? Math.max(0, Math.min(1e9, v|0)) : 0;
+            this.data.hands = nn(c.hands); this.data.wins = Math.min(this.data.hands, nn(c.wins));
+            if(Number.isFinite(c.net)) this.data.net = Math.max(-1e9, Math.min(1e9, c.net|0));
+          } }
         }catch(e){ reportErr('career-load', e); }
         return this.data;
       },
       save(){ try{ localStorage.setItem('zjh-career', JSON.stringify(this.data)); }catch(e){ reportErr('career-save', e); } },
-      record(won, netDelta, label){ this.data.hands++; if(won) this.data.wins++; if(Number.isFinite(netDelta)){ this.data.net += netDelta|0; if(netDelta>this.data.biggestWin) this.data.biggestWin=netDelta|0; } if(label && ['豹子','顺金','金花','顺子','对子','散牌'].includes(label)){ this.data.byLabel[label]=(this.data.byLabel[label]||0)+1; if(label==='豹子') this.data.leopards++; } this.save(); },
+      record(won, netDelta){ this.data.hands++; if(won) this.data.wins++; if(Number.isFinite(netDelta)) this.data.net += netDelta|0; this.save(); },
       level(){ return levelForWins(this.data.wins); },
     };
-    /* ---------------- 局后小记忆（v4.0 第二步 · 清单第 10 条） ----------------
-       本地对局记录：只记每局的公开结果（时间 / 模式 / 赢家 / 底池 / 我的净胜 / 赢家
-       牌型标签），存键 zjh-history（既有键一律不动），最多留最近 10 局。
-       本轮按真机反馈删除其全部界面呈现（「我的」里的最近对局列表与分享本局）：
-       数据仍照常记录与保存，只是不再展示。不做排行榜、不做段位。牌型标签只取
-       本端 view 里可见的赢家标签，未公开时为空，记录本身不构成任何牌面泄露通道。 */
-    const HandHistory = {
-      KEY:'zjh-history', data:[],
-      load(){
-        try{
-          const raw = localStorage.getItem(this.KEY);
-          if(raw){ const a = JSON.parse(raw); if(Array.isArray(a)) this.data = a.filter(x=>x && typeof x==='object').slice(0,10); }
-        }catch(e){ reportErr('history-load', e); }
-        return this.data;
-      },
-      save(){ try{ localStorage.setItem(this.KEY, JSON.stringify(this.data.slice(0,10))); }catch(e){ reportErr('history-save', e); } },
-      record(view){
-        if(!view || view.winner < 0) return;
-        const w = view.players[view.winner]; if(!w) return;
-        const pot = parseInt(view.winAmount,10) || 0;
-        const meP = view.you >= 0 ? view.players[view.you] : null;
-        let net = null;
-        if(meP && meP.inHand) net = (meP.potWon||0) - (meP.totalBet||0);
-        // 平局平分：记录里带上「平分」标记；「我是否赢了」按全体赢家座位判（含平分各份）
-        const mainPot = view.potResults && view.potResults[0];
-        const tie = !!(mainPot && mainPot.tie && Array.isArray(mainPot.winners) && mainPot.winners.length > 1);
-        this.data.unshift({
-          ts: Date.now(),
-          mode: Game.mode==='single' ? '单机' : '联机',
-          winner: String(w.name || '玩家'),
-          pot, net,
-          label: (w.handLabel || '') + (tie ? ' · 平分' : ''),
-          mine: winnerSeatsOf(view).includes(view.you),
-        });
-        this.data = this.data.slice(0,10);
-        this.save();
-      },
-    };
-    function updateCareerUI(){
-      /* v7.3.8 我的战绩果断简化（大道至简）：只留净胜筹码一个主数字
-         + 对局/胜率/称号三格；牌型分布、最大底池、进度条、重复
-         汇总行全部删掉，数据照常累计只是不再呈现 */
-      const box = $('#career-box'); if(box) box.innerHTML = '';
-    }
     function updateHomeStats(){
+      if(Game._renderDailyRow) Game._renderDailyRow();
       const el = $('#home-stats'); if(el) el.textContent = '';
       const ms = $('#mine-sum');
-      /* v7.4.20 战绩恒读生涯（旧版本场有局就切本场口径，与称号/生涯
-         混排导致不同步）；每局结束 Career.record 后本函数即刷新 */
+       
+
       const net = Career.data.net|0;
       const hands = Career.data.hands;
       const wins = Career.data.wins;
@@ -2122,15 +2406,15 @@
         ? `<div class="stat-hero"><b class="${net>0?'pos':(net<0?'neg':'')}">${net>=0?'+':''}${net}</b><span>净胜筹码</span></div><div class="stats-grid"><div class="stat-box"><b>${hands}</b><span>对局</span></div><div class="stat-box"><b>${Math.round(wins/Math.max(1,hands)*100)}%</b><span>胜率</span></div><div class="stat-box"><b>${Career.level().cur.name}</b><span>称号</span></div></div>`
         : `<div class="empty-state">${icon('trophy','sm')}<span><b>暂无战绩。</b>来一局，净胜筹码会从这里开始累积。</span></div>`;
     }
-    /* 表情互动：单机本地展示，联机经房主转发 */
-    const EMOJIS = ['😀','😎','😭','🔥','👍','😱','🤔','💪']; // v6.7.2 恢复原8表情
-    /* 预设快捷短语（清单第 3 条）：与表情同盘一键发送，走聊天同一通道（见 sendQuickPhrase） */
-    const QUICK_PHRASES = ['打得不错', '承让了', '再来一局'];
+     
+    const EMOJIS = ['😀','😎','😭','🔥','👍','😱','🤔','💪']; 
+     
+    const QUICK_PHRASES = ['闷到底', '我跟你拼了', '打得不错', '再来一局']; 
     function syncPropAvailability(){
       const bar = $('#emoji-bar'); if(!bar) return;
-      /* v7.4.29 观战禁用投掷：观战者无座位，旧版道具从屏幕下方中央飞出，
-         正落在房主座位上，视觉署名像房主发送。观战只保留表情/短语浮泡；
-         分隔线与三枚道具一并隐藏并 disabled，入座后恢复。 */
+       
+
+
       const off = !!Game.spectating;
       bar.querySelectorAll('.emoji-sep,.prop-btn').forEach(el=>{
         el.hidden = off;
@@ -2146,7 +2430,7 @@
         const b=document.createElement('button'); b.className='emoji-btn'; b.textContent=e; b.setAttribute('aria-label','发送表情 '+e);
         b.addEventListener('click', ()=>sendEmoji(e)); bar.appendChild(b);
       });
-      // 扔道具（v4.0 第二步）：分隔线后 3 个可扔小道具，点后选座位扔出（见 armProp）
+      
       const sep = document.createElement('span'); sep.className = 'emoji-sep'; sep.setAttribute('aria-hidden','true');
       bar.appendChild(sep);
       Object.keys(PROPS).forEach(kind=>{
@@ -2156,7 +2440,7 @@
         b.addEventListener('click', ()=>armProp(kind));
         bar.appendChild(b);
       });
-      // 预设快捷短语（清单第 3 条）：3 条文字药丸与表情同盘，一键发送
+      
       QUICK_PHRASES.forEach(p=>{
         const b = document.createElement('button');
         b.className = 'phrase-btn'; b.type = 'button'; b.textContent = p;
@@ -2166,20 +2450,20 @@
       });
       syncPropAvailability();
     }
-    /* 互动气泡固定停留 3 秒（v5.4.0）：登记在 Game.bubbles，座位每帧重建后
-       由 restoreBubbles 贴回——此前任何一次行动重绘都会把气泡冲掉，看着像
-       一闪而过。表情与文字同一口径 3000ms。 */
-    /* 气泡锚定落位（v7.1.0）：以手牌（挂牌型标签时以标签顶）为锚，
-       bubblePlace 默认锚手牌上方居中，上方溢视口才 flip、横向 shift
-       钳位；坐标换算回座位内绝对定位，箭头回指锚点。旧 CSS pos-*
-       平移规则保留为无 JS 时的兜底，.placed 后以实测为准 */
+     
+
+
+     
+
+
+
     function placeBubble(bub, seatEl){
       if(!bub || !seatEl || !bub.isConnected) return;
       const cards = seatEl.querySelector('.cards');
       const cr = cards ? cards.getBoundingClientRect() : seatEl.getBoundingClientRect();
-      /* 位置锁定（v7.1.2 防抖）：气泡出现后锁定座位内坐标，每帧重渲染
-         不再重算——锚点手牌动画/胶囊宽度变化曾让 shift 钳位来回跳。
-         仅锚点中心真移动 ≥3px（座位换位/视口变化）才重算并平滑跟随 */
+       
+
+
       const entry = bub._entry;
       const anchorCx = cr.left + cr.width / 2, anchorTop = cr.top;
       if(entry && entry.lockedPos &&
@@ -2195,37 +2479,37 @@
         bub.style.setProperty('--arrow-y', L.arrowY + 'px');
         return;
       }
-      /* v7.1.4 气泡槽位统一：锚点只认手牌上沿，气泡底边恒在手牌上方
-         8px——挂牌型胶囊时气泡与胶囊同槽轮换（胶囊淡出退出 3 秒、过期淡回，v7.1.5），不再叠到胶囊上方遮底池（自己看牌发互动实测），
-         顶部座位也不再被胶囊顶进桌沿挤压错位。内置短语/打字/表情
-         三类同槽同位，与看牌与否无关 */
+       
+
+
+
       const anchor = { left:cr.left, right:cr.right, width:cr.width,
         top:cr.top, bottom:cr.bottom, height:cr.height };
       const obstacles = [];
-      /* v7.3.4 障碍按三件套整体单元：邻座手牌+药丸+名牌全算，
-         自己只算名牌（下方候选压自己名牌天然垫底）；底池只算
-         金额/单注内容，托盘椭圆空边不算障碍 */
+       
+
+
       document.querySelectorAll('.seat[data-seat]').forEach(se=>{
-        const sels = se === seatEl ? ['.plate'] : ['.cards','.bet-pill','.plate','.seat-hand-label:not(.swapped-out)']; // v7.4.24 合并胶囊也是障碍，邻座气泡不压牌型·动作
+        const sels = se === seatEl ? ['.plate'] : ['.cards','.bet-pill','.plate','.seat-hand-label:not(.swapped-out)']; 
         sels.forEach(sel=>{
           const el = se.querySelector(sel); if(!el) return;
           const r = el.getBoundingClientRect();
-          if(r.width && r.height) obstacles.push({ left:r.left-1, right:r.right+1, top:r.top-1, bottom:r.bottom+1 }); // v7.3.6 安全边 3→1px：3px 把擦边放大成深压、气泡被吓退
+          if(r.width && r.height) obstacles.push({ left:r.left-1, right:r.right+1, top:r.top-1, bottom:r.bottom+1 }); 
         });
       });
       const potEl = document.querySelector('.table-center');
       if(potEl){ const r = potEl.getBoundingClientRect();
         if(r.width) obstacles.push({ left:r.left + r.width*.28, right:r.right - r.width*.28,
           top:r.top-1, bottom:r.bottom+1 }); }
-      /* v7.3.5 单注行比底池内容列宽，320 档气泡曾盖住「单注」二字：
-         单注行实测矩形单独入障碍集 */
+       
+
       const stakeEl = document.querySelector('.stake-line');
       if(stakeEl && stakeEl.textContent){ const r = stakeEl.getBoundingClientRect();
         if(r.width) obstacles.push({ left:r.left-3, right:r.right+3, top:r.top-1, bottom:r.bottom+1 }); }
-      const size = { width:bub.offsetWidth, height:bub.offsetHeight }; // v7.3.6 按实高落位：旧 min 28 把气泡顶离手牌 4-6px
+      const size = { width:bub.offsetWidth, height:bub.offsetHeight }; 
       if(!size.width) return;
       const pos = bubblePlace(anchor, size, { width:window.innerWidth, height:window.innerHeight }, obstacles,
-        { topOnly: bub.classList.contains('chat') }); // v7.3.9 打字气泡固定手牌上方不翻下方
+        { topOnly: bub.classList.contains('chat') }); 
       const sr = seatEl.getBoundingClientRect();
       const left = Math.round(pos.x - sr.left), top = Math.round(pos.y - sr.top);
       bub.classList.add('placed', 'side-' + pos.side);
@@ -2243,9 +2527,9 @@
         placeBubble(bub, bub.closest('.seat'));
       });
     }
-    /* v7.1.4 键盘/视口几何变化（手机打字发送气泡跑位根因：键盘弹起时
-       布局压缩、气泡在压缩几何里落位锁定，键盘收起后座位回位而气泡
-       锁在旧坐标）：视口尺寸一变就解除锁定按新几何重落位 */
+     
+
+
     let bubResizeT = null;
     function onBubbleViewportResize(){
       clearTimeout(bubResizeT);
@@ -2258,16 +2542,26 @@
     if(window.visualViewport) window.visualViewport.addEventListener('resize', onBubbleViewportResize);
     const BUBBLE_MS = 3000;
     function showSeatBubble(seatIdx, cls, text){
+      /* v7.5.40 同槽轮换：已亮牌胶囊占槽时，我发互动立即轮换——
+         亮牌提示让位（不等到期排队，排队会被下一局/开结算清掉而
+         永不显示），气泡即时占槽，到期后牌型胶囊回来 */
+      if(seatIdx === Game.myIdx && Game.shownSlotUntil > Date.now()){
+        clearTimeout(toastTimer);
+        const nt = $('#toast');
+        if(nt){ nt.classList.remove('show','toast-near-hand'); nt.style.left=''; nt.style.top=''; }
+        Game.shownSlotUntil = 0;
+        Game._pendingBubble = null;
+      }
       Game.bubbles = Game.bubbles || {};
       const entry = { cls, text, until: Date.now() + BUBBLE_MS, id: (Game._bubSeq = (Game._bubSeq||0) + 1), animated:false };
-      /* v7.1.5 同槽轮换：连续发送时旧气泡在场、胶囊已退出，新气泡
-         不再延迟入场（胶囊不闪现）；首发则胶囊先淡出、气泡延迟淡入 */
+       
+
       entry.swapIn = !(Game.bubbles[seatIdx] && !Game.bubbles[seatIdx].fading);
       Game.bubbles[seatIdx] = entry;
       attachBubble(seatIdx, entry);
       setTimeout(()=>{
         if(Game.bubbles && Game.bubbles[seatIdx] === entry){
-          /* 气泡先淡出、胶囊再淡回：两元素不同时可见，槽位不跳 */
+           
           entry.fading = true;
           const el = document.querySelector(`.seat[data-seat="${seatIdx}"] .bubble[data-bid="${entry.id}"]`);
           if(el) el.classList.add('fading');
@@ -2277,9 +2571,14 @@
               const seatEl = document.querySelector(`.seat[data-seat="${seatIdx}"]`);
               const cur = seatEl && seatEl.querySelector(`.bubble[data-bid="${entry.id}"]`);
               if(cur) cur.remove();
+              if(seatIdx === Game.myIdx && Game._pendingShown){
+                const ps = Game._pendingShown; Game._pendingShown = null;
+                toast(ps.msg, ps.ms, true); /* 轮换：排队的已亮牌接槽，牌型继续让位 */
+                return;
+              }
               const lab = seatEl && seatEl.querySelector('.seat-hand-label.swapped-out');
-              if(lab && !(Game.shownSlotUntil > Date.now()) && !(Game._actBub && Game._actBub[seatIdx] && Game._actBub[seatIdx].show)) lab.classList.remove('swapped-out'); // v7.4.7 已亮牌占槽时不提前淡回
-              if(Game.view) renderGame(Game.view); // v7.4.22 互动气泡消失，常驻下注气泡回来
+              if(lab && !(Game.shownSlotUntil > Date.now()) && !(Game._actBub && Game._actBub[seatIdx] && Game._actBub[seatIdx].show)) lab.classList.remove('swapped-out');
+              if(Game.view) renderGame(Game.view);
             }
           }, 210);
         }
@@ -2287,12 +2586,12 @@
     }
     function attachBubble(seatIdx, entry){
       const seatEl = document.querySelector(`.seat[data-seat="${seatIdx}"]`); if(!seatEl) return;
-      /* v6.9.2 防闪烁:同一气泡已在座位上则原样保留不重建;座位重建后贴回时
-         带no-anim静默出现,入场动画只在气泡首次出现时播一次 */
+       
+
       const cur = seatEl.querySelector(`.bubble[data-bid="${entry.id}"]`);
       if(cur) return;
-      seatEl.querySelectorAll('.bubble').forEach(el=>el.remove()); // v6.7.2 同槽:互动气泡覆盖行动气泡
-      /* v7.1.5 牌型胶囊暂时退出槽位（淡出下沉），气泡占槽 3 秒 */
+      seatEl.querySelectorAll('.bubble').forEach(el=>el.remove()); 
+       
       const lab = seatEl.querySelector('.seat-hand-label');
       if(lab) lab.classList.add('swapped-out');
       const bub = document.createElement('div');
@@ -2301,7 +2600,7 @@
       bub.dataset.bid = entry.id; bub.textContent = entry.text; bub._entry = entry;
       entry.animated = true;
       seatEl.appendChild(bub);
-      placeBubble(bub, seatEl); // v7.0.5 flip/shift 避让落位
+      placeBubble(bub, seatEl); 
     }
     function restoreBubbles(){
       if(!Game.bubbles) return;
@@ -2330,35 +2629,33 @@
       closeEmojiPanel();
       if(Game.mode==='guest'){
         if(Game.hostConn && Game.hostConn.open) Game.hostConn.send({t:MSG.EMOJI, emoji:e});
-        // v3.13：观战者可发表情——观战者没有座位，表情进聊天记录呈现（带「观战」标识），房主中转给全桌
+        
         if(Game.spectating){ pushChat({ seat:-1, name:myName(), text:e, spec:true, self:true }); showSpecBubble(myName(), e); }
         else showEmojiBubble(Game.myIdx, e);
         return;
       }
       showEmojiBubble(Game.myIdx, e);
       if(Game.mode==='host'){ relayToAll({t:MSG.EMOJI, seat:Game.myIdx, emoji:e}, null); }
-      if(Game.mode==='single'){
-        // AI 随机回一个表情，增加牌桌氛围
-        setTimeout(()=>{ const aiIdx = 1+((Math.random()*5)|0); if(Game.view && Game.view.players[aiIdx]) showEmojiBubble(aiIdx, EMOJIS[(Math.random()*EMOJIS.length)|0]); }, 700+Math.random()*900);
-      }
+       
+      if(Game.mode==='single' || Game.mode==='host') aiSocialReply(Game.myIdx, null);
     }
 
-    /* 互动盘（表情 / 短语 / 道具 / 发言同盘）：收起即整盘收起，旧的两个关闭入口都归到这里 */
+     
     function closeEmojiPanel(){
       const tray = $('#interact-tray'); if(tray) tray.hidden = true;
       const btn = $('#btn-interact'); if(btn) btn.setAttribute('aria-expanded','false');
     }
     function closeChatPanel(){ closeEmojiPanel(); }
 
-    /* ---------------- 局内文字聊天（v3.13） ----------------
-       玩家与观战者均可发言：单条 ≤15 字（v7.3.9）、本端发送间隔 2 秒（房主侧再按连接限流一次，
-       双保险）；内容只经 esc()/textContent 呈现，永不拼 HTML。呈现克制不占桌——
-       发言者座位上方气泡数秒淡出 + 记录面板「聊天」tab 存档，不设常驻聊天框。
-       协议走 MSG.CHAT：客人→房主→中转分发给全部客人连接与观战连接；观战者发言
-       spec=true 带「观战」标识。房主对观战者的游戏动作消息仍旧明确拒绝（ACTION
-       分支不变），聊天/表情是仅有的两个对观战者开放的上行类型。单机本地直接呈现，
-       不做任何假 AI 回复。 */
-    const CHAT_MAX = 15, CHAT_MIN_INTERVAL = 2000; // v7.3.9 打字互动限 15 字，气泡固定手牌上方
+     
+
+
+
+
+
+
+
+    const CHAT_MAX = 15, CHAT_MIN_INTERVAL = 2000; 
     function showChatBubble(seatIdx, text){
       if(seatIdx !== Game.myIdx) AudioFX.pop();
       showSeatBubble(seatIdx, 'chat', text);
@@ -2382,11 +2679,11 @@
       const lpEl = $('#log-panel');
       if(!Game.chatLog.length){ if(lpEl) lpEl.classList.add('chat-empty-state'); box.innerHTML = `<div class="empty-state chat-empty">${icon('chat','sm')}<span><b>还没有人发言</b>，点「互动」聊一句。</span></div>`; return; }
       if(lpEl) lpEl.classList.remove('chat-empty-state');
-      /* 与对局记录同一展示口径：最新在最上方（倒序），只改呈现不改存储顺序。
-         v5.0.1：发言行是「名字：内容」——名字后加中文冒号与正文明确分隔，
-         与对局记录的自然主谓句（「阿稳 跟注 10」）一眼可分；自己的发言、
-         他人发言、观战发言走同一行模板，历史加载亦同。冒号只在本行模板里加，
-         座位气泡不带名字，仍只显示纯文本。 */
+       
+
+
+
+
       box.innerHTML = Game.chatLog.slice().reverse().map(en=>
         `<div class="chat-row${en.self ? ' self' : ''}"><span class="chat-name">${esc(en.name || '玩家')}</span>${en.spec ? '<span class="spec-tag">观战</span>' : ''}<span class="chat-sep">：</span>${esc(en.text || '')}</div>`
       ).join('');
@@ -2401,44 +2698,45 @@
       inp.value = '';
       const t = Array.from(text).slice(0, CHAT_MAX).join('');
       AudioFX.click();
-      /* v7.1.4 先收盘 + 输入框失焦（键盘收起、布局回位）再落气泡：
-         打字气泡与内置短语同槽同位，不在键盘压缩几何里锁定坐标。
-         发送成功才收盘；空文本 / 被限流的提前 return 不收盘、草稿不丢 */
+       
+
+
       closeEmojiPanel();
       if(document.activeElement === inp) inp.blur();
       if(Game.mode === 'guest'){
         if(Game.hostConn && Game.hostConn.open) Game.hostConn.send({ t:MSG.CHAT, text:t });
-        // 本端即时呈现（房主不回发给发送者本人，与表情同一口径）
+        
         if(Game.spectating){ pushChat({ seat:-1, name:myName(), text:t, spec:true, self:true }); showSpecBubble(myName(), t); }
         else { pushChat({ seat:Game.myIdx, name:myName(), text:t, spec:false, self:true }); showChatBubble(Game.myIdx, t); }
         return;
       }
-      // 单机 / 房主：本地呈现；房主再中转给全桌（含观战连接）
+      
       pushChat({ seat:Game.myIdx, name:myName(), text:t, spec:false, self:true });
       showChatBubble(Game.myIdx, t);
       if(Game.mode === 'host') relayToAll({ t:MSG.CHAT, seat:Game.myIdx, name:myName(), text:t, spec:false }, null);
+      aiSocialReply(Game.myIdx, null); 
     }
-    /* 预设快捷短语发送（清单第 3 条）：不另开通道——把短语放进聊天输入框后走
-       sendChat() 原路发送，与自由发言完全同一套防护：本端 2 秒限流、15 字截断、
-       MSG.CHAT 房主中转、呈现只经 esc()/textContent 转义、座位气泡 + 聊天记录同口径。
-       发送后恢复输入框原有草稿（被限流拦下时短语未发出，草稿同样不丢）。 */
+     
+
+
+
     function sendQuickPhrase(p){
       const inp = $('#chat-input'); if(!inp) return;
       const keep = inp.value;
       inp.value = p;
-      sendChat(); // 收盘由 sendChat 成功路径统一处理；被限流未发出时面板保持打开、草稿不丢
+      sendChat(); 
       inp.value = keep;
     }
 
-    /* ---------------- 扔道具（v4.0 第二步 · 清单第 2 条） ----------------
-       表情盘里 3 个小道具（鸡蛋 / 花 / 飞吻）：点道具 → 点任意座位，道具沿弧线
-       飞向目标头像处淡出 + 小音效 + 目标座位命中轻晃；反应只贴座位短暂显示，
-       不进聊天记录、不盖牌桌。联机走 MSG.PROP 轻量通道：客人→房主校验
-       （白名单 + 目标合法 + 每连接 800ms 限流，与聊天同一套防护）→中转全桌；
-       消息只含道具种类与座位下标，绝不携带任何牌面信息。v7.4.29 起观战者
-       禁用投掷（无座位起点会落在房主座位上造成署名误认），只发表情/短语；
-       已弃牌玩家仍可作为目标。单机本地直接飞。 */
-    const PROPS = { egg:{ emoji:'🥚', name:'鸡蛋' }, flower:{ emoji:'🌸', name:'花' }, kiss:{ emoji:'💋', name:'飞吻' } }; // v6.7.2 恢复原3道具
+     
+
+
+
+
+
+
+
+    const PROPS = { egg:{ emoji:'🥚', name:'鸡蛋' }, flower:{ emoji:'🌸', name:'花' }, kiss:{ emoji:'💋', name:'飞吻' } }; 
     const PROP_MIN_INTERVAL = 800;
     function armProp(kind){
       if(Game.spectating){ toast('观战不能扔道具，可以发表情和短语'); syncPropAvailability(); return; }
@@ -2446,7 +2744,7 @@
       if(Game.propArm === kind){ cancelPropArm(); return; }
       Game.propArm = kind;
       closeEmojiPanel(); closeChatPanel();
-      toast(`点一位玩家的座位，把${PROPS[kind].name}扔过去（点空桌取消）`, 2200); // v7.1.5 顶部堆叠，不遮底池
+      /* v7.5.45 选完道具待扔不再弹提示，选人反馈只靠名牌金圈 */
       if(Game.view) renderGame(Game.view);
     }
     function cancelPropArm(){
@@ -2469,8 +2767,9 @@
       } else if(Game.mode === 'host'){
         relayToAll({ t:MSG.PROP, seat:Game.myIdx, target, prop:kind }, null);
       }
-      closeEmojiPanel(); // 扔出成功 → 整盘收起回牌桌（与文字 / 短语 / 表情同口径；武装点选时盘已收起，此处确保落定）
+      closeEmojiPanel(); 
       if(Game.view) renderGame(Game.view);
+      aiSocialReply(Game.myIdx, target); 
     }
     function flyProp(fromSeat, toSeat, kind){
       const def = PROPS[kind]; if(!def) return;
@@ -2503,10 +2802,175 @@
       ], { duration:Math.round(680*cs), easing:'cubic-bezier(.25,.7,.3,1)' }).onfinish = ()=>{ el.remove(); land(); };
     }
 
-    /* ---------------- 加注面板（注额阶梯目标钮） ----------------
-       至多三个等宽目标钮：升一档 / 升两档 / 直达封顶，文案恒为「升至 X」，
-       不出现 +金额 换算；剩余档位不足时多余钮隐藏。面板点开才出现、点任一
-       目标即提交并收起，恒高浮层覆盖按钮槽位，牌桌零位移。 */
+
+     
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    const AI_SOCIAL = {
+      steady: { reply:.12, win:.30, lose:.10, by:.08, delay:[1500,2800], kinds:[.55,.35,.10],
+        emoji:['👍','😀'], props:['flower'],
+        phrases:{ win:['打得不错','承让了'], lose:['打得不错','再来一局'], reply:['嗯','打得不错'], by:['打得不错'] } },
+      cannon: { reply:.50, win:.72, lose:.45, by:.22, delay:[600,1400], kinds:[.40,.35,.25],
+        emoji:['🔥','💪','😎'], props:['egg','kiss'],
+        phrases:{ win:['就这？再来！','我跟你拼了','不服再战'], lose:['再来一局','我跟你拼了','不服再战'], reply:['来啊','我跟你拼了','哈哈'], by:['打得不错','再来一局'] } },
+      blind:  { reply:.24, win:.38, lose:.20, by:.10, delay:[1100,2200], kinds:[.50,.40,.10],
+        emoji:['🤔','😎'], props:['kiss','flower'],
+        phrases:{ win:['闷到底','慢慢来'], lose:['再来一局','慢慢来'], reply:['嗯','慢慢来'], by:['打得不错'] } },
+      fox:    { reply:.60, win:.68, lose:.42, by:.32, delay:[700,1600], kinds:[.42,.33,.25],
+        emoji:['😀','😎','🔥'], props:['kiss','flower','egg'],
+        phrases:{ win:['嘿嘿，被我逮到啦','打得不错','再来一局'], lose:['哎呀','再来一局','打得不错'], reply:['嘿嘿','来呀','打得不错'], by:['打得不错','嘿嘿'] } },
+      rich:   { reply:.42, win:.60, lose:.28, by:.36, delay:[800,1700], kinds:[.40,.35,.25],
+        emoji:['😎','👍','💪'], props:['flower','kiss'],
+        phrases:{ win:['小意思','打得不错'], lose:['再来一局','打得不错'], reply:['哈哈','打得不错'], by:['打得不错','再来一局'] } },
+    };
+    const AI_SOCIAL_COOLDOWN = 12000, AI_SOCIAL_HAND_CAP = 3,
+          AI_SOCIAL_MID_CAP = 2, AI_SOCIAL_SEAT_CAP = 2;
+     
+    function aiSocialState(handId){
+      const all = Game._aiSocial || (Game._aiSocial = {});
+      if(!all[handId]){
+        all[handId] = { count:0, mid:0, perSeat:{}, lastAt:0, cmpDone:{}, endDone:false };
+        const keys = Object.keys(all);
+        if(keys.length > 4) keys.slice(0, keys.length - 4).forEach(k=>delete all[k]);
+      }
+      return all[handId];
+    }
+     
+    function aiSocialPersona(seat){
+      const p = Game.E && Game.E.players[seat];
+      return (p && p.isAI && AI_SOCIAL[p.persona]) ? p.persona : null;
+    }
+     
+
+    function aiSocialPick(persona, ctx, rnd){
+      const s = AI_SOCIAL[persona]; if(!s) return null;
+      rnd = rnd || Math.random;
+      const p = ctx==='win' ? s.win : ctx==='lose' ? s.lose : ctx==='by' ? s.by : s.reply;
+      if(rnd() >= p) return null;
+      const kr = rnd();
+      const kind = kr < s.kinds[0] ? 'emoji' : kr < s.kinds[0] + s.kinds[1] ? 'phrase' : 'prop';
+      const pool = s.phrases[ctx] || s.phrases.reply;
+      let emoji = s.emoji[(rnd() * s.emoji.length) | 0];
+      if(ctx === 'lose' && persona !== 'steady' && rnd() < .4) emoji = '😭';
+      return { kind,
+        emoji,
+        phrase: pool[(rnd() * pool.length) | 0],
+        prop: s.props[(rnd() * s.props.length) | 0],
+        delay: Math.round(s.delay[0] + rnd() * (s.delay[1] - s.delay[0])) };
+    }
+     
+    function aiSocialGate(st, seat, isEnd, now){
+      return now - Math.max(st.lastAt, Game._aiSocialLastAt || 0) >= AI_SOCIAL_COOLDOWN 
+        && st.count < AI_SOCIAL_HAND_CAP
+        && (isEnd || st.mid < AI_SOCIAL_MID_CAP)
+        && (st.perSeat[seat] || 0) < AI_SOCIAL_SEAT_CAP;
+    }
+    function aiSocialSend(seat, pick, target, handId, isEnd){
+      const view = Game.view;
+      if(!view || view.handId !== handId || !aiSocialPersona(seat)) return false;
+      const st = aiSocialState(handId), now = Date.now();
+      if(!aiSocialGate(st, seat, isEnd, now)) return false;
+      let kind = pick.kind;
+      if(kind === 'prop' && !(Number.isInteger(target) && target >= 0 && target !== seat && view.players[target]))
+        kind = 'emoji'; 
+      st.count++; if(!isEnd) st.mid++;
+      st.perSeat[seat] = (st.perSeat[seat] || 0) + 1; st.lastAt = now; Game._aiSocialLastAt = now;
+      const name = (Game.E.players[seat] || {}).name || 'AI';
+      if(kind === 'emoji'){
+        showEmojiBubble(seat, pick.emoji);
+        if(Game.mode === 'host') relayToAll({ t:MSG.EMOJI, seat, emoji:pick.emoji }, null);
+      } else if(kind === 'phrase'){
+        pushChat({ seat, name, text:pick.phrase, spec:false });
+        showChatBubble(seat, pick.phrase);
+        if(Game.mode === 'host') relayToAll({ t:MSG.CHAT, seat, name, text:pick.phrase, spec:false }, null);
+      } else {
+        flyProp(seat, target, pick.prop);
+        if(Game.mode === 'host') relayToAll({ t:MSG.PROP, seat, target, prop:pick.prop }, null);
+      }
+      return true;
+    }
+    function aiSocialSchedule(seat, ctx, target, handId, isEnd){
+      const persona = aiSocialPersona(seat); if(!persona) return;
+      const pick = aiSocialPick(persona, ctx); if(!pick) return;
+       
+      setTimeout(()=>{ try{ aiSocialSend(seat, pick, target, handId, isEnd); }catch(e){} },
+        pick.delay + (isEnd ? 500 : 0));
+    }
+     
+
+
+    function aiSocialReply(fromSeat, targetSeat){
+      if(Game.mode !== 'single' && Game.mode !== 'host') return;
+      const view = Game.view;
+      if(!view || !Game.E || (view.phase !== 'playing' && view.phase !== 'ended')) return;
+      let seat = (targetSeat != null && aiSocialPersona(targetSeat)) ? targetSeat : null;
+      if(seat == null){
+        const ais = view.players.map((p,i)=>i).filter(i=>aiSocialPersona(i));
+        if(!ais.length) return;
+        seat = ais[(Math.random() * ais.length) | 0];
+      }
+      aiSocialSchedule(seat, 'reply', fromSeat >= 0 ? fromSeat : null,
+        view.handId, view.phase === 'ended');
+    }
+     
+
+
+    function aiSocialObserve(){
+      if(Game.mode !== 'single' && Game.mode !== 'host') return;
+      const view = Game.view;
+      if(!view || !Game.E) return;
+      const st = aiSocialState(view.handId);
+      const lc = view.lastCompare;
+      if(lc && Number.isInteger(lc.seq) && !lc.final){
+        const key = view.handId + ':' + lc.seq;
+        if(!st.cmpDone[key]){
+          const sr = Game.seatReveal;
+          const settled = !sr || sr.key !== key || sr.done || sr.late;
+          if(settled){
+            st.cmpDone[key] = 1;
+            const winner = lc.loser === lc.a ? lc.b : lc.a;
+            const cands = [[winner,'win',lc.loser],[lc.loser,'lose',winner]]
+              .filter(c=>aiSocialPersona(c[0]));
+            if(Math.random() < .5) cands.reverse(); 
+            cands.forEach(c=>aiSocialSchedule(c[0], c[1], c[2], view.handId, false));
+          }
+        }
+      }
+      if(view.phase === 'ended' && !st.endDone && !outcomeHold(view)){
+        st.endDone = 1;
+        const winners = winnerSeatsOf(view);
+        const participants = view.players.map((p,i)=>i).filter(i=>view.players[i].inHand);
+        const losers = participants.filter(i=>!winners.includes(i));
+        const cands = [];
+        winners.forEach(i=>{ if(aiSocialPersona(i))
+          cands.push([i,'win', losers.length ? losers[(Math.random()*losers.length)|0] : null]); });
+        losers.forEach(i=>{ if(aiSocialPersona(i))
+          cands.push([i,'lose', winners.length ? winners[0] : null]); });
+        view.players.forEach((p,i)=>{ if(aiSocialPersona(i) && !participants.includes(i))
+          cands.push([i,'by', winners.length ? winners[0] : null]); });
+        for(let i=cands.length-1;i>0;i--){ const j=(Math.random()*(i+1))|0; const t=cands[i]; cands[i]=cands[j]; cands[j]=t; } 
+        cands.forEach(c=>aiSocialSchedule(c[0], c[1], c[2], view.handId, true));
+      }
+    }
+    Game._aiSocialObserve = aiSocialObserve; 
+
+     
+
+
+
     function refreshRaiseChips(view){
       const meR = view.players[view.you];
       const seenR = !!(meR && meR.seen);
@@ -2517,28 +2981,28 @@
         if(t == null){ b.hidden = true; return; }
         b.hidden = false;
         const lbl = b.querySelector('.rc-amt');
-        if(lbl) lbl.textContent = seenR ? '升至 ' + (t*2) : '闷加到 ' + t;
+        if(lbl) lbl.textContent = '加到 ' + (seenR ? t*2 : t); /* v7.5.38 档位文案简化（Chen：看牌后文字复杂没必要）：只显示自己价格（闷牌付单注 t、看牌付双倍 2t，口径不变），去掉「升至 t · 付2t/闷加到」说明；aria-label 保留完整口径 */
         b.setAttribute('aria-label', (seenR ? '看牌' : '闷牌') + '加注，单注升至 ' + t + '，付 ' + (seenR ? t*2 : t));
         b.classList.remove('c10','c20','c30','c40','c50','c100','c500'); b.classList.add(chipFor(t)[0]);
         b.disabled = view.phase!=='playing' || !meR || !raiseTargetOk(view.stake, t, view.ante, seenR, meR.chips);
       });
-      /* v7.3.6 圆角按可见钮打标：末档隐藏时可见末钮也要右圆角
-         （旧 :last-child 按 DOM 算，隐藏末档占位致右直角） */
+       
+
       const vis = chips.filter(b=>!b.hidden);
       chips.forEach(b=>b.classList.remove('rc-first','rc-last'));
       if(vis.length){ vis[0].classList.add('rc-first'); vis[vis.length-1].classList.add('rc-last'); }
     }
-    /* v7.2.8 加注胶囊几何同步：按操作区按钮 boundingBox 并集实测定位，
-       胶囊同宽同高同位刚好覆盖四按钮（3 钮时覆盖三钮并集），不外扩；
-       内钮由 CSS flex 等宽铺满。窗口/视口缩放时开着就重对齐。 */
+     
+
+
     function syncRaiseCapsule(){
       const rr = $('#raise-row'), dock = document.querySelector('.actionbar');
       const btns = $$('#action-btns .act-btn').filter(b=>b.offsetParent !== null);
       if(!rr || !dock || !btns.length) return false;
-      /* v7.3.3 严丝合缝：外框直接取按钮并集的分数像素边界（首钮左/
-         上、末钮右/下），不再求和取整；内钮零缝平铺（CSS gap:0），
-         胶囊与操作区同位同宽同高、内部无一丝底色透出。
-         首/末钮不在按压回弹中（回弹的是加注钮），transform 不进量测 */
+       
+
+
+
       const first = btns[0].getBoundingClientRect();
       const last = btns[btns.length-1].getBoundingClientRect();
       const d = dock.getBoundingClientRect();
@@ -2556,10 +3020,10 @@
       rr.classList.toggle('open');
       AudioFX.click();
     }
-    /* v7.2.8 追加（用户：除了点最右侧取消，点空白处也能关闭）：
-       胶囊打开时点胶囊外任意处关闭、Esc 同关闭；点档位钮正常加注
-       （doAction 后 renderActions 收起），点加注钮本身走 toggle 不被
-       pointerdown 先关再开。 */
+     
+
+
+
     function closeRaisePanel(){ const rr = $('#raise-row'); if(rr) rr.classList.remove('open'); }
     document.addEventListener('pointerdown', e=>{
       const rr = $('#raise-row');
@@ -2573,84 +3037,84 @@
     window.addEventListener('resize', ()=>{ const rr = $('#raise-row'); if(rr && rr.classList.contains('open')) syncRaiseCapsule(); });
     if(window.visualViewport) window.visualViewport.addEventListener('resize', ()=>{ const rr = $('#raise-row'); if(rr && rr.classList.contains('open')) syncRaiseCapsule(); });
 
-    /* ---------------- 操作栏 ---------------- */
+     
     function renderActions(view){
       const bar = $('#action-btns'), hint = $('#turn-hint');
       setTurnCount(view);
       bar.innerHTML = ''; bar.classList.remove('row4','row2'); bar.style.display = ''; $('#raise-row').classList.remove('open');
       const me = view.players[view.you];
       const myTurn = view.phase==='playing' && view.turn===view.you && me && me.inHand && !me.folded;
-      // v7.2.3 流光边框开关：只在轮到自己时给操作坞挂 .my-turn（跟注钮流光），别人回合静止
+      
       const dockEl = document.querySelector('.actionbar');
       if(dockEl) dockEl.classList.toggle('my-turn', !!myTurn);
       if(view.phase==='ended'){
-        // v6.10.1 决胜比牌仪式未判定完（phase 已 ended）底部不抢跑「本局结束」
+        
         if(typeof duel !== 'undefined' && duel && !duel.settled && !duel.verdictShown){ hint.innerHTML = '比牌中…'; return; }
         hint.innerHTML = Game.spectating ? '本局结束 · 观战中' : (Game.mode==='guest' ? '本局结束，等待房主开始下一局' : '本局结束');
-        /* 结算入口只随结算条一起出现（本轮口径）：条呈现前（局末同一帧内
-           onHandEnded 尚未跑到的渲染顺序间隙）操作行保持空白——不提前渲染
-           亮牌 / 下一局 / 补码中的任何一个；空白行仍按 min-height 恒占
-           56px，坞高不变、牌桌零位移。
-           条呈现后操作行整行让位（display:none），条以同高 56px 1:1 替换
-           这一行：亮牌 / 补码 / 查看结算 / 下一局全套入口都在条上，
-           补码由 showResultStrip 按同一资格条件点亮条上的 #rs-rebuy。 */
+         
+
+
+
+
+
+
         if(Game.resultStripHand===view.handId) bar.style.display = 'none';
         return;
       }
       if(view.phase!=='playing'){ hint.textContent = '等待开局…'; return; }
       if(!myTurn){
         const cur = view.players[view.turn];
-        // v6.10.1 比牌对决未判定期间底部不抢跑：只显示「比牌中…」，不出现观战文案与跳到结算
+        
         const duelPendingHint = !!(typeof duel !== 'undefined' && duel && !duel.settled && !duel.verdictShown);
         if(duelPendingHint){ hint.innerHTML = '比牌中…'; return; }
         if(me && me.inHand && !me.folded){
-          // 别人回合也常驻我需跟金额（v6.10.2）：加注后随 stake 实时更新；
-          // 付不起时同轮到我时口径提示筹码不够。弃牌/观战/对决/结算不显示。
+          
+          
           const need = needCallAmount(view.stake, me.seen);
-          hint.innerHTML = `等待 <b>${cur ? esc(cur.name) : ''}</b> 行动 · 你需跟 <b>${need}</b>` +
+          hint.innerHTML = `等待 <b class="hint-name">${cur ? esc(cur.name) : ''}</b> · 需跟 <b>${fmtChips(need)}</b>` +
             (me.chips < need ? ' · <b>筹码不够</b>' : '');
         } else {
           hint.innerHTML = me && !me.inHand ? '本局观战中，下一局自动入座' : '你已弃牌，观战中…';
         }
-        /* v6.9.8 单机跳到结算：自己已出局（弃牌/未入局）且单机时给快进钮，
-           不用干等 AI 一圈圈打完；联机/观战真人局绝不出现（节奏是全桌的） */
+         
+
         if(Game.mode==='single' && !Game.spectating && me && (!me.inHand || me.folded)){
           bar.classList.add('row2');
           const ffBtn = mkBtn('跳到结算','primary', ()=>fastForwardSingle(), null);
           ffBtn.setAttribute('aria-label','跳到结算，快进本局剩余 AI 行动');
           bar.appendChild(ffBtn);
         }
-        // 这局因筹码不够底注没入局：局中也能补码，补完下一局自动入座（不必干等一手）
-        if(me && !me.inHand && !me.spectator && me.chips < view.ante){
+        
+        if(me && !me.inHand && !me.spectator && me.chips < view.ante && (me.rebuyCount||0) < 3){
           hint.innerHTML = '本局未入局 · 补码后下一局自动入座';
           bar.classList.add('row2');
           bar.appendChild(mkBtn('补码', 'rebuy', ()=>doAction({type:'rebuy'}), view.buyIn + ' · 剩' + Math.max(0,3-(me.rebuyCount||0)) + '次'));
         }
         return;
       }
-      /* v5.0.0：提示行改短句（「轮到你了！你还在闷牌，看牌后下注 ×2」在 360px
-         下会截成「…」），信息一项不少：「轮到你了」+ 看没看牌 + 看牌后倍率 */
-      hint.innerHTML = me.seen ? '轮到你' : '轮到你 · 看牌后 ×2'; // v6.10.1 删重复词：牌型看手牌标签、闷牌看状态角标
-      const cost = needCallAmount(view.stake, me.seen); // 与别人回合「你需跟」同一口径
-      /* 钱不够（v5.1.0）：没有「全下」——跟注 / 比牌 / 最低加注都付不起时，操作行只给
-         「补码」与「弃牌」两个选择；补码不结束回合，补完仍在本回合继续跟注或比牌。 */
+       
+
+      hint.innerHTML = me.seen ? '轮到你' : '轮到你 · 看牌后 ×2'; 
+      const cost = needCallAmount(view.stake, me.seen); 
+       
+
       const short = me.chips < cost;
       if(short) hint.innerHTML = '轮到你 · <b>筹码不够</b>，补码继续或弃牌';
-      /* 武装态（本轮直选）：费用条悬浮（桌面覆盖坞首行提示区、手机浮坞
-         上方，均不进文档流零位移，v7.0.8），文案合并点头像指令；
-         操作行照常渲染四钮，「比牌」钮此时点按 = 解除武装，不设可见取消钮 */
+       
+
+
       if(Game.cmpArm && !short){
-        // v7.4.5 删弹出费用条（与操作区中央提示重复，用户定）：只留中央
-        // 一行，费用并入中央提示，信息不丢、提示不重复。
+        
+        
         hint.innerHTML = `<b>点对手头像</b>比牌 · ${me.seen ? '看牌价' : '闷牌价'} <b>${cost}</b>`;
       }
-      /* 操作行（本轮顺序）：跟注 → 加注 → 比牌（合法时）→ 弃牌，自左向右同排
-         44px 等高；看牌就是点手牌本身（点按 / 长按同一慢速翻开），不占按钮位；
-         比牌只在合法时（第 2 圈起且至少一家对手在局）才出现，未合法时完全不
-         渲染，绝不摆灰掉的摆设按钮；弃牌居最右、与跟注之间隔着加注 / 比牌与
-         分隔线，紧张时不易误触（尺寸仍守 .act-btn 44px 红线）。 */
-      /* 操作行顺序（本轮）：补码（钱不够时）→ 跟注 → 加注 → 比牌（合法时）→ 弃牌，自左向右;
-         钱不够时整行只留「补码 + 弃牌」：补 1 份带入记进本场总买入，补完可继续当前行动 */
+       
+
+
+
+
+       
+
       if(short && (me.rebuyCount||0) >= 3){ bar.classList.add('row2'); if(!me.borrowed){ hint.innerHTML='轮到你 · <b>补码已达上限</b>，可借筹码一次（记负账）'; bar.appendChild(mkBtn('借筹码','rebuy', ()=>doAction({type:'borrow'}), view.buyIn)); const sb=document.createElement('span'); sb.className='act-sep'; bar.appendChild(sb); } else hint.innerHTML='轮到你 · <b>补码与借筹码均已用完</b>，只能弃牌'; bar.appendChild(mkBtn('弃牌','fold', ()=>doAction({type:'fold'}))); return; }
       if(short && (me.rebuyCount||0) < 3){
         bar.classList.add('row2');
@@ -2660,20 +3124,20 @@
         bar.appendChild(mkBtn('弃牌','fold', ()=>doAction({type:'fold'})));
         return;
       }
-      /* v6.9.1 决胜双倍付不起时不摆五钮：开关开、只剩两家双看牌、跟得起却
-         付不起双倍（cost=2×stake、cmpCost=4×stake）时，最低加注目标是下一档
-         2×stake、看牌价同为 4×stake，也必然付不起——加注钮此时是注定禁用的
-         摆设，与补码钮同排成五钮，360px 下补码长标签必被裁。故该状态不渲染
-         加注钮，回到跟注/比牌/补码（或借筹码）/弃牌四钮同排；补码钮只写
-         「补码」+金额，剩余次数进提示行。补码与借筹码都用完时无第五钮，
-         加注钮照旧渲染（置灰），其余状态一字不改。 */
+       
+
+
+
+
+
+
       const otherIdxs = view.players.map((p,i)=>i).filter(i=>i!==view.you && view.players[i].inHand && !view.players[i].folded);
       const opp = otherIdxs.length===1 ? view.players[otherIdxs[0]] : null;
-      const cmpCost = cost * (view.duelDouble && opp && me.seen && opp.seen ? 2 : 1); // v6.8.7 决胜双倍开关:开且双看牌才双倍
+      const cmpCost = cost * (view.duelDouble && opp && me.seen && opp.seen ? 2 : 1); 
       const duelRebuy = view.round>=2 && cmpCost > cost && me.chips < cmpCost && ((me.rebuyCount||0) < 3 || !me.borrowed);
-      /* v7.0.4 跟注按钮只写「跟注 + 实付金额」：金额本身已是翻倍后实付，
-         再标 ×2 是重复信息（闷牌提示行已有「看牌后 ×2」口径说明）；
-         读屏与 title 保留翻倍语义，视觉文案干净 */
+       
+
+
       const callBtn = mkBtn('跟注','primary', ()=>doAction({type:'call'}), cost);
       callBtn.setAttribute('aria-label', me.seen
         ? `跟注，付 ${cost}（看牌后跟注，金额翻倍，单注 ${view.stake}）`
@@ -2681,10 +3145,10 @@
       callBtn.title = me.seen ? '看牌后跟注，金额翻倍' : '闷牌价';
       bar.appendChild(callBtn);
       if(!duelRebuy){
-        const raiseTgts = raiseTargets(view.stake, view.ante, me.seen, view.pot);
+        const raiseTgts = view.round >= view.maxRounds ? [] : raiseTargets(view.stake, view.ante, me.seen, view.pot); 
         const raiseOk = raiseTgts.some(t=>raiseTargetOk(view.stake, t, view.ante, me.seen, me.chips));
-        /* v6.9.8 禁用给原因：已在封顶档按钮直接写「已封顶」；有档位但
-           付不起最低档时 title/读屏说明筹码不够升档，不摆无声灰钮 */
+         
+
         const raiseBtn = mkBtn(!raiseTgts.length ? '已封顶' : '加注','raise', ()=>toggleRaisePanel(), null);
         if(!raiseOk){
           raiseBtn.disabled = true;
@@ -2694,17 +3158,17 @@
         bar.appendChild(raiseBtn);
       }
       refreshRaiseChips(view);
-      if(otherIdxs.length>=1 && view.round>=2){ // v6.8.2 首圈禁比：按钮不出现
-        // 两家直比 / 三家以上武装：只剩一家对手时点「比牌」立即与唯一对手
-        // 比牌（armCompare 内按可比人数分流，不武装、不点头像）；三家以上
-        // 时点「比牌」才武装（可比头像发光抬起、不可比座位暗淡、费用条浮现），
-        // 点任意可比头像立即比牌；武装中再点「比牌」或点空桌解除武装，
-        // 5 秒无操作自动解除——没有确认 / 取消按钮这一步
-        const cmpBtn = mkBtn('比牌','warn', Game.cmpArm ? ()=>cancelArm() : ()=>armCompare(), cmpCost); // v7.0.4 操作区全纯文字，比牌不再带图标
-        if(me.chips < cmpCost) cmpBtn.disabled = true; // 付不起比牌费就不给点（引擎也会拒，UI 先行明示）
-        /* 首次可用提示（本轮）：比牌在本局第一次合法出现时播一次 1.1s 金光提示
-           动效（.cmp-cue），按局号去重——本局内后续回合再出现不再播；若动效
-           期间操作行被重绘，新按钮用负 delay 续上同一段动效，不重启不闪烁 */
+      if(otherIdxs.length>=1 && view.round>=2){ 
+        
+        
+        
+        
+        
+        const cmpBtn = mkBtn('比牌','warn', Game.cmpArm ? ()=>cancelArm() : ()=>armCompare(), cmpCost); 
+        if(me.chips < cmpCost) cmpBtn.disabled = true; 
+         
+
+
         const cueKey = 'h' + view.handId;
         if(Game.cmpCueKey !== cueKey){ Game.cmpCueKey = cueKey; Game.cmpCueT0 = performance.now(); }
         const cueElapsed = performance.now() - (Game.cmpCueT0 || 0);
@@ -2713,10 +3177,10 @@
           cmpBtn.style.animationDelay = (-cueElapsed) + 'ms';
         }
         bar.appendChild(cmpBtn);
-        bar.classList.add('row4'); // 四钮同排标记：手机端禁换行等分压缩，坞高恒定（见样式表回归修复段）
-        // 决胜双倍付不起但跟得起：给补码入口，补完本回合直接比牌（v6.4.0口径,v6.8.7开关开时）。
-        // v6.9.1 补码钮短标签「补码」+金额，剩余次数在提示行（提示行手机端
-        // max-width:54% 单行省略，文案压到 360px 下约 140px 内，不截断）
+        bar.classList.add('row4'); 
+        
+        
+        
         if(cmpCost > cost && me.chips < cmpCost){
           if((me.rebuyCount||0) < 3){
             hint.innerHTML = '决胜双倍 <b>' + cmpCost + '</b> · 补码剩' + Math.max(0,3-(me.rebuyCount||0)) + '次';
@@ -2734,27 +3198,27 @@
     function mkBtn(label, cls, fn, sub){
       const b = document.createElement('button');
       b.className = 'act-btn ' + (cls||'');
-      // 单行按钮（v5.4.2）：金额并入主文案同行呈现。两行版里无金额的
-      // 加注 / 弃牌留着一行看不见的空副标，可见文字永远偏在上半截，
-      // 怎么调定高都不像居中——单行后四钮文字真正上下左右居中。
+      
+      
+      
       b.innerHTML = `<span class="lbl">${label}${sub!=null ? `<span class="amt">${sub}</span>` : ''}</span>`;
       const plainLbl = String(label).replace(/<[^>]+>/g,'').trim();
       b.setAttribute('aria-label', cls==='rebuy' && sub!=null ? `补码，补入 ${sub} 筹码`
         : plainLbl==='加注' ? '加注，选择升到的单注档位'
         : (sub!=null ? `${plainLbl}，付 ${sub}` : plainLbl));
-      // 按压即时反馈（清单第 4 条）：缩放由 .act-btn:active 承担，按下瞬间补一声轻 pop
+      
       b.addEventListener('pointerdown', ()=>AudioFX.pop());
       b.addEventListener('click', ()=>{ fn(); });
       return b;
     }
-    /* ---------------- 看牌手势（点手牌看牌：点按与长按同一慢速翻开） ----------------
-       手牌本身就是看牌入口，盖着的手牌上部贴着「点击看牌」小签。点按（pointerup 先到）
-       与长按（400ms 定时器先到）在同一入口汇合，只触发一次 look；翻开走
-       .my-flip 慢速过渡（约 .95s），翻开是单向的——看牌后手牌不再绑定点按、
-       不盖回。按压全程牌面纹丝不动：无上浮 / 提起动效、无进度环，牌面始终
-       是牌背，零信息泄露。手指滑出 / 手势取消 = 静默取消，不看牌。
-       单机与联机共用同一入口（doAction），客人/房主本地行为一致；
-       引擎 seen 仍按首次看牌结算（看牌后跟注 ×2 的规则不变）。 */
+     
+
+
+
+
+
+
+
     const LOOK_HOLD_MS = 400;
     function bindLookPress(el){
       if(!el) return;
@@ -2781,25 +3245,26 @@
       }));
       el.addEventListener('contextmenu', e=>e.preventDefault());
     }
-    /* （旧 mkLookBtn / 手牌小开关均已删：看牌入口就是手牌本身——轻点或长按
-       0.4s 看牌、看牌后轻点切换盖牌，绑定在 renderGame 的座位渲染里；键盘 L 看牌不变） */
+     
+
     function hideModal(){ $('#modal-mask').classList.remove('open'); }
-    /* ---------------- 自愿亮牌（v3.8；v5.0.1 扩到闷牌赢家） ----------------
-       赢家本人在结算窗口内可点，条件统一走 viewCanShowHand / 引擎 canShowHand：
-       「靠弃牌独赢」或「赢下决胜比牌 / 封顶摊牌但全程闷牌」。
-       单机/房主本地直接置引擎权威标记 winnerShown；客人只发 SHOWHAND 消息，
-       由房主校验（必须是赢家本人、结算期、牌面仍保密、未亮过）后置标记并随
-       STATE 广播全桌（含观战者）。下一局 startHand 会清零两标记，按钮随结算
-       窗口结束自然消失。 */
+     
+
+
+
+
+
+
     function doShowHand(){
       const view = Game.view;
       if(!viewCanShowHand(view)) return;
       AudioFX.click(); Haptics.play('tap');
       if(Game.mode==='guest'){
-        /* 客人点按即给反馈：消息发出当刻先 toast 确认，不等房主广播回来
-           才有反应；广播到达后本端牌面随 STATE 翻开（renderGame 既有路径，
-           winnerShown 转真即翻牌 + 金辉）。连接已断则明说未发出，不假装成功 */
-        if(Game.hostConn && Game.hostConn.open){ Game.hostConn.send({t:MSG.SHOWHAND}); toast('已亮牌', 2600, true); }
+         
+
+
+        if(Game.hostConn && Game.hostConn.open){ Game.hostConn.send({t:MSG.SHOWHAND});
+          toast('已亮牌', 2600, true); }
         else toast('连接已断开，亮牌未发出');
         return;
       }
@@ -2808,18 +3273,18 @@
       E.winnerShown = true;
       engLog(E, `${E.players[E.winner].name} 亮出了自己的牌`);
       afterChange();
-      /* 本端即时反馈三连：牌面翻开（闷牌独赢未看牌时走既有慢翻；已看牌时
-         牌面本就翻开，改由 .hand-shown 金辉标记）+ 亮牌钮随 winnerShown
-         转真在条/弹窗刷新时真实消失（.btn[hidden] 守卫已修）+ 本 toast。
-         房主端 afterChange 已含 broadcastState，亮牌随 STATE 同步全桌 */
+       
+
+
+
       toast('已亮牌', 2600, true);
     }
-    /* ---------------- 房主局间补/删 AI（v7.4.15 结算页座位调整已去掉，换座走菜单） ----------------
-       人数不足弹窗补 AI 入口保留；移除时同步修正 winner/dealer/turn 索引。 */
+     
+
     function hostAdjustAI(idx, isAdd){
       const E = Game.E;
-      /* v7.2.5 单机人数不足同样要能补 AI（此前限 host，单机点「补 AI 并开局」
-         静默无效、弹窗死循环）；补 AI 入口走人数不足弹窗 */
+       
+
       if((Game.mode!=='host' && Game.mode!=='single') || !E || E.phase!=='ended') return;
       if(isAdd){
         if(E.players.length >= MAX_SEATS) return;
@@ -2828,61 +3293,65 @@
           id:'ai-'+Date.now(), name:PERSONAS[np].name, isAI:true, persona:np,
           color: AVATAR_COLORS[E.players.length % AVATAR_COLORS.length],
           chips:E.settings.buyIn, cards:[], seen:false, folded:true, inHand:false, spectator:true,
-          totalBuyIn:E.settings.buyIn, rebuyCount:0,
-          totalBet:0, lastAction:'', handLabel:'', connected:true, revealedTo:[],
+          totalBuyIn:E.settings.buyIn, rebuyCount:0, debt:0, borrowed:false,
+          totalBet:0, potWon:0, joyNet:0, lastAction:'', handLabel:'', connected:true, revealedTo:[],
         });
         toast('已补位 ' + PERSONAS[np].name + '，下一局入座');
       } else {
         const p = E.players[idx];
         if(!p || !p.isAI || idx===Game.myIdx) return;
-        /* v7.2.5 移除下标全量重映射（此前只挪 winner/dealer/turn 且 winner===idx
-           不处理：赢家 AI 在末座被移除后 winner 越界，结算弹窗/结算条静默吞掉、
-           结算呈现还是旧的——用户实测「还没完全修复好」的主漏点；房主换座到
-           后排时 myIdx 同样会 stale）。走与换座同一 remapEngineIndices，
-           赢家本人被移除则 winner 置 -1，结算呈现走「本局结束」兜底。 */
+         
+
+
+
+
         const wasWinner = E.winner === idx;
-        /* potResults 先按旧下标剔除被移除者，再整体重映射（顺序反了会把
-           顺移进 idx 的赢家误剔） */
+         
+
         if(E.potResults) E.potResults.forEach(r=>{
           if(r.winner === idx) r.winner = -1;
           if(Array.isArray(r.winners)) r.winners = r.winners.filter(x=>x!==idx);
           if(Array.isArray(r.shares)) r.shares = r.shares.filter(sh=>sh.index!==idx);
           if(Array.isArray(r.winners) && r.winners.length < 2) r.tie = false;
         });
+        archiveSeatLedger(p); 
         const old = E.players.slice();
         E.players.splice(idx,1);
         const map = {}; old.forEach((q,i)=>{ if(i!==idx) map[i] = E.players.indexOf(q); });
         remapEngineIndices(map);
         if(wasWinner) E.winner = -1;
         if(E.winner >= E.players.length) E.winner = -1;
-        toast('已移除 ' + p.name + '，该空位不会自动补回');
+        /* v7.5.38 局内移除 AI 同样不弹提示（Chen） */
       }
       AudioFX.click();
+      syncVoiceSeats();
       afterChange();
-      // 补/删 AI 只刷新已打开的弹窗内容，永不主动打开；
-      // 弹窗开着就刷新（showResultModal 已对赢家被移除做兜底，永不静默吞掉）
+      
+      
       if(Game.view && $('#modal-mask').classList.contains('open')) showResultModal(Game.view);
     }
-    /* AI 人设挑选：优先未在桌的人设，全占用时按已用数量轮换（等候区与局间共用） */
+     
     function pickAIPersona(usedPersonas){
       const keys = Object.keys(PERSONAS);
       const fresh = keys.find(k=>!usedPersonas.includes(k));
       return fresh || keys[usedPersonas.length % keys.length];
     }
 
-    /* ---------------- 本地流程（单机 / 房主共用引擎） ---------------- */
+     
     function buildView(E, youIdx){
       const ended = E.phase==='ended';
       return {
         you: youIdx, handId: E.handId, phase: E.phase, pot: E.pot, stake: E.stake, dealer: E.dealer,
-        /* 底池只有一个（v5.1.0 去掉全下与边池）：桌心只读 E.pot；potResults 是局末
-           单池结算明细（平局时带各人份额）。牌面不经此通道，隐私口径不变。 */
+         
+
         potResults: E.potResults ? E.potResults.map(r=>({ amount:r.amount, winner:r.winner, winners:(r.winners||[r.winner]).slice(), shares:(r.shares||[{ index:r.winner, amount:r.amount }]).map(s=>({ index:s.index, amount:s.amount })), label:r.label, tie:!!r.tie })) : null,
-        /* 本局全体赢家座位（平局时含各份，按座位序）：三端统计「我是否赢了」、
-           结算高亮与座位金环一律走这一条，不再只认第一位赢家 */
+         
+
         winnerSeats: ended ? winnerSeatsOf({ winner:E.winner, potResults:E.potResults }) : [],
         ante: E.settings.ante, maxRounds: E.settings.maxRounds, maxStake: E.settings.maxStake, buyIn: E.settings.buyIn, duelDouble: !!E.settings.duelDouble,
-        handsPlayed: E.handsPlayed || 0, joyMoney: E.joyMoney || null,
+        handsPlayed: E.handsPlayed || 0,
+        joyMoney: E.joyMoney ? { winner:E.joyMoney.winner, winners:(E.joyMoney.winners||[E.joyMoney.winner]).slice(), shares:(E.joyMoney.shares||[{index:E.joyMoney.winner,amount:E.joyMoney.total}]).map(f=>({ index:f.index, amount:f.amount })), total:E.joyMoney.total, from:(E.joyMoney.from||[]).map(f=>({ index:f.index, amount:f.amount })) } : null,
+        leftLedger: (typeof hostLedgerRows==='function') ? hostLedgerRows() : [],
         turn: E.turn, round: E.round, winner: E.winner, winLabel: E.winLabel,
         hostName: (E.players.find(q=>q.id==='host')||{}).name || '',
         wonByFolds: !!E.wonByFolds, showdownReveal: !!E.showdownReveal, winnerShown: !!E.winnerShown,
@@ -2890,42 +3359,48 @@
         centerMsg: settleCenterMsg(ended, E.winner>=0 && E.players[E.winner] ? E.players[E.winner].name : '', E.potResults),
         turnLeft: Math.max(0, Math.round((E.turnDeadline - Date.now())/1000)), turnSecs: E.turnSecs || 20,
         lastCompare: E.lastCompare || null,
-        log: E.log.slice(),
+        log: E.log.slice(), logSeq: E.logSeq||0, turnDeadline: E.turnDeadline||0, serverNow: Date.now(),
         players: E.players.map((p,i)=>{
-          // 可见规则：自己的牌永远下发；与我比过牌的人对我亮牌（仅参战双方互相可见）；
-          // 结算摊牌公开未弃牌、且已经看过牌（seen）玩家的牌——已弃牌的牌面按真实牌局
-          // 规则保密（muck），诈唬弃掉的底牌不被全桌看穿；比牌落败方对参战对手仍可见，
-          // 对第三方保密。闷牌到局末的玩家（决胜比牌 / 封顶摊牌 / 靠弃牌独赢）对别人
-          // 一律保牌背（v5.0.1：决胜与摊牌也不再被动公开），只能由本人点「亮牌」公开；
-          // 自愿亮牌（v3.8）：靠弃牌独赢时赢家不属「摊牌公开」——默认对所有他人保密，
-          // 仅赢家本人在结算期点「亮牌」后（winnerShown）才随状态广播公开；
-          // 观战者（youIdx===-1）走同一条裁剪：i===youIdx 永不成立、revealedTo 不含 -1，
-          // 未公开底牌对比牌双方之外任何人一律不可见，结算公开口径与在座玩家完全一致。
+          
+          
+          
+          
+          
+          
+          
+          
+          
           const revealedToMe = !!(p.revealedTo && p.revealedTo.includes(youIdx));
-          /* 闷牌保密（v5.0.1）：本局结束时仍没看过牌的人（!seen），牌面对别人保持
-             秘密——决胜比牌不公开、封顶摊牌也不公开，第三方与观战只看到牌背与胜负。
-             唯一出口是本人自愿「亮牌」（winnerShown，仅赢家可点，见 canShowHand）。
-             本人自己的视角不受此限（i===youIdx 恒下发），但牌型标签另有口径（下方）。 */
+           
+
+
+
           const blindHidden = !p.seen && !(i===E.winner && E.winnerShown);
-          const endedReveal = ended && p.inHand && !p.folded && (!E.wonByFolds || E.winnerShown || i!==E.winner);   // v5.4.17 摊牌/决胜双方亮牌，闷牌亦然
-          /* 决胜比牌公开揭示（本轮）：只对已看牌的一方开放——闷牌一方在第三方与观战
-             视角仍是牌背，决胜比牌不再把闷牌者的牌面顺带摊给全场（v5.0.1 收紧）。
-             参战双方之间仍靠 revealedTo 互见以确认胜负：决胜后本局即结束，这两手牌
-             本就已比过大小，判定结果与锚点照旧全桌可见（lastCompare），只是牌面不公开。 */
-          const decisiveReveal = !!(E.lastCompare && E.lastCompare.final && (E.lastCompare.a===i || E.lastCompare.b===i));   // v5.4.17 决胜双方亮牌
-          const reveal = p.cards.length===3 && (i===youIdx || revealedToMe || endedReveal || decisiveReveal);
+          const endedReveal = ended && p.inHand && !p.folded && (!E.wonByFolds || E.winnerShown || i!==E.winner);   
+           
+
+
+
+          const decisiveReveal = !!(E.lastCompare && E.lastCompare.final && (E.lastCompare.a===i || E.lastCompare.b===i));   
+           
+
+
+          const ownReveal = i===youIdx && (p.seen || ended
+            || !!(E.lastCompare && (E.lastCompare.a===i || E.lastCompare.b===i)
+                  && (E.lastCompare.final || E.lastCompare.loser===i)));
+          const reveal = p.cards.length===3 && (ownReveal || revealedToMe || endedReveal || decisiveReveal);
           let lbl = '';
           if(p.cards.length===3 && reveal){
-            // 自己座位的标签口径：看牌后 / 结算才常驻；本人正参战当前比牌时也给——
-            // 那只是判定期的临时呈现（呈现层另有 seatReveal 确认窗把关，窗口外不挂），
-            // 不代表 seen：比牌不写 seen，闷牌赢家落定后标签随窗口关闭而消失。
+            
+            
+            
             const inCmp = !!(E.lastCompare && (E.lastCompare.a===i || E.lastCompare.b===i));
-            /* 闷牌独赢未亮牌时赢家本人的标签同样遮蔽（本轮修复）：ended 本会无条件
-               给本人标签，但此局赢家牌面对全桌保密（endedReveal 不下发、本人座位
-               hideOwn 盖牌），标签却把牌型用文字亮了出来——等于没看牌先知道牌型。
-               口径与牌面一致：本人看过牌（seen）或已点「亮牌」（winnerShown）才给
-               标签。v5.0.1 起不再限「靠弃牌独赢」：闷牌赢下决胜比牌 / 封顶摊牌同样
-               不亮牌，本人也不能先拿到牌型文字，要点「亮牌」才公开（canShowHand）。 */
+             
+
+
+
+
+
             const ownWinHidden = ended && i===E.winner && !E.winnerShown && !p.seen && E.wonByFolds;
             if(i===youIdx){ if((p.seen || ended || inCmp) && !ownWinHidden) lbl = evalHand(p.cards).label; }
             else lbl = evalHand(p.cards).label;
@@ -2936,8 +3411,8 @@
             cardCount: p.inHand ? p.cards.length : 0,
             seen:p.seen, folded:p.folded, outByCompare:!!p.outByCompare, inHand:p.inHand, spectator:p.spectator,
             connected: p.connected !== false,
-            pendingSpec: i===youIdx && !!p.pendingSpec, // v7.4.30 只下发本人待转观战态，菜单文案据此切取消
-            totalBet:p.totalBet, potWon:p.potWon||0, lastAction:p.lastAction,
+            pendingSpec: i===youIdx && !!p.pendingSpec, 
+            totalBet:p.totalBet, potWon:p.potWon||0, joyNet:p.joyNet||0, lastAction:p.lastAction,
             totalBuyIn:p.totalBuyIn, rebuyCount:p.rebuyCount||0, debt:p.debt||0, borrowed:!!p.borrowed,
             revealed: i!==youIdx && reveal && !ended,
             handLabel: lbl,
@@ -2952,13 +3427,26 @@
       const E = Game.E; if(!E) return;
       const ev = E.lastEvent;
       if(ev){
-        if(ev.type==='call'){ AudioFX.call(ev.amount, AudioFX.seatPan(ev.player)); Game.pendingFly={fromSeat:ev.player, amount:ev.amount}; }
-        if(ev.type==='raise'){ AudioFX.raiseSnd(ev.amount, AudioFX.seatPan(ev.player)); Game.pendingFly={fromSeat:ev.player, amount:ev.amount}; }
-        // 补码重震（v5.1.0）：补进一手带入是这一版最重的注资动作，给一次与稀有牌同档的重击
+        /* v7.5.42 首个行动音（跟/加/弃/比/看，含盲注跟注）不得压过发牌声：
+           窗内只延声音与飞筹，动作与状态照常即时生效，不泄露也不改规则 */
+        const evFx = { type:ev.type, player:ev.player, amount:ev.amount };
+        const playEvFx = (deferred)=>{
+          if(evFx.type==='call'){ AudioFX.call(evFx.amount, AudioFX.seatPan(evFx.player));
+            if(deferred) requestAnimationFrame(()=>flyChip(evFx.player, evFx.amount));
+            else Game.pendingFly={fromSeat:evFx.player, amount:evFx.amount}; }
+          if(evFx.type==='raise'){ AudioFX.raiseSnd(evFx.amount, AudioFX.seatPan(evFx.player));
+            if(deferred) requestAnimationFrame(()=>flyChip(evFx.player, evFx.amount));
+            else Game.pendingFly={fromSeat:evFx.player, amount:evFx.amount}; }
+          if(evFx.type==='fold') AudioFX.fold();
+          if(evFx.type==='compare' && Game.E && Game.E.phase!=='ended') AudioFX.compareSnd(AudioFX.seatPan(evFx.player));
+          if(evFx.type==='look') AudioFX.lookSnd(AudioFX.seatPan(evFx.player));
+        };
+        if(['call','raise','fold','compare','look'].includes(evFx.type)){
+          if(dealQuietLeft() > 0) afterDealQuiet(()=>playEvFx(true));
+          else playEvFx(false);
+        }
+        
         if(ev.type==='rebuy') Haptics.play('heavy');
-        if(ev.type==='fold') AudioFX.fold();
-        if(ev.type==='compare') AudioFX.compareSnd(AudioFX.seatPan(ev.player));
-        if(ev.type==='look' && ev.player===Game.myIdx) { /* flip sound in render */ }
         if(ev.type==='win'){ lastPotAmount = evPot(E); }
       }
       if(E.phase==='ended' && E._potBeforeEnd!=null) lastPotAmount = E._potBeforeEnd;
@@ -2968,13 +3456,13 @@
       maybeRunAI();
     }
     function evPot(E){ return 0; }
-    /* v6.9.8 单机跳到结算：同步推进剩余 AI 行动直达局末。只走引擎
-       aiDecide/applyAction 同一裁决路径，中间帧不渲染、不播音、不起对决
-       仪式；记账/派彩仍由引擎 endHand 一次完成，afterChange 只在最后
-       调用一次，onHandEnded 的 endedShownFor 守卫保证统计只记一次。
-       安全边界：仅单机、自己已出局、当前轮到 AI 时可触发；迭代封顶，
-       超限或轮到真人立即停下交回正常流程（maybeRunAI）。决胜比牌仪式
-       若在终局帧出现，当场 settleDuel 落定，结算条随即呈现。 */
+     
+
+
+
+
+
+
     function fastForwardSingle(){
       const E = Game.E;
       if(Game.mode!=='single' || Game.spectating || !E || E.phase!=='playing') return;
@@ -3002,17 +3490,18 @@
       if(p.isAI){
         Game.aiTimer = setTimeout(()=>{
           if(!Game.E || Game.E.phase!=='playing' || Game.E.turn!==idx) return;
-          // v4.0：本端对决呈现未落定前 AI 不推进（与旧横幅暂停同一口径，但时长
-          // 已按新时序收拢：参战完整约 5.3s / 旁观压缩约 2.7s；本端点按跳过即恢复）
+          
+          
           if(duelActive()){ maybeRunAI(); return; }
-          const act = aiDecide(Game.E, idx, Game.mode==='single' ? (Prefs.data.difficulty || 'normal') : 'normal');
+          const act = aiDecide(Game.E, idx, Prefs.data.difficulty || 'normal'); 
           const err = applyAction(Game.E, idx, act);
           if(err){ applyAction(Game.E, idx, {type:'fold'}); }
           afterChange();
           if(act.type==='look') maybeRunAI();
-        }, 800 + Math.random()*900);
+        }, Math.max((()=>{ const th=(PERSONAS[p.persona]||{}).think||[800,1700];
+          return th[0] + Math.random()*(th[1]-th[0]); })(), dealQuietLeft() + 60)); 
       } else if(Game.mode==='host' && idx!==Game.myIdx && !p.connected){
-        // 掉线宽限 10 秒：网络抖动重连回来还能继续这一手，超时才自动弃牌
+        
         Game.aiTimer = setTimeout(()=>{
           if(!Game.E || Game.E.phase!=='playing' || Game.E.turn!==idx) return;
           const cur = Game.E.players[idx];
@@ -3023,13 +3512,14 @@
         }, 10000);
       }
     }
-    /* 对手建模（v5.5.0，仅单机困难档读取）：统计真人公开动作倾向，
-       存引擎对象 E.humanStats，AI 只读公开动作计数，不看真人牌面 */
-    function trackHumanAction(act){
-      if(Game.mode !== 'single' || !Game.E || !act) return;
+     
+
+    function trackHumanAction(act, actorIdx){
+      if((Game.mode !== 'single' && Game.mode !== 'host') || !Game.E || !act) return;
       const E = Game.E;
+      const me = E.players[actorIdx != null ? actorIdx : Game.myIdx];
+      if(!me || me.isAI) return; 
       const hs = E.humanStats || (E.humanStats = { actions:0, blind:0, raises:0, compares:0, folds:0, calls:0, foldsToRaise:0, facedRaise:0 });
-      const me = E.players[Game.myIdx];
       hs.actions++;
       if(me && !me.seen && act.type !== 'look') hs.blind++;
       if(act.type === 'raise') hs.raises++;
@@ -3038,7 +3528,7 @@
       else if(act.type === 'call'){ hs.calls++; if(E.stake > E.settings.base) hs.facedRaise++; }
     }
     function doAction(act){
-      // 操作防连点：跟注/加注/弃牌/比牌 400ms 节流（看牌除外），拦联机往返期间的重复提交；键盘快捷键同入口同样受保护
+      
       if(act && act.type!=='look'){
         const now = Date.now();
         if(now - Game.lastActAt < 400) return;
@@ -3046,7 +3536,7 @@
       }
       AudioFX.ensure();
       cancelArmSilent();
-      // v7.1.0 全面打磨：行动即收起聊天面板/互动托盘/顶栏菜单，浮层不遮桌
+      
       { const lp = $('#log-panel'); if(lp) lp.classList.remove('open');
         const ctb = $('#btn-chat-top'); if(ctb) ctb.setAttribute('aria-expanded','false');
         const tray = $('#interact-tray'); if(tray) tray.hidden = true;
@@ -3056,24 +3546,24 @@
       if(Game.mode==='guest'){
         if(Game.rejoining || !(Game.hostConn && Game.hostConn.open)){ toast('正在重连房间，请稍候几秒…'); return; }
         Game.hostConn.send({t:MSG.ACTION, act});
-        Haptics.forAmount(act.type==='raise'?(act.amount||0)*2:(Game.view?Game.view.stake*2:0)); // v6.7.0 按金额三级震动
+        Haptics.forAmount(act.type==='raise'?(act.amount||0)*2:(Game.view?Game.view.stake*2:0)); 
         return;
       }
       const E = Game.E; if(!E) return;
       if(act.type==='look'){ applyAction(E, Game.myIdx, act); trackHumanAction(act); afterChange(); return; }
       const err = applyAction(E, Game.myIdx, act);
       if(err){ toast(err); renderGame(Game.view); return; }
-      Haptics.forAmount(act.type==='raise'?(act.amount||0)*2:(Game.view?Game.view.stake*2:0)); // v6.7.0 按金额三级震动
+      Haptics.forAmount(act.type==='raise'?(act.amount||0)*2:(Game.view?Game.view.stake*2:0)); 
       trackHumanAction(act);
       afterChange();
     }
-    /* v7.2.4 人数不足不卡死（用户实测：结算后移除 AI 至只剩自己，点开局
-       提示人数不足后卡住——根因是先关结算弹窗再判人数，失败只剩一句 toast，
-       结算条入口全没了）。修：先判可入局人数再关弹窗；不足时给
-       明确出路弹窗（补 AI 并开局 / 回结算页等朋友 / 结束本场），永不死局。 */
+     
+
+
+
     function eligibleCount(E){
-      /* AI 筹码不够底注时 startHand 会自动补码入局；补码次数用完则补不了，
-         不再计入可入局人数（此前恒计，预判放行后 startHand 失败走兜底） */
+       
+
       return E.players.filter(p=>!p.spectator &&
         (p.chips >= E.settings.ante || (p.isAI && (p.rebuyCount||0) < 3))).length;
     }
@@ -3081,9 +3571,9 @@
       const E = Game.E; if(!E) return;
       E.players.forEach(p=>{ if(p.connected) p.spectator = false; });
       if(eligibleCount(E) < 2){
-        /* v7.2.5 出路按实际卡点动态给（此前一律「补 AI」：自己筹码不够底注时
-           补完 AI 仍 <2 人弹窗死循环；座位已满时补 AI 静默无效同样死循环；
-           单机回结算页没有补位行） */
+         
+
+
         const me = E.players[Game.myIdx];
         const meShort = !!(me && me.chips < E.settings.ante);
         const canRebuy = meShort && (me.rebuyCount||0) < 3;
@@ -3108,12 +3598,13 @@
         return;
       }
       if(Game.transferPending) cancelTransferOffer('已开下一局，转让邀请自动取消');
-      // 抢开下一局先保留判定药丸（决胜仪式未到判定拍时补显示），
-      // 去留由新局首帧 hideCompareBannerForNewHand 按停留时长决定
+      cancelSwapPending('已开下一局，换座请求自动取消'); 
+      
+      
       hideModal(); hideCompareBanner(true);
       AudioFX.shuffle();
-      if(Game.mode==='host') recordPreHandChips(); // 房主恢复用：先记下本局开局前筹码，再发牌扣底注
-      if(!startHand(E)){ // 兜底：预判与引擎口径漂移时也不卡死，回到出路弹窗
+      if(Game.mode==='host') recordPreHandChips(); 
+      if(!startHand(E)){ 
         E.phase = 'ended';
         if(Game.view) showResultModal(Game.view);
         toast('人数不足，无法开局，先补 AI 或等朋友加入');
@@ -3122,7 +3613,7 @@
       E._potBeforeEnd = 0;
       afterChange();
     }
-    // 记录结算前底池（endHand 会清零 pot，提前在 applyAction 前无法预知，改在 endHand 前由引擎保存）
+    
     const _origEndHand = endHand;
     endHand = function(E, w, label){ E._potBeforeEnd = E.pot; _origEndHand(E, w, label); };
 </script>

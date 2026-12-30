@@ -7,15 +7,15 @@
 | 顺序 | 分片 | 对应 `index.html` 内容 |
 | --- | --- | --- |
 | 1 | `00-head.html` | doctype、head 元信息、PWA meta、标题 |
-| 2 | `01-vendor-peerjs.html` | 内联 PeerJS v1.5.4（第三方原样） |
-| 3 | `02-styles.html` | 全量内联 `<style>`（CSS） |
-| 4 | `03-body.html` | `</head>`、body 标记（首页/大厅/牌桌/弹窗/更新细条） |
+| 2 | `02-styles.html` | 全量内联 `<style>`（CSS） |
+| 3 | `03-body.html` | `</head>`、body 标记（首页/大厅/牌桌/弹窗/更新细条） |
+| 4 | `01-vendor-peerjs.html` | 内联 PeerJS v1.5.4（第三方原样，v7.5.28 起移出 head、body 后加载） |
 | 5 | `04-arch-diag.html` | 架构层：类型契约、store、协议常量、`reportErr` 诊断 |
 | 6 | `05-utils-audio.html` | 工具与常量、TURN/信令配置、`Prefs`、`AudioFX`、`Haptics` |
 | 7 | `06-engine-ai.html` | 游戏引擎（牌型判定沙盒、下注结算、发牌承诺）+ AI 决策 |
 | 8 | `07-render-duel-ui.html` | 渲染层、手牌直比、比牌选人、生涯/战绩、聊天/道具/操作栏 |
 | 9 | `08-network-voice.html` | 联机 P2P、语音、房主转让、全场总结算、设置、事件绑定、初始化 |
-| 10 | `09-components-pwa.html` | 组件登记（ComponentRegistry）与 PWA/Service Worker 注册更新 |
+| 10 | `09-components-pwa.html` | PWA/Service Worker 注册更新 |
 
 ## 改版流程
 
