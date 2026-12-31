@@ -28,7 +28,7 @@ test('合并胶囊沿用原槽位只横向变宽，320 八人不新增高度压�
 test('互动/已亮牌仍短暂占槽，消失后合并胶囊回来；版本协议同步', () => {
   assert.match(html, /Game\.bubbles && Game\.bubbles\[seatIdx\]\) \|\| \(isMeSeat && Game\.shownSlotUntil > Date\.now\(\)\)\) \? ' swapped-out'/);
   assert.match(html, /const actBubShow = !!\(actBubState && actBubState\.show[^;]*!\(isMeSeat && Game\.shownSlotUntil > Date\.now\(\)\)\);/);
-  assert.match(html, /const APP_VERSION = 'v7\.6\.3'/);
-  assert.match(sw, /const VERSION = 'v7\.6\.3'/);
+  assert.match(html, /const APP_VERSION = 'v7\.6\.4'/);
+  assert.match(sw, /const VERSION = 'v7\.6\.4'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

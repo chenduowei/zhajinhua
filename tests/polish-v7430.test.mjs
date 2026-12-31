@@ -49,7 +49,7 @@ test('回房胶囊关闭动画不留 fill 残留，再显示可见', () => {
 });
 
 test('版本同步，协议不变', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.6\.3'/);
-  assert.match(sw, /const VERSION = 'v7\.6\.3'/);
+  assert.match(html, /const APP_VERSION = 'v7\.6\.4'/);
+  assert.match(sw, /const VERSION = 'v7\.6\.4'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

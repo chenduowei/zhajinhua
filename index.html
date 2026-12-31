@@ -185,14 +185,28 @@
       .seg button .ic{ width:14px; height:14px; }
       #lobby-settings{ text-align:left; margin-top:8px; }
        
-      /* v7.6.2 首页版本号改为可点按钮（点击检查更新）：外观与原 <p> 一致，透明热区外扩到 ≥44px */
-      .app-version{ position:relative; display:inline-block; max-width:100%; min-height:0; margin:10px 0 2px; padding:0; background:transparent; border:0; font-family:inherit; font-weight:inherit; line-height:1.5; text-align:center; font-size:var(--fs-12); color:var(--ink-dim); opacity:.5; letter-spacing:.12em; cursor:pointer; touch-action:manipulation; transition:opacity .18s var(--ease-io), color .18s var(--ease-io); }
+      /* v7.6.2 首页版本号改为可点按钮（点击检查更新）；v7.6.4 与刷新更新合并为同一枚极简状态按钮 */
+      .app-version{ position:relative; display:inline-block; max-width:100%; min-height:0; margin:10px 0 2px; padding:0; background:transparent; border:0; font-family:inherit; font-weight:inherit; line-height:1.5; text-align:center; font-size:var(--fs-12); color:var(--ink-dim); opacity:.5; letter-spacing:.12em; font-variant-numeric:tabular-nums; white-space:nowrap; cursor:pointer; touch-action:manipulation; transition:opacity .18s var(--ease-io), color .18s var(--ease-io), transform .14s var(--ease-io); }
       .app-version::after{ content:''; position:absolute; inset:-14px -16px; }
-      .app-version:active{ opacity:.92; color:var(--gold-bright); }
+      .app-version::before{ content:''; position:absolute; left:-10px; top:50%; width:5px; height:5px; margin-top:-2.5px; border-radius:50%; background:var(--champagne); opacity:0; transform:scale(.4); pointer-events:none; transition:opacity .2s var(--ease-io), transform .2s var(--ease-io); }
+      .app-version:active{ opacity:.92; color:var(--gold-bright); transform:scale(.97); }
+      .app-version.is-checking, .app-version.is-updating{ opacity:.82; color:var(--champagne); }
+      .app-version.is-checking::before, .app-version.is-updating::before{ opacity:1; width:7px; height:7px; margin-top:-3.5px; left:-11px; background:transparent; border:1.5px solid rgba(246,227,174,.26); border-top-color:var(--champagne); animation:av-spin .8s linear infinite; }
+      .app-version.is-update-ready{ opacity:.9; color:var(--champagne); }
+      .app-version.is-update-ready::before{ opacity:1; transform:scale(1); box-shadow:0 0 8px rgba(246,227,174,.7); animation:av-breathe 2.4s var(--ease-io) infinite; }
+      .app-version.is-fresh{ opacity:.84; color:#a9d9b6; }
+      .app-version.is-fresh::before{ opacity:1; transform:scale(1); background:#8fd3a3; }
+      .app-version.is-error{ opacity:.8; color:#e8b4ac; }
+      @keyframes av-spin{ to{ transform:rotate(360deg); } }
+      @keyframes av-breathe{ 0%,100%{ opacity:.4; transform:scale(.78); } 50%{ opacity:1; transform:scale(1.12); } }
 @media (hover:hover){
-        .app-version:hover{ opacity:.82; color:var(--champagne); }}
+        .app-version:hover{ opacity:.82; color:var(--champagne); }
+        .app-version.is-update-ready:hover{ opacity:1; }}
 @media (prefers-reduced-motion: reduce){
-        .app-version{ transition:none; }}
+        .app-version{ transition:none; }
+        .app-version::before{ transition:none; animation:none !important; }
+        .app-version:active{ transform:none; }
+        .app-version.is-checking::before, .app-version.is-updating::before, .app-version.is-update-ready::before, .app-version.is-fresh::before{ opacity:1; transform:none; }}
       #join-full-note{ margin-top:12px; }
       #join-full-note .btn{ margin-left:8px; }
        
@@ -695,6 +709,17 @@
         border:1px solid rgba(255,179,92,.5); border-radius:var(--r-pill); padding:.14rem .65rem;
         background:rgba(255,140,40,.12);
       }
+      /* v7.6.1 连胜 / 偷池小标签：只在结算条与结算页出现，克制不抢牌面（v7.6.4 恢复；头像角微胶囊仍不回归） */
+      .result-strip .rs-streak, .result-strip .rs-steal{
+        display:inline-flex; align-items:center; gap:3px; margin-left:5px; padding:1px 6px;
+        border-radius:var(--r-pill); font-size:11px; font-weight:900; line-height:1.35;
+        vertical-align:middle; white-space:nowrap;
+      }
+      .result-strip .rs-streak .ic, .result-strip .rs-steal .ic{ width:12px; height:12px; vertical-align:0; }
+      .result-strip .rs-streak{ color:#ffb35c; background:rgba(255,140,40,.14); border:1px solid rgba(255,179,92,.45); }
+      .result-strip .rs-steal{ color:#8ee0b0; background:rgba(60,200,120,.10); border:1px solid rgba(120,220,160,.35); }
+      #modal-mask .result-hand .result-streak.result-steal{ color:#8ee0b0; }
+      #modal-mask .result-hand .result-streak + .result-streak{ padding-left:10px; border-left:1px solid rgba(255,255,255,.35); }
       .result-lines{ display:grid; gap:6px; margin:10px 0 2px; }
       .modal-fair{ font-size:var(--fs-12); color:var(--ink-dim); text-align:center; margin:8px 0 0; letter-spacing:.02em; }
       .modal-fair:empty{ display:none; }
@@ -4733,10 +4758,14 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       .sw-update .sw-update-x:focus-visible{ outline:2px solid var(--gold-bright); outline-offset:2px; }
       body:has(#screen-game.active) .sw-update{
         bottom:auto; top:calc(env(safe-area-inset-top,0px) + 54px); }
+      /* v7.6.4 版本号 × 刷新更新合一：首页由底部版本号承担更新提示，不再叠一条浮动条 */
+      body:has(#screen-home.active) .sw-update{ display:none !important; }
 
 @media (max-width:640px){
         body:has(#sw-update:not([hidden])) .toast-stack{
-          top:calc(env(safe-area-inset-top,0px) + 112px); }}
+          top:calc(env(safe-area-inset-top,0px) + 112px); }
+        body:has(#screen-home.active):has(#sw-update:not([hidden])) .toast-stack{
+          top:calc(env(safe-area-inset-top,0px) + 50px); }}
       #more-mask .fold-head{
         border-radius:0; margin:0; width:100%; border-bottom:0; }
       .interact-tray{
@@ -5040,7 +5069,21 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         .duel-pill{ flex:0 1 auto; width:fit-content; }}
 
 @media (max-width:640px){
-        .result-strip .rs-remain{ display:none; }}
+        .result-strip .rs-remain{ display:none; }
+        /* v7.6.4 手机结算条：连胜/偷池小标签收紧，375px 宽可单行放下不挤按钮 */
+        .result-strip .rs-streak, .result-strip .rs-steal{ margin-left:4px; padding:1px 5px; font-size:10.5px; gap:2px; }}
+
+@media (max-width:360px){
+        .result-strip .rs-streak, .result-strip .rs-steal{ margin-left:3px; padding:1px 4px; font-size:10px; }}
+
+      /* v7.6.4 手机端手牌与「已下注」药丸拉开呼吸间距：座位向上长高、底边（名牌/药丸）不动，
+         手牌与牌型标签一起上移 → 间距 +6px（矮屏 +8px） */
+@media (max-width:640px) and (orientation:portrait){
+        .seat.me{ height:126px; margin-top:-66px; }}
+@media (max-width:640px) and (orientation:portrait) and (max-height:700px){
+        .seat.me{ height:122px; margin-top:-65px; }}
+@media (max-width:340px) and (orientation:portrait) and (max-height:700px){
+        .seat.me{ height:120px; margin-top:-63px; }}
 
 @media (min-width:1024px){
         .table[data-seats="7"] .seat,.table[data-seats="8"] .seat{
@@ -6309,7 +6352,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
             </div></div></div>
         </div>
         </div>
-        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.6.3</button>
+        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.6.4</button>
       </div>
     </section>
 
@@ -6575,8 +6618,8 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
     
     <div class="sw-update" id="sw-update" role="status" aria-live="polite" hidden>
       <span class="sw-update-dot" aria-hidden="true"></span>
-      <span class="sw-update-text">有新版本可用</span>
-      <button type="button" id="sw-update-btn" title="对局中可打完本局再刷新">刷新更新</button>
+      <span class="sw-update-text">发现新版</span>
+      <button type="button" id="sw-update-btn" title="对局中可打完本局再刷新">点此更新</button>
       <button type="button" class="sw-update-x" id="sw-update-x" aria-label="暂不更新，关闭提示">×</button>
     </div>
 
@@ -6654,7 +6697,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
     const ENGINE_PHASE = Object.freeze({ IDLE:'idle', PLAYING:'playing', ENDED:'ended' });
      
      
-    const APP_VERSION = 'v7.6.3';
+    const APP_VERSION = 'v7.6.4';
      
 
 
@@ -8599,7 +8642,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       spectators:{}, spectating:false, preHandChips:null, hostGoneAt:0, lastJoinCode:'', modalRevealHand:0, restoredNotice:false,
       hostOpened:false, lobbyParked:false, lobbyCount:0,
       cmpArm:null, duelKey:'', cmpRecords:[], lastDuelRec:null, pendingResult:null, duelPotHold:null, potCollectUntil:0, potSettleTimer:null, duelStripTimer:null, duel:null, aiTimer:null, tickTimer:null, rafTimer:null,
-      stats:{streak:0},
+      stats:{streak:0, steals:0, blindSteals:0},
       countedHand:0,
       prevMySeen:false, myRevealAnim:null, lastHandRendered:0, pendingFly:null, dealSoundUntil:0, prevPot:0, lastTickSec:-1,
       lastLogStr:null, lastViewSig:null, lastPotChipsPot:null, lastRoundKey:null,
@@ -10593,7 +10636,15 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
 
       const iWin = winnerSeatsOf(view).includes(view.you);
       if(me && me.inHand){
-        if(iWin){ Game.stats.streak++; if(!outcomeHold(view)) Haptics.play('win'); } else Game.stats.streak = 0;
+        if(iWin){
+          Game.stats.streak++;
+          /* v7.6.1 本地会话战绩：全弃偷池计数（闷牌偷池另计） */
+          if(view.wonByFolds){
+            Game.stats.steals = (Game.stats.steals || 0) + 1;
+            if(!me.seen) Game.stats.blindSteals = (Game.stats.blindSteals || 0) + 1;
+          }
+          if(!outcomeHold(view)) Haptics.play('win');
+        } else Game.stats.streak = 0;
         
         
         if(me.inHand){
@@ -10691,6 +10742,18 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       const strip = $('#result-strip'); if(strip) strip.hidden = true;
       Game.resultStripHand = 0;
     }
+    /* v7.6.1 结算条上的连胜/偷池小标签（赢家名仍不进结算条，由顶部药丸常驻） */
+    function resultStripBadges(view){
+      const who = view.winner;
+      const stkRaw = who === view.you
+        ? Math.max(Game.stats.streak||0, (Game.streakMap && Game.streakMap[who])||0)
+        : ((Game.streakMap && Game.streakMap[who])||0);
+      const streakRs = (who >= 0 && view.phase === 'ended' && stkRaw >= 2)
+        ? `<span class="rs-streak">${icon('flame','sm')}${stkRaw} 连胜</span>` : '';
+      const stealRs = (who === view.you && view.wonByFolds && (Game.stats.steals||0) >= 1)
+        ? `<span class="rs-steal">偷池 ×${Game.stats.steals}</span>` : '';
+      return streakRs + stealRs;
+    }
     function showResultStrip(view){
       clearTimeout(Game.resultTimer); Game.resultTimer = null;
       if(!view) return;
@@ -10708,7 +10771,8 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
        
 
       const remainRs = meRs && view.you >= 0 ? `<span class="rs-remain"> · 余 ${fmtChips(meRs.chips)}</span>` : '';
-      $('#rs-text').innerHTML = `<span class="rs-extra">第 ${view.handId} 局${myNetRs != null ? ' · 你 ' + (myNetRs>0?'+':(myNetRs<0?'−':'')) + fmtChips(Math.abs(myNetRs)) : ''}${remainRs}</span>`;
+      const badgesRs = resultStripBadges(view);
+      $('#rs-text').innerHTML = `<span class="rs-extra">第 ${view.handId} 局${myNetRs != null ? ' · 你 ' + (myNetRs>0?'+':(myNetRs<0?'−':'')) + fmtChips(Math.abs(myNetRs)) : ''}${remainRs}</span>${badgesRs}`;
       const showBtn = $('#rs-show');
       if(showBtn) showBtn.hidden = !viewCanShowHand(view);
        
@@ -10797,7 +10861,8 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         hlEl.classList.remove('hl-low','hl-mid','hl-high');
         if(hl) hlEl.classList.add(handLabelTier(w.handLabel));
         hlEl.innerHTML = (hl ? `<span class="hand-name">${esc(hl)}</span>` : '')
-          + (iWin && s0.streak>=2 ? `<span class="result-streak">${icon('flame','sm')}${s0.streak} 连胜</span>` : '');
+          + (iWin && s0.streak>=2 ? `<span class="result-streak">${icon('flame','sm')}${s0.streak} 连胜</span>` : '')
+          + (iWin && (s0.steals||0)>=1 ? `<span class="result-streak result-steal">偷池 ×${s0.steals}</span>` : '');
       }
        
 
@@ -17179,7 +17244,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
     }
     </script>
     <script>
-    /* v7.6.2 点击首页版本号检查更新 —— 纯函数（单测从 index.html 抽出在 vm 沙盒真跑） */
+    /* v7.6.2 点击首页版本号检查更新 —— 纯函数（单测从 index.html 抽出在 vm 沙盒真跑）；v7.6.4 与刷新更新合一 */
     function parseSwVersion(text){
       var m = String(text == null ? '' : text).match(/const\s+VERSION\s*=\s*['"]([^'"]+)['"]/);
       return m ? m[1] : '';
@@ -17196,20 +17261,23 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       if(!remote) return 'unknown';
       return compareAppVersion(remote, localVer) > 0 ? 'newer' : 'same';
     }
+    /* v7.6.4 版本号按钮同时承担「检查更新」与「发现新版」两件事：所有文案集中在这里，克制、有人味儿 */
     function versionCheckMessage(kind, localVer, remoteVer){
-      if(kind === 'checking') return '正在检查更新…';
-      if(kind === 'installing') return '发现新版本，正在下载…';
-      if(kind === 'newer') return '发现新版本 ' + (remoteVer || '') + '，正在更新…';
-      if(kind === 'updating') return '正在更新到新版本…';
-      if(kind === 'same') return '当前已是最新版（' + localVer + '）✓';
-      if(kind === 'local') return '当前已是最新版（' + localVer + '）';
-      if(kind === 'fail') return '检查失败，请检查网络后重试';
+      if(kind === 'idle') return localVer || '';
+      if(kind === 'checking') return '正在检查…';
+      if(kind === 'installing') return '正在下载新版…';
+      if(kind === 'newer') return '发现新版 ' + (remoteVer || '') + ' · 正在更新…';
+      if(kind === 'updating') return '正在换新…';
+      if(kind === 'ready') return '发现新版' + (remoteVer ? ' ' + remoteVer : '') + ' · 点此更新';
+      if(kind === 'same' || kind === 'local') return '已是最新 ' + localVer + ' ✓';
+      if(kind === 'fail') return '网络开小差了，点我重试';
       return '';
     }
 
     (function(){
       var swOk = false, swReg = null, waiting = null, reloading = false, deferTimer = null;
       var checking = false, dismissed = false, bar = null, barBtn = null, barX = null;
+      var vbtn = null, vKind = 'idle', vTimer = null, pendingVer = '';
 
       function inOnlineGame(){
         try{
@@ -17218,9 +17286,32 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
             typeof Game !== 'undefined' && (Game.mode==='host' || Game.mode==='guest'));
         }catch(e){ return false; }
       }
-      function showUpdateBar(worker){
+      /* v7.6.4 首页底部版本号的原位状态：idle / checking / same / newer / installing / updating / ready / fail */
+      function setVersionState(kind, remoteVer){
+        if(!vbtn) return;
+        if(vTimer){ clearTimeout(vTimer); vTimer = null; }
+        vKind = kind || 'idle';
+        if(remoteVer !== undefined && remoteVer !== null && remoteVer !== '') pendingVer = remoteVer;
+        vbtn.textContent = versionCheckMessage(vKind, APP_VERSION, pendingVer);
+        var cls = 'app-version';
+        if(vKind === 'checking') cls += ' is-checking';
+        else if(vKind === 'same' || vKind === 'local') cls += ' is-fresh';
+        else if(vKind === 'newer' || vKind === 'installing' || vKind === 'updating') cls += ' is-updating';
+        else if(vKind === 'ready') cls += ' is-update-ready';
+        else if(vKind === 'fail') cls += ' is-error';
+        vbtn.className = cls;
+        if(vKind === 'same' || vKind === 'local' || vKind === 'fail'){
+          vTimer = setTimeout(function(){ vTimer = null; setVersionState('idle'); }, vKind === 'fail' ? 2800 : 2000);
+        }
+      }
+      function showUpdateBar(worker, ver){
         if(!worker || !bar) return;
         waiting = worker;
+        if(ver) pendingVer = ver;
+        /* 用户主动点检查触发的更新（newer/installing/updating）不抢状态；后台静默就绪则在首页版本号上呼吸提示 */
+        if(vbtn && !dismissed && vKind !== 'newer' && vKind !== 'installing' && vKind !== 'updating'){
+          setVersionState('ready', pendingVer);
+        }
         if(inOnlineGame()){
           bar.hidden = true;
           if(!deferTimer) deferTimer = setInterval(function(){
@@ -17237,15 +17328,16 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
           if(worker.state === 'installed' && navigator.serviceWorker.controller) showUpdateBar(worker);
         });
       }
-      /* 顶部「刷新更新」与版本号检查发现新 SW 共用同一接管流程：SKIP_WAITING → controllerchange 刷新 */
+      /* 顶部「点此更新」与版本号检查发现新 SW 共用同一接管流程：SKIP_WAITING → controllerchange 刷新 */
       function applyUpdate(){
         if(inOnlineGame()){ bar.hidden = true; showUpdateBar(waiting); return; }
+        setVersionState('updating');
         if(waiting){ try{ waiting.postMessage({ type:'SKIP_WAITING' }); }catch(e){ reportErr('sw', e); } }
         reloading = true;
         setTimeout(function(){ if(reloading){ reloading = false; location.reload(); } }, 1500);
       }
 
-      /* ---- v7.6.2 版本号点击检查更新 ---- */
+      /* ---- v7.6.2 版本号点击检查更新（v7.6.4 与刷新更新合一） ---- */
       function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
       function fetchSwText(){
         return new Promise(function(resolve, reject){
@@ -17288,17 +17380,17 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         if(!worker) return;
         waiting = worker;
         if(inOnlineGame()){ showUpdateBar(worker); return; } /* 联机对局中不打断，交给顶部更新条局后刷新 */
-        toast(versionCheckMessage('updating', APP_VERSION), 2400);
+        setVersionState('updating');
         applyUpdate();
       }
       function finishInstall(worker){
-        toast(versionCheckMessage('installing', APP_VERSION), 2600);
+        setVersionState('installing');
         return waitForInstall(worker).then(function(state){
           if(state === 'installed'){
-            if(navigator.serviceWorker.controller){ showUpdateBar(worker); activateWaiting(worker); }
+            if(navigator.serviceWorker.controller){ showUpdateBar(worker, pendingVer); activateWaiting(worker); }
             else { reloading = true; location.reload(); } /* 首次安装无旧控制者：新 SW 已生效，刷新即新版 */
           } else if(state === 'redundant' || state === 'timeout'){
-            toast(versionCheckMessage('fail', APP_VERSION), 2600);
+            setVersionState('fail');
           }
         });
       }
@@ -17309,10 +17401,11 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
           var remoteVer = parseSwVersion(text);
           if(!remoteVer) throw new Error('sw.js 版本号无法解析');
           if(versionCheckVerdict(APP_VERSION, text) === 'same'){
-            toast(versionCheckMessage('same', APP_VERSION, remoteVer), 2200);
+            setVersionState('same');
             return null;
           }
-          toast(versionCheckMessage('newer', APP_VERSION, remoteVer), 2800);
+          pendingVer = remoteVer;
+          setVersionState('newer', remoteVer);
           var upd = swReg ? Promise.resolve(swReg.update()).catch(function(e){ reportErr('sw', e); }) : Promise.resolve();
           return upd.then(function(){
             var tries = 0;
@@ -17322,7 +17415,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
               if(tries++ < 6) return sleep(250).then(look);
               /* reg.update() 没拉起新 SW：清掉旧版缓存后刷新兜底 */
               return clearAppCaches().then(function(){
-                toast(versionCheckMessage('updating', APP_VERSION), 2400);
+                setVersionState('updating');
                 reloading = true;
                 location.reload();
               });
@@ -17334,24 +17427,25 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       function checkForUpdates(){
         if(checking) return;
         checking = true;
-        toast(versionCheckMessage('checking', APP_VERSION), 1600);
+        setVersionState('checking');
         if(!swOk){
           /* 本地单文件（file://）或浏览器不支持 SW：无远端可查，只报当前版本 */
           setTimeout(function(){
-            toast(versionCheckMessage('local', APP_VERSION), 2200);
+            setVersionState('local');
             checking = false;
           }, 320);
           return;
         }
         runUpdateCheck().catch(function(e){
           reportErr('sw-check', e);
-          toast(versionCheckMessage('fail', APP_VERSION), 2600);
+          setVersionState('fail');
         }).then(function(){ checking = false; }, function(){ checking = false; });
       }
 
       window.addEventListener('load', function(){
-        var vbtn = document.getElementById('app-version');
+        vbtn = document.getElementById('app-version');
         if(vbtn) vbtn.addEventListener('click', checkForUpdates);
+        if(vbtn) setVersionState('idle');
       });
 
       if((location.protocol === 'http:' || location.protocol === 'https:') && 'serviceWorker' in navigator){
@@ -17360,7 +17454,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
           bar = document.getElementById('sw-update');
           barBtn = document.getElementById('sw-update-btn');
           barX = document.getElementById('sw-update-x');
-          if(barX) barX.addEventListener('click', function(){ dismissed = true; if(bar) bar.hidden = true; });
+          if(barX) barX.addEventListener('click', function(){ dismissed = true; if(bar) bar.hidden = true; if(vbtn && vKind === 'ready') setVersionState('idle'); });
           navigator.serviceWorker.addEventListener('controllerchange', function(){
             if(!reloading) return;
             reloading = false;

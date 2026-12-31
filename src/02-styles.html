@@ -167,14 +167,28 @@
       .seg button .ic{ width:14px; height:14px; }
       #lobby-settings{ text-align:left; margin-top:8px; }
        
-      /* v7.6.2 首页版本号改为可点按钮（点击检查更新）：外观与原 <p> 一致，透明热区外扩到 ≥44px */
-      .app-version{ position:relative; display:inline-block; max-width:100%; min-height:0; margin:10px 0 2px; padding:0; background:transparent; border:0; font-family:inherit; font-weight:inherit; line-height:1.5; text-align:center; font-size:var(--fs-12); color:var(--ink-dim); opacity:.5; letter-spacing:.12em; cursor:pointer; touch-action:manipulation; transition:opacity .18s var(--ease-io), color .18s var(--ease-io); }
+      /* v7.6.2 首页版本号改为可点按钮（点击检查更新）；v7.6.4 与刷新更新合并为同一枚极简状态按钮 */
+      .app-version{ position:relative; display:inline-block; max-width:100%; min-height:0; margin:10px 0 2px; padding:0; background:transparent; border:0; font-family:inherit; font-weight:inherit; line-height:1.5; text-align:center; font-size:var(--fs-12); color:var(--ink-dim); opacity:.5; letter-spacing:.12em; font-variant-numeric:tabular-nums; white-space:nowrap; cursor:pointer; touch-action:manipulation; transition:opacity .18s var(--ease-io), color .18s var(--ease-io), transform .14s var(--ease-io); }
       .app-version::after{ content:''; position:absolute; inset:-14px -16px; }
-      .app-version:active{ opacity:.92; color:var(--gold-bright); }
+      .app-version::before{ content:''; position:absolute; left:-10px; top:50%; width:5px; height:5px; margin-top:-2.5px; border-radius:50%; background:var(--champagne); opacity:0; transform:scale(.4); pointer-events:none; transition:opacity .2s var(--ease-io), transform .2s var(--ease-io); }
+      .app-version:active{ opacity:.92; color:var(--gold-bright); transform:scale(.97); }
+      .app-version.is-checking, .app-version.is-updating{ opacity:.82; color:var(--champagne); }
+      .app-version.is-checking::before, .app-version.is-updating::before{ opacity:1; width:7px; height:7px; margin-top:-3.5px; left:-11px; background:transparent; border:1.5px solid rgba(246,227,174,.26); border-top-color:var(--champagne); animation:av-spin .8s linear infinite; }
+      .app-version.is-update-ready{ opacity:.9; color:var(--champagne); }
+      .app-version.is-update-ready::before{ opacity:1; transform:scale(1); box-shadow:0 0 8px rgba(246,227,174,.7); animation:av-breathe 2.4s var(--ease-io) infinite; }
+      .app-version.is-fresh{ opacity:.84; color:#a9d9b6; }
+      .app-version.is-fresh::before{ opacity:1; transform:scale(1); background:#8fd3a3; }
+      .app-version.is-error{ opacity:.8; color:#e8b4ac; }
+      @keyframes av-spin{ to{ transform:rotate(360deg); } }
+      @keyframes av-breathe{ 0%,100%{ opacity:.4; transform:scale(.78); } 50%{ opacity:1; transform:scale(1.12); } }
 @media (hover:hover){
-        .app-version:hover{ opacity:.82; color:var(--champagne); }}
+        .app-version:hover{ opacity:.82; color:var(--champagne); }
+        .app-version.is-update-ready:hover{ opacity:1; }}
 @media (prefers-reduced-motion: reduce){
-        .app-version{ transition:none; }}
+        .app-version{ transition:none; }
+        .app-version::before{ transition:none; animation:none !important; }
+        .app-version:active{ transform:none; }
+        .app-version.is-checking::before, .app-version.is-updating::before, .app-version.is-update-ready::before, .app-version.is-fresh::before{ opacity:1; transform:none; }}
       #join-full-note{ margin-top:12px; }
       #join-full-note .btn{ margin-left:8px; }
        
@@ -677,6 +691,17 @@
         border:1px solid rgba(255,179,92,.5); border-radius:var(--r-pill); padding:.14rem .65rem;
         background:rgba(255,140,40,.12);
       }
+      /* v7.6.1 连胜 / 偷池小标签：只在结算条与结算页出现，克制不抢牌面（v7.6.4 恢复；头像角微胶囊仍不回归） */
+      .result-strip .rs-streak, .result-strip .rs-steal{
+        display:inline-flex; align-items:center; gap:3px; margin-left:5px; padding:1px 6px;
+        border-radius:var(--r-pill); font-size:11px; font-weight:900; line-height:1.35;
+        vertical-align:middle; white-space:nowrap;
+      }
+      .result-strip .rs-streak .ic, .result-strip .rs-steal .ic{ width:12px; height:12px; vertical-align:0; }
+      .result-strip .rs-streak{ color:#ffb35c; background:rgba(255,140,40,.14); border:1px solid rgba(255,179,92,.45); }
+      .result-strip .rs-steal{ color:#8ee0b0; background:rgba(60,200,120,.10); border:1px solid rgba(120,220,160,.35); }
+      #modal-mask .result-hand .result-streak.result-steal{ color:#8ee0b0; }
+      #modal-mask .result-hand .result-streak + .result-streak{ padding-left:10px; border-left:1px solid rgba(255,255,255,.35); }
       .result-lines{ display:grid; gap:6px; margin:10px 0 2px; }
       .modal-fair{ font-size:var(--fs-12); color:var(--ink-dim); text-align:center; margin:8px 0 0; letter-spacing:.02em; }
       .modal-fair:empty{ display:none; }
@@ -4715,10 +4740,14 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       .sw-update .sw-update-x:focus-visible{ outline:2px solid var(--gold-bright); outline-offset:2px; }
       body:has(#screen-game.active) .sw-update{
         bottom:auto; top:calc(env(safe-area-inset-top,0px) + 54px); }
+      /* v7.6.4 版本号 × 刷新更新合一：首页由底部版本号承担更新提示，不再叠一条浮动条 */
+      body:has(#screen-home.active) .sw-update{ display:none !important; }
 
 @media (max-width:640px){
         body:has(#sw-update:not([hidden])) .toast-stack{
-          top:calc(env(safe-area-inset-top,0px) + 112px); }}
+          top:calc(env(safe-area-inset-top,0px) + 112px); }
+        body:has(#screen-home.active):has(#sw-update:not([hidden])) .toast-stack{
+          top:calc(env(safe-area-inset-top,0px) + 50px); }}
       #more-mask .fold-head{
         border-radius:0; margin:0; width:100%; border-bottom:0; }
       .interact-tray{
@@ -5022,7 +5051,21 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         .duel-pill{ flex:0 1 auto; width:fit-content; }}
 
 @media (max-width:640px){
-        .result-strip .rs-remain{ display:none; }}
+        .result-strip .rs-remain{ display:none; }
+        /* v7.6.4 手机结算条：连胜/偷池小标签收紧，375px 宽可单行放下不挤按钮 */
+        .result-strip .rs-streak, .result-strip .rs-steal{ margin-left:4px; padding:1px 5px; font-size:10.5px; gap:2px; }}
+
+@media (max-width:360px){
+        .result-strip .rs-streak, .result-strip .rs-steal{ margin-left:3px; padding:1px 4px; font-size:10px; }}
+
+      /* v7.6.4 手机端手牌与「已下注」药丸拉开呼吸间距：座位向上长高、底边（名牌/药丸）不动，
+         手牌与牌型标签一起上移 → 间距 +6px（矮屏 +8px） */
+@media (max-width:640px) and (orientation:portrait){
+        .seat.me{ height:126px; margin-top:-66px; }}
+@media (max-width:640px) and (orientation:portrait) and (max-height:700px){
+        .seat.me{ height:122px; margin-top:-65px; }}
+@media (max-width:340px) and (orientation:portrait) and (max-height:700px){
+        .seat.me{ height:120px; margin-top:-63px; }}
 
 @media (min-width:1024px){
         .table[data-seats="7"] .seat,.table[data-seats="8"] .seat{
