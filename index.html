@@ -5108,6 +5108,19 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         .table[data-seats="7"] .seat:not(.me), .table[data-seats="8"] .seat:not(.me){
           height:104px; margin-top:-55px; }}
 
+      /* v7.6.6 本人手牌—药丸间距与全桌同节奏：v7.6.5 回退后本人只有 3.4px、他家 9.4px，
+         用户「跟他人一样不行吗」——本人座位同样向上长高 6px、底边（名牌/药丸）不动：
+         竖屏 120→126 / -60→-66，矮屏 114→120 / -57→-63，7-8 人 104→110 / 103→109；
+         390×844 约 3.2→9.2px、375×667 约 3.4→9.4px，与他家一致 */
+@media (max-width:640px) and (orientation:portrait){
+        .seat.me{ height:126px; margin-top:-66px; }
+        .table[data-seats="7"] .seat.me, .table[data-seats="8"] .seat.me{
+          height:110px; margin-top:-58px; }}
+@media (max-width:640px) and (orientation:portrait) and (max-height:700px){
+        .seat.me{ height:120px; margin-top:-63px; }
+        .table[data-seats="7"] .seat.me, .table[data-seats="8"] .seat.me{
+          height:109px; margin-top:-57.5px; }}
+
 @media (min-width:1024px){
         .table[data-seats="7"] .seat,.table[data-seats="8"] .seat{
           height:132px; margin-top:-66px; --bet-bottom:46px; }
@@ -6512,7 +6525,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
             </div></div></div>
         </div>
         </div>
-        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.6.5</button>
+        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.6.6</button>
       </div>
     </section>
 
@@ -6856,7 +6869,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
     const ENGINE_PHASE = Object.freeze({ IDLE:'idle', PLAYING:'playing', ENDED:'ended' });
      
      
-    const APP_VERSION = 'v7.6.5';
+    const APP_VERSION = 'v7.6.6';
      
 
 
