@@ -125,6 +125,7 @@ test('结算条重设计：三区单行结构 + 毛玻璃墨绿底 / 香槟金�
   // 窄屏三档收紧（≤640 / ≤380 / ≤340），桌面余筹仍在手机隐藏
   assert.match(html, /\.result-strip \.rs-text\{\n        flex:1 1 auto; min-width:0; display:flex; align-items:center; justify-content:flex-start;\n        flex-wrap:nowrap; gap:5px; text-align:left; font-size:13px; line-height:1\.2;\n        white-space:nowrap; overflow:hidden; text-overflow:clip;/);
   assert.match(html, /@media \(max-width:640px\)\{\n        \.result-strip\{\n          min-height:56px; padding:5px 6px 5px 8px; gap:5px; border-radius:16px;\n        \}\n        \.result-strip \.rs-text\{ font-size:11px; gap:3px; \}/);
+  assert.match(html, /\.result-strip \.btn\{ padding:0 8px; font-size:11\.5px; \}\n        \.result-strip \.rs-remain\{ display:none; \}/);
   assert.match(html, /@media \(max-width:380px\)\{\n        \.result-strip\{ padding:5px 5px 5px 7px; gap:3px; \}/);
   assert.match(html, /@media \(max-width:340px\)\{\n        \.result-strip\{ padding:4px 4px 4px 6px; gap:3px; \}/);
   assert.match(html, /\.result-strip \.rs-streak \.ic, \.result-strip \.rs-steal \.ic\{ display:none; \}/);
