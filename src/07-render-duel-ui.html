@@ -702,10 +702,18 @@
         if(labelHtml && p.handLabel) ariaParts.push('牌型 ' + p.handLabel);
         if(actBubShow && p.lastAction) ariaParts.push('最近动作' + p.lastAction);
         seat.setAttribute('aria-label', ariaParts.join('，'));
-        seat.innerHTML = `${bubble}${isFollowed && !labelHtml ? '<span class="follow-tag" aria-hidden="true">正在关注</span>' : ''}<div class="cards" aria-hidden="true">${cards}</div>${betPill}
+        /* v7.6.5 结算亮牌钮不再占结算条：按「看牌」原位（手牌上方居中）生成在同一只手上 */
+        const revealHtml = (isMeSeat && viewCanShowHand(view))
+          ? '<button class="reveal-tag" type="button" aria-label="亮牌，把你的牌亮给全桌看">亮牌</button>' : '';
+        seat.innerHTML = `${bubble}${isFollowed && !labelHtml ? '<span class="follow-tag" aria-hidden="true">正在关注</span>' : ''}${revealHtml}<div class="cards" aria-hidden="true">${cards}</div>${betPill}
           <div class="plate ${nmCls.split(' ')[1]}${ringCls}"${ringStyle} aria-hidden="true"><span class="avatar-wrap">${secBadge}<span class="avatar ${avCls(p.color)}${isMeSeat && isTurn && careerFrameTier() ? ' frame-'+careerFrameTier() : '' }">${esc((p.name||'?').slice(0,1))}</span>${dealerBadge}${crownHTMLFor(view, seatIdx)}</span>
           <span class="nm">${esc(p.name)}</span><span class="${chipsCls}"><span class="static-num">${esc(fmtPlateChips(dispChips))}</span></span>${stateDot}</div>
           ${labelHtml}`;
+        const myRevealEl = isMeSeat ? seat.querySelector('.reveal-tag') : null;
+        if(myRevealEl){
+          myRevealEl.addEventListener('pointerdown', e=>{ e.stopPropagation(); AudioFX.pop(); });
+          myRevealEl.addEventListener('click', e=>{ e.stopPropagation(); doShowHand(); });
+        }
         if(Game.cmpArm && cmpEligible(view, seatIdx)){
            
           seat.setAttribute('role','button'); seat.tabIndex = 0;
@@ -2113,6 +2121,13 @@
       const strip = $('#result-strip'); if(strip) strip.hidden = true;
       Game.resultStripHand = 0;
     }
+    /* v7.6.5 结算条左栏净额：带符号 + 色阶（赢金 / 输暖珊瑚 / 平奶白），等宽数字 */
+    function resultNetHTML(n){
+      if(n == null) return '';
+      const tone = n > 0 ? 'win' : (n < 0 ? 'loss' : 'even');
+      const txt = n > 0 ? '+' + fmtChips(n) : (n < 0 ? '−' + fmtChips(Math.abs(n)) : '±0');
+      return `<span class="rs-net rs-${tone}">${txt}</span>`;
+    }
     /* v7.6.1 结算条上的连胜/偷池小标签（赢家名仍不进结算条，由顶部药丸常驻） */
     function resultStripBadges(view){
       const who = view.winner;
@@ -2142,13 +2157,10 @@
        
 
       const remainRs = meRs && view.you >= 0 ? `<span class="rs-remain"> · 余 ${fmtChips(meRs.chips)}</span>` : '';
+      const leadRs = `<span class="rs-extra"><span class="rs-round">第 ${view.handId} 局</span>${resultNetHTML(myNetRs)}${remainRs}</span>`;
       const badgesRs = resultStripBadges(view);
-      $('#rs-text').innerHTML = `<span class="rs-extra">第 ${view.handId} 局${myNetRs != null ? ' · 你 ' + (myNetRs>0?'+':(myNetRs<0?'−':'')) + fmtChips(Math.abs(myNetRs)) : ''}${remainRs}</span>${badgesRs}`;
-      const showBtn = $('#rs-show');
-      if(showBtn) showBtn.hidden = !viewCanShowHand(view);
-       
-
-
+      $('#rs-text').innerHTML = `${leadRs}${badgesRs}`;
+      strip.classList.toggle('is-guest', Game.mode==='guest');
       const rebuyBtn = $('#rs-rebuy');
       if(rebuyBtn){
         const meP = view.players[view.you];

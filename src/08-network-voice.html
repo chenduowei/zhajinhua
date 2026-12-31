@@ -4529,13 +4529,6 @@
     if(rsViewBtn) rsViewBtn.addEventListener('click', ()=>{ AudioFX.click(); if(Game.view) showResultModal(Game.view); });
     const rsNextBtn = $('#rs-next');
     if(rsNextBtn) rsNextBtn.addEventListener('click', ()=>{ AudioFX.click(); hideResultStrip(); hideModal(); startNextHand(); });
-    const rsShowBtn = $('#rs-show');
-    if(rsShowBtn){
-       
-
-      rsShowBtn.addEventListener('pointerdown', ()=>AudioFX.pop());
-      rsShowBtn.addEventListener('click', ()=>{ doShowHand(); });
-    }
     const rsRebuyBtn = $('#rs-rebuy');
     if(rsRebuyBtn) rsRebuyBtn.addEventListener('click', ()=>{ AudioFX.click(); doAction({type:'rebuy'}); });
      

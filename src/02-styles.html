@@ -1358,6 +1358,26 @@ button, [role="button"], .pcard, .pcard .face, .pcard .back, .seat, .seat .plate
         border:1px solid var(--gold-border-hi); border-radius:var(--r-pill);
         padding:1px 6px 1px 7px; box-shadow:0 3px 8px rgba(0,0,0,.4);
       }
+      /* v7.6.5 结算亮牌钮移到手牌看牌原位：与 .look-tag 同位置同形状同质感，是可按的真按钮 */
+      .reveal-tag{
+        position:absolute; left:50%; top:3px; transform:translateX(-50%); z-index:8;
+        pointer-events:auto; cursor:pointer; white-space:nowrap; line-height:1.15;
+        font-family:inherit; font-size:11px; font-weight:900; letter-spacing:.1em; text-indent:.1em;
+        color:var(--gold-bright); background:rgba(2,10,6,.78);
+        border:1px solid var(--gold-border-hi); border-radius:var(--r-pill);
+        padding:1px 6px 1px 7px; box-shadow:0 3px 8px rgba(0,0,0,.4);
+        margin:0; min-height:0; -webkit-appearance:none; appearance:none;
+        -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+        transition:transform .14s var(--ease-io), background .18s var(--ease-io);
+      }
+      /* 透明热区按 ≥44px 口径外扩，不改变药丸外观，也不遮挡底下的牌 */
+      .reveal-tag::after{ content:''; position:absolute; inset:-14px -12px; }
+      .reveal-tag:active{ transform:translateX(-50%) scale(.95); background:rgba(232,193,90,.24); }
+      .reveal-tag:focus-visible{ outline:2px solid var(--gold-bright); outline-offset:2px; }
+
+@media (prefers-reduced-motion: reduce){
+        .reveal-tag{ transition:none; }
+        .reveal-tag:active{ transform:translateX(-50%); }}
 
 @media (prefers-reduced-motion: reduce){
         .flip-inner.my-flip{ transition:none; }}
@@ -5058,14 +5078,153 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
 @media (max-width:360px){
         .result-strip .rs-streak, .result-strip .rs-steal{ margin-left:3px; padding:1px 4px; font-size:10px; }}
 
-      /* v7.6.4 手机端手牌与「已下注」药丸拉开呼吸间距：座位向上长高、底边（名牌/药丸）不动，
-         手牌与牌型标签一起上移 → 间距 +6px（矮屏 +8px） */
+      /* v7.6.5 手机竖屏座位呼吸间距：撤销 v7.6.4 对本人的加高（本人手牌—药丸回到原间距），
+         只给他家座位向上长高 6px、底边（名牌/药丸）不动 → 他家手牌与「已下注」药丸间距 +6px；
+         7-8 人桌同口径（98→104 / -49→-55） */
 @media (max-width:640px) and (orientation:portrait){
-        .seat.me{ height:126px; margin-top:-66px; }}
+        .seat:not(.me){ height:120px; margin-top:-63px; }
+        .table[data-seats="7"] .seat:not(.me), .table[data-seats="8"] .seat:not(.me){
+          height:104px; margin-top:-55px; }}
 @media (max-width:640px) and (orientation:portrait) and (max-height:700px){
-        .seat.me{ height:122px; margin-top:-65px; }}
-@media (max-width:340px) and (orientation:portrait) and (max-height:700px){
-        .seat.me{ height:120px; margin-top:-63px; }}
+        .seat:not(.me){ height:114px; margin-top:-60px; }
+        .table[data-seats="7"] .seat:not(.me), .table[data-seats="8"] .seat:not(.me){
+          height:104px; margin-top:-55px; }}
+
+      /* v7.6.5 结算条重设计：三区单行——左「第 N 局 + 净额」、中连胜/偷池发丝徽章、右主操作；
+         墨绿毛玻璃底 + 香槟金细线；窄屏收紧不换行，减弱动效关闭入场 */
+      .result-strip{
+        position:relative; z-index:5;
+        display:flex; align-items:center; justify-content:space-between; gap:10px;
+        flex-wrap:nowrap; width:min(620px,100%); margin:0 auto;
+        height:auto; min-height:60px; max-height:none; padding:8px 10px 8px 12px;
+        border-radius:18px; text-align:left; font-size:13px; color:var(--ink);
+        background:
+          radial-gradient(130% 190% at 16% -70%, rgba(246,227,174,.16) 0%, rgba(246,227,174,0) 58%),
+          linear-gradient(180deg, color-mix(in srgb, var(--panel) 84%, transparent) 0%, color-mix(in srgb, var(--panel2) 93%, transparent) 100%);
+        border:1px solid rgba(246,227,174,.24);
+        border-top-color:rgba(246,227,174,.44);
+        box-shadow:0 14px 34px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,250,235,.16), inset 0 -1px 0 rgba(0,0,0,.34);
+        -webkit-backdrop-filter:blur(12px) saturate(1.25);
+        backdrop-filter:blur(12px) saturate(1.25);
+        animation:rs-in .26s var(--ease-out) both;
+      }
+      @keyframes rs-in{ from{ opacity:0; translate:0 6px; } to{ opacity:1; translate:0 0; } }
+
+      .result-strip .rs-text{
+        flex:1 1 auto; min-width:0; display:flex; align-items:center; justify-content:flex-start;
+        flex-wrap:nowrap; gap:5px; text-align:left; font-size:13px; line-height:1.2;
+        white-space:nowrap; overflow:hidden; text-overflow:clip;
+      }
+      .result-strip .rs-extra{
+        display:inline-flex; align-items:center; gap:6px; min-width:0; flex:0 0 auto;
+        color:var(--ink-dim);
+      }
+      .result-strip .rs-round{
+        display:inline-flex; align-items:center; height:20px; padding:0 7px;
+        border-radius:999px; font-size:11px; font-weight:700; letter-spacing:.02em;
+        color:rgba(201,191,165,.82); background:rgba(255,255,255,.05);
+        border:1px solid rgba(246,227,174,.16);
+        font-variant-numeric:tabular-nums; white-space:nowrap; word-spacing:-.12em;
+      }
+      .result-strip .rs-net{
+        display:inline-block; font-size:18px; font-weight:800; line-height:1;
+        letter-spacing:-.02em; font-variant-numeric:tabular-nums; white-space:nowrap;
+      }
+      .result-strip .rs-net.rs-win{ color:var(--gold-bright); text-shadow:0 0 14px rgba(255,217,122,.28); }
+      .result-strip .rs-net.rs-loss{ color:#e6a49d; }
+      .result-strip .rs-net.rs-even{ color:#e9e2cf; }
+      .result-strip .rs-remain{
+        display:inline; margin-left:0; font-size:11px; font-weight:600;
+        color:rgba(201,191,165,.62); font-variant-numeric:tabular-nums; white-space:nowrap;
+      }
+      .result-strip .rs-streak, .result-strip .rs-steal{
+        display:inline-flex; align-items:center; gap:2px; flex:none;
+        height:19px; margin-left:0; padding:0 6px; border-radius:999px;
+        font-size:10.5px; font-weight:700; line-height:1; letter-spacing:.01em;
+        vertical-align:middle; white-space:nowrap;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+      }
+      .result-strip .rs-streak{ color:#ffc27a; background:rgba(255,160,70,.09); border:1px solid rgba(255,179,92,.28); }
+      .result-strip .rs-steal{ color:#9fe6bd; background:rgba(80,210,140,.08); border:1px solid rgba(120,220,160,.24); }
+      .result-strip .rs-streak .ic, .result-strip .rs-steal .ic{ width:11px; height:11px; vertical-align:0; }
+
+      .result-strip .rs-btns{
+        display:flex; align-items:center; gap:6px; flex:none; margin-left:auto;
+      }
+      .result-strip .btn{
+        flex:none; height:44px; min-height:44px; max-height:44px;
+        padding:0 14px; border-radius:999px; font-size:13px; font-weight:800;
+        letter-spacing:.01em; white-space:nowrap;
+        transition:transform .12s var(--ease-io), filter .16s var(--ease-io), background .16s var(--ease-io), box-shadow .16s var(--ease-io);
+      }
+      .result-strip .btn.ghost{
+        color:rgba(245,239,224,.86); font-weight:700;
+        background:rgba(255,255,255,.055);
+        border:1px solid rgba(246,227,174,.20);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+      }
+      .result-strip .btn.ghost:active{ transform:scale(.97); background:rgba(255,255,255,.10); filter:none; }
+      .result-strip #rs-next, .result-strip.is-guest #rs-view{
+        color:#1c1503; font-weight:900; letter-spacing:.02em;
+        background:linear-gradient(180deg, #ffe7a6 0%, var(--gold-bright) 32%, var(--gold) 72%, var(--gold-deep) 100%);
+        border:1px solid rgba(255,236,180,.72);
+        box-shadow:0 5px 16px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.68), inset 0 -1px 0 rgba(110,74,8,.32);
+      }
+      .result-strip #rs-next:active, .result-strip.is-guest #rs-view:active{ transform:scale(.97); filter:brightness(.96); }
+
+@media (max-width:640px){
+        .result-strip{
+          min-height:56px; padding:5px 6px 5px 8px; gap:5px; border-radius:16px;
+        }
+        .result-strip .rs-text{ font-size:11px; gap:3px; }
+        .result-strip .rs-extra{ gap:4px; }
+        .result-strip .rs-round{ height:18px; padding:0 4px; font-size:9.5px; letter-spacing:0; }
+        .result-strip .rs-net{ font-size:15px; }
+        .result-strip .rs-streak, .result-strip .rs-steal{ height:18px; padding:0 4px; font-size:9.5px; gap:1px; }
+        .result-strip .rs-streak .ic, .result-strip .rs-steal .ic{ width:10px; height:10px; }
+        .result-strip .rs-btns{ gap:4px; }
+        .result-strip .btn{ padding:0 8px; font-size:11.5px; }
+        /* 补码等窄屏特殊态：同一张毛玻璃卡片内两行（上结果、下钮），仍是完整一体 */
+        .result-strip.has-rebuy{
+          flex-wrap:wrap; row-gap:8px; height:auto; min-height:56px; max-height:none;
+          padding:10px; justify-content:center; pointer-events:auto;
+          background:
+            radial-gradient(130% 190% at 16% -70%, rgba(246,227,174,.16) 0%, rgba(246,227,174,0) 58%),
+            linear-gradient(180deg, color-mix(in srgb, var(--panel) 88%, transparent) 0%, color-mix(in srgb, var(--panel2) 94%, transparent) 100%);
+          border:1px solid rgba(246,227,174,.24); border-top-color:rgba(246,227,174,.44);
+          box-shadow:0 14px 34px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,250,235,.16);
+        }
+        .result-strip.has-rebuy .rs-text{
+          flex:1 1 100%; justify-content:center; text-align:center; margin:0; padding:0;
+          background:none; border:0; box-shadow:none; pointer-events:auto;
+        }
+        .result-strip.has-rebuy .rs-btns{
+          flex:1 1 100%; justify-content:center; padding:0; gap:8px;
+          background:none; border:0; box-shadow:none; pointer-events:auto;
+        }}
+
+@media (max-width:380px){
+        .result-strip{ padding:5px 5px 5px 7px; gap:3px; }
+        .result-strip .rs-text{ gap:2px; }
+        .result-strip .rs-extra{ gap:3px; }
+        .result-strip .rs-round{ padding:0 3px; font-size:9px; }
+        .result-strip .rs-net{ font-size:14.5px; }
+        .result-strip .rs-streak, .result-strip .rs-steal{ padding:0 3px; font-size:9px; }
+        .result-strip .rs-btns{ gap:3px; }
+        .result-strip .btn{ padding:0 7px; font-size:11px; }}
+
+@media (max-width:340px){
+        .result-strip{ padding:4px 4px 4px 6px; gap:3px; }
+        .result-strip .rs-round{ padding:0 2px; font-size:8.5px; }
+        .result-strip .rs-net{ font-size:13px; }
+        .result-strip .rs-streak, .result-strip .rs-steal{ padding:0 2px; font-size:8.5px; }
+        .result-strip .rs-streak .ic, .result-strip .rs-steal .ic{ display:none; }
+        .result-strip .rs-btns{ gap:2px; }
+        .result-strip .btn{ padding:0 5px; font-size:10.5px; }}
+
+@media (prefers-reduced-motion: reduce){
+        .result-strip{ animation:none !important; }
+        .result-strip .btn{ transition:none; }}
 
 @media (min-width:1024px){
         .table[data-seats="7"] .seat,.table[data-seats="8"] .seat{
