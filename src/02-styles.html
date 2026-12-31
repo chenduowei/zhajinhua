@@ -5115,6 +5115,93 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         .table[data-seats="7"] .seat.me,.table[data-seats="8"] .seat.me{
           height:158px; margin-top:-79px; --bet-bottom:51px; }}
 
+      /* v7.6.7 全场景手牌—已下注药丸间距统一 ~9.2px（用户「你顺便把所有情况下的都统一一下」）：
+         竖屏三档宽（≤340 / 341–380 / 381–640）× 两档高（默认 / ≤700）、7-8 人桌、
+         横屏手机（≤520 高）、窄横屏窗、平板竖屏、桌面 641/1024/1280/1600 四档及 7-8 人桌面档。
+         每档只改 height 并反向改 margin-top（height + margin-top 底边锚点不变）：手牌/牌型标签
+         一起上移，名牌 / 已下注药丸 / 按钮不动。间距 = height − --bet-bottom − 药丸高 − 牌宽×1.4。 */
+
+      /* 竖屏手机：基准档（宽 381–640）与矮屏档（≤700 高） */
+@media (max-width:640px) and (orientation:portrait){
+        .seat.me{ height:126px; margin-top:-66px; }
+        .seat:not(.me){ height:120px; margin-top:-63px; }
+        .table[data-seats="7"] .seat.me, .table[data-seats="8"] .seat.me{ height:110px; margin-top:-58px; }
+        .table[data-seats="7"] .seat:not(.me), .table[data-seats="8"] .seat:not(.me){ height:104.8px; margin-top:-55.8px; }}
+@media (max-width:640px) and (orientation:portrait) and (max-height:700px){
+        .seat.me{ height:125px; margin-top:-68px; }
+        .seat:not(.me){ height:119px; margin-top:-65px; }
+        .table[data-seats="7"] .seat.me, .table[data-seats="8"] .seat.me{ height:110px; margin-top:-58.5px; }
+        .table[data-seats="7"] .seat:not(.me), .table[data-seats="8"] .seat:not(.me){ height:104.8px; margin-top:-55.8px; }}
+
+      /* 竖屏手机：窄宽 341–380 */
+@media (max-width:380px) and (orientation:portrait){
+        .seat.me{ height:119.8px; margin-top:-59.8px; }
+        .seat:not(.me){ height:113.8px; margin-top:-56.8px; }
+        .table[data-seats="7"] .seat.me, .table[data-seats="8"] .seat.me{ height:110px; margin-top:-58px; }
+        .table[data-seats="7"] .seat:not(.me), .table[data-seats="8"] .seat:not(.me){ height:104.8px; margin-top:-55.8px; }}
+@media (max-width:380px) and (orientation:portrait) and (max-height:700px){
+        .seat.me{ height:120px; margin-top:-63px; }
+        .seat:not(.me){ height:114px; margin-top:-60px; }
+        .table[data-seats="7"] .seat.me, .table[data-seats="8"] .seat.me{ height:110px; margin-top:-58.5px; }
+        .table[data-seats="7"] .seat:not(.me), .table[data-seats="8"] .seat:not(.me){ height:104.8px; margin-top:-55.8px; }}
+
+      /* 竖屏手机：最窄 ≤340 */
+@media (max-width:340px) and (orientation:portrait){
+        .seat.me{ height:117.8px; margin-top:-57.8px; }
+        .seat:not(.me){ height:111.8px; margin-top:-54.8px; }
+        .table[data-seats="7"] .seat.me, .table[data-seats="8"] .seat.me{ height:108px; margin-top:-56px; }
+        .table[data-seats="7"] .seat:not(.me), .table[data-seats="8"] .seat:not(.me){ height:102.8px; margin-top:-53.8px; }}
+@media (max-width:340px) and (orientation:portrait) and (max-height:700px){
+        .seat.me{ height:118px; margin-top:-61px; }
+        .seat:not(.me){ height:112px; margin-top:-58px; }
+        .table[data-seats="7"] .seat.me, .table[data-seats="8"] .seat.me{ height:108px; margin-top:-56.5px; }
+        .table[data-seats="7"] .seat:not(.me), .table[data-seats="8"] .seat:not(.me){ height:102.8px; margin-top:-53.8px; }}
+
+      /* 窄桌面 / 平板竖屏 / 桌面四档 */
+@media (min-width:641px) and (max-width:1023px){
+        .seat.me{ height:151.8px; margin-top:-78.8px; }
+        .seat:not(.me){ height:144.4px; margin-top:-75.4px; }}
+@media (min-width:641px) and (max-width:900px) and (orientation:portrait){
+        .seat.me{ height:160.2px; margin-top:-82.2px; }
+        .seat:not(.me){ height:144.4px; margin-top:-78.4px; }}
+@media (min-width:1024px) and (max-width:1279px){
+        .seat.me{ height:152.8px; margin-top:-79.8px; }
+        .seat:not(.me){ height:145.4px; margin-top:-76.4px; }}
+@media (min-width:1280px) and (max-width:1599px){
+        .seat.me{ height:175.6px; margin-top:-89.6px; }
+        .seat:not(.me){ height:163.4px; margin-top:-84.4px; }}
+@media (min-width:1600px){
+        .seat.me{ height:186px; margin-top:-95px; }
+        .seat:not(.me){ height:171px; margin-top:-88px; }}
+
+      /* 7-8 人桌桌面档（1024–1599 与 ≥1600） */
+@media (min-width:1024px){
+        .table[data-seats="7"] .seat.me, .table[data-seats="8"] .seat.me{ height:150px; margin-top:-75px; }
+        .table[data-seats="7"] .seat:not(.me), .table[data-seats="8"] .seat:not(.me){ height:134px; margin-top:-68px; }}
+@media (min-width:1600px){
+        .table[data-seats="7"] .seat.me, .table[data-seats="8"] .seat.me{ height:158.6px; margin-top:-79.6px; }
+        .table[data-seats="7"] .seat:not(.me), .table[data-seats="8"] .seat:not(.me){ height:142.6px; margin-top:-72.6px; }}
+
+      /* 窄横屏窗（宽 522–640、高 ≥521，如缩小的桌面窗口）：7-8 人桌锚点回到桌面基准 73/69 */
+@media (min-width:341px) and (max-width:640px) and (orientation:landscape) and (min-height:521px){
+        .seat.me{ height:144.8px; margin-top:-71.8px; }
+        .seat:not(.me){ height:137.4px; margin-top:-68.4px; }
+        .table[data-seats="7"] .seat.me, .table[data-seats="8"] .seat.me{ height:143.8px; margin-top:-70.8px; }
+        .table[data-seats="7"] .seat:not(.me), .table[data-seats="8"] .seat:not(.me){ height:135.4px; margin-top:-66.4px; }}
+
+      /* 横屏手机（≤520 高，所有宽度）：5-6 人与 7-8 人；≥1024 宽的 7-8 人保留桌面锚点 75/66 与 79/70 */
+@media (orientation:landscape) and (max-height:520px){
+        .seat.me{ height:111px; margin-top:-59px; }
+        .seat:not(.me){ height:98.6px; margin-top:-54.6px; }
+        .table[data-seats="7"] .seat.me, .table[data-seats="8"] .seat.me{ height:106px; margin-top:-60px; }
+        .table[data-seats="7"] .seat:not(.me), .table[data-seats="8"] .seat:not(.me){ height:88px; margin-top:-52px; }}
+@media (orientation:landscape) and (max-height:520px) and (min-width:1024px){
+        .table[data-seats="7"] .seat.me, .table[data-seats="8"] .seat.me{ height:122px; margin-top:-47px; }
+        .table[data-seats="7"] .seat:not(.me), .table[data-seats="8"] .seat:not(.me){ height:106px; margin-top:-40px; }}
+@media (orientation:landscape) and (max-height:520px) and (min-width:1600px){
+        .table[data-seats="7"] .seat.me, .table[data-seats="8"] .seat.me{ height:125px; margin-top:-46px; }
+        .table[data-seats="7"] .seat:not(.me), .table[data-seats="8"] .seat:not(.me){ height:109px; margin-top:-39px; }}
+
 @media (max-width:640px){
         .sd-row{ grid-template-columns:24px minmax(0,1fr) 103px 38px 46px;
           grid-template-areas:none; column-gap:6px; row-gap:0; padding:3px 8px; }

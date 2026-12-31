@@ -50,9 +50,9 @@ test('9 筹码落池 10ms 轻震：只震自己、末枚落点、尊重震动开
   assert.match(html, /setTimeout\(\(\)=>Haptics\.play\('chipLand'\), Math\.round\(\(chips\.length-1\)\*stagger \+ 432\)\)/);
 });
 
-test('减弱动效整段关闭 + 版本 v7.6.6 / 协议 v7.2.0', () => {
+test('减弱动效整段关闭 + 版本 v7.6.7 / 协议 v7.2.0', () => {
   assert.match(html, /\.seat\.turn:not\(\.turn-in\) \.plate,\.logo-cards \.pcard,\s+#modal-mask\.open \.result-head \.result-hand::after\{ animation:none !important; \}/);
-  assert.match(html, /const APP_VERSION = 'v7\.6\.6'/);
+  assert.match(html, /const APP_VERSION = 'v7\.6\.7'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
-  assert.match(sw, /const VERSION = 'v7\.6\.6'/);
+  assert.match(sw, /const VERSION = 'v7\.6\.7'/);
 });
