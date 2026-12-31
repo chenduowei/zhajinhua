@@ -1,4 +1,4 @@
-// v7.6.3 大道至简三项精简（v7.6.8 精修：结算条与结算页恢复连胜 / 偷池标签，头像角微胶囊仍移除）：
+// v7.6.3 大道至简三项精简（v7.6.9 精修：结算条与结算页恢复连胜 / 偷池标签，头像角微胶囊仍移除）：
 //   1) 头像角「连胜×N」微胶囊保持移除；结算条 rs-streak / rs-steal 与结算页偷池 ×N 恢复（不挡筹码数字）
 //   2) 手机端结算条隐藏剩余筹码「余 X」（桌面保留），腾出的位置给连胜 / 偷池
 //   3) 庄家「庄」徽章维持原尺寸（手机档 14×14 / 9px）
@@ -9,11 +9,11 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 
-test('头像角微胶囊保持移除；结算条/结算页的连胜与偷池标签已在 v7.6.8 恢复', () => {
+test('头像角微胶囊保持移除；结算条/结算页的连胜与偷池标签已在 v7.6.9 恢复', () => {
   // 赢家头像角微型胶囊：渲染、查询与 CSS 全部保持移除，绝不遮挡筹码数字
   assert.doesNotMatch(html, /streak-badge/);
   assert.doesNotMatch(html, /连胜×\$\{sn\}/);
-  // v7.6.8 恢复结算条连胜/偷池与结算页偷池标签
+  // v7.6.9 恢复结算条连胜/偷池与结算页偷池标签
   assert.match(html, /stats:\{streak:0, steals:0, blindSteals:0\}/);
   assert.match(html, /if\(iWin\)\{\s+Game\.stats\.streak\+\+;\s+[\s\S]{0,220}if\(view\.wonByFolds\)\{\s+Game\.stats\.steals = \(Game\.stats\.steals \|\| 0\) \+ 1;\s+if\(!me\.seen\) Game\.stats\.blindSteals = \(Game\.stats\.blindSteals \|\| 0\) \+ 1;/);
   assert.match(html, /function resultStripBadges\(view\)\{/);
@@ -61,11 +61,11 @@ test('庄家「庄」徽章恢复原尺寸：手机档 14×14 / 9px（top/left -
   assert.match(html.slice(last, last + 120), /width:14px; height:14px; font-size:9px; top:-5px; left:-5px;/);
 });
 
-test('版本 v7.6.8：APP_VERSION / 首页按钮 / sw.js VERSION 与缓存名同步，协议保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.6\.8';/);
-  assert.match(html, /class="app-version">v7\.6\.8<\/button>/);
-  assert.match(sw, /const VERSION = 'v7\.6\.8';/);
+test('版本 v7.6.9：APP_VERSION / 首页按钮 / sw.js VERSION 与缓存名同步，协议保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.6\.9';/);
+  assert.match(html, /class="app-version">v7\.6\.9<\/button>/);
+  assert.match(sw, /const VERSION = 'v7\.6\.9';/);
   assert.match(sw, /const CACHE = 'zjh-' \+ VERSION;/);
-  assert.match(sw, /v7\.6\.8：全场景座位两段间距统一——手牌 ↔ 已下注药丸 6\.2px、已下注药丸 ↔ 名牌胶囊 4\.4px/);
+  assert.match(sw, /v7\.6\.9：手牌亮牌钮文案「亮牌」→「点击亮牌」/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/);
 });

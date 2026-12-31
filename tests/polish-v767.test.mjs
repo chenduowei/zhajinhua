@@ -157,11 +157,11 @@ test('v7.6.8 关键视口实算：390×844 / 375×667 / 320×568 / 横屏 / 平�
   assert.equal(r(h(D.oth8)), 137); assert.equal(r(mt(D.oth8)), -67);
 });
 
-test('v7.6.8 版本与 sw 缓存同步', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.6\.8';/);
-  assert.match(html, /class="app-version">v7\.6\.8<\/button>/);
-  assert.match(sw, /const VERSION = 'v7\.6\.8';/);
+test('v7.6.9 版本与 sw 缓存同步', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.6\.9';/);
+  assert.match(html, /class="app-version">v7\.6\.9<\/button>/);
+  assert.match(sw, /const VERSION = 'v7\.6\.9';/);
   assert.match(sw, /const CACHE = 'zjh-' \+ VERSION;/);
-  assert.match(sw, /v7\.6\.8：全场景座位两段间距统一——手牌 ↔ 已下注药丸 6\.2px、已下注药丸 ↔ 名牌胶囊 4\.4px/);
+  assert.match(sw, /v7\.6\.9：手牌亮牌钮文案「亮牌」→「点击亮牌」/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/);
 });
