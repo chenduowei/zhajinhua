@@ -1,4 +1,4 @@
-// v7.6.5 精修：
+// v7.6.6 精修：
 //   1) 结算条 / 结算页恢复连胜与偷池标签（头像角 .streak-badge 仍移除），行为在 vm 沙盒真跑
 //   2) 手机结算条小标签收紧（375px 可单行放下，rs-remain 仍隐藏）
 //   3) 手机端手牌与「已下注」药丸拉开呼吸间距（座位向上长高 6px，矮屏 8px，底边不动）
@@ -60,29 +60,31 @@ test('手机结算条：标签收紧到 10.5px/5px 内边距，375px 单行放�
   assert.ok(318 < 375 - 20, '375px 宽可单行容纳');
 });
 
-test('v7.6.5 手机端呼吸间距：还原本人 .seat.me 加高，只把他家座位向上长高 6px、底边名牌/药丸不动', () => {
-  // v7.6.5 对本人座位的加高规则已撤销（本人手牌—药丸回到原间距）
-  assert.doesNotMatch(html, /\.seat\.me\{ height:126px; margin-top:-66px; \}/);
+test('v7.6.6 手机端呼吸间距：本人 .seat.me 与他家同为向上长高 6px、底边名牌/药丸不动，全桌同节奏', () => {
+  // v7.6.4 旧矮屏档 122/-65 已不在；v7.6.6 本人与他家同为 +6px
   assert.doesNotMatch(html, /\.seat\.me\{ height:122px; margin-top:-65px; \}/);
-  assert.doesNotMatch(html, /\.seat\.me\{ height:120px; margin-top:-63px; \}/);
-  // 只给他家座位加高 6px（高与负 margin-top 同量，座位底边不动）
+  // 他家座位（v7.6.5 起 +6px）
   assert.match(html, /@media \(max-width:640px\) and \(orientation:portrait\)\{\n        \.seat:not\(\.me\)\{ height:120px; margin-top:-63px; \}/);
   assert.match(html, /@media \(max-width:640px\) and \(orientation:portrait\) and \(max-height:700px\)\{\n        \.seat:not\(\.me\)\{ height:114px; margin-top:-60px; \}/);
   assert.match(html, /\.table\[data-seats="7"\] \.seat:not\(\.me\), \.table\[data-seats="8"\] \.seat:not\(\.me\)\{\n          height:104px; margin-top:-55px; \}\}/);
+  // 本人座位（v7.6.6 起同样 +6px，底边不动）
+  assert.match(html, /@media \(max-width:640px\) and \(orientation:portrait\)\{\n        \.seat\.me\{ height:126px; margin-top:-66px; \}/);
+  assert.match(html, /@media \(max-width:640px\) and \(orientation:portrait\) and \(max-height:700px\)\{\n        \.seat\.me\{ height:120px; margin-top:-63px; \}/);
+  assert.match(html, /\.table\[data-seats="7"\] \.seat\.me, \.table\[data-seats="8"\] \.seat\.me\{\n          height:110px; margin-top:-58px; \}\}/);
   // 不再用 .cards top 位移（避免手牌上移撞到牌型标签/底池）
   assert.doesNotMatch(html, /\.seat\.me \.cards\{ top:-\d+px; \}/);
-  // 间隙算术：375×667 他人药丸顶 114-38-19=57，牌高 34*1.4=47.6 → 9.4（原 3.4，+6）
+  // 间隙算术：375×667 他人药丸顶 114-38-19=57，牌高 34*1.4=47.6 → 9.4
   assert.ok(Math.abs((114 - 38 - 19) - 34 * 1.4 - 9.4) < 0.01);
-  // 本人 375×667 回到高 114 / margin-top -57：药丸顶 114-37-19=58，牌高 39*1.4=54.6 → 3.4
-  assert.ok(Math.abs((114 - 37 - 19) - 39 * 1.4 - 3.4) < 0.01);
-  // 390×844 他人药丸顶 120-40-19=61，牌高 37*1.4=51.8 → 9.2（原 3.2，+6）
+  // 本人 375×667 高 120 / margin-top -63：药丸顶 120-37-19=64，牌高 39*1.4=54.6 → 9.4（与他家一致）
+  assert.ok(Math.abs((120 - 37 - 19) - 39 * 1.4 - 9.4) < 0.01);
+  // 390×844 他人药丸顶 120-40-19=61，牌高 37*1.4=51.8 → 9.2
   assert.ok(Math.abs((120 - 40 - 19) - 37 * 1.4 - 9.2) < 0.01);
-  // 本人 390×844 回到高 120 / margin-top -60：药丸顶 120-39-19=62，牌高 42*1.4=58.8 → 3.2
-  assert.ok(Math.abs((120 - 39 - 19) - 42 * 1.4 - 3.2) < 0.01);
+  // 本人 390×844 高 126 / margin-top -66：药丸顶 126-39-19=68，牌高 42*1.4=58.8 → 9.2（与他家一致）
+  assert.ok(Math.abs((126 - 39 - 19) - 42 * 1.4 - 9.2) < 0.01);
 });
 
-test('版本 v7.6.5 与 sw 缓存说明', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.6\.5';/);
-  assert.match(sw, /const VERSION = 'v7\.6\.5';/);
-  assert.match(sw, /v7\.6\.5：结算亮牌钮移到看牌原位/);
+test('版本 v7.6.6 与 sw 缓存说明', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.6\.6';/);
+  assert.match(sw, /const VERSION = 'v7\.6\.6';/);
+  assert.match(sw, /v7\.6\.6：竖屏本人手牌与「已下注」药丸间距 \+6px/);
 });

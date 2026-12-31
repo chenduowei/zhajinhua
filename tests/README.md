@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **94 个文件 / 553 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **95 个文件 / 556 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 421 项静态检查
-node --test tests/*.test.mjs     # 553 条单测
+node --test tests/*.test.mjs     # 556 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -150,4 +150,5 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | [`six-polish-v760.test.mjs`](six-polish-v760.test.mjs) | 10 | v7.6.1 六项打磨：看牌补时间/记录抽屉底边留白渐隐/单机 AI 接话/单机偷池亮牌/连胜与偷池小标签/庄家徽章放大 |
 | [`minimal-v763.test.mjs`](minimal-v763.test.mjs) | 4 | v7.6.3 大道至简（v7.6.4 精修后）：头像角连胜胶囊仍移除、恢复结算条/结算页连胜偷池标签、手机端结算条隐藏余筹、庄家徽章原尺寸、版本 v7.6.4 同步 |
 | [`craft-v764.test.mjs`](craft-v764.test.mjs) | 5 | v7.6.4 精修：`resultStripBadges` vm 真跑、结算页偷池徽章与分隔线、手机结算条小标签收紧、手机手牌与已下注药丸呼吸间距、版本与 sw 说明 |
-| [`polish-v765.test.mjs`](polish-v765.test.mjs) | 7 | v7.6.5 亮牌钮移至看牌原位（同位置同形状，结算条去 #rs-show）、撤销本人 .seat.me 加高并拉开他家下注药丸间距、结算条三区单行专业重设计（毛玻璃 / 净额色阶 / 发丝徽章 / 主次按钮 / 320-390 收紧） |
+| [`polish-v765.test.mjs`](polish-v765.test.mjs) | 7 | v7.6.5 亮牌钮移至看牌原位（同位置同形状，结算条去 #rs-show）、本人 .seat.me 竖屏间距（v7.6.6 起同样 +6px）、结算条三区单行专业重设计（毛玻璃 / 净额色阶 / 发丝徽章 / 主次按钮 / 320-390 收紧） |
+| [`polish-v766.test.mjs`](polish-v766.test.mjs) | 3 | v7.6.6 竖屏本人手牌与「已下注」药丸间距与全桌同节奏：`.seat.me` 向上长高 6px（126/-66、120/-63，7-8 人同口径）、底边锚点不动、375×667 与 390×844 全桌实测算术同为 9.4 / 9.2px、版本与 sw 同步 |

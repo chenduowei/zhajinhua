@@ -1,4 +1,4 @@
-// v7.6.5：
+// v7.6.6：
 //   1) 结算条里的「亮牌」钮移除，原槽位留给连胜/偷池；亮牌钮移到本人手牌「看牌」同位置同形状
 //   2) 撤销 v7.6.4 的 .seat.me 加高（本人手牌—药丸回原间距），只把他家座位向上长高 6px
 //   3) 结算条重设计：左「第 N 局 + 净额」、中发丝徽章、右主操作的三区单行，毛玻璃墨绿底 + 香槟金细线
@@ -65,20 +65,21 @@ test('.reveal-tag 与 .look-tag 同位置同形状同质感：手牌上方居中
   assert.match(html, /@media \(prefers-reduced-motion: reduce\)\{\s*\n\s*\.reveal-tag\{ transition:none; \}\s*\n\s*\.reveal-tag:active\{ transform:translateX\(-50%\); \}\}/);
 });
 
-test('v7.6.4 的 .seat.me 加高已撤销；竖屏只给他家座位长高 6px（底边不动），7-8 人同口径', () => {
-  assert.doesNotMatch(html, /\.seat\.me\{ height:126px; margin-top:-66px; \}/);
+test('v7.6.6 竖屏呼吸间距：本人 .seat.me 与他家同为 +6px（底边不动），7-8 人同口径', () => {
   assert.doesNotMatch(html, /\.seat\.me\{ height:122px; margin-top:-65px; \}/);
-  assert.doesNotMatch(html, /\.seat\.me\{ height:120px; margin-top:-63px; \}/);
+  assert.match(html, /@media \(max-width:640px\) and \(orientation:portrait\)\{\n        \.seat\.me\{ height:126px; margin-top:-66px; \}/);
+  assert.match(html, /@media \(max-width:640px\) and \(orientation:portrait\) and \(max-height:700px\)\{\n        \.seat\.me\{ height:120px; margin-top:-63px; \}/);
+  assert.match(html, /\.table\[data-seats="7"\] \.seat\.me, \.table\[data-seats="8"\] \.seat\.me\{\n          height:110px; margin-top:-58px; \}\}/);
   assert.match(html, /@media \(max-width:640px\) and \(orientation:portrait\)\{\n        \.seat:not\(\.me\)\{ height:120px; margin-top:-63px; \}/);
   assert.match(html, /@media \(max-width:640px\) and \(orientation:portrait\) and \(max-height:700px\)\{\n        \.seat:not\(\.me\)\{ height:114px; margin-top:-60px; \}/);
   assert.match(html, /\.table\[data-seats="7"\] \.seat:not\(\.me\), \.table\[data-seats="8"\] \.seat:not\(\.me\)\{\n          height:104px; margin-top:-55px; \}\}/);
-  // 底边不动：120-63=57 与 114-60=54，与原 .seat 底边同值
+  // 底边不动：126-66=60 与 120-63=57，与原 .seat.me 底边同值
+  assert.equal(126 - 66, 60);
   assert.equal(120 - 63, 57);
-  assert.equal(114 - 60, 54);
-  // 间距算术：375×667 他人 114-38-19=57 药丸顶，牌高 34*1.4=47.6 → 9.4（+6）
+  // 间距算术：375×667 他人 114-38-19=57 药丸顶，牌高 34*1.4=47.6 → 9.4
   assert.ok(Math.abs((114 - 38 - 19) - 34 * 1.4 - 9.4) < 0.01);
-  // 本人 375×667 回到 3.4（与撤销前一致）
-  assert.ok(Math.abs((114 - 37 - 19) - 39 * 1.4 - 3.4) < 0.01);
+  // 本人 375×667 高 120：药丸顶 120-37-19=64，牌高 39*1.4=54.6 → 9.4（与他家一致）
+  assert.ok(Math.abs((120 - 37 - 19) - 39 * 1.4 - 9.4) < 0.01);
 });
 
 test('resultNetHTML 真跑：赢 + 金 / 输 − 珊瑚 / 平 ±0 奶白，null 不出', () => {
@@ -133,11 +134,11 @@ test('结算条重设计：三区单行结构 + 毛玻璃墨绿底 / 香槟金�
   assert.match(html, /\.result-strip\.has-rebuy\{[\s\S]{0,420}flex-wrap:wrap; row-gap:8px;/);
 });
 
-test('版本 v7.6.5 与 sw 缓存说明 / 亮牌条件检查已同步', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.6\.5';/);
-  assert.match(html, /class="app-version">v7\.6\.5<\/button>/);
-  assert.match(sw, /const VERSION = 'v7\.6\.5';/);
+test('版本 v7.6.6 与 sw 缓存说明 / 亮牌条件检查已同步', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.6\.6';/);
+  assert.match(html, /class="app-version">v7\.6\.6<\/button>/);
+  assert.match(sw, /const VERSION = 'v7\.6\.6';/);
   assert.match(sw, /const CACHE = 'zjh-' \+ VERSION;/);
-  assert.match(sw, /v7\.6\.5：结算亮牌钮移到看牌原位/);
+  assert.match(sw, /v7\.6\.6：竖屏本人手牌与「已下注」药丸间距 \+6px/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/);
 });
