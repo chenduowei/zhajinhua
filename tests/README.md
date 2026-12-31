@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **91 个文件 / 535 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **92 个文件 / 539 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 421 项静态检查
-node --test tests/*.test.mjs     # 535 条单测
+node --test tests/*.test.mjs     # 539 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -148,3 +148,4 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | [`polish-v7435.test.mjs`](polish-v7435.test.mjs) | 8 | v7.4.35 质感十条：吊灯感/玻璃高光/沉1px/金圈/压暗/齿纹/暗纹/金属金/毛玻璃/弹性 |
 | [`polish-v7436.test.mjs`](polish-v7436.test.mjs) | 5 | v7.4.36 毛玻璃流畅修复：遮罩撤模糊/blur8/滑动归零落定才上；聊天/记录抽屉毛玻璃通透度微调 |
 | [`six-polish-v760.test.mjs`](six-polish-v760.test.mjs) | 10 | v7.6.1 六项打磨：看牌补时间/记录抽屉底边留白渐隐/单机 AI 接话/单机偷池亮牌/连胜与偷池小标签/庄家徽章放大 |
+| [`minimal-v763.test.mjs`](minimal-v763.test.mjs) | 4 | v7.6.3 大道至简三项精简：移除连胜/偷池微胶囊、手机端结算条隐藏余筹、庄家徽章恢复原尺寸、版本 v7.6.3 同步 |

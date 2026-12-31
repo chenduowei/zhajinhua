@@ -63,7 +63,7 @@ test('首页上下边缘连续：theme-color 与背景顶色同值、氛围层�
   assert.match(manifest, /"background_color": "#03130b"/);
 });
 
-test('版本与协议：APP v7.6.2，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.6\.2'/);
+test('版本与协议：APP v7.6.3，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.6\.3'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

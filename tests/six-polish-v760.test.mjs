@@ -226,22 +226,17 @@ test('单机 AI 全弃偷池后偶尔亮牌：大牌更爱亮，其余保持未�
   assert.match(html, /class="sd-label sd-muck">未亮牌</);
 });
 
-// ---------- 5. 连胜 / 偷池小标签 ----------
-test('连胜与偷池：本地会话累计战绩，只在 ≥2 连胜时出小标签', () => {
-  assert.match(html, /stats:\{streak:0, steals:0, blindSteals:0\}/);
-  assert.match(html, /if\(iWin\)\{\s+Game\.stats\.streak\+\+;/);
-  assert.match(html, /if\(view\.wonByFolds\)\{\s+Game\.stats\.steals = \(Game\.stats\.steals \|\| 0\) \+ 1;\s+if\(!me\.seen\) Game\.stats\.blindSteals = \(Game\.stats\.blindSteals \|\| 0\) \+ 1;/);
-  // 结算条与结算页标签
-  assert.match(html, /const streakRs = \(who >= 0 && view\.phase === 'ended' && stkRaw >= 2\)/);
-  assert.match(html, /rs-streak\.\*|rs-streak/);
-  assert.match(html, /class="rs-streak"/);
-  assert.match(html, /class="result-streak result-steal">偷池 ×\$\{s0\.steals\}/);
-  // 赢家头像角上的微型标签只在 ≥2 连胜且结算阶段显示
-  assert.match(html, /sbShow = sn >= 2 && view\.phase === 'ended'/);
-  assert.match(html, /class="streak-badge" aria-hidden="true">连胜×\$\{sn\}/);
-  // 样式存在且是绝对定位小胶囊（不占布局）
-  assert.match(html, /\.seat \.plate \.avatar-wrap \.streak-badge\{[\s\S]{0,500}position:absolute;[\s\S]{0,500}pointer-events:none;/);
-  assert.match(html, /\.result-strip \.rs-streak\{ color:#ffb35c;/);
+// ---------- 5. 连胜 / 偷池微胶囊（v7.6.3 大道至简移除） ----------
+test('连胜 / 偷池微胶囊已移除：头像角与结算条不再出小标签，连胜累计保留', () => {
+  assert.match(html, /stats:\{streak:0\}/);
+  assert.doesNotMatch(html, /steals|blindSteals/);
+  assert.match(html, /if\(iWin\)\{ Game\.stats\.streak\+\+; if\(!outcomeHold\(view\)\) Haptics\.play\('win'\); \} else Game\.stats\.streak = 0;/);
+  assert.doesNotMatch(html, /streak-badge/);
+  assert.doesNotMatch(html, /rs-streak|rs-steal/);
+  assert.doesNotMatch(html, /result-steal/);
+  assert.doesNotMatch(html, /resultStripBadges/);
+  // 结算页既有「连胜」胶囊（v7.6.1 之前就有）保留
+  assert.match(html, /iWin && s0\.streak>=2 \? `<span class="result-streak">\$\{icon\('flame','sm'\)\}\$\{s0\.streak\} 连胜<\/span>`/);
 });
 
 // ---------- 2 & 6. 记录抽屉底边 / 庄家徽章 CSS ----------
@@ -252,16 +247,16 @@ test('对局记录抽屉：底部留白 18px + 14px 渐隐遮罩，不再拦腰�
   assert.match(logRule, /mask-image:linear-gradient\(to bottom, #000 0, #000 calc\(100% - 14px\), transparent 100%\);/);
 });
 
-test('庄家「庄」徽章略放大到 17–18px / 10.5–11px，桌面与手机档一致', () => {
-  assert.match(html, /\.dealer-badge\{\n        top:-4px; right:-4px; width:17px; height:17px; font-size:10\.5px;/);
-  assert.match(html, /\.dealer-badge\{width:18px;height:18px;font-size:11px;top:-7px;left:-7px;right:auto;border-width:1\.5px\}/);
-  assert.match(html, /\.seat \.plate \.dealer-badge\{ top:-6px; left:-6px; width:18px; height:18px; font-size:11px; \}/);
-  assert.match(html, /\.seat \.plate \.dealer-badge\{ width:17px; height:17px; font-size:10\.5px; top:-6px; left:-6px; \}/);
-  assert.doesNotMatch(html, /\.seat \.plate \.dealer-badge\{ width:14px; height:14px; font-size:9px;/);
+test('庄家「庄」徽章恢复原尺寸（v7.6.3 回调 PR #113 的放大）：手机档 14×14 / 9px', () => {
+  assert.match(html, /\.dealer-badge\{\n        top:-3px; right:-3px; width:13px; height:13px; font-size:8px;/);
+  assert.match(html, /\.dealer-badge\{width:16px;height:16px;font-size:10px;top:-7px;left:-7px;right:auto;border-width:1\.5px\}/);
+  assert.match(html, /\.seat \.plate \.dealer-badge\{ top:-6px; left:-6px; width:16px; height:16px; font-size:10px; \}/);
+  assert.match(html, /\.seat \.plate \.dealer-badge\{ width:14px; height:14px; font-size:9px; top:-5px; left:-5px; \}/);
+  assert.doesNotMatch(html, /\.seat \.plate \.dealer-badge\{ width:17px; height:17px; font-size:10\.5px;/);
 });
 
-test('版本保持 v7.6.2 / 协议 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.6\.2'/);
+test('版本保持 v7.6.3 / 协议 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.6\.3'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
-  assert.match(sw, /const VERSION = 'v7\.6\.2'/);
+  assert.match(sw, /const VERSION = 'v7\.6\.3'/);
 });

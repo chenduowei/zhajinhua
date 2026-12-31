@@ -322,7 +322,7 @@ test('版本握手（v6.9.6）：protoVersionOk 只认 PROTO_VERSION，与展示
   // 展示版本升版（v6.9.6）不再影响握手：即使之后二者数值重合也仍只认 PROTO_VERSION
   assert.equal(protoVersionOk(m[1]), m[1] === PROTO_VERSION);
   assert.ok(/function protoVersionOk\(ver\)\{ return ver === PROTO_VERSION; \}/.test(html), 'protoVersionOk 必须比较 PROTO_VERSION 而不是 APP_VERSION');
-  // v7.6.2 首页版本号由 <p> 改为可点按钮（点击检查更新），文本与 APP_VERSION 同版
+  // v7.6.3 首页版本号由 <p> 改为可点按钮（点击检查更新），文本与 APP_VERSION 同版
   assert.ok(html.includes(`class="app-version">${m[1]}</button>`), '首页标签与 APP_VERSION 同版');
   assert.match(html, /<button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">/);
 });

@@ -4801,13 +4801,6 @@
           if(sameHandFx) view.players.forEach((p,i)=>{
             const el=seatEl(i); if(!el) return;
             el.classList.toggle('streak-fire', (streaks[i]||0)>=3);
-            /* v7.6.1 连胜 ≥2：赢家头像角上挂一枚微型「连胜×N」标签，仅结算时显示，下一局自动摘掉 */
-            { const sn = streaks[i]||0, sbShow = sn >= 2 && view.phase === 'ended';
-              let sb = el.querySelector('.plate .avatar-wrap .streak-badge');
-              if(sbShow){
-                if(!sb){ const aw = el.querySelector('.plate .avatar-wrap'); if(aw) aw.insertAdjacentHTML('beforeend', `<span class="streak-badge" aria-hidden="true">连胜×${sn}</span>`); }
-                else { const txt = '连胜×'+sn; if(sb.textContent !== txt) sb.textContent = txt; }
-              } else if(sb) sb.remove(); }
             el.classList.toggle('leopard-glow', p.handLabel==='豹子' && view.phase==='ended' && !(typeof outcomeHold==='function' && outcomeHold(view)));
              
 
