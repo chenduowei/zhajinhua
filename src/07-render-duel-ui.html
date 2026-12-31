@@ -886,6 +886,12 @@
       const potEl = $('#pot-amount');
       if(view.pot !== Game.prevPot && view.pot>0){ if(view.turn===view.you) Haptics.play('chip'); } 
       Game.prevPot = view.pot;
+      { /* v7.7.0 大额加注 → 底池蓄势轻呼吸一次（同一手内只在真正跳档时触发，平时安静） */
+        if(Game._potAnteHand !== view.handId){ Game._potAnteHand = view.handId; Game._potAnteStake = view.ante || 10; }
+        if(view.phase === 'playing' && isBigRaise(Game._potAnteStake, view.stake, view.ante || 10)){
+          Game._potAnteStake = view.stake; potAnticipate('raise');
+        } else if(view.stake < (Game._potAnteStake || 0)) Game._potAnteStake = view.stake || view.ante || 10;
+      }
        
       const potDisplayVal = Game.duelPotHold != null ? Game.duelPotHold
         : (view.phase==='ended' ? (parseInt(view.winAmount,10) || view.pot) : view.pot);
@@ -1115,6 +1121,21 @@
 
 
     function potAnchorEl(){ return document.querySelector('.table-center') || $('#pot-amount'); }
+    /* v7.7.0 底池蓄势呼吸：纯函数判定 + DOM 轻放（减弱动效直接不触发） */
+    function isBigRaise(prevStake, stake, ante){
+      const a = ante > 0 ? ante : 10;
+      if(!(stake > prevStake)) return false;
+      return stake >= Math.max(a * 4, prevStake * 2);
+    }
+    function potAnticipateDelay(prof){ return Math.max(0, ((prof && prof.verdict) || 0) - 1000); }
+    function potAnticipate(kind){
+      if(reducedMotion()) return false;
+      const tc = document.querySelector('.table-center'); if(!tc) return false;
+      clearTimeout(Game._potAnticipateTimer);
+      tc.classList.remove('pot-anticipate'); void tc.offsetWidth; tc.classList.add('pot-anticipate');
+      Game._potAnticipateTimer = setTimeout(()=>tc.classList.remove('pot-anticipate'), 1000);
+      return true;
+    }
     function flyChip(seatIdx, amount){
        
       const mine = !!(Game.view && seatIdx===Game.view.you);
@@ -1635,6 +1656,7 @@
         duel.flipQueue.forEach((f, k)=>duelAt(Math.round(k*prof.stagger), ()=>duelFlip(f, k)));
       });
       if(prof.verdict > 60) duelAt(prof.verdict - 60, ()=>Haptics.play('duelVerdict'));
+      duelAt(potAnticipateDelay(prof), ()=>potAnticipate('compare'));
       duelAt(prof.verdict, duelVerdictShow);
       duelAt(prof.payoff, duelPayoff);
       duelAt(prof.settle, ()=>duelFinish(false));
@@ -1679,7 +1701,8 @@
       hideDuelArrow(); 
       
       { const tc = document.querySelector('.table-center');
-        if(tc){ tc.classList.remove('pot-verdict-flash'); void tc.offsetWidth; tc.classList.add('pot-verdict-flash');
+        if(tc){ clearTimeout(Game._potAnticipateTimer); tc.classList.remove('pot-anticipate');
+          tc.classList.remove('pot-verdict-flash'); void tc.offsetWidth; tc.classList.add('pot-verdict-flash');
           setTimeout(()=>tc.classList.remove('pot-verdict-flash'), 900); } }
        
 
@@ -2031,7 +2054,7 @@
           
           
           const handNet = handNetOf(me); 
-          Career.record(iWin, handNet);
+          Career.record(iWin, handNet, { leopard: isLeopardHand(me) });
         }
         updateHomeStats();
       }
@@ -2414,7 +2437,7 @@
 
 
     const Career = {
-      data:{ hands:0, wins:0, net:0 },
+      data:{ hands:0, wins:0, net:0, maxWin:0, leopards:0, streak:0, bestStreak:0 },
       load(){
         try{
           const raw = localStorage.getItem('zjh-career');
@@ -2422,14 +2445,37 @@
             const nn = v=> Number.isFinite(v) ? Math.max(0, Math.min(1e9, v|0)) : 0;
             this.data.hands = nn(c.hands); this.data.wins = Math.min(this.data.hands, nn(c.wins));
             if(Number.isFinite(c.net)) this.data.net = Math.max(-1e9, Math.min(1e9, c.net|0));
+            /* v7.7.0 本地高光战绩：旧存档缺字段时按 0 补（向后兼容，不丢原数据） */
+            this.data.maxWin = nn(c.maxWin); this.data.leopards = nn(c.leopards);
+            this.data.streak = nn(c.streak); this.data.bestStreak = nn(c.bestStreak);
           } }
         }catch(e){ reportErr('career-load', e); }
         return this.data;
       },
       save(){ try{ localStorage.setItem('zjh-career', JSON.stringify(this.data)); }catch(e){ reportErr('career-save', e); } },
-      record(won, netDelta){ this.data.hands++; if(won) this.data.wins++; if(Number.isFinite(netDelta)) this.data.net += netDelta|0; this.save(); },
+      record(won, netDelta, info){
+        const d = this.data;
+        d.hands++; if(won) d.wins++;
+        const net = Number.isFinite(netDelta) ? netDelta|0 : 0;
+        if(Number.isFinite(netDelta)) d.net += net;
+        if(net > (d.maxWin|0)) d.maxWin = net;
+        if(info && info.leopard) d.leopards = (d.leopards|0) + 1;
+        if(won){ d.streak = (d.streak|0) + 1; if(d.streak > (d.bestStreak|0)) d.bestStreak = d.streak; }
+        else d.streak = 0;
+        this.save();
+      },
       level(){ return levelForWins(this.data.wins); },
     };
+    function isLeopardHand(p){
+      if(!p) return false;
+      if(p.handLabel === '豹子') return true;
+      try{ return !!(p.cards && p.cards.length === 3 && evalHand(p.cards).label === '豹子'); }catch(e){ return false; }
+    }
+    function careerHighlightsHTML(d){
+      d = d || Career.data;
+      const maxWin = Math.max(0, d.maxWin|0), leopards = Math.max(0, d.leopards|0), best = Math.max(0, d.bestStreak|0);
+      return `<div class="career-hl" aria-label="高光战绩"><span class="chl-item"><b>${maxWin>0?'+'+maxWin:'—'}</b><span>单局最高</span></span><span class="chl-item"><b>${leopards}</b><span>豹子</span></span><span class="chl-item"><b>${best}</b><span>最长连胜</span></span></div>`;
+    }
     function updateHomeStats(){
       if(Game._renderDailyRow) Game._renderDailyRow();
       const el = $('#home-stats'); if(el) el.textContent = '';
@@ -2447,7 +2493,7 @@
       const grid = $('#home-stats-grid');
       if(!grid) return;
       grid.innerHTML = hands > 0
-        ? `<div class="stat-hero"><b class="${net>0?'pos':(net<0?'neg':'')}">${net>=0?'+':''}${net}</b><span>净胜筹码</span></div><div class="stats-grid"><div class="stat-box"><b>${hands}</b><span>对局</span></div><div class="stat-box"><b>${Math.round(wins/Math.max(1,hands)*100)}%</b><span>胜率</span></div><div class="stat-box"><b>${Career.level().cur.name}</b><span>称号</span></div></div>`
+        ? `<div class="stat-hero"><b class="${net>0?'pos':(net<0?'neg':'')}">${net>=0?'+':''}${net}</b><span>净胜筹码</span></div><div class="stats-grid"><div class="stat-box"><b>${hands}</b><span>对局</span></div><div class="stat-box"><b>${Math.round(wins/Math.max(1,hands)*100)}%</b><span>胜率</span></div><div class="stat-box"><b>${Career.level().cur.name}</b><span>称号</span></div></div>` + careerHighlightsHTML(Career.data)
         : `<div class="empty-state">${icon('trophy','sm')}<span><b>暂无战绩。</b>来一局，净胜筹码会从这里开始累积。</span></div>`;
     }
      
@@ -2816,7 +2862,7 @@
       closeEmojiPanel(); 
       if(Game.view) renderGame(Game.view);
     }
-    /* v7.6.11 道具抛物线（单测从这里整段抽取纯函数，锚点标记勿删） */
+    /* 道具抛物线（单测从这里整段抽取纯函数，锚点标记勿删） */
     function propAnchorCenter(seatEl){
       if(!seatEl) return null;
       const av = seatEl.querySelector ? (seatEl.querySelector('.avatar-wrap') || seatEl.querySelector('.plate')) : null;
@@ -2834,7 +2880,7 @@
       const u = 1 - t;
       return { x: u*u*sx + 2*u*t*cx + t*t*tx, y: u*u*sy + 2*u*t*cy + t*t*ty };
     }
-    /* v7.6.11 抛物线纯函数结束 */
+    /* 抛物线纯函数结束 */
     function flyProp(fromSeat, toSeat, kind){
       const def = PROPS[kind]; if(!def) return;
       const targetEl = document.querySelector(`.seat[data-seat="${toSeat}"]`);
@@ -2852,6 +2898,9 @@
         if(el2){ el2.classList.remove('prop-hit'); void el2.offsetWidth; el2.classList.add('prop-hit'); }
         showEmojiBubble(toSeat, def.emoji);
         AudioFX.propHit(kind, AudioFX.seatPan(toSeat));
+        if(typeof Haptics !== 'undefined') Haptics.play('propHit');
+        /* v7.7.0 单机：我扔道具砸中 AI → 稍后闪一枚人设短表情（文字回复待发时让位） */
+        if(typeof Game !== 'undefined' && Game.mode === 'single' && fromSeat === Game.myIdx && typeof aiReactEmoji === 'function') aiReactEmoji(toSeat);
       };
       if(cs <= 0){ land(); return; }
       const dur = Math.round(920 * cs); /* v7.6.11 大道至简：800 → 920ms，稍放慢看清弧线 */
@@ -2980,7 +3029,7 @@
       const plan = aiChatReplyPlan({ mode:Game.mode, view, kind, target:targetSeat, now,
         lastAt:st.lastAt, count:st.count, rnd:Math.random, personaOf:aiSocialPersona });
       if(!plan) return false;
-      st.lastAt = now; st.count++; st.pending = true;
+      st.lastAt = now; st.count++; st.pending = true; st.seat = plan.seat;
       const handId = view.handId;
       clearTimeout(Game._aiChatTimer);
       Game._aiChatTimer = setTimeout(()=>{
@@ -2994,6 +3043,49 @@
       return true;
     }
     Game._aiChatReply = aiChatReply;
+    /* v7.7.0 单机 AI 瞬时表情：玩家比牌赢 / 道具砸中 AI 时，按人设回一枚短表情（0.52s 后闪，冷却 2.6s，
+       不与文字回复叠气泡：aiChatReply 待发或正显示文字气泡时让位） */
+    const AI_REACT_EMOJI = { steady:'😌', cannon:'😤', blind:'😑', fox:'🫣', rich:'😏' };
+    const AI_REACT_COOLDOWN = 2600, AI_REACT_DELAY = 520;
+    function aiReactPlan(opt){
+      opt = opt || {};
+      if(opt.mode !== 'single') return null;
+      const view = opt.view, players = view && view.players;
+      if(!players) return null;
+      const p = players[opt.seat];
+      if(!p || !p.isAI) return null;
+      const emoji = AI_REACT_EMOJI[opt.persona];
+      if(!emoji) return null;
+      const now = opt.now != null ? opt.now : Date.now();
+      if(now - (opt.lastAt || 0) < AI_REACT_COOLDOWN) return null;
+      if(opt.chatPending && opt.chatSeat === opt.seat) return null;
+      return { seat: opt.seat, emoji, delay: AI_REACT_DELAY };
+    }
+    function aiReactEmoji(seat){
+      if(Game.mode !== 'single') return false;
+      const view = Game.view; if(!view) return false;
+      const persona = aiSocialPersona(seat); if(!persona) return false;
+      const st = Game._aiChatState;
+      const now = Date.now();
+      const plan = aiReactPlan({ mode:Game.mode, view, seat, persona, now,
+        lastAt:(Game._aiReactLastAt || 0), chatPending: !!(st && st.pending), chatSeat: st && st.seat });
+      if(!plan) return false;
+      Game._aiReactLastAt = now;
+      const handId = view.handId;
+      clearTimeout(Game._aiReactTimer);
+      Game._aiReactTimer = setTimeout(()=>{
+        if(Game.mode !== 'single' || !Game.view || Game.view.handId !== handId) return;
+        const cs = Game._aiChatState;
+        if(cs && cs.pending && cs.seat === seat) return;
+        const cur = Game.bubbles && Game.bubbles[seat];
+        if(cur && cur.cls === 'chat' && cur.until > Date.now()) return;
+        const ep = Game.E && Game.E.players && Game.E.players[seat];
+        if(!ep || !ep.isAI) return;
+        showEmojiBubble(seat, plan.emoji);
+      }, plan.delay);
+      return true;
+    }
+    Game._aiReactEmoji = aiReactEmoji;
      
 
     function aiSocialPick(persona, ctx, rnd){
@@ -3075,6 +3167,18 @@
       if(!view || !Game.E) return;
       const st = aiSocialState(view.handId);
       const lc = view.lastCompare;
+      if(lc && Number.isInteger(lc.seq)){
+        const key = view.handId + ':' + lc.seq;
+        const sr0 = Game.seatReveal;
+        const settled0 = !sr0 || sr0.key !== key || sr0.done || sr0.late;
+        /* v7.7.0 单机：玩家比牌赢 AI → 该 AI 闪一枚人设短表情（每次比牌只触发一次，含决胜比牌） */
+        st.reactDone = st.reactDone || {};
+        if(settled0 && !st.reactDone[key] && (lc.loser === lc.a || lc.loser === lc.b)){
+          st.reactDone[key] = 1;
+          const winSeat = lc.loser === lc.a ? lc.b : lc.a;
+          if(winSeat === view.you && aiSocialPersona(lc.loser)) aiReactEmoji(lc.loser);
+        }
+      }
       if(lc && Number.isInteger(lc.seq) && !lc.final){
         const key = view.handId + ':' + lc.seq;
         if(!st.cmpDone[key]){
@@ -3367,7 +3471,6 @@
       const fire = ()=>{
         if(fired) return;
         fired = true;
-        Haptics.play('tap');
         doAction({ type:'look' });
       };
       el.addEventListener('pointerdown', e=>{
@@ -3703,6 +3806,7 @@
       }
       AudioFX.ensure();
       cancelArmSilent();
+      if(act && act.type==='look') Haptics.play('peek');
       
       { const lp = $('#log-panel'); if(lp) lp.classList.remove('open');
         const ctb = $('#btn-chat-top'); if(ctb) ctb.setAttribute('aria-expanded','false');
@@ -3713,14 +3817,14 @@
       if(Game.mode==='guest'){
         if(Game.rejoining || !(Game.hostConn && Game.hostConn.open)){ toast('正在重连房间，请稍候几秒…'); return; }
         Game.hostConn.send({t:MSG.ACTION, act});
-        Haptics.forAmount(act.type==='raise'?(act.amount||0)*2:(Game.view?Game.view.stake*2:0)); 
+        Haptics.forAction(act); 
         return;
       }
       const E = Game.E; if(!E) return;
       if(act.type==='look'){ applyAction(E, Game.myIdx, act); trackHumanAction(act); afterChange(); return; }
       const err = applyAction(E, Game.myIdx, act);
       if(err){ toast(err); renderGame(Game.view); return; }
-      Haptics.forAmount(act.type==='raise'?(act.amount||0)*2:(Game.view?Game.view.stake*2:0)); 
+      Haptics.forAction(act); 
       trackHumanAction(act);
       afterChange();
     }

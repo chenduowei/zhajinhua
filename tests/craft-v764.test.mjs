@@ -1,4 +1,4 @@
-// v7.6.11 精修：
+// v7.7.0 精修：
 //   1) 结算条 / 结算页恢复连胜与偷池标签（头像角 .streak-badge 仍移除），行为在 vm 沙盒真跑
 //   2) 手机结算条小标签收紧（375px 可单行放下，rs-remain 仍隐藏）
 //   3) 手机端手牌与「已下注」药丸拉开呼吸间距（座位向上长高 6px，矮屏 8px，底边不动）
@@ -60,14 +60,14 @@ test('手机结算条：标签收紧到 10.5px/5px 内边距，375px 单行放�
   assert.ok(318 < 375 - 20, '375px 宽可单行容纳');
 });
 
-test('v7.6.11 手机端呼吸间距：本人 .seat.me 与他家同为向上长高 6px、底边名牌/药丸不动，全桌同节奏', () => {
-  // v7.6.4 旧矮屏档 122/-65 已不在；v7.6.11 本人与他家同为 +6px
+test('v7.7.0 手机端呼吸间距：本人 .seat.me 与他家同为向上长高 6px、底边名牌/药丸不动，全桌同节奏', () => {
+  // v7.6.4 旧矮屏档 122/-65 已不在；v7.7.0 本人与他家同为 +6px
   assert.doesNotMatch(html, /\.seat\.me\{ height:122px; margin-top:-65px; \}/);
   // 他家座位（v7.6.5 起 +6px）
   assert.match(html, /@media \(max-width:640px\) and \(orientation:portrait\)\{\n        \.seat:not\(\.me\)\{ height:120px; margin-top:-63px; \}/);
   assert.match(html, /@media \(max-width:640px\) and \(orientation:portrait\) and \(max-height:700px\)\{\n        \.seat:not\(\.me\)\{ height:114px; margin-top:-60px; \}/);
   assert.match(html, /\.table\[data-seats="7"\] \.seat:not\(\.me\), \.table\[data-seats="8"\] \.seat:not\(\.me\)\{\n          height:104px; margin-top:-55px; \}\}/);
-  // 本人座位（v7.6.11 起同样 +6px，底边不动）
+  // 本人座位（v7.7.0 起同样 +6px，底边不动）
   assert.match(html, /@media \(max-width:640px\) and \(orientation:portrait\)\{\n        \.seat\.me\{ height:126px; margin-top:-66px; \}/);
   assert.match(html, /@media \(max-width:640px\) and \(orientation:portrait\) and \(max-height:700px\)\{\n        \.seat\.me\{ height:120px; margin-top:-63px; \}/);
   assert.match(html, /\.table\[data-seats="7"\] \.seat\.me, \.table\[data-seats="8"\] \.seat\.me\{\n          height:110px; margin-top:-58px; \}\}/);
@@ -83,8 +83,8 @@ test('v7.6.11 手机端呼吸间距：本人 .seat.me 与他家同为向上长�
   assert.ok(Math.abs((126 - 39 - 19) - 42 * 1.4 - 9.2) < 0.01);
 });
 
-test('版本 v7.6.11 与 sw 缓存说明', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.6\.11';/);
-  assert.match(sw, /const VERSION = 'v7\.6\.11';/);
-  assert.match(sw, /v7\.6\.11：互动扔道具抛物线升级/);
+test('版本 v7.7.0 与 sw 缓存说明', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.7\.0';/);
+  assert.match(sw, /const VERSION = 'v7\.7\.0';/);
+  assert.match(sw, /v7\.7\.0：跨年四项锦上添花/);
 });

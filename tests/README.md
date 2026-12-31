@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **98 个文件 / 572 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **99 个文件 / 587 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 421 项静态检查
-node --test tests/*.test.mjs     # 572 条单测
+node --test tests/*.test.mjs     # 587 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -154,4 +154,5 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | [`polish-v766.test.mjs`](polish-v766.test.mjs) | 3 | v7.6.6 竖屏本人手牌与「已下注」药丸间距与全桌同节奏：`.seat.me` 向上长高 6px（126/-66、120/-63，7-8 人同口径）、底边锚点不动、375×667 与 390×844 全桌间距同为 9.4 / 9.2px、版本与 sw 同步 |
 | [`polish-v767.test.mjs`](polish-v767.test.mjs) | 5 | v7.6.8（随块重写）：全场景座位两段间距公式化统一——手牌 ↔ 已下注药丸 6.2px、已下注药丸 ↔ 名牌胶囊 4.4px；15 个媒体块 44 组变量逐档验算、底边锚点（--seat-anchor）不变、关键视口实算、版本与 sw 同步 |
 | [`polish-v769.test.mjs`](polish-v769.test.mjs) | 3 | v7.6.9 手牌亮牌钮文案「亮牌」→「点击亮牌」：与「点击看牌」同为四字胶囊、aria-label 同步、点击仍走 doShowHand；结算弹窗 #modal-show 仍是「亮牌」；版本与 sw 同步 |
+| [`craft-v770.test.mjs`](craft-v770.test.mjs) | 15 | v7.7.0 跨年四项锦上添花：分级微震（五档图案 / 静音不震 / 无 API 静默跳过 / forAction / 看牌去重）vm 真跑；底池蓄势呼吸（`isBigRaise` / `potAnticipateDelay` / `potAnticipate`、大额加注与比牌前 1 秒两处触发、判定即收、减弱动效）；单机 AI 人设短表情（五人设 `AI_REACT_EMOJI`、`aiReactPlan` 冷却与文字让位、`aiReactEmoji` 真跑、比牌赢 / 道具命中接线）；本地高光战绩（`Career` 单局最高 / 豹子 / 最长连胜记账与 `zjh-career` 持久化、旧存档兼容、脏数据钳位、`isLeopardHand`、高光行只嵌首页）；版本与 sw 同步 |
 | [`prop-arc-v7610.test.mjs`](prop-arc-v7610.test.mjs) | 8 | v7.6.11 扔道具抛物线回精「大道至简」（文件名保留 v7.6.10）：头像中心锚点回退、二次贝塞尔拱顶与 cy 钳位、取点不变；vm 真跑 flyProp 只建 1 个道具节点、15 帧 / 920ms / 缓动 cubic-bezier(.22,.65,.28,1) / 缩放 0.95→1.15→0.94 / 顺方向旋转 / 全程无透明淡出；0 虚线弧·拖尾·细环·微粒节点且节点/样式/色表集中归零；减弱动效直达落点；毛玻璃规则不回退；版本与 sw 同步 |

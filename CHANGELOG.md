@@ -1,5 +1,15 @@
 ## 更新日志 CHANGELOG
 
+## v7.7.0（2026-12-31）· 跨年四项锦上添花（克制 · 专业 · 大道至简）
+
+用户一句「全上」：把四项已拍板的克制级高质感打磨一起落地，`sw.js` 缓存名升到 `zjh-v7.7.0`。每项都先审计旧代码再动手，不重复造轮子、不往牌桌塞新元素。
+
+- **① 分级微震（审计：已有 `Haptics`、`Prefs.haptics` 开关、`Vibration API` 支持检测与 `enabled/supported/document.hidden` 三道守卫；`call` / `raise` 图案已定义却未直连，看牌只发通用 `tap`，道具命中无震感）**：`patterns` 补齐并定档——看牌 `peek:9`、跟注 `call:10`（8–12ms 轻点）、加注 `raise:16` 干脆一记、比牌赢 `compareWin:[14,40,18]` 柔和双脉冲、道具命中 `propHit:[10,30,8]` 轻拍；新增 `Haptics.forAction(act)`，跟注 / 加注走专属图案、其余沿用原金额分档；`doAction` 的看牌统一走 `peek`（`bindLookPress` 不再叠 `tap`），`flyProp` 落点补 `propHit`。静音联动：`AudioFX.enabled === false` 时一律不震；`supported` 收紧为 `'vibrate' in navigator && typeof vibrate === 'function'`，桌面 / iOS Safari 静默跳过、`try/catch` 兑错。
+- **② 底池蓄势呼吸（审计：已有 `.pot-amount.pulse`（无人调用）、`.table-center.pot-verdict-flash` 判定金光与 `.pot-settle-glow` 结算微光；无蓄势预热）**：新增 `.table-center.pot-anticipate` 下的 `.pot-amount` / `.pot-chips` 1 秒香槟金轻脉动（scale 1.055、亮度 1.12、`rgba(246,227,174,.45)` 微光；筹码轻抬 2px）；只在两处触发——大额加注（纯函数 `isBigRaise`：新注 ≥ max(4×底注, 前注×2)，小加一档不喘）与比牌判定前 1 秒（`duelAt(potAnticipateDelay(prof))`，`prof.verdict - 1000`）；`duelVerdictShow` / 1 秒定时器收回；`reducedMotion()` 与 CSS `prefers-reduced-motion` 双层关停；空闲态不喘。
+- **③ 单机 AI 瞬时人设表情（审计：已有 `AI_SOCIAL` / `aiSocialReply`（单机+房主概率接话）/ `aiChatReply`（v7.6.1 单机文字接话）/ `showEmojiBubble` / `aiSocialObserve`（比牌结果概率反应）；没有「玩家比牌赢 / 道具砸中」的确定性短表情）**：新增 `AI_REACT_EMOJI` 五人设表情——阿稳 `steady:😌`、大炮 `cannon:😤`、闷神 `blind:😑`、小狐 `fox:🫣`、豪哥 `rich:😏`；`aiReactPlan` 纯函数 + `aiReactEmoji`：仅单机 AI 座位、0.52s 后经现有 `showEmojiBubble` 闪一枚、2.6s 冷却；`aiChatReply` 记录待发 `seat`，该 AI 有文字回复待发（或正在显示文字气泡）时自动让位、不叠气泡。触发两处：`aiSocialObserve` 里玩家比牌赢 AI（含决胜比牌，按 `handId:seq` 每次只触发一次）与 `flyProp` 落点（我在单机扔道具砸中 AI）；落点 0.52s 后再闪人设表情，自然接替道具表情。
+- **④ 本地高光战绩（审计：已有 `Career` 与 `localStorage['zjh-career']` 的 `{hands,wins,net}`、首页「我的战绩」`#home-stats-grid`（净胜/对局/胜率/称号）；无单局最高 / 豹子 / 最长连胜）**：`Career.data` 扩为 `{hands,wins,net,maxWin,leopards,streak,bestStreak}`，旧存档缺字段按 0 补、脏数据钳位、零网络；`record(won, netDelta, {leopard})` 记单局最高净胜、豹子次数（`isLeopardHand`：牌型标签优先、回退看牌面）、当前与最长连胜（输一把断当前、最长保留）；`updateHomeStats` 在原有统计下多一行紧凑三栏 `careerHighlightsHTML`（单局最高 / 豹子 / 最长连胜，`.career-hl` 发丝分隔 + 香槟金数字），只在首页「我的战绩」里出现，不进牌桌。
+- **测试与文档**：新增 `tests/craft-v770.test.mjs` 15 条（vm 真跑 `Haptics` 五档图案 / 静音 / 无 API / 后台 / forAction；`isBigRaise` / `potAnticipateDelay` / `potAnticipate` 与样式、触发点、减弱动效；`AI_REACT_EMOJI` 五人设覆盖 / `aiReactPlan` 冷却与让位 / `aiReactEmoji` 真跑 / 接线；`Career` 记账 / 持久化 / 旧存档兼容 / 脏数据钳位 / `isLeopardHand` / 高光行模板与样式 / 零网络；版本与 sw）；`tests/polish-v7420.test.mjs` 的 `Career.record` 断言同步新签名；`scripts/check.mjs` 的震感图案红线改为验证 `raise:16`；`tests/prop-arc-v7610.test.mjs` 锚点去版本化；全仓版本断言同步 v7.7.0（`SW_NEWER` fixture 升到 v7.7.1）。合计 99 个测试文件 / 587 条单测，`check.mjs` 421 项全绿；`index.html` 1,021,820 字节（+8,689）。
+
 ## v7.6.11（2026-12-31）· 扔道具抛物线回精：大道至简
 
 用户一句「感觉有点复杂和刻意了，没有力度，我的想法是在原来的基础上稍微放慢速度即可，这样应该就能看清路线了」「好的就这样」：`flyProp` 去掉 v7.6.10 加的装饰，只留一条干净的二次贝塞尔弧线，稍放慢到 920ms，`sw.js` 缓存名升到 `zjh-v7.6.11`。

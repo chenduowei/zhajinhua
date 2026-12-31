@@ -971,13 +971,23 @@
      
     const Haptics = {
       enabled:true,
-      supported: ('vibrate' in navigator),
+      supported: (typeof navigator !== 'undefined' && 'vibrate' in navigator && typeof navigator.vibrate === 'function'),
        
 
-      patterns:{ tap:10, copy:14, chipLand:10, medium:[18,30,18], chip:12, call:12, raise:[16,30,16], fold:8, compare:[22,36,22], tick5:[30,40,30], compareWin:[25,40,25], win:[40,40,80], turn:[18,40,18], duelCommit:14, duelVerdict:[35,30,22], heavy:[70,40,110] },
+      /* v7.7.0 分级微震：看牌/跟注轻点一下、加注干脆一记、比牌赢柔和双脉冲、道具命中轻拍；
+         静音（AudioFX.enabled=false）时不震；不支持震动的设备（桌面 / iOS Safari）静默跳过 */
+      patterns:{ tap:10, copy:14, chipLand:10, medium:[18,30,18], chip:12, peek:9, call:10, raise:16, fold:8, compare:[22,36,22], tick5:[30,40,30], compareWin:[14,40,18], win:[40,40,80], turn:[18,40,18], duelCommit:14, duelVerdict:[35,30,22], propHit:[10,30,8], heavy:[70,40,110] },
       forAmount(amount){ this.play(amount>=160?'heavy':(amount>=40?'medium':'tap')); },
+      forAction(act){
+        const type = act && act.type;
+        if(type === 'raise') return this.play('raise');
+        if(type === 'call') return this.play('call');
+        const stake = (typeof Game !== 'undefined' && Game.view && Game.view.stake) || 0;
+        return this.forAmount(type === 'raise' ? ((act && act.amount) || 0) * 2 : stake * 2);
+      },
       play(name){
         if(!this.enabled || !this.supported || document.hidden) return;
+        if(typeof AudioFX !== 'undefined' && AudioFX && AudioFX.enabled === false) return;
         const p = this.patterns[name]; if(p==null) return;
         try{ navigator.vibrate(p); }catch(e){}
       }

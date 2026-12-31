@@ -15,7 +15,7 @@ test('根因场景保留：单机/房主隐藏离开行、客人/观战隐藏结
   assert.match(html, /if\(exitRow\) exitRow\.hidden = !guestSide;/);
 });
 
-test('版本与协议：APP v7.6.11，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.6\.11'/);
+test('版本与协议：APP v7.7.0，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.7\.0'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.6.11';
+const VERSION = 'v7.7.0';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1107,8 +1107,8 @@ else bad('签名层底池/荣誉未落地');
 if (!/initHomeParallax/.test(html))
   ok('首页已静：三牌与标题不再随鼠标视差（v6.6.0）');
 else bad('首页视差仍在');
-if (/#f6e3ae/.test(html) && /ring-urgent/.test(html) && /patterns:\{[^}]*raise:\[/.test(html))
-  ok('香槟金倒计时环 + 最后10秒脉冲 + 动作分级震感');
+if (/#f6e3ae/.test(html) && /ring-urgent/.test(html) && /patterns:\{[^}]*raise:16[^}]*\}/.test(html))
+  ok('香槟金倒计时环 + 最后10秒脉冲 + 动作分级震感（v7.7.0 加注一记 16ms）');
 else bad('光环/震感未落地');
 {
   const rm = html;

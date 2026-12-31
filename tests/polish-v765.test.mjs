@@ -1,4 +1,4 @@
-// v7.6.11：
+// v7.7.0：
 //   1) 结算条里的「亮牌」钮移除，原槽位留给连胜/偷池；亮牌钮移到本人手牌「看牌」同位置同形状
 //   2) 撤销 v7.6.4 的 .seat.me 加高（本人手牌—药丸回原间距），只把他家座位向上长高 6px
 //   3) 结算条重设计：左「第 N 局 + 净额」、中发丝徽章、右主操作的三区单行，毛玻璃墨绿底 + 香槟金细线
@@ -65,7 +65,7 @@ test('.reveal-tag 与 .look-tag 同位置同形状同质感：手牌上方居中
   assert.match(html, /@media \(prefers-reduced-motion: reduce\)\{\s*\n\s*\.reveal-tag\{ transition:none; \}\s*\n\s*\.reveal-tag:active\{ transform:translateX\(-50%\); \}\}/);
 });
 
-test('v7.6.11 竖屏呼吸间距：本人 .seat.me 与他家同为 +6px（底边不动），7-8 人同口径', () => {
+test('v7.7.0 竖屏呼吸间距：本人 .seat.me 与他家同为 +6px（底边不动），7-8 人同口径', () => {
   assert.doesNotMatch(html, /\.seat\.me\{ height:122px; margin-top:-65px; \}/);
   assert.match(html, /@media \(max-width:640px\) and \(orientation:portrait\)\{\n        \.seat\.me\{ height:126px; margin-top:-66px; \}/);
   assert.match(html, /@media \(max-width:640px\) and \(orientation:portrait\) and \(max-height:700px\)\{\n        \.seat\.me\{ height:120px; margin-top:-63px; \}/);
@@ -134,11 +134,11 @@ test('结算条重设计：三区单行结构 + 毛玻璃墨绿底 / 香槟金�
   assert.match(html, /\.result-strip\.has-rebuy\{[\s\S]{0,420}flex-wrap:wrap; row-gap:8px;/);
 });
 
-test('版本 v7.6.11 与 sw 缓存说明 / 亮牌条件检查已同步', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.6\.11';/);
-  assert.match(html, /class="app-version">v7\.6\.11<\/button>/);
-  assert.match(sw, /const VERSION = 'v7\.6\.11';/);
+test('版本 v7.7.0 与 sw 缓存说明 / 亮牌条件检查已同步', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.7\.0';/);
+  assert.match(html, /class="app-version">v7\.7\.0<\/button>/);
+  assert.match(sw, /const VERSION = 'v7\.7\.0';/);
   assert.match(sw, /const CACHE = 'zjh-' \+ VERSION;/);
-  assert.match(sw, /v7\.6\.11：互动扔道具抛物线升级/);
+  assert.match(sw, /v7\.7\.0：跨年四项锦上添花/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/);
 });

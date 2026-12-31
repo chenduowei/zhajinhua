@@ -1,4 +1,4 @@
-// v7.6.10 互动扔道具抛物线升级 → v7.6.11 大道至简回精（用户「感觉有点复杂和刻意了，没有力度，我的想法是在原来的基础上稍微放慢速度即可，这样应该就能看清路线了」「好的就这样」）
+// v7.6.10 互动扔道具抛物线升级 → v7.7.0 大道至简回精（用户「感觉有点复杂和刻意了，没有力度，我的想法是在原来的基础上稍微放慢速度即可，这样应该就能看清路线了」「好的就这样」）
 //   1) 纯函数（vm 抽出来真跑）：头像中心锚点（.avatar-wrap → .plate → 座位 top+26）、
 //      二次贝塞尔控制点与拱顶（短抛最小拱高 58、控制点 cy 保底 28 不出屏顶）、曲线上取点
 //   2) flyProp vm 真跑：只建道具本体 1 个节点；15 个采样关键帧、920ms（× animScale()）、
@@ -7,7 +7,7 @@
 //   3) 减弱动效（animScale() <= 0 / prefers-reduced-motion）：不建任何节点与动画，直达 land()
 //   4) 样式：.prop-arc/.prop-trail/.prop-ring/.prop-particle 规则在 index.html 与 sw 里归零；
 //      .prop-fly 仍 z-index 36；.seat.prop-hit .plate 仍关毛玻璃（v7.5.45 不回退）
-//   5) 版本 v7.6.11 与 sw.js 同步
+//   5) 版本 v7.7.0 与 sw.js 同步
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -16,11 +16,11 @@ import vm from 'node:vm';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 
-const PURE_START = '/* v7.6.11 道具抛物线（单测从这里整段抽取纯函数，锚点标记勿删） */';
-const PURE_END = '/* v7.6.11 抛物线纯函数结束 */';
+const PURE_START = '/* 道具抛物线（单测从这里整段抽取纯函数，锚点标记勿删） */';
+const PURE_END = '/* 抛物线纯函数结束 */';
 const pureBegin = html.indexOf(PURE_START);
 const pureEnd = html.indexOf(PURE_END, pureBegin);
-assert.ok(pureBegin > 0 && pureEnd > pureBegin, 'index.html 缺 v7.6.11 抛物线纯函数块');
+assert.ok(pureBegin > 0 && pureEnd > pureBegin, 'index.html 缺 v7.7.0 抛物线纯函数块');
 
 function pureFns() {
   const ctx = {};
@@ -221,11 +221,11 @@ test('大道至简：虚线弧 / 拖尾光点 / 落点细环 / 微粒的节点�
   assert.match(html, /\.seat\.prop-hit \.avatar-wrap\{ animation:avatar-shake \.45s ease both; \}/, '头像抖动保留');
 });
 
-test('v7.6.11 版本与 sw 缓存同步', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.6\.11';/);
-  assert.match(html, /class="app-version">v7\.6\.11<\/button>/);
-  assert.match(sw, /const VERSION = 'v7\.6\.11';/);
+test('v7.7.0 版本与 sw 缓存同步', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.7\.0';/);
+  assert.match(html, /class="app-version">v7\.7\.0<\/button>/);
+  assert.match(sw, /const VERSION = 'v7\.7\.0';/);
   assert.match(sw, /const CACHE = 'zjh-' \+ VERSION;/);
-  assert.match(sw, /v7\.6\.11：互动扔道具抛物线升级/);
+  assert.match(sw, /v7\.7\.0：跨年四项锦上添花/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/, '协议版本不动');
 });
