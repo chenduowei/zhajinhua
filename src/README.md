@@ -15,7 +15,7 @@
 | 7 | `06-engine-ai.html` | 游戏引擎（牌型判定沙盒、下注结算、发牌承诺）+ AI 决策 |
 | 8 | `07-render-duel-ui.html` | 渲染层、手牌直比、比牌选人、生涯/战绩、聊天/道具/操作栏 |
 | 9 | `08-network-voice.html` | 联机 P2P、语音、房主转让、全场总结算、设置、事件绑定、初始化 |
-| 10 | `09-components-pwa.html` | PWA/Service Worker 注册更新 |
+| 10 | `09-components-pwa.html` | PWA/Service Worker 注册更新 + 首页版本号点击检查更新 |
 
 ## 改版流程
 

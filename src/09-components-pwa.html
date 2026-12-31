@@ -1,64 +1,201 @@
     <script>
-     
-
-
-
-
-    if((location.protocol === 'http:' || location.protocol === 'https:') && 'serviceWorker' in navigator){
-      window.addEventListener('load', function(){
-        var bar = document.getElementById('sw-update');
-        var btn = document.getElementById('sw-update-btn');
-        var xBtn = document.getElementById('sw-update-x');
-        var dismissed = false;
-        if(xBtn) xBtn.addEventListener('click', function(){ dismissed = true; if(bar) bar.hidden = true; });
-        var waiting = null, reloading = false, deferTimer = null;
-         
-
-
-        function inOnlineGame(){
-          try{
-            var scr = document.getElementById('screen-game');
-            return !!(scr && scr.classList.contains('active') &&
-              typeof Game !== 'undefined' && (Game.mode==='host' || Game.mode==='guest'));
-          }catch(e){ return false; }
-        }
-        function showUpdateBar(worker){
-          if(!worker || !bar) return;
-          waiting = worker;
-          if(inOnlineGame()){
-            bar.hidden = true;
-            if(!deferTimer) deferTimer = setInterval(function(){
-              if(!inOnlineGame()){ clearInterval(deferTimer); deferTimer = null;
-                if(waiting && !dismissed) bar.hidden = false; }
-            }, 3000);
-            return;
-          }
-          if(!dismissed) bar.hidden = false;
-        }
-        function watchInstalling(worker){
-          if(!worker) return;
-          worker.addEventListener('statechange', function(){
-            if(worker.state === 'installed' && navigator.serviceWorker.controller) showUpdateBar(worker);
-          });
-        }
-        navigator.serviceWorker.addEventListener('controllerchange', function(){
-          if(!reloading) return;
-          reloading = false;
-          location.reload();
-        });
-        if(btn) btn.addEventListener('click', function(){
-          if(inOnlineGame()){ bar.hidden = true; showUpdateBar(waiting); return; } 
-          if(waiting){ try{ waiting.postMessage({ type:'SKIP_WAITING' }); }catch(e){ reportErr('sw', e); } }
-          reloading = true;
-          setTimeout(function(){ if(reloading){ reloading = false; location.reload(); } }, 1500);
-        });
-        navigator.serviceWorker.register('./sw.js', { scope:'./', updateViaCache:'none' }).then(function(reg){
-          if(reg.waiting && navigator.serviceWorker.controller) showUpdateBar(reg.waiting);
-          if(reg.installing) watchInstalling(reg.installing);
-          reg.addEventListener('updatefound', function(){ watchInstalling(reg.installing); });
-        }).catch(function(e){ reportErr('sw', e);   });
-      });
+    /* v7.6.2 点击首页版本号检查更新 —— 纯函数（单测从 index.html 抽出在 vm 沙盒真跑） */
+    function parseSwVersion(text){
+      var m = String(text == null ? '' : text).match(/const\s+VERSION\s*=\s*['"]([^'"]+)['"]/);
+      return m ? m[1] : '';
     }
+    function compareAppVersion(a, b){
+      var pa = String(a || '').replace(/^v/i, '').split('.').map(Number);
+      var pb = String(b || '').replace(/^v/i, '').split('.').map(Number);
+      if(pa.length < 3 || pb.length < 3 || pa.some(isNaN) || pb.some(isNaN)) return 0;
+      for(var i = 0; i < 3; i++){ if(pa[i] !== pb[i]) return pa[i] < pb[i] ? -1 : 1; }
+      return 0;
+    }
+    function versionCheckVerdict(localVer, remoteText){
+      var remote = parseSwVersion(remoteText);
+      if(!remote) return 'unknown';
+      return compareAppVersion(remote, localVer) > 0 ? 'newer' : 'same';
+    }
+    function versionCheckMessage(kind, localVer, remoteVer){
+      if(kind === 'checking') return '正在检查更新…';
+      if(kind === 'installing') return '发现新版本，正在下载…';
+      if(kind === 'newer') return '发现新版本 ' + (remoteVer || '') + '，正在更新…';
+      if(kind === 'updating') return '正在更新到新版本…';
+      if(kind === 'same') return '当前已是最新版（' + localVer + '）✓';
+      if(kind === 'local') return '当前已是最新版（' + localVer + '）';
+      if(kind === 'fail') return '检查失败，请检查网络后重试';
+      return '';
+    }
+
+    (function(){
+      var swOk = false, swReg = null, waiting = null, reloading = false, deferTimer = null;
+      var checking = false, dismissed = false, bar = null, barBtn = null, barX = null;
+
+      function inOnlineGame(){
+        try{
+          var scr = document.getElementById('screen-game');
+          return !!(scr && scr.classList.contains('active') &&
+            typeof Game !== 'undefined' && (Game.mode==='host' || Game.mode==='guest'));
+        }catch(e){ return false; }
+      }
+      function showUpdateBar(worker){
+        if(!worker || !bar) return;
+        waiting = worker;
+        if(inOnlineGame()){
+          bar.hidden = true;
+          if(!deferTimer) deferTimer = setInterval(function(){
+            if(!inOnlineGame()){ clearInterval(deferTimer); deferTimer = null;
+              if(waiting && !dismissed) bar.hidden = false; }
+          }, 3000);
+          return;
+        }
+        if(!dismissed) bar.hidden = false;
+      }
+      function watchInstalling(worker){
+        if(!worker) return;
+        worker.addEventListener('statechange', function(){
+          if(worker.state === 'installed' && navigator.serviceWorker.controller) showUpdateBar(worker);
+        });
+      }
+      /* 顶部「刷新更新」与版本号检查发现新 SW 共用同一接管流程：SKIP_WAITING → controllerchange 刷新 */
+      function applyUpdate(){
+        if(inOnlineGame()){ bar.hidden = true; showUpdateBar(waiting); return; }
+        if(waiting){ try{ waiting.postMessage({ type:'SKIP_WAITING' }); }catch(e){ reportErr('sw', e); } }
+        reloading = true;
+        setTimeout(function(){ if(reloading){ reloading = false; location.reload(); } }, 1500);
+      }
+
+      /* ---- v7.6.2 版本号点击检查更新 ---- */
+      function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+      function fetchSwText(){
+        return new Promise(function(resolve, reject){
+          if(typeof fetch !== 'function'){ reject(new Error('fetch unavailable')); return; }
+          var ctl = (typeof AbortController === 'function') ? new AbortController() : null;
+          var timer = setTimeout(function(){ if(ctl){ try{ ctl.abort(); }catch(e){} } }, 5000);
+          var opts = { cache: 'no-store' };
+          if(ctl) opts.signal = ctl.signal;
+          fetch('./sw.js?t=' + Date.now(), opts).then(function(res){
+            clearTimeout(timer);
+            if(!res.ok) throw new Error('sw.js http ' + res.status);
+            return res.text();
+          }).then(resolve, function(err){ clearTimeout(timer); reject(err); });
+        });
+      }
+      function clearAppCaches(){
+        try{
+          if(typeof caches === 'undefined' || !caches.keys) return Promise.resolve();
+          return caches.keys().then(function(keys){
+            return Promise.all(keys.filter(function(k){ return k.indexOf('zjh-') === 0; })
+              .map(function(k){ return caches.delete(k); }));
+          }).catch(function(){});
+        }catch(e){ return Promise.resolve(); }
+      }
+      function waitForInstall(worker){
+        return new Promise(function(resolve){
+          if(!worker) return resolve('none');
+          if(worker.state === 'installed' || worker.state === 'redundant') return resolve(worker.state);
+          var done = false;
+          var timer = setTimeout(function(){ if(!done){ done = true; resolve('timeout'); } }, 12000);
+          worker.addEventListener('statechange', function(){
+            if(done) return;
+            if(worker.state === 'installed' || worker.state === 'redundant'){
+              done = true; clearTimeout(timer); resolve(worker.state);
+            }
+          });
+        });
+      }
+      function activateWaiting(worker){
+        if(!worker) return;
+        waiting = worker;
+        if(inOnlineGame()){ showUpdateBar(worker); return; } /* 联机对局中不打断，交给顶部更新条局后刷新 */
+        toast(versionCheckMessage('updating', APP_VERSION), 2400);
+        applyUpdate();
+      }
+      function finishInstall(worker){
+        toast(versionCheckMessage('installing', APP_VERSION), 2600);
+        return waitForInstall(worker).then(function(state){
+          if(state === 'installed'){
+            if(navigator.serviceWorker.controller){ showUpdateBar(worker); activateWaiting(worker); }
+            else { reloading = true; location.reload(); } /* 首次安装无旧控制者：新 SW 已生效，刷新即新版 */
+          } else if(state === 'redundant' || state === 'timeout'){
+            toast(versionCheckMessage('fail', APP_VERSION), 2600);
+          }
+        });
+      }
+      function runUpdateCheck(){
+        if(swReg && swReg.waiting) return Promise.resolve(activateWaiting(swReg.waiting));
+        if(swReg && swReg.installing) return finishInstall(swReg.installing);
+        return fetchSwText().then(function(text){
+          var remoteVer = parseSwVersion(text);
+          if(!remoteVer) throw new Error('sw.js 版本号无法解析');
+          if(versionCheckVerdict(APP_VERSION, text) === 'same'){
+            toast(versionCheckMessage('same', APP_VERSION, remoteVer), 2200);
+            return null;
+          }
+          toast(versionCheckMessage('newer', APP_VERSION, remoteVer), 2800);
+          var upd = swReg ? Promise.resolve(swReg.update()).catch(function(e){ reportErr('sw', e); }) : Promise.resolve();
+          return upd.then(function(){
+            var tries = 0;
+            function look(){
+              if(swReg && swReg.waiting) return Promise.resolve(activateWaiting(swReg.waiting));
+              if(swReg && swReg.installing) return finishInstall(swReg.installing);
+              if(tries++ < 6) return sleep(250).then(look);
+              /* reg.update() 没拉起新 SW：清掉旧版缓存后刷新兜底 */
+              return clearAppCaches().then(function(){
+                toast(versionCheckMessage('updating', APP_VERSION), 2400);
+                reloading = true;
+                location.reload();
+              });
+            }
+            return look();
+          });
+        });
+      }
+      function checkForUpdates(){
+        if(checking) return;
+        checking = true;
+        toast(versionCheckMessage('checking', APP_VERSION), 1600);
+        if(!swOk){
+          /* 本地单文件（file://）或浏览器不支持 SW：无远端可查，只报当前版本 */
+          setTimeout(function(){
+            toast(versionCheckMessage('local', APP_VERSION), 2200);
+            checking = false;
+          }, 320);
+          return;
+        }
+        runUpdateCheck().catch(function(e){
+          reportErr('sw-check', e);
+          toast(versionCheckMessage('fail', APP_VERSION), 2600);
+        }).then(function(){ checking = false; }, function(){ checking = false; });
+      }
+
+      window.addEventListener('load', function(){
+        var vbtn = document.getElementById('app-version');
+        if(vbtn) vbtn.addEventListener('click', checkForUpdates);
+      });
+
+      if((location.protocol === 'http:' || location.protocol === 'https:') && 'serviceWorker' in navigator){
+        swOk = true;
+        window.addEventListener('load', function(){
+          bar = document.getElementById('sw-update');
+          barBtn = document.getElementById('sw-update-btn');
+          barX = document.getElementById('sw-update-x');
+          if(barX) barX.addEventListener('click', function(){ dismissed = true; if(bar) bar.hidden = true; });
+          navigator.serviceWorker.addEventListener('controllerchange', function(){
+            if(!reloading) return;
+            reloading = false;
+            location.reload();
+          });
+          if(barBtn) barBtn.addEventListener('click', applyUpdate);
+          navigator.serviceWorker.register('./sw.js', { scope:'./', updateViaCache:'none' }).then(function(reg){
+            swReg = reg;
+            if(reg.waiting && navigator.serviceWorker.controller) showUpdateBar(reg.waiting);
+            if(reg.installing) watchInstalling(reg.installing);
+            reg.addEventListener('updatefound', function(){ watchInstalling(reg.installing); });
+          }).catch(function(e){ reportErr('sw', e); });
+        });
+      }
+    })();
     </script>
   </body>
 </html>

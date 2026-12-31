@@ -51,11 +51,11 @@ test('9 抽屉 sheet 毛玻璃：面板半透明 + 背景模糊透出牌桌', ()
   assert.match(html, /backdrop-filter:blur\(8px\) saturate\(1\.15\);/);
 });
 
-test('10 toast 入场弹性过冲 1.02 + 减弱动效关闭 + 版本 v7.6.1 / 协议 v7.2.0', () => {
+test('10 toast 入场弹性过冲 1.02 + 减弱动效关闭 + 版本 v7.6.2 / 协议 v7.2.0', () => {
   assert.match(html, /\.toast-item\{ animation:toast-elastic-in \.34s cubic-bezier\(\.22,1\.32,\.36,1\) backwards; \}/);
   assert.match(html, /68%\{ opacity:1; transform:translateY\(0\) scale\(1\.02\); \}/);
   assert.match(html, /@media \(prefers-reduced-motion: reduce\)\{\s+\.toast-item\{ animation:none !important; \}/);
-  assert.match(html, /const APP_VERSION = 'v7\.6\.1'/);
+  assert.match(html, /const APP_VERSION = 'v7\.6\.2'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
-  assert.match(sw, /const VERSION = 'v7\.6\.1'/);
+  assert.match(sw, /const VERSION = 'v7\.6\.2'/);
 });
