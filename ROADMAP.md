@@ -5,6 +5,7 @@
 ## 📌 现状
 
 - 当前版本为 v7.6.0。线协议 `PROTO_VERSION` 为 v7.2.0，只有协议不兼容时才升协议版，旧版客人握手提示刷新、不混桌。
+- 待合并：PR #113（`feat/six-polish-v760`）v7.6.1 六项打磨（看牌补时间 / 记录抽屉底边 / 单机 AI 接话 / 偷池亮牌 / 连胜标签 / 庄家徽章），版本号暂仍为 v7.6.0，`APP_VERSION` 与 `sw.js` 未升。
 - 单机与联机均已真机打磨定版（2026-12-27 用户确认「这下完美了」）。后续以修真问题为主，不堆功能。
 - 双渠道同版：GitHub Pages 自动发布；腾讯云 CloudBase 国内入口同步同一版本（静态托管覆盖 index.html / sw.js / manifest，图标变更时一并覆盖）。
 
@@ -12,7 +13,7 @@
 
 - 语义化版本：补丁随修随升，小打磨升次版本，大改版升主版本。
 - 每版改动记入 [CHANGELOG.md](CHANGELOG.md)；不发 GitHub Release，标签只留 6 个里程碑（v2.0、v3.12、v4.0、v5.0.0、v6.0.0、v7.0.0），补丁版不打标签。
-- 版本号用 `scripts/bump-version.mjs` 一键同步（14 处）；发布前过质量门：`node scripts/check.mjs` + `node --test tests/*.test.mjs`（422 项检查 + 500 条单测），CI 同步把关。
+- 版本号用 `scripts/bump-version.mjs` 一键同步（14 处）；发布前过质量门：`node scripts/check.mjs` + `node --test tests/*.test.mjs`（421 项检查 + 514 条单测），CI 同步把关。
 
 ## 🎉 已收官（摘要）
 
