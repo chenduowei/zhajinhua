@@ -102,6 +102,15 @@ test('选文案弹层结构：复制主按钮保持一键直拷，旁边 48px �
   assert.doesNotMatch(html, /navigator\.share/);
 });
 
+test('弹层换行与对称：文案项不被 flex 压缩、可正常换行，随机胶囊占满一行居中', () => {
+  // 根因回归：.invite-lines-list 是限高的 column flex，子项默认 flex-shrink:1 会被压回 min-height 46px，
+  // 窄屏换行后的第二行文字溢出圆角卡片；必须 flex:none + white-space:normal，文本列 min-width:0 可断行
+  assert.match(html, /\.invite-line\{\s*flex:none;[^}]*white-space:normal;/);
+  assert.match(html, /\.invite-line-text\{[^}]*min-width:0;[^}]*overflow-wrap:anywhere;/);
+  // 随机胶囊拉满一行并与下方文案卡片同宽居中
+  assert.match(html, /\.invite-random-chip\{\s*display:flex; align-items:center; justify-content:center; gap:6px; width:100%;/);
+});
+
 test('弹层接线：预览/点选/随机/Esc/拖拽关闭与记住选中', () => {
   assert.match(html, /function renderInviteLines\(\)/);
   assert.match(html, /tx\.textContent = invitePreviewText\(raw, room\)/);
