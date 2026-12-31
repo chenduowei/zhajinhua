@@ -226,7 +226,7 @@ test('单机 AI 全弃偷池后偶尔亮牌：大牌更爱亮，其余保持未�
   assert.match(html, /class="sd-label sd-muck">未亮牌</);
 });
 
-// ---------- 5. 连胜 / 偷池标签（v7.6.3 移除微胶囊；v7.6.6 恢复结算条与结算页标签，头像角仍不回归） ----------
+// ---------- 5. 连胜 / 偷池标签（v7.6.3 移除微胶囊；v7.6.7 恢复结算条与结算页标签，头像角仍不回归） ----------
 test('连胜 / 偷池标签：结算条与结算页恢复，头像角微型胶囊保持移除', () => {
   assert.match(html, /stats:\{streak:0, steals:0, blindSteals:0\}/);
   assert.match(html, /if\(view\.wonByFolds\)\{\s+Game\.stats\.steals = \(Game\.stats\.steals \|\| 0\) \+ 1;\s+if\(!me\.seen\) Game\.stats\.blindSteals = \(Game\.stats\.blindSteals \|\| 0\) \+ 1;/);
@@ -260,8 +260,8 @@ test('庄家「庄」徽章恢复原尺寸（v7.6.3 回调 PR #113 的放大）�
   assert.doesNotMatch(html, /\.seat \.plate \.dealer-badge\{ width:17px; height:17px; font-size:10\.5px;/);
 });
 
-test('版本保持 v7.6.6 / 协议 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.6\.6'/);
+test('版本保持 v7.6.7 / 协议 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.6\.7'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
-  assert.match(sw, /const VERSION = 'v7\.6\.6'/);
+  assert.match(sw, /const VERSION = 'v7\.6\.7'/);
 });
