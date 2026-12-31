@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.6.4';
+const VERSION = 'v7.6.5';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -668,8 +668,10 @@ else bad('引擎亮牌资格口径不对');
 if (/function viewCanShowHand\(view\)\{/.test(html) && /return !!view\.wonByFolds;/.test(html))
   ok('客户端亮牌入口走同一口径（viewCanShowHand）');
 else bad('客户端亮牌条件口径不对');
-const showBtnConds = (html.match(/\$\('#(?:rs|modal)-show'\);[\s\S]{0,80}?\.hidden = !viewCanShowHand\(view\);/g) || []).length;
-if (showBtnConds === 2) ok('结算条与结算弹窗的亮牌钮都走 viewCanShowHand（2 处）');
+const showBtnConds =
+  (html.match(/\$\('#modal-show'\);\s*if\(showBtn\) showBtn\.hidden = !viewCanShowHand\(view\);/g) || []).length +
+  (html.match(/const revealHtml = \(isMeSeat && viewCanShowHand\(view\)\)/g) || []).length;
+if (showBtnConds === 2) ok('手牌原位亮牌钮与结算弹窗亮牌钮都走 viewCanShowHand（2 处）');
 else bad(`亮牌钮还有硬编码条件（应有 2 处走 viewCanShowHand，实际 ${showBtnConds} 处）`);
 if (/if\(!canShowHand\(E, seat\)\) return;/.test(html) && /if\(!canShowHand\(E, Game\.myIdx\)\) return;/.test(html))
   ok('房主中转与本端置标记都走 canShowHand（客人 / 单机同一口径）');

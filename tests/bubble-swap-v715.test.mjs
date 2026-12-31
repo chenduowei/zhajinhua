@@ -74,7 +74,7 @@ test('手机结算条与桌面同内容绝不截断：extra 全端显示、文�
   assert.match(block, /@media \(max-width:640px\)\{\s*\.result-strip \.rs-text\{ font-size:clamp\(10\.5px,3\.2vw,12\.5px\); \}/);
   assert.match(block, /@media \(max-width:340px\)\{\s*\.result-strip \.rs-text\{ font-size:10px; \}/);
   // v7.4.17 文案只含局数/我的净额（全端同一 rs-extra）
-  assert.match(html, /rs-extra">第 \$\{view\.handId\} 局/);
+  assert.match(html, /rs-extra"><span class="rs-round">第 \$\{view\.handId\} 局<\/span>/);
 });
 
 test('决胜后底池不变小且常显（v7.1.6）：金光收束定格，不淡出不消失', () => {
