@@ -1161,14 +1161,6 @@ button, [role="button"], .pcard, .pcard .face, .pcard .back, .seat, .seat .plate
         position:fixed; z-index:175; pointer-events:none; font-size:27px; line-height:1;
         filter:drop-shadow(0 4px 6px rgba(0,0,0,.4)); will-change:transform,opacity;
       }
-      /* v7.6.10 道具抛物线：虚线轨迹 SVG 覆盖层 + 拖尾光点 + 落点细环/微粒（均在道具层 36 之下，不挡点击） */
-      .prop-arc{ position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:35; overflow:visible; }
-      .prop-trail{ position:fixed; width:6px; height:6px; border-radius:50%; pointer-events:none; z-index:35; opacity:0;
-        background:radial-gradient(circle, rgba(246,227,174,.82) 0%, rgba(246,227,174,0) 72%); }
-      .prop-ring{ position:fixed; width:42px; height:42px; border-radius:50%; pointer-events:none; z-index:35;
-        border:1.5px solid rgba(246,227,174,.72); box-shadow:0 0 10px rgba(246,227,174,.28); }
-      .prop-particle{ position:fixed; border-radius:50%; pointer-events:none; z-index:35; opacity:0;
-        box-shadow:0 0 5px rgba(246,227,174,.35); }
       .emoji-sep{ flex:none; width:1px; align-self:stretch; margin:6px 2px; background:rgba(255,255,255,.18); }
       .emoji-btn.prop-btn{ border-color:rgba(232,193,90,.45); background:rgba(232,193,90,.10); }
 
@@ -1212,8 +1204,7 @@ button, [role="button"], .pcard, .pcard .face, .pcard .back, .seat, .seat .plate
       .vchip.listen-only{ color:var(--gold-bright); border-color:var(--gold-border-hi); }
 
 @media (prefers-reduced-motion: reduce){
-        .seat.win-bounce,.seat.fold-slump,.seat.prop-hit,.gold-flash.go{ animation:none !important; }
-        .prop-arc,.prop-trail,.prop-ring,.prop-particle{ display:none !important; }}
+        .seat.win-bounce,.seat.fold-slump,.seat.prop-hit,.gold-flash.go{ animation:none !important; }}
 
 @media (max-width:640px){
         #screen-home,#screen-lobby{
@@ -4550,7 +4541,6 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       .particle,.gold-dust,.gold-float{ z-index:34; }
       .gold-flash{ z-index:34; }
       .prop-fly{ z-index:36; }
-      .prop-arc,.prop-trail,.prop-ring,.prop-particle{ z-index:35; }
       .swap-ghost{ z-index:36; }
       .actionbar{ z-index:55; }
       .topbar{ z-index:60; }

@@ -1,5 +1,5 @@
-/* 炸金花 · 轻量 Service Worker（v7.6.10）
- * v7.6.10：互动扔道具抛物线升级（真二次贝塞尔拱弧 + 香槟金虚线轨迹 + 拖尾光点 + 落点细环与微粒，头像中心锚点）+ 刷新缓存。
+/* 炸金花 · 轻量 Service Worker（v7.6.11）
+ * v7.6.11：互动扔道具抛物线升级 · 大道至简（保留头像中心锚点 + 二次贝塞尔弧线，920ms 稍放慢；去掉虚线轨迹 / 拖尾光点 / 落点细环微粒）+ 刷新缓存。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
  * 双击本地单文件（file://）时根本不会走到这里——单文件离线玩法零影响。
@@ -18,7 +18,7 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.6.10';
+const VERSION = 'v7.6.11';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./index.html', './manifest.webmanifest', './icon-180-v3.png', './icon-192-v3.png', './icon-512-v3.png', './icon-maskable-512-v3.png'];
 

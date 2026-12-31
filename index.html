@@ -1179,14 +1179,6 @@ button, [role="button"], .pcard, .pcard .face, .pcard .back, .seat, .seat .plate
         position:fixed; z-index:175; pointer-events:none; font-size:27px; line-height:1;
         filter:drop-shadow(0 4px 6px rgba(0,0,0,.4)); will-change:transform,opacity;
       }
-      /* v7.6.10 道具抛物线：虚线轨迹 SVG 覆盖层 + 拖尾光点 + 落点细环/微粒（均在道具层 36 之下，不挡点击） */
-      .prop-arc{ position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:35; overflow:visible; }
-      .prop-trail{ position:fixed; width:6px; height:6px; border-radius:50%; pointer-events:none; z-index:35; opacity:0;
-        background:radial-gradient(circle, rgba(246,227,174,.82) 0%, rgba(246,227,174,0) 72%); }
-      .prop-ring{ position:fixed; width:42px; height:42px; border-radius:50%; pointer-events:none; z-index:35;
-        border:1.5px solid rgba(246,227,174,.72); box-shadow:0 0 10px rgba(246,227,174,.28); }
-      .prop-particle{ position:fixed; border-radius:50%; pointer-events:none; z-index:35; opacity:0;
-        box-shadow:0 0 5px rgba(246,227,174,.35); }
       .emoji-sep{ flex:none; width:1px; align-self:stretch; margin:6px 2px; background:rgba(255,255,255,.18); }
       .emoji-btn.prop-btn{ border-color:rgba(232,193,90,.45); background:rgba(232,193,90,.10); }
 
@@ -1230,8 +1222,7 @@ button, [role="button"], .pcard, .pcard .face, .pcard .back, .seat, .seat .plate
       .vchip.listen-only{ color:var(--gold-bright); border-color:var(--gold-border-hi); }
 
 @media (prefers-reduced-motion: reduce){
-        .seat.win-bounce,.seat.fold-slump,.seat.prop-hit,.gold-flash.go{ animation:none !important; }
-        .prop-arc,.prop-trail,.prop-ring,.prop-particle{ display:none !important; }}
+        .seat.win-bounce,.seat.fold-slump,.seat.prop-hit,.gold-flash.go{ animation:none !important; }}
 
 @media (max-width:640px){
         #screen-home,#screen-lobby{
@@ -4568,7 +4559,6 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       .particle,.gold-dust,.gold-float{ z-index:34; }
       .gold-flash{ z-index:34; }
       .prop-fly{ z-index:36; }
-      .prop-arc,.prop-trail,.prop-ring,.prop-particle{ z-index:35; }
       .swap-ghost{ z-index:36; }
       .actionbar{ z-index:55; }
       .topbar{ z-index:60; }
@@ -6636,7 +6626,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
             </div></div></div>
         </div>
         </div>
-        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.6.10</button>
+        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.6.11</button>
       </div>
     </section>
 
@@ -6980,7 +6970,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
     const ENGINE_PHASE = Object.freeze({ IDLE:'idle', PLAYING:'playing', ENDED:'ended' });
      
      
-    const APP_VERSION = 'v7.6.10';
+    const APP_VERSION = 'v7.6.11';
      
 
 
@@ -11728,7 +11718,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       closeEmojiPanel(); 
       if(Game.view) renderGame(Game.view);
     }
-    /* v7.6.10 道具抛物线（单测从这里整段抽取纯函数，锚点标记勿删） */
+    /* v7.6.11 道具抛物线（单测从这里整段抽取纯函数，锚点标记勿删） */
     function propAnchorCenter(seatEl){
       if(!seatEl) return null;
       const av = seatEl.querySelector ? (seatEl.querySelector('.avatar-wrap') || seatEl.querySelector('.plate')) : null;
@@ -11746,47 +11736,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       const u = 1 - t;
       return { x: u*u*sx + 2*u*t*cx + t*t*tx, y: u*u*sy + 2*u*t*cy + t*t*ty };
     }
-    const PROP_FX_COLORS = {
-      egg: ['#f6e7c8', '#e8c56a'],
-      flower: ['#f4a7c3', '#e57aa0'],
-      kiss: ['#e0566a', '#c93a4f']
-    };
-    /* v7.6.10 抛物线纯函数结束 */
-    function spawnPropLandFx(kind, x, y, cs){
-      const k = cs || 1;
-      /* 落点 1：一圈香槟金细环扩散，约 380ms 淡出 */
-      const ring = document.createElement('span');
-      ring.className = 'prop-ring';
-      ring.style.left = (x - 21) + 'px'; ring.style.top = (y - 21) + 'px';
-      document.body.appendChild(ring);
-      const rm = Math.round(380 * k);
-      const ra = ring.animate([
-        { transform:'scale(.4)', opacity:.85 },
-        { transform:'scale(1.65)', opacity:0 }
-      ], { duration:rm, easing:'cubic-bezier(.22,.6,.3,1)' });
-      ra.onfinish = ()=> ring.remove();
-      setTimeout(()=> ring.remove(), rm + 300);
-      /* 落点 2：5–6 颗道具同色系微粒轻散（360–440ms），播完自清 */
-      const cols = PROP_FX_COLORS[kind] || PROP_FX_COLORS.egg;
-      const count = 6;
-      for(let i = 0; i < count; i++){
-        const dot = document.createElement('span');
-        dot.className = 'prop-particle';
-        const size = i % 2 ? 4 : 3;
-        dot.style.cssText = `left:${(x - size/2).toFixed(1)}px; top:${(y - size/2).toFixed(1)}px; width:${size}px; height:${size}px; background:${cols[i % cols.length]};`;
-        document.body.appendChild(dot);
-        const ang = (Math.PI * 2 * i / count) + (i % 2 ? 0.35 : -0.25);
-        const dist = 18 + (i % 3) * 5;
-        const px = Math.cos(ang) * dist, py = Math.sin(ang) * dist;
-        const ms = Math.round((360 + (i % 3) * 30) * k);
-        const pa = dot.animate([
-          { transform:'translate(0,0) scale(1)', opacity:.9 },
-          { transform:`translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) scale(.5)`, opacity:0 }
-        ], { duration:ms, easing:'cubic-bezier(.2,.7,.3,1)' });
-        pa.onfinish = ()=> dot.remove();
-        setTimeout(()=> dot.remove(), ms + 300);
-      }
-    }
+    /* v7.6.11 抛物线纯函数结束 */
     function flyProp(fromSeat, toSeat, kind){
       const def = PROPS[kind]; if(!def) return;
       const targetEl = document.querySelector(`.seat[data-seat="${toSeat}"]`);
@@ -11804,53 +11754,11 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         if(el2){ el2.classList.remove('prop-hit'); void el2.offsetWidth; el2.classList.add('prop-hit'); }
         showEmojiBubble(toSeat, def.emoji);
         AudioFX.propHit(kind, AudioFX.seatPan(toSeat));
-        if(cs <= 0) return; /* 减弱动效：不画细环与微粒 */
-        const lp = propAnchorCenter(el2) || { x:tx, y:ty };
-        spawnPropLandFx(kind, lp.x, lp.y, cs);
       };
       if(cs <= 0){ land(); return; }
-      const dur = Math.round(800 * cs); /* v7.6.10 680ms → 800ms */
+      const dur = Math.round(920 * cs); /* v7.6.11 大道至简：800 → 920ms，稍放慢看清弧线 */
       const arc = propArcCtrl(sx, sy, tx, ty);
-      /* 1) 香槟金虚线抛物线 SVG 覆盖层（z-index 35，在道具层 36 之下），快淡入、随落点化开并自清 */
-      let arcEl = null;
-      if(document.createElementNS){
-        arcEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        arcEl.setAttribute('class', 'prop-arc');
-        arcEl.setAttribute('aria-hidden', 'true');
-        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        path.setAttribute('d', `M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${arc.cx.toFixed(1)} ${arc.cy.toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}`);
-        path.setAttribute('fill', 'none');
-        path.setAttribute('stroke', 'rgba(246,227,174,.45)');
-        path.setAttribute('stroke-width', '1.5');
-        path.setAttribute('stroke-dasharray', '4 6');
-        path.setAttribute('stroke-linecap', 'round');
-        arcEl.appendChild(path);
-        document.body.appendChild(arcEl);
-        const aa = arcEl.animate([
-          { opacity:0 },
-          { opacity:1, offset:.10 },
-          { opacity:.85, offset:.72 },
-          { opacity:0 }
-        ], { duration:dur, easing:'ease-out', fill:'forwards' });
-        aa.onfinish = ()=> arcEl.remove();
-        setTimeout(()=> arcEl.remove(), dur + 400);
-      }
-      /* 2) 4–5 颗香槟金拖尾光点沿飞行进度渐显渐隐，落定自清 */
-      [0.22, 0.38, 0.54, 0.70, 0.85].forEach(tt=>{
-        const pt = propArcPoint(sx, sy, arc.cx, arc.cy, tx, ty, tt);
-        const dot = document.createElement('span');
-        dot.className = 'prop-trail';
-        dot.style.left = (pt.x - 3).toFixed(1) + 'px'; dot.style.top = (pt.y - 3).toFixed(1) + 'px';
-        document.body.appendChild(dot);
-        const da = dot.animate([
-          { opacity:0, transform:'scale(.5)' },
-          { opacity:.85, transform:'scale(1)', offset:.18 },
-          { opacity:0, transform:'scale(.45)' }
-        ], { duration:460, delay:Math.round(dur * tt), easing:'ease-out', fill:'both' });
-        da.onfinish = ()=> dot.remove();
-        setTimeout(()=> dot.remove(), dur + 900);
-      });
-      /* 3) 道具本体：15 个采样关键帧（含 t=0.5 拱顶）走同一条二次贝塞尔，微缩放弹跳 + 顺投掷方向旋转 */
+      /* 道具本体：15 个采样关键帧（含 t=0.5 拱顶）走同一条二次贝塞尔，顺投掷方向旋转 + 轻微缩放弹跳 */
       const el = document.createElement('span');
       el.className = 'prop-fly'; el.textContent = def.emoji;
       el.style.left = (sx - 14) + 'px'; el.style.top = (sy - 14) + 'px';
@@ -11861,16 +11769,15 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       for(let i = 0; i <= N; i++){
         const tt = i / N;
         const pt = propArcPoint(sx, sy, arc.cx, arc.cy, tx, ty, tt);
-        const sc = tt <= 0.5 ? 0.9 + 0.6 * tt : 1.2 - 0.48 * (tt - 0.5); /* 0.9 → 1.2 → 0.96 */
+        const sc = tt <= 0.5 ? 0.95 + 0.4 * tt : 1.15 - 0.42 * (tt - 0.5); /* 0.95 → 1.15 → 0.94 */
         frames.push({
           transform: `translate(${(pt.x - sx).toFixed(1)}px, ${(pt.y - sy).toFixed(1)}px) rotate(${(dir * 320 * tt).toFixed(1)}deg) scale(${sc.toFixed(3)})`,
-          opacity: tt >= 0.94 ? 0.95 : 1,
           offset: tt
         });
       }
       let landed = false;
       const finish = ()=>{ if(landed) return; landed = true; el.remove(); land(); };
-      const fly = el.animate(frames, { duration:dur, easing:'linear' });
+      const fly = el.animate(frames, { duration:dur, easing:'cubic-bezier(.22,.65,.28,1)' });
       fly.onfinish = finish;
       setTimeout(finish, dur + 700); /* 动画被打断（切页/重渲染）也保证落点与清理 */
     }
