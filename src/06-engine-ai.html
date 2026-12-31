@@ -485,8 +485,20 @@
       if(act.type==='look'){
         if(p.seen) return '已经看过牌了';
         p.seen = true; p.lastAction='看牌';
+        /* v7.6.1 看牌补时间：真人轮到行动时看牌，剩余不足 12 秒则补到 12 秒，
+           上限为当前回合时长（单机与联机房主端共用同一口径；看牌每手仅一次，不会无限拖延） */
+        if(!p.isAI && E.turn===actorIdx){
+          const now = Date.now();
+          const leftMs = (E.turnDeadline || 0) - now;
+          const bumpSecs = (typeof PEEK_BUMP_SECS === 'number') ? PEEK_BUMP_SECS : 12;
+          if(leftMs < bumpSecs*1000){
+            const cap = Math.min(bumpSecs, E.turnSecs || bumpSecs);
+            E.turnDeadline = now + cap*1000;
+            E.lastEvent = {type:'look', player:actorIdx, bumped:cap};
+          }
+        }
         engLog(E, `${p.name} 看牌`);
-        E.lastEvent = {type:'look', player:actorIdx};
+        if(!E.lastEvent) E.lastEvent = {type:'look', player:actorIdx};
         return null; 
       }
       if(act.type==='fold'){
