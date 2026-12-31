@@ -8,7 +8,7 @@ test('生涯全模式记账：不再限单机，观战不记', () => {
   const ended = html.slice(html.indexOf('function onHandEnded(view, silent)'), html.indexOf('function presentResult(view)'));
   assert.doesNotMatch(ended, /Game\.mode==='single'/);
   assert.match(ended, /const handNet = handNetOf\(me\);/);
-  assert.match(ended, /Career\.record\(iWin, handNet\);/);
+  assert.match(ended, /Career\.record\(iWin, handNet, \{ leopard: isLeopardHand\(me\) \}\);/);
 });
 
 test('首页战绩恒读生涯，不切本场口径', () => {
@@ -32,7 +32,7 @@ test('换座克隆冻结手牌尺寸：逐牌写死计算宽与重叠距', () =>
   assert.match(html, /d\.style\.marginLeft = cs\.marginLeft;/);
 });
 
-test('版本与协议：APP v7.6.11，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.6\.11'/);
+test('版本与协议：APP v7.7.0，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.7\.0'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

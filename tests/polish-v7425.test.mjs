@@ -33,7 +33,7 @@ test('桌面 7-8 人三件套收紧保呼吸；版本协议同步', () => {
   assert.match(html, /@media \(min-width:1024px\)\{\s*\.table\[data-seats="7"\] \.seat,\.table\[data-seats="8"\] \.seat\{\s*height:132px; margin-top:-66px; --bet-bottom:46px; \}/);
   assert.match(html, /\.table\[data-seats="8"\] \.seat\.me\{\s*height:150px; margin-top:-75px; --bet-bottom:48px; \}/);
   assert.match(html, /@media \(min-width:1600px\)\{\s*\.table\[data-seats="7"\] \.seat,\.table\[data-seats="8"\] \.seat\{\s*height:140px; margin-top:-70px; --bet-bottom:49px; \}/);
-  assert.match(html, /const APP_VERSION = 'v7\.6\.11'/);
-  assert.match(sw, /const VERSION = 'v7\.6\.11'/);
+  assert.match(html, /const APP_VERSION = 'v7\.7\.0'/);
+  assert.match(sw, /const VERSION = 'v7\.7\.0'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

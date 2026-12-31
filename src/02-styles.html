@@ -737,6 +737,12 @@
       .stat-hero b{ display:block; font-size:30px; font-weight:900; color:var(--gold-bright); line-height:1.05; font-variant-numeric:tabular-nums; }
       .stat-hero b.pos{ color:var(--success); } .stat-hero b.neg{ color:var(--danger); }
       .stat-hero span{ font-size:var(--fs-12); color:var(--ink-dim); }
+      /* v7.7.0 本地高光战绩：首页「我的战绩」里一行克制三栏（单局最高 / 豹子 / 最长连胜） */
+      .career-hl{ display:grid; grid-template-columns:1fr 1fr 1fr; margin-top:8px; background:rgba(0,0,0,.24); border:1px solid rgba(255,255,255,.08); border-radius:var(--r-tile); padding:7px 4px; }
+      .career-hl .chl-item{ display:flex; flex-direction:column; align-items:center; gap:1px; border-left:1px solid rgba(255,255,255,.07); min-width:0; }
+      .career-hl .chl-item:first-child{ border-left:0; }
+      .career-hl .chl-item b{ font-size:var(--fs-14); color:var(--champagne); font-weight:800; font-variant-numeric:tabular-nums; line-height:1.1; white-space:nowrap; }
+      .career-hl .chl-item span{ font-size:10px; color:var(--ink-dim); letter-spacing:.06em; white-space:nowrap; }
       .seat.me .pcard{ transition:transform var(--dur-fast) var(--ease-io); }
        
 @media (hover:hover){
@@ -3932,9 +3938,22 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         35%{ filter:brightness(1.16) saturate(1.05) drop-shadow(0 0 12px rgba(255,217,122,.35)); }
         100%{ filter:brightness(1) saturate(1); }
       }
+      /* v7.7.0 底池蓄势呼吸：大额加注 / 比牌揭晓前 1 秒，香槟金轻脉动一次，揭晓即收（只在蓄势时出现，平时安静） */
+      .table-center.pot-anticipate .pot-amount{ animation:pot-anticipate 1s var(--ease-io) both; }
+      .table-center.pot-anticipate .pot-chips{ animation:pot-chips-anticipate 1s var(--ease-io) both; }
+      @keyframes pot-anticipate{
+        0%{ transform:scale(1); filter:brightness(1); }
+        55%{ transform:scale(1.055); filter:brightness(1.12) drop-shadow(0 0 14px rgba(246,227,174,.45)); }
+        100%{ transform:scale(1); filter:brightness(1); }
+      }
+      @keyframes pot-chips-anticipate{
+        0%,100%{ transform:translateY(0); filter:drop-shadow(0 3px 5px rgba(0,0,0,.35)); }
+        55%{ transform:translateY(-2px); filter:drop-shadow(0 3px 8px rgba(0,0,0,.35)) drop-shadow(0 0 10px rgba(246,227,174,.35)); }
+      }
 
 @media (prefers-reduced-motion: reduce){
-        .pot-amount,.pot-chips,.table-center.settled .pot-chips{ transition:none !important; }}
+        .pot-amount,.pot-chips,.table-center.settled .pot-chips{ transition:none !important; }
+        .table-center.pot-anticipate .pot-amount,.table-center.pot-anticipate .pot-chips{ animation:none !important; }}
        
       #summary-copy.copied{ filter:brightness(1.08); }
 
