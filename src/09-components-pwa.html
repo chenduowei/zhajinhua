@@ -1,5 +1,5 @@
     <script>
-    /* v7.6.2 点击首页版本号检查更新 —— 纯函数（单测从 index.html 抽出在 vm 沙盒真跑） */
+    /* v7.6.2 点击首页版本号检查更新 —— 纯函数（单测从 index.html 抽出在 vm 沙盒真跑）；v7.6.4 与刷新更新合一 */
     function parseSwVersion(text){
       var m = String(text == null ? '' : text).match(/const\s+VERSION\s*=\s*['"]([^'"]+)['"]/);
       return m ? m[1] : '';
@@ -16,20 +16,23 @@
       if(!remote) return 'unknown';
       return compareAppVersion(remote, localVer) > 0 ? 'newer' : 'same';
     }
+    /* v7.6.4 版本号按钮同时承担「检查更新」与「发现新版」两件事：所有文案集中在这里，克制、有人味儿 */
     function versionCheckMessage(kind, localVer, remoteVer){
-      if(kind === 'checking') return '正在检查更新…';
-      if(kind === 'installing') return '发现新版本，正在下载…';
-      if(kind === 'newer') return '发现新版本 ' + (remoteVer || '') + '，正在更新…';
-      if(kind === 'updating') return '正在更新到新版本…';
-      if(kind === 'same') return '当前已是最新版（' + localVer + '）✓';
-      if(kind === 'local') return '当前已是最新版（' + localVer + '）';
-      if(kind === 'fail') return '检查失败，请检查网络后重试';
+      if(kind === 'idle') return localVer || '';
+      if(kind === 'checking') return '正在检查…';
+      if(kind === 'installing') return '正在下载新版…';
+      if(kind === 'newer') return '发现新版 ' + (remoteVer || '') + ' · 正在更新…';
+      if(kind === 'updating') return '正在换新…';
+      if(kind === 'ready') return '发现新版' + (remoteVer ? ' ' + remoteVer : '') + ' · 点此更新';
+      if(kind === 'same' || kind === 'local') return '已是最新 ' + localVer + ' ✓';
+      if(kind === 'fail') return '网络开小差了，点我重试';
       return '';
     }
 
     (function(){
       var swOk = false, swReg = null, waiting = null, reloading = false, deferTimer = null;
       var checking = false, dismissed = false, bar = null, barBtn = null, barX = null;
+      var vbtn = null, vKind = 'idle', vTimer = null, pendingVer = '';
 
       function inOnlineGame(){
         try{
@@ -38,9 +41,32 @@
             typeof Game !== 'undefined' && (Game.mode==='host' || Game.mode==='guest'));
         }catch(e){ return false; }
       }
-      function showUpdateBar(worker){
+      /* v7.6.4 首页底部版本号的原位状态：idle / checking / same / newer / installing / updating / ready / fail */
+      function setVersionState(kind, remoteVer){
+        if(!vbtn) return;
+        if(vTimer){ clearTimeout(vTimer); vTimer = null; }
+        vKind = kind || 'idle';
+        if(remoteVer !== undefined && remoteVer !== null && remoteVer !== '') pendingVer = remoteVer;
+        vbtn.textContent = versionCheckMessage(vKind, APP_VERSION, pendingVer);
+        var cls = 'app-version';
+        if(vKind === 'checking') cls += ' is-checking';
+        else if(vKind === 'same' || vKind === 'local') cls += ' is-fresh';
+        else if(vKind === 'newer' || vKind === 'installing' || vKind === 'updating') cls += ' is-updating';
+        else if(vKind === 'ready') cls += ' is-update-ready';
+        else if(vKind === 'fail') cls += ' is-error';
+        vbtn.className = cls;
+        if(vKind === 'same' || vKind === 'local' || vKind === 'fail'){
+          vTimer = setTimeout(function(){ vTimer = null; setVersionState('idle'); }, vKind === 'fail' ? 2800 : 2000);
+        }
+      }
+      function showUpdateBar(worker, ver){
         if(!worker || !bar) return;
         waiting = worker;
+        if(ver) pendingVer = ver;
+        /* 用户主动点检查触发的更新（newer/installing/updating）不抢状态；后台静默就绪则在首页版本号上呼吸提示 */
+        if(vbtn && !dismissed && vKind !== 'newer' && vKind !== 'installing' && vKind !== 'updating'){
+          setVersionState('ready', pendingVer);
+        }
         if(inOnlineGame()){
           bar.hidden = true;
           if(!deferTimer) deferTimer = setInterval(function(){
@@ -57,15 +83,16 @@
           if(worker.state === 'installed' && navigator.serviceWorker.controller) showUpdateBar(worker);
         });
       }
-      /* 顶部「刷新更新」与版本号检查发现新 SW 共用同一接管流程：SKIP_WAITING → controllerchange 刷新 */
+      /* 顶部「点此更新」与版本号检查发现新 SW 共用同一接管流程：SKIP_WAITING → controllerchange 刷新 */
       function applyUpdate(){
         if(inOnlineGame()){ bar.hidden = true; showUpdateBar(waiting); return; }
+        setVersionState('updating');
         if(waiting){ try{ waiting.postMessage({ type:'SKIP_WAITING' }); }catch(e){ reportErr('sw', e); } }
         reloading = true;
         setTimeout(function(){ if(reloading){ reloading = false; location.reload(); } }, 1500);
       }
 
-      /* ---- v7.6.2 版本号点击检查更新 ---- */
+      /* ---- v7.6.2 版本号点击检查更新（v7.6.4 与刷新更新合一） ---- */
       function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
       function fetchSwText(){
         return new Promise(function(resolve, reject){
@@ -108,17 +135,17 @@
         if(!worker) return;
         waiting = worker;
         if(inOnlineGame()){ showUpdateBar(worker); return; } /* 联机对局中不打断，交给顶部更新条局后刷新 */
-        toast(versionCheckMessage('updating', APP_VERSION), 2400);
+        setVersionState('updating');
         applyUpdate();
       }
       function finishInstall(worker){
-        toast(versionCheckMessage('installing', APP_VERSION), 2600);
+        setVersionState('installing');
         return waitForInstall(worker).then(function(state){
           if(state === 'installed'){
-            if(navigator.serviceWorker.controller){ showUpdateBar(worker); activateWaiting(worker); }
+            if(navigator.serviceWorker.controller){ showUpdateBar(worker, pendingVer); activateWaiting(worker); }
             else { reloading = true; location.reload(); } /* 首次安装无旧控制者：新 SW 已生效，刷新即新版 */
           } else if(state === 'redundant' || state === 'timeout'){
-            toast(versionCheckMessage('fail', APP_VERSION), 2600);
+            setVersionState('fail');
           }
         });
       }
@@ -129,10 +156,11 @@
           var remoteVer = parseSwVersion(text);
           if(!remoteVer) throw new Error('sw.js 版本号无法解析');
           if(versionCheckVerdict(APP_VERSION, text) === 'same'){
-            toast(versionCheckMessage('same', APP_VERSION, remoteVer), 2200);
+            setVersionState('same');
             return null;
           }
-          toast(versionCheckMessage('newer', APP_VERSION, remoteVer), 2800);
+          pendingVer = remoteVer;
+          setVersionState('newer', remoteVer);
           var upd = swReg ? Promise.resolve(swReg.update()).catch(function(e){ reportErr('sw', e); }) : Promise.resolve();
           return upd.then(function(){
             var tries = 0;
@@ -142,7 +170,7 @@
               if(tries++ < 6) return sleep(250).then(look);
               /* reg.update() 没拉起新 SW：清掉旧版缓存后刷新兜底 */
               return clearAppCaches().then(function(){
-                toast(versionCheckMessage('updating', APP_VERSION), 2400);
+                setVersionState('updating');
                 reloading = true;
                 location.reload();
               });
@@ -154,24 +182,25 @@
       function checkForUpdates(){
         if(checking) return;
         checking = true;
-        toast(versionCheckMessage('checking', APP_VERSION), 1600);
+        setVersionState('checking');
         if(!swOk){
           /* 本地单文件（file://）或浏览器不支持 SW：无远端可查，只报当前版本 */
           setTimeout(function(){
-            toast(versionCheckMessage('local', APP_VERSION), 2200);
+            setVersionState('local');
             checking = false;
           }, 320);
           return;
         }
         runUpdateCheck().catch(function(e){
           reportErr('sw-check', e);
-          toast(versionCheckMessage('fail', APP_VERSION), 2600);
+          setVersionState('fail');
         }).then(function(){ checking = false; }, function(){ checking = false; });
       }
 
       window.addEventListener('load', function(){
-        var vbtn = document.getElementById('app-version');
+        vbtn = document.getElementById('app-version');
         if(vbtn) vbtn.addEventListener('click', checkForUpdates);
+        if(vbtn) setVersionState('idle');
       });
 
       if((location.protocol === 'http:' || location.protocol === 'https:') && 'serviceWorker' in navigator){
@@ -180,7 +209,7 @@
           bar = document.getElementById('sw-update');
           barBtn = document.getElementById('sw-update-btn');
           barX = document.getElementById('sw-update-x');
-          if(barX) barX.addEventListener('click', function(){ dismissed = true; if(bar) bar.hidden = true; });
+          if(barX) barX.addEventListener('click', function(){ dismissed = true; if(bar) bar.hidden = true; if(vbtn && vKind === 'ready') setVersionState('idle'); });
           navigator.serviceWorker.addEventListener('controllerchange', function(){
             if(!reloading) return;
             reloading = false;

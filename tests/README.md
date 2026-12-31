@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **92 个文件 / 539 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **93 个文件 / 546 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 421 项静态检查
-node --test tests/*.test.mjs     # 539 条单测
+node --test tests/*.test.mjs     # 546 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -85,7 +85,7 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | 文件 | 用例 | 覆盖内容 |
 | --- | ---: | --- |
 | [`icon-v743.test.mjs`](icon-v743.test.mjs) | 4 | v7.4.3 主屏幕透明底图标 -v3、manifest 与 sw 缓存清单同步、图形包围盒居中量测 |
-| [`version-check-v762.test.mjs`](version-check-v762.test.mjs) | 15 | v7.6.2 首页版本号点击检查更新：版本解析/比较/文案、按钮可访问性与 ≥44px 热区、vm 沙盒真跑同版/新版/waiting/安装中/断网/连点锁/file:///清缓存兜底、三处同版 |
+| [`version-check-v762.test.mjs`](version-check-v762.test.mjs) | 17 | v7.6.2/7.6.4 首页版本号检查更新并与刷新更新合一：版本解析/比较/新文案、按钮可访问性/状态点微环/≥44px 热区、vm 沙盒真跑同版/新版/waiting/后台 update-ready/关闭提示/断网/连点锁/file:///清缓存兜底、首页浮动条隐藏、三处同版 |
 
 ## 六、互动与战绩（含比牌呈现、动效、结算条）
 
@@ -130,7 +130,7 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 
 ## 跨域文件速查
 
-- **PWA 与更新**：`reliability-v696.test.mjs`（SW 安装不自动 skipWaiting、只认 SKIP_WAITING）、`standalone-v744.test.mjs`（主屏幕安全区）、`polish-v737.test.mjs`（更新条重设计）、`version-check-v762.test.mjs`（首页版本号点击检查更新、v7.6.2 缓存刷新）。SW 本体的缓存清单与断言同时在 `scripts/check.mjs` 里守。
+- **PWA 与更新**：`reliability-v696.test.mjs`（SW 安装不自动 skipWaiting、只认 SKIP_WAITING）、`standalone-v744.test.mjs`（主屏幕安全区）、`polish-v737.test.mjs`（更新条重设计）、`version-check-v762.test.mjs`（首页版本号与刷新更新合一、状态文案与 vm 真跑）。SW 本体的缓存清单与断言同时在 `scripts/check.mjs` 里守。
 - **AI**：`ai-structural.test.mjs` 专测决策结构；`rebuy-summary.test.mjs` 里有 AI 缺钱只回补码/弃牌与不空转，`game-protocol.test.mjs` 覆盖 AI 回合推进与合法性。
 - **安全与防作弊**：`malicious-guest.test.mjs`、`blind-privacy.test.mjs`、`commit-reveal.test.mjs`；`reliability-v696.test.mjs` 覆盖客人身份 token 与 TURN 凭证最小化。
 - **协议与联机**：`game-protocol.test.mjs`、`room-features-v720.test.mjs` 之外，换座动画几何在 `seat-swap-anim-v723` / `swap-rotate-v726` / `swap-rotate-all-v727` / `swap-simple-v729`，换座战绩在 `swap-stats-v738`。
@@ -148,4 +148,5 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | [`polish-v7435.test.mjs`](polish-v7435.test.mjs) | 8 | v7.4.35 质感十条：吊灯感/玻璃高光/沉1px/金圈/压暗/齿纹/暗纹/金属金/毛玻璃/弹性 |
 | [`polish-v7436.test.mjs`](polish-v7436.test.mjs) | 5 | v7.4.36 毛玻璃流畅修复：遮罩撤模糊/blur8/滑动归零落定才上；聊天/记录抽屉毛玻璃通透度微调 |
 | [`six-polish-v760.test.mjs`](six-polish-v760.test.mjs) | 10 | v7.6.1 六项打磨：看牌补时间/记录抽屉底边留白渐隐/单机 AI 接话/单机偷池亮牌/连胜与偷池小标签/庄家徽章放大 |
-| [`minimal-v763.test.mjs`](minimal-v763.test.mjs) | 4 | v7.6.3 大道至简三项精简：移除连胜/偷池微胶囊、手机端结算条隐藏余筹、庄家徽章恢复原尺寸、版本 v7.6.3 同步 |
+| [`minimal-v763.test.mjs`](minimal-v763.test.mjs) | 4 | v7.6.3 大道至简（v7.6.4 精修后）：头像角连胜胶囊仍移除、恢复结算条/结算页连胜偷池标签、手机端结算条隐藏余筹、庄家徽章原尺寸、版本 v7.6.4 同步 |
+| [`craft-v764.test.mjs`](craft-v764.test.mjs) | 5 | v7.6.4 精修：`resultStripBadges` vm 真跑、结算页偷池徽章与分隔线、手机结算条小标签收紧、手机手牌与已下注药丸呼吸间距、版本与 sw 说明 |

@@ -13,7 +13,7 @@
       spectators:{}, spectating:false, preHandChips:null, hostGoneAt:0, lastJoinCode:'', modalRevealHand:0, restoredNotice:false,
       hostOpened:false, lobbyParked:false, lobbyCount:0,
       cmpArm:null, duelKey:'', cmpRecords:[], lastDuelRec:null, pendingResult:null, duelPotHold:null, potCollectUntil:0, potSettleTimer:null, duelStripTimer:null, duel:null, aiTimer:null, tickTimer:null, rafTimer:null,
-      stats:{streak:0},
+      stats:{streak:0, steals:0, blindSteals:0},
       countedHand:0,
       prevMySeen:false, myRevealAnim:null, lastHandRendered:0, pendingFly:null, dealSoundUntil:0, prevPot:0, lastTickSec:-1,
       lastLogStr:null, lastViewSig:null, lastPotChipsPot:null, lastRoundKey:null,
@@ -2007,7 +2007,15 @@
 
       const iWin = winnerSeatsOf(view).includes(view.you);
       if(me && me.inHand){
-        if(iWin){ Game.stats.streak++; if(!outcomeHold(view)) Haptics.play('win'); } else Game.stats.streak = 0;
+        if(iWin){
+          Game.stats.streak++;
+          /* v7.6.1 本地会话战绩：全弃偷池计数（闷牌偷池另计） */
+          if(view.wonByFolds){
+            Game.stats.steals = (Game.stats.steals || 0) + 1;
+            if(!me.seen) Game.stats.blindSteals = (Game.stats.blindSteals || 0) + 1;
+          }
+          if(!outcomeHold(view)) Haptics.play('win');
+        } else Game.stats.streak = 0;
         
         
         if(me.inHand){
@@ -2105,6 +2113,18 @@
       const strip = $('#result-strip'); if(strip) strip.hidden = true;
       Game.resultStripHand = 0;
     }
+    /* v7.6.1 结算条上的连胜/偷池小标签（赢家名仍不进结算条，由顶部药丸常驻） */
+    function resultStripBadges(view){
+      const who = view.winner;
+      const stkRaw = who === view.you
+        ? Math.max(Game.stats.streak||0, (Game.streakMap && Game.streakMap[who])||0)
+        : ((Game.streakMap && Game.streakMap[who])||0);
+      const streakRs = (who >= 0 && view.phase === 'ended' && stkRaw >= 2)
+        ? `<span class="rs-streak">${icon('flame','sm')}${stkRaw} 连胜</span>` : '';
+      const stealRs = (who === view.you && view.wonByFolds && (Game.stats.steals||0) >= 1)
+        ? `<span class="rs-steal">偷池 ×${Game.stats.steals}</span>` : '';
+      return streakRs + stealRs;
+    }
     function showResultStrip(view){
       clearTimeout(Game.resultTimer); Game.resultTimer = null;
       if(!view) return;
@@ -2122,7 +2142,8 @@
        
 
       const remainRs = meRs && view.you >= 0 ? `<span class="rs-remain"> · 余 ${fmtChips(meRs.chips)}</span>` : '';
-      $('#rs-text').innerHTML = `<span class="rs-extra">第 ${view.handId} 局${myNetRs != null ? ' · 你 ' + (myNetRs>0?'+':(myNetRs<0?'−':'')) + fmtChips(Math.abs(myNetRs)) : ''}${remainRs}</span>`;
+      const badgesRs = resultStripBadges(view);
+      $('#rs-text').innerHTML = `<span class="rs-extra">第 ${view.handId} 局${myNetRs != null ? ' · 你 ' + (myNetRs>0?'+':(myNetRs<0?'−':'')) + fmtChips(Math.abs(myNetRs)) : ''}${remainRs}</span>${badgesRs}`;
       const showBtn = $('#rs-show');
       if(showBtn) showBtn.hidden = !viewCanShowHand(view);
        
@@ -2211,7 +2232,8 @@
         hlEl.classList.remove('hl-low','hl-mid','hl-high');
         if(hl) hlEl.classList.add(handLabelTier(w.handLabel));
         hlEl.innerHTML = (hl ? `<span class="hand-name">${esc(hl)}</span>` : '')
-          + (iWin && s0.streak>=2 ? `<span class="result-streak">${icon('flame','sm')}${s0.streak} 连胜</span>` : '');
+          + (iWin && s0.streak>=2 ? `<span class="result-streak">${icon('flame','sm')}${s0.streak} 连胜</span>` : '')
+          + (iWin && (s0.steals||0)>=1 ? `<span class="result-streak result-steal">偷池 ×${s0.steals}</span>` : '');
       }
        
 

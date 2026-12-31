@@ -226,16 +226,21 @@ test('单机 AI 全弃偷池后偶尔亮牌：大牌更爱亮，其余保持未�
   assert.match(html, /class="sd-label sd-muck">未亮牌</);
 });
 
-// ---------- 5. 连胜 / 偷池微胶囊（v7.6.3 大道至简移除） ----------
-test('连胜 / 偷池微胶囊已移除：头像角与结算条不再出小标签，连胜累计保留', () => {
-  assert.match(html, /stats:\{streak:0\}/);
-  assert.doesNotMatch(html, /steals|blindSteals/);
-  assert.match(html, /if\(iWin\)\{ Game\.stats\.streak\+\+; if\(!outcomeHold\(view\)\) Haptics\.play\('win'\); \} else Game\.stats\.streak = 0;/);
+// ---------- 5. 连胜 / 偷池标签（v7.6.3 移除微胶囊；v7.6.4 恢复结算条与结算页标签，头像角仍不回归） ----------
+test('连胜 / 偷池标签：结算条与结算页恢复，头像角微型胶囊保持移除', () => {
+  assert.match(html, /stats:\{streak:0, steals:0, blindSteals:0\}/);
+  assert.match(html, /if\(view\.wonByFolds\)\{\s+Game\.stats\.steals = \(Game\.stats\.steals \|\| 0\) \+ 1;\s+if\(!me\.seen\) Game\.stats\.blindSteals = \(Game\.stats\.blindSteals \|\| 0\) \+ 1;/);
+  assert.match(html, /if\(iWin\)\{ Game\.stats\.streak\+\+;|if\(iWin\)\{\s+Game\.stats\.streak\+\+;/);
+  // 头像角微型胶囊保持移除
   assert.doesNotMatch(html, /streak-badge/);
-  assert.doesNotMatch(html, /rs-streak|rs-steal/);
-  assert.doesNotMatch(html, /result-steal/);
-  assert.doesNotMatch(html, /resultStripBadges/);
-  // 结算页既有「连胜」胶囊（v7.6.1 之前就有）保留
+  assert.doesNotMatch(html, /连胜×\$\{sn\}/);
+  // 结算条与结算页标签恢复
+  assert.match(html, /function resultStripBadges\(view\)\{/);
+  assert.match(html, /class="rs-streak"/);
+  assert.match(html, /class="rs-steal"/);
+  assert.match(html, /class="result-streak result-steal">偷池 ×\$\{s0\.steals\}/);
+  assert.match(html, /\.result-strip \.rs-streak\{ color:#ffb35c;/);
+  // 结算页既有「连胜」胶囊（v7.6.1 之前就有）保持
   assert.match(html, /iWin && s0\.streak>=2 \? `<span class="result-streak">\$\{icon\('flame','sm'\)\}\$\{s0\.streak\} 连胜<\/span>`/);
 });
 
@@ -255,8 +260,8 @@ test('庄家「庄」徽章恢复原尺寸（v7.6.3 回调 PR #113 的放大）�
   assert.doesNotMatch(html, /\.seat \.plate \.dealer-badge\{ width:17px; height:17px; font-size:10\.5px;/);
 });
 
-test('版本保持 v7.6.3 / 协议 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.6\.3'/);
+test('版本保持 v7.6.4 / 协议 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.6\.4'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
-  assert.match(sw, /const VERSION = 'v7\.6\.3'/);
+  assert.match(sw, /const VERSION = 'v7\.6\.4'/);
 });
