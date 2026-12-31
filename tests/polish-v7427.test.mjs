@@ -38,7 +38,7 @@ test('回房胶囊顶级重设计：活点+房号金字+实心回去，无图标
   assert.match(html, /\.room-card \.rc-go\{[^}]*linear-gradient\(160deg,#f6e3ae,#d9a441\)/);
 });
 test('版本同步，协议不变', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.6\.10'/);
-  assert.match(sw, /const VERSION = 'v7\.6\.10'/);
+  assert.match(html, /const APP_VERSION = 'v7\.6\.11'/);
+  assert.match(sw, /const VERSION = 'v7\.6\.11'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
