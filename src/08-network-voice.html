@@ -3362,24 +3362,25 @@
 
 
     const INVITE_LINES = [
-      '🃏 炸金花开桌了！房号 {code}，底注 {ante}，点链接直接入座，手快有手慢无 👉 {url}',
-      '三张牌定乾坤，就差你了！房号 {code}，底注 {ante} 👉 {url}',
-      '🂡 牌已洗好，座位给你留着。房号 {code}，点开就进桌 👉 {url}',
-      '今晚的牌桌缺个主角，房号 {code}，底注 {ante}，来战 👉 {url}',
-      '闷牌还是看牌，你说了算。炸金花房号 {code} 👉 {url}',
-      '🍵 茶已备好，就等你摸牌。房号 {code}，底注 {ante} 👉 {url}',
+      '🃏 炸金花开桌了！房号 {code}，底注 {ante}，点链接直接入座 👉 {url}',
+      '三张牌定乾坤。房号 {code}，底注 {ante} 👉 {url}',
+      '🂡 牌已洗好，座位给你留着。房号 {code}，底注 {ante}，点开就进桌 👉 {url}',
+      '今晚的牌桌缺个主角。房号 {code}，底注 {ante}，来战 👉 {url}',
+      '闷牌还是看牌，你说了算。房号 {code}，底注 {ante} 👉 {url}',
       '牌桌已摆好，缺一位江湖故人。房号 {code}，底注 {ante} 👉 {url}',
-      '别潜水了，上桌摸三张。房号 {code} 👉 {url}',
+      '别潜水了，上桌摸三张。房号 {code}，底注 {ante} 👉 {url}',
       '今晚不聊工作，只聊牌面。房号 {code}，底注 {ante} 👉 {url}',
-      '座位给你擦亮了，就等你入座。房号 {code} 👉 {url}',
       '三张牌，一桌江湖。房号 {code}，底注 {ante} 👉 {url}',
-      '运气这事，得上桌才知道。房号 {code} 👉 {url}',
-      '豹子在向你招手，进不进随你。房号 {code}，底注 {ante} 👉 {url}',
-      '闷到底还是见好就收，进来再说。房号 {code} 👉 {url}',
+      '运气这事，得上桌才知道。房号 {code}，底注 {ante} 👉 {url}',
+      '豹子在向你招手。房号 {code}，底注 {ante} 👉 {url}',
+      '闷到底还是见好就收。房号 {code}，底注 {ante} 👉 {url}',
       '朋友局不拼钱，拼演技。房号 {code}，底注 {ante} 👉 {url}',
-      '牌已切好，故事还没开始。房号 {code} 👉 {url}',
-      '差你一个，热闹就齐了。房号 {code}，底注 {ante} 👉 {url}',
-      '点开链接，今晚的快乐有着落了。房号 {code} 👉 {url}'
+      '牌已切好，故事还没开始。房号 {code}，底注 {ante} 👉 {url}',
+      '刚才有人说自己从来不诈唬，你来鉴定一下？房号 {code}，底注 {ante} 👉 {url}',
+      '别怕，2-3-5 也能砍豹子。房号 {code}，底注 {ante} 👉 {url}',
+      '不注册不下载，点开就是影帝片场。房号 {code}，底注 {ante} 👉 {url}',
+      '想玩就入座，想吃瓜也能观战。房号 {code}，底注 {ante} 👉 {url}',
+      '点开链接，今晚的快乐有着落了。房号 {code}，底注 {ante} 👉 {url}'
     ];
     function inviteCopyText(room, url, pick){
       const code = (room && room.code) || '';
@@ -3391,6 +3392,26 @@
       if(url) text = text.replace('{url}', url);
       else text = text.replace(' 👉 {url}', '，打开游戏页面输入房号就能进桌');
           return text;
+    }
+    function invitePreviewText(raw, room){
+      const code = (room && room.code) || '';
+      const ante = (room && room.ante != null) ? room.ante : 10;
+      return String(raw || '').replace('{code}', code).replace('{ante}', ante).replace(' 👉 {url}', '').trim();
+    }
+    function inviteRandomIndex(n, avoid, rnd){
+      if(!(n > 0)) return 0;
+      let r = (typeof rnd === 'number' && isFinite(rnd)) ? rnd : Math.random();
+      r = r - Math.floor(r);
+      let i = Math.floor(r * n);
+      if(i >= n) i = n - 1;
+      if(n > 1 && i === avoid) i = (i + 1) % n;
+      return i;
+    }
+    function invitePickArg(chosen, rnd){
+      const n = INVITE_LINES.length;
+      if(typeof chosen === 'number' && isFinite(chosen) && Math.floor(chosen) === chosen && chosen >= 0 && chosen < n) return chosen;
+      const r = (typeof rnd === 'number' && isFinite(rnd)) ? rnd : Math.random();
+      return r - Math.floor(r);
     }
      
      
@@ -3988,6 +4009,8 @@
     document.addEventListener('keydown', e=>{
       if(e.key !== 'Escape') return;
       if(['#summary-mask','#history-mask','#subpage-mask'].some(sel=>{ const m = $(sel); return m && m.classList.contains('open'); })) return;
+      const ilm = $('#invite-lines-mask');
+      if(ilm && ilm.classList.contains('open')){ closeInviteLinesSheet(); return; }
       const jm = $('#join-mask');
       if(jm && jm.classList.contains('open')){ closeJoinSheet(); return; }
       const cm = $('#create-mask');
@@ -4101,7 +4124,8 @@
     }
     initSheetDrag('#more-mask', closeMore);
     initSheetDrag('#join-mask', ()=>closeJoinSheet());
-    initSheetDrag('#create-mask', ()=>closeCreateSheet()); 
+    initSheetDrag('#create-mask', ()=>closeCreateSheet());
+    initSheetDrag('#invite-lines-mask', ()=>closeInviteLinesSheet()); 
      
 
 
@@ -4319,15 +4343,83 @@
     }
      
 
+    let invitePickedIdx = -1;
+    function inviteRoomNow(){
+      return { code: Game.code, ante:(Game.settings && Game.settings.ante) || 10 };
+    }
+    function renderInviteLines(){
+      const list = $('#invite-lines-list'); if(!list) return;
+      const room = inviteRoomNow();
+      list.textContent = '';
+      INVITE_LINES.forEach((raw, i)=>{
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'invite-line' + (i === invitePickedIdx ? ' picked' : '');
+        b.setAttribute('data-idx', String(i));
+        if(i === invitePickedIdx) b.setAttribute('aria-current', 'true');
+        const tx = document.createElement('span');
+        tx.className = 'invite-line-text';
+        tx.textContent = invitePreviewText(raw, room);
+        b.appendChild(tx);
+        if(i === invitePickedIdx){
+          const mk = document.createElement('span');
+          mk.className = 'invite-line-mark'; mk.setAttribute('aria-hidden', 'true'); mk.textContent = '✓';
+          b.appendChild(mk);
+        }
+        b.addEventListener('click', ()=>{ pickInviteLine(i); });
+        list.appendChild(b);
+      });
+      if(invitePickedIdx >= 0){
+        const cur = list.querySelector('.invite-line.picked');
+        if(cur && cur.scrollIntoView){ try{ cur.scrollIntoView({ block:'nearest' }); }catch(e){} }
+      }
+    }
+    function openInviteLinesSheet(){
+      const mm = $('#invite-lines-mask'); if(!mm) return;
+      renderInviteLines();
+      openSheetMask(mm);
+      const ob = $('#btn-invite-lines'); if(ob) ob.setAttribute('aria-expanded', 'true');
+      AudioFX.click();
+    }
+    function closeInviteLinesSheet(instant){
+      const mm = $('#invite-lines-mask'); if(!mm) return;
+      const ob = $('#btn-invite-lines'); if(ob) ob.setAttribute('aria-expanded', 'false');
+      closeSheetMask(mm, instant);
+    }
+    async function copyInviteWords(pick){
+      const room = inviteRoomNow();
+      const link = inviteLinkFor(Game.code, location);
+      const ok = await copyText(inviteCopyText(room, link, pick));
+      if(ok){ Haptics.play('copy'); setCopyDone(); toast('邀请文案已复制'); }
+      else toast('复制失败，请手动告诉朋友房号：' + Game.code);
+      return ok;
+    }
+    async function pickInviteLine(i){
+      if(!(i >= 0 && i < INVITE_LINES.length)) return;
+      if(await copyInviteWords(i)){ invitePickedIdx = i; closeInviteLinesSheet(); }
+    }
+    async function pickRandomInviteLine(){
+      const i = inviteRandomIndex(INVITE_LINES.length, invitePickedIdx, Math.random());
+      if(await copyInviteWords(i)){ invitePickedIdx = -1; closeInviteLinesSheet(); }
+    }
+
     const copyInviteBtn = $('#btn-copy-invite');
     if(copyInviteBtn) copyInviteBtn.addEventListener('click', async ()=>{
       const code = Game.code;
       const link = inviteLinkFor(code, location);
       const room = { code, ante:(Game.settings && Game.settings.ante) || 10 };
+      const chosen = (invitePickedIdx >= 0 && invitePickedIdx < INVITE_LINES.length) ? invitePickedIdx : -1;
+      if(chosen >= 0){ await copyInviteWords(chosen); return; }
       const ok = await copyText(inviteCopyText(room, link, Math.random()));
-      if(ok){ Haptics.play('copy'); setCopyDone(); } 
+      if(ok){ Haptics.play('copy'); setCopyDone(); toast('邀请文案已复制'); }
       else toast('复制失败，请手动告诉朋友房号：' + code);
     });
+    const inviteLinesBtn = $('#btn-invite-lines');
+    if(inviteLinesBtn) inviteLinesBtn.addEventListener('click', openInviteLinesSheet);
+    const inviteRandomBtn = $('#btn-invite-random');
+    if(inviteRandomBtn) inviteRandomBtn.addEventListener('click', pickRandomInviteLine);
+    const inviteLinesMask = $('#invite-lines-mask');
+    if(inviteLinesMask) inviteLinesMask.addEventListener('click', e=>{ if(e.target === inviteLinesMask) closeInviteLinesSheet(); });
      
     const toggleSound = ()=>{ setSound(!AudioFX.enabled); if(AudioFX.enabled) AudioFX.click(); refreshSettingsSummary(); };
     $('#btn-sound').addEventListener('click', toggleSound);

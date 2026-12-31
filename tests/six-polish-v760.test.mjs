@@ -260,8 +260,8 @@ test('庄家「庄」徽章略放大到 17–18px / 10.5–11px，桌面与手�
   assert.doesNotMatch(html, /\.seat \.plate \.dealer-badge\{ width:14px; height:14px; font-size:9px;/);
 });
 
-test('版本保持 v7.6.0 / 协议 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.6\.0'/);
+test('版本保持 v7.6.1 / 协议 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.6\.1'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
-  assert.match(sw, /const VERSION = 'v7\.6\.0'/);
+  assert.match(sw, /const VERSION = 'v7\.6\.1'/);
 });

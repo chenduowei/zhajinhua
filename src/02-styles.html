@@ -3119,10 +3119,53 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
 @media (min-width:641px){ .code-tile{ width:64px; height:80px; font-size:2.6rem; }}
       .invite-params{ margin:13px 0 0; font-size:var(--fs-13); color:var(--ink-dim); letter-spacing:.05em; }
       .invite-params .ic{ vertical-align:-3px; }
-      .invite-copy{ margin-top:14px; }
+      .invite-copy-row{ display:flex; align-items:stretch; gap:8px; margin-top:14px; }
+      .invite-copy-row .invite-copy{ margin-top:0; flex:1 1 auto; min-width:0; width:auto; }
+      .invite-more-btn{
+        flex:none; width:48px; min-width:48px; padding:0; border-radius:16px;
+        display:inline-flex; align-items:center; justify-content:center;
+        border:1px solid var(--gold-border-hi); color:var(--gold-bright);
+        background:linear-gradient(180deg, rgba(246,227,174,.16), rgba(0,0,0,.30) 55%, rgba(0,0,0,.40));
+        box-shadow:inset 0 1px 0 rgba(255,252,240,.16), 0 4px 12px rgba(0,0,0,.32);
+        transition:transform var(--dur-xfast) var(--ease-io), filter var(--dur-fast) var(--ease-io);
+      }
+      .invite-more-btn .ic{ width:20px; height:20px; vertical-align:0; }
+      .invite-more-btn:hover{ filter:brightness(1.12); }
+      .invite-more-btn:active{ transform:translateY(1px) scale(.97); }
       .invite-copy.copied{
         background:linear-gradient(180deg,#2e9e63,#1c7a4a); color:#fff; border-color:rgba(255,255,255,.35);
       }
+      #invite-lines-mask .modal.sheet{ padding:20px 16px calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+      .invite-lines-sheet .room-head{ align-items:center; }
+      .invite-random-chip{
+        display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:.35rem .95rem;
+        margin:0 0 10px; border-radius:var(--r-pill);
+        border:1px dashed var(--gold-border-hi); background:rgba(246,227,174,.08);
+        color:var(--gold-bright); font-weight:800; font-size:var(--fs-14); letter-spacing:.04em;
+        transition:transform var(--dur-xfast) var(--ease-io), background-color var(--dur-fast) var(--ease-io);
+      }
+      .invite-random-chip:active{ transform:scale(.97); background:rgba(246,227,174,.16); }
+      .invite-lines-list{
+        display:flex; flex-direction:column; gap:8px;
+        max-height:min(58dvh, 460px); overflow-y:auto; -webkit-overflow-scrolling:touch;
+        overscroll-behavior:contain; padding:1px 1px 2px;
+      }
+      .invite-line{
+        display:flex; align-items:flex-start; gap:8px; width:100%; min-height:46px;
+        padding:11px 12px; border-radius:14px; text-align:left;
+        border:1px solid rgba(255,255,255,.10); background:rgba(255,252,240,.045); color:var(--ink);
+        font-size:var(--fs-14); font-weight:600; line-height:1.5; letter-spacing:.01em;
+        transition:background-color .2s var(--ease-io), transform .18s var(--ease-io);
+      }
+      .invite-line:active{ transform:scale(.985); background:rgba(246,227,174,.12); }
+      .invite-line.picked{
+        border-color:var(--gold-border-hi);
+        background:linear-gradient(180deg, rgba(246,227,174,.15), rgba(246,227,174,.04));
+        box-shadow:inset 0 1px 0 rgba(255,252,240,.12);
+      }
+      .invite-line-text{ flex:1 1 auto; min-width:0; overflow-wrap:anywhere; }
+      .invite-line-mark{ flex:none; color:var(--gold-bright); font-weight:900; font-size:var(--fs-14); line-height:1.5; }
+      @media (hover:hover){ .invite-line:hover{ background:rgba(255,252,240,.08); } .invite-random-chip:hover{ background:rgba(246,227,174,.14); } }
       .invite-state{
         margin:12px 0 0; display:flex; align-items:center; justify-content:center; gap:8px;
         font-size:var(--fs-13); color:var(--ink-dim);
@@ -3247,7 +3290,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         .invite-card{ margin-top:10px; padding:14px 14px 12px; }
         .code-tile{ width:52px; height:62px; font-size:2rem; }
         .invite-params{ margin-top:9px; }
-        .invite-copy{ margin-top:10px; }
+        .invite-copy-row{ margin-top:10px; }
         .invite-state{ margin-top:9px; }
         .lobby-note{ margin-top:8px; font-size:12.5px; }
         .seat-grid{ margin-top:10px; }
@@ -5448,7 +5491,8 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         .code-tiles{ gap:7px; }
         .code-tile{ width:44px; height:50px; font-size:1.55rem; border-radius:11px; }
         .invite-params{ margin-top:6px; font-size:12px; }
-        .invite-copy{ margin-top:8px; min-height:44px; }
+        .invite-copy-row{ margin-top:8px; }
+        .invite-copy{ min-height:44px; }
         .invite-state{ margin-top:6px; font-size:12px; }
         .lobby-note{ margin-top:6px; font-size:11.5px; line-height:1.4; }
         .lobby-wrap .seat-grid{ margin-top:8px; }
@@ -5798,7 +5842,8 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       .code-tiles{ gap:10px; }
       .code-tile{ width:56px; height:68px; border-radius:14px; font-size:2.2rem; }
       .invite-params{ margin:12px 0 0; font-size:13px; }
-      .invite-copy{ margin-top:14px; min-height:52px; }
+      .invite-copy-row{ margin-top:14px; }
+      .invite-copy{ min-height:52px; }
       .invite-state{ margin:12px 0 0; font-size:13px; }
       .lobby-note{ margin:12px 2px 0; font-size:12.5px; line-height:1.6; }
       .lobby-seats-head{
@@ -5863,7 +5908,8 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       #screen-lobby .invite-card{ padding:12px 14px; }
       #screen-lobby .code-tile{ width:50px; height:58px; font-size:2rem; }
       #screen-lobby .invite-params{ margin-top:8px; }
-      #screen-lobby .invite-copy{ margin-top:10px; min-height:44px; }
+      #screen-lobby .invite-copy-row{ margin-top:10px; }
+      #screen-lobby .invite-copy{ min-height:44px; }
       #screen-lobby .invite-state{ margin-top:8px; }
       #screen-lobby .lobby-note{ margin-top:8px; }
       #screen-lobby .lobby-seats-head{ margin:12px 2px 0; }
@@ -5899,7 +5945,8 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         #screen-lobby .invite-card{ padding:10px 12px; }
         #screen-lobby .code-tile{ width:42px; height:46px; font-size:1.5rem; }
         #screen-lobby .invite-params{ margin-top:5px; font-size:12px; }
-        #screen-lobby .invite-copy{ margin-top:7px; min-height:40px; }
+        #screen-lobby .invite-copy-row{ margin-top:7px; }
+        #screen-lobby .invite-copy{ min-height:40px; }
         #screen-lobby .invite-state{ margin-top:5px; font-size:12px; }
         #screen-lobby .lobby-note{ margin-top:6px; font-size:12px; line-height:1.45; }
         #screen-lobby .lobby-seats-head{ margin-top:8px; }
@@ -5912,7 +5959,8 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         #screen-lobby .invite-card{ padding:8px 12px; }
         #screen-lobby .code-tile{ width:40px; height:36px; font-size:1.3rem; }
         #screen-lobby .invite-params{ margin-top:4px; }
-        #screen-lobby .invite-copy{ margin-top:6px; min-height:36px; }
+        #screen-lobby .invite-copy-row{ margin-top:6px; }
+        #screen-lobby .invite-copy{ min-height:36px; }
         #screen-lobby .invite-state{ margin-top:4px; }
         #screen-lobby .lobby-note{ display:none; }
         #screen-lobby .lobby-seats-head{ margin-top:6px; }
@@ -5983,7 +6031,8 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       #screen-lobby .invite-card{ padding:10px 14px; }
       #screen-lobby .code-tile{ width:48px; height:50px; font-size:1.85rem; }
       #screen-lobby .invite-params{ margin-top:6px; }
-      #screen-lobby .invite-copy{ margin-top:8px; min-height:42px; }
+      #screen-lobby .invite-copy-row{ margin-top:8px; }
+      #screen-lobby .invite-copy{ min-height:42px; }
       #screen-lobby .invite-state{ margin-top:6px; }
       #screen-lobby .lobby-note{ margin-top:6px; }
       #screen-lobby .lobby-seats-head{ margin:10px 2px 0; }
