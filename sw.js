@@ -1,5 +1,5 @@
-/* 炸金花 · 轻量 Service Worker（v7.6.7）
- * v7.6.7：全场景手牌与「已下注」药丸间距统一 ~9.2px（竖屏各宽高档、横屏、7-8 人桌、平板、桌面，本人与他家同节奏）+ 刷新缓存。
+/* 炸金花 · 轻量 Service Worker（v7.6.8）
+ * v7.6.8：全场景座位两段间距统一——手牌 ↔ 已下注药丸 6.2px、已下注药丸 ↔ 名牌胶囊 4.4px（本人/他家、5-6/7-8 人、竖屏/横屏/平板/桌面同一公式）+ 刷新缓存。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
  * 双击本地单文件（file://）时根本不会走到这里——单文件离线玩法零影响。
@@ -18,7 +18,7 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.6.7';
+const VERSION = 'v7.6.8';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./index.html', './manifest.webmanifest', './icon-180-v3.png', './icon-192-v3.png', './icon-512-v3.png', './icon-maskable-512-v3.png'];
 

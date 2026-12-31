@@ -123,8 +123,8 @@ test('菜单图标查重：仅入座/牌背同 i-cards 一对，其余互不重�
     assert.match(html, new RegExp(`<symbol id="${id}" viewBox="0 0 24 24">`));
 });
 
-test('版本与协议：APP v7.6.7，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.6\.7'/);
+test('版本与协议：APP v7.6.8，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.6\.8'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
 

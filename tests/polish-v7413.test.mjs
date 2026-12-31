@@ -21,7 +21,7 @@ test('决胜比牌谁胜顶部判定常驻，迟到也补', () => {
   assert.match(html, /if\(ci\.at && Date\.now\(\) - ci\.at > 8000\)\{ showVerdictPill\(verdictPillHTML\(data\), data\.final, key\); return; \}/);
   assert.match(html, /hideCompareBannerForNewHand\(\)\{\s*\n\s*hideDuelVisuals\(true\); hideDuelStrip\(\);\s*\n\s*clearVerdictPill\(\);/);
 });
-test('版本与协议：APP v7.6.7，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.6\.7'/);
+test('版本与协议：APP v7.6.8，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.6\.8'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

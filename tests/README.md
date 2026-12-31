@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **96 个文件 / 560 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **96 个文件 / 561 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 421 项静态检查
-node --test tests/*.test.mjs     # 560 条单测
+node --test tests/*.test.mjs     # 561 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -152,4 +152,4 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | [`craft-v764.test.mjs`](craft-v764.test.mjs) | 5 | v7.6.4 精修：`resultStripBadges` vm 真跑、结算页偷池徽章与分隔线、手机结算条小标签收紧、手机手牌与已下注药丸呼吸间距、版本与 sw 说明 |
 | [`polish-v765.test.mjs`](polish-v765.test.mjs) | 7 | v7.6.5 亮牌钮移至看牌原位（同位置同形状，结算条去 #rs-show）、本人 .seat.me 竖屏间距（v7.6.6 起同样 +6px）、结算条三区单行专业重设计（毛玻璃 / 净额色阶 / 发丝徽章 / 主次按钮 / 320-390 收紧） |
 | [`polish-v766.test.mjs`](polish-v766.test.mjs) | 3 | v7.6.6 竖屏本人手牌与「已下注」药丸间距与全桌同节奏：`.seat.me` 向上长高 6px（126/-66、120/-63，7-8 人同口径）、底边锚点不动、375×667 与 390×844 全桌间距同为 9.4 / 9.2px、版本与 sw 同步 |
-| [`polish-v767.test.mjs`](polish-v767.test.mjs) | 4 | v7.6.7 全场景手牌—已下注药丸间距统一 ~9.2px：竖屏三档宽 × 两档高、7-8 人桌、横屏手机、窄横屏窗、平板竖屏、桌面 641/1024/1280/1600 与 7-8 人桌面档，本人与他家全部对齐；底边锚点不变；版本与 sw 同步 |
+| [`polish-v767.test.mjs`](polish-v767.test.mjs) | 5 | v7.6.8（随块重写）：全场景座位两段间距公式化统一——手牌 ↔ 已下注药丸 6.2px、已下注药丸 ↔ 名牌胶囊 4.4px；15 个媒体块 44 组变量逐档验算、底边锚点（--seat-anchor）不变、关键视口实算、版本与 sw 同步 |
