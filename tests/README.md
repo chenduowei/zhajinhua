@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **90 个文件 / 519 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **91 个文件 / 535 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 421 项静态检查
-node --test tests/*.test.mjs     # 519 条单测
+node --test tests/*.test.mjs     # 535 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -85,6 +85,7 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | 文件 | 用例 | 覆盖内容 |
 | --- | ---: | --- |
 | [`icon-v743.test.mjs`](icon-v743.test.mjs) | 4 | v7.4.3 主屏幕透明底图标 -v3、manifest 与 sw 缓存清单同步、图形包围盒居中量测 |
+| [`version-check-v762.test.mjs`](version-check-v762.test.mjs) | 15 | v7.6.2 首页版本号点击检查更新：版本解析/比较/文案、按钮可访问性与 ≥44px 热区、vm 沙盒真跑同版/新版/waiting/安装中/断网/连点锁/file:///清缓存兜底、三处同版 |
 
 ## 六、互动与战绩（含比牌呈现、动效、结算条）
 
@@ -129,7 +130,7 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 
 ## 跨域文件速查
 
-- **PWA 与更新**：`reliability-v696.test.mjs`（SW 安装不自动 skipWaiting、只认 SKIP_WAITING）、`standalone-v744.test.mjs`（主屏幕安全区）、`polish-v737.test.mjs`（更新条重设计）。SW 本体的缓存清单与断言同时在 `scripts/check.mjs` 里守。
+- **PWA 与更新**：`reliability-v696.test.mjs`（SW 安装不自动 skipWaiting、只认 SKIP_WAITING）、`standalone-v744.test.mjs`（主屏幕安全区）、`polish-v737.test.mjs`（更新条重设计）、`version-check-v762.test.mjs`（首页版本号点击检查更新、v7.6.2 缓存刷新）。SW 本体的缓存清单与断言同时在 `scripts/check.mjs` 里守。
 - **AI**：`ai-structural.test.mjs` 专测决策结构；`rebuy-summary.test.mjs` 里有 AI 缺钱只回补码/弃牌与不空转，`game-protocol.test.mjs` 覆盖 AI 回合推进与合法性。
 - **安全与防作弊**：`malicious-guest.test.mjs`、`blind-privacy.test.mjs`、`commit-reveal.test.mjs`；`reliability-v696.test.mjs` 覆盖客人身份 token 与 TURN 凭证最小化。
 - **协议与联机**：`game-protocol.test.mjs`、`room-features-v720.test.mjs` 之外，换座动画几何在 `seat-swap-anim-v723` / `swap-rotate-v726` / `swap-rotate-all-v727` / `swap-simple-v729`，换座战绩在 `swap-stats-v738`。

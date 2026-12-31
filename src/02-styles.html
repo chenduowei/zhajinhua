@@ -167,7 +167,14 @@
       .seg button .ic{ width:14px; height:14px; }
       #lobby-settings{ text-align:left; margin-top:8px; }
        
-      .app-version{ text-align:center; font-size:var(--fs-12); color:var(--ink-dim); opacity:.5; margin:10px 0 2px; letter-spacing:.12em; }
+      /* v7.6.2 首页版本号改为可点按钮（点击检查更新）：外观与原 <p> 一致，透明热区外扩到 ≥44px */
+      .app-version{ position:relative; display:inline-block; max-width:100%; min-height:0; margin:10px 0 2px; padding:0; background:transparent; border:0; font-family:inherit; font-weight:inherit; line-height:1.5; text-align:center; font-size:var(--fs-12); color:var(--ink-dim); opacity:.5; letter-spacing:.12em; cursor:pointer; touch-action:manipulation; transition:opacity .18s var(--ease-io), color .18s var(--ease-io); }
+      .app-version::after{ content:''; position:absolute; inset:-14px -16px; }
+      .app-version:active{ opacity:.92; color:var(--gold-bright); }
+@media (hover:hover){
+        .app-version:hover{ opacity:.82; color:var(--champagne); }}
+@media (prefers-reduced-motion: reduce){
+        .app-version{ transition:none; }}
       #join-full-note{ margin-top:12px; }
       #join-full-note .btn{ margin-left:8px; }
        
@@ -2485,6 +2492,7 @@ button, [role="button"], .pcard, .pcard .face, .pcard .back, .seat, .seat .plate
         font-weight:600; letter-spacing:.3em; text-indent:.3em; }
       #screen-home .home-group{ border-bottom-color:transparent; }
       #screen-home .app-version{ border:0; }
+      #screen-home .app-version:focus-visible{ outline:2px solid var(--gold-bright); outline-offset:4px; border-radius:6px; }
       #screen-home .home-group:not(:has(.panel)){border-color:transparent;background:transparent;box-shadow:none}
 
       .hist-row .sum-id b,.hist-row .sum-meta{ white-space:normal; overflow:visible; text-overflow:clip; }

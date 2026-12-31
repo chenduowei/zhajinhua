@@ -3,7 +3,7 @@
 > 三张牌，一桌江湖。不注册、不下载、不充值，也不看你通讯录。
 > 把链接甩进群里，三十秒后你们已经开始互相怀疑对方在诈唬。
 
-![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v7.6.1-brightgreen)
+![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v7.6.2-brightgreen)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-%E5%9C%A8%E7%BA%BF%E7%8E%A9-blue)](https://chenduowei.github.io/zhajinhua/)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
@@ -11,7 +11,7 @@
 
 | 入口 | 说明 |
 | --- | --- |
-| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | 最新版 v7.6.1，推荐 |
+| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | 最新版 v7.6.2，推荐 |
 | ☁️ [腾讯云 CloudBase](https://zhajinhua-d9g06qyzda75a60a4-1551875811.tcloudbaseapp.com/) | 国内入口，打开更快 |
 
 **怎么把人拉上桌：** 起个 5 字以内的昵称 → 房主点「创建房间」，把邀请文案复制到群里 → 朋友点开链接，房号已经自动填好，申请入座等房主点头。想先看看牌风？观战免批准，直接进。
@@ -58,7 +58,7 @@
 
 ### 📴 装进主屏幕，断网也能打
 
-- PWA 壳只缓存 6 个文件，缓存优先；版本更新走 waiting，你点了「刷新更新」才切换，牌局中不打扰。
+- PWA 壳只缓存 6 个文件，缓存优先；版本更新走 waiting，你点了「刷新更新」才切换，牌局中不打扰。首页底部的版本号点一下就能检查更新：有新版会自动更新，已是最新会提示你。
 - 单机模式双击 `index.html` 就能跑——不联网、不部署，一样开局。
 
 ## 规则速览
@@ -77,7 +77,7 @@
 
 ### 一个文件，十块拼图
 
-交付物只有一个 `index.html`（v7.6.1：979,067 字节，约 0.93 MB，内联 PeerJS 1.5.4）：零外部依赖、零 CDN、零构建步骤，丢到任意静态托管就能跑。
+交付物只有一个 `index.html`（v7.6.2：987,132 字节，约 0.94 MB，内联 PeerJS 1.5.4）：零外部依赖、零 CDN、零构建步骤，丢到任意静态托管就能跑。
 
 源码按功能域切成 10 个**连续字节分片**放在 `src/`，由零依赖的 `scripts/build.mjs` 逐字节拼回去。改代码请改 `src/` 对应分片，别直接改根目录的 `index.html`（下次合成会被覆盖）。
 
@@ -92,7 +92,7 @@
 | 7 | `06-engine-ai.html` | 游戏引擎（牌型、下注结算、发牌承诺）+ AI 决策 |
 | 8 | `07-render-duel-ui.html` | 渲染层、比牌、生涯战绩、互动与操作栏 |
 | 9 | `08-network-voice.html` | P2P 联机、语音、房主转让、总结算、设置 |
-| 10 | `09-components-pwa.html` | Service Worker 注册与更新 |
+| 10 | `09-components-pwa.html` | Service Worker 注册与更新 + 首页版本号点击检查更新 |
 
 ### 常用命令
 
@@ -100,7 +100,7 @@
 node scripts/build.mjs                 # src/ → index.html 重新合成
 node scripts/build.mjs --check         # 逐字节校验一致（改了 src 忘合成会立刻报错）
 node scripts/check.mjs                 # 421 项静态 + 沙盒检查
-node --test tests/*.test.mjs           # 519 条单测（90 个文件）
+node --test tests/*.test.mjs           # 535 条单测（91 个文件）
 node scripts/bump-version.mjs vX.Y.Z   # 一处升版，全仓同步
 ```
 
@@ -117,7 +117,7 @@ node scripts/bump-version.mjs vX.Y.Z   # 一处升版，全仓同步
 index.html                    # 唯一交付物（生成物，勿手改）
 src/                          # 10 个源分片 + 说明
 scripts/                      # build / check / bump-version，零依赖
-tests/                        # 90 个测试文件 / 519 条用例 + 索引
+tests/                        # 91 个测试文件 / 535 条用例 + 索引
 sw.js  manifest.webmanifest  icon-*-v3.png   # PWA 壳
 docs/                         # 设计稿与 CSS 审计（历史存档）
 CHANGELOG.md  ROADMAP.md  LICENSE
@@ -137,4 +137,4 @@ CHANGELOG.md  ROADMAP.md  LICENSE
 - 联机信令依赖 PeerJS 公共服务（可用 `window.ZJH_TURN` 自备中继）。
 - 以 [MIT License](LICENSE) 开源。
 
-当前版本 **v7.6.1** 🃏
+当前版本 **v7.6.2** 🃏
