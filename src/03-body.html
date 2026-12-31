@@ -211,7 +211,10 @@
             <span class="code-tile">-</span><span class="code-tile">-</span><span class="code-tile">-</span><span class="code-tile">-</span>
           </div>
           <p class="invite-params" id="lobby-settings"></p>
-          <button class="btn room-main-btn invite-copy" id="btn-copy-invite" type="button"><svg class="ic sm copy-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="cp-back" d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/><rect class="cp-front" x="9" y="9" width="11" height="11" rx="2"/><path class="cp-check" d="M6.5 12.5l3.5 3.5L17.5 8.5"/></svg><span id="copy-invite-label">复制邀请文案</span></button>
+          <div class="invite-copy-row">
+            <button class="btn room-main-btn invite-copy" id="btn-copy-invite" type="button"><svg class="ic sm copy-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="cp-back" d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/><rect class="cp-front" x="9" y="9" width="11" height="11" rx="2"/><path class="cp-check" d="M6.5 12.5l3.5 3.5L17.5 8.5"/></svg><span id="copy-invite-label">复制邀请文案</span></button>
+            <button class="invite-more-btn" id="btn-invite-lines" type="button" aria-label="选择邀请文案" aria-haspopup="dialog" aria-expanded="false" title="选择邀请文案"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button>
+          </div>
           <p class="invite-state"><span class="conn-dot" id="conn-dot" aria-hidden="true"></span><span id="conn-text" role="status" aria-live="polite">正在连接联机服务…</span></p>
         </div>
         <p class="lobby-note" id="lobby-note" hidden></p>
@@ -336,6 +339,16 @@
         </div>
         <div id="create-set-host"></div>
         <button class="btn room-main-btn" id="btn-create-go" type="button">开房</button>
+      </div>
+    </div>
+
+    <div class="modal-mask sheet-mask" id="invite-lines-mask" role="dialog" aria-modal="true" aria-label="选择邀请文案" aria-keyshortcuts="Escape">
+      <div class="modal sheet invite-lines-sheet">
+        <div class="room-head">
+          <h2>选择邀请文案</h2>
+        </div>
+        <button class="invite-random-chip" id="btn-invite-random" type="button">🎲 随机来一条</button>
+        <div class="invite-lines-list" id="invite-lines-list"></div>
       </div>
     </div>
 

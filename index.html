@@ -3137,10 +3137,53 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
 @media (min-width:641px){ .code-tile{ width:64px; height:80px; font-size:2.6rem; }}
       .invite-params{ margin:13px 0 0; font-size:var(--fs-13); color:var(--ink-dim); letter-spacing:.05em; }
       .invite-params .ic{ vertical-align:-3px; }
-      .invite-copy{ margin-top:14px; }
+      .invite-copy-row{ display:flex; align-items:stretch; gap:8px; margin-top:14px; }
+      .invite-copy-row .invite-copy{ margin-top:0; flex:1 1 auto; min-width:0; width:auto; }
+      .invite-more-btn{
+        flex:none; width:48px; min-width:48px; padding:0; border-radius:16px;
+        display:inline-flex; align-items:center; justify-content:center;
+        border:1px solid var(--gold-border-hi); color:var(--gold-bright);
+        background:linear-gradient(180deg, rgba(246,227,174,.16), rgba(0,0,0,.30) 55%, rgba(0,0,0,.40));
+        box-shadow:inset 0 1px 0 rgba(255,252,240,.16), 0 4px 12px rgba(0,0,0,.32);
+        transition:transform var(--dur-xfast) var(--ease-io), filter var(--dur-fast) var(--ease-io);
+      }
+      .invite-more-btn .ic{ width:20px; height:20px; vertical-align:0; }
+      .invite-more-btn:hover{ filter:brightness(1.12); }
+      .invite-more-btn:active{ transform:translateY(1px) scale(.97); }
       .invite-copy.copied{
         background:linear-gradient(180deg,#2e9e63,#1c7a4a); color:#fff; border-color:rgba(255,255,255,.35);
       }
+      #invite-lines-mask .modal.sheet{ padding:20px 16px calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+      .invite-lines-sheet .room-head{ align-items:center; }
+      .invite-random-chip{
+        display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:.35rem .95rem;
+        margin:0 0 10px; border-radius:var(--r-pill);
+        border:1px dashed var(--gold-border-hi); background:rgba(246,227,174,.08);
+        color:var(--gold-bright); font-weight:800; font-size:var(--fs-14); letter-spacing:.04em;
+        transition:transform var(--dur-xfast) var(--ease-io), background-color var(--dur-fast) var(--ease-io);
+      }
+      .invite-random-chip:active{ transform:scale(.97); background:rgba(246,227,174,.16); }
+      .invite-lines-list{
+        display:flex; flex-direction:column; gap:8px;
+        max-height:min(58dvh, 460px); overflow-y:auto; -webkit-overflow-scrolling:touch;
+        overscroll-behavior:contain; padding:1px 1px 2px;
+      }
+      .invite-line{
+        display:flex; align-items:flex-start; gap:8px; width:100%; min-height:46px;
+        padding:11px 12px; border-radius:14px; text-align:left;
+        border:1px solid rgba(255,255,255,.10); background:rgba(255,252,240,.045); color:var(--ink);
+        font-size:var(--fs-14); font-weight:600; line-height:1.5; letter-spacing:.01em;
+        transition:background-color .2s var(--ease-io), transform .18s var(--ease-io);
+      }
+      .invite-line:active{ transform:scale(.985); background:rgba(246,227,174,.12); }
+      .invite-line.picked{
+        border-color:var(--gold-border-hi);
+        background:linear-gradient(180deg, rgba(246,227,174,.15), rgba(246,227,174,.04));
+        box-shadow:inset 0 1px 0 rgba(255,252,240,.12);
+      }
+      .invite-line-text{ flex:1 1 auto; min-width:0; overflow-wrap:anywhere; }
+      .invite-line-mark{ flex:none; color:var(--gold-bright); font-weight:900; font-size:var(--fs-14); line-height:1.5; }
+      @media (hover:hover){ .invite-line:hover{ background:rgba(255,252,240,.08); } .invite-random-chip:hover{ background:rgba(246,227,174,.14); } }
       .invite-state{
         margin:12px 0 0; display:flex; align-items:center; justify-content:center; gap:8px;
         font-size:var(--fs-13); color:var(--ink-dim);
@@ -3265,7 +3308,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         .invite-card{ margin-top:10px; padding:14px 14px 12px; }
         .code-tile{ width:52px; height:62px; font-size:2rem; }
         .invite-params{ margin-top:9px; }
-        .invite-copy{ margin-top:10px; }
+        .invite-copy-row{ margin-top:10px; }
         .invite-state{ margin-top:9px; }
         .lobby-note{ margin-top:8px; font-size:12.5px; }
         .seat-grid{ margin-top:10px; }
@@ -5466,7 +5509,8 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         .code-tiles{ gap:7px; }
         .code-tile{ width:44px; height:50px; font-size:1.55rem; border-radius:11px; }
         .invite-params{ margin-top:6px; font-size:12px; }
-        .invite-copy{ margin-top:8px; min-height:44px; }
+        .invite-copy-row{ margin-top:8px; }
+        .invite-copy{ min-height:44px; }
         .invite-state{ margin-top:6px; font-size:12px; }
         .lobby-note{ margin-top:6px; font-size:11.5px; line-height:1.4; }
         .lobby-wrap .seat-grid{ margin-top:8px; }
@@ -5816,7 +5860,8 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       .code-tiles{ gap:10px; }
       .code-tile{ width:56px; height:68px; border-radius:14px; font-size:2.2rem; }
       .invite-params{ margin:12px 0 0; font-size:13px; }
-      .invite-copy{ margin-top:14px; min-height:52px; }
+      .invite-copy-row{ margin-top:14px; }
+      .invite-copy{ min-height:52px; }
       .invite-state{ margin:12px 0 0; font-size:13px; }
       .lobby-note{ margin:12px 2px 0; font-size:12.5px; line-height:1.6; }
       .lobby-seats-head{
@@ -5881,7 +5926,8 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       #screen-lobby .invite-card{ padding:12px 14px; }
       #screen-lobby .code-tile{ width:50px; height:58px; font-size:2rem; }
       #screen-lobby .invite-params{ margin-top:8px; }
-      #screen-lobby .invite-copy{ margin-top:10px; min-height:44px; }
+      #screen-lobby .invite-copy-row{ margin-top:10px; }
+      #screen-lobby .invite-copy{ min-height:44px; }
       #screen-lobby .invite-state{ margin-top:8px; }
       #screen-lobby .lobby-note{ margin-top:8px; }
       #screen-lobby .lobby-seats-head{ margin:12px 2px 0; }
@@ -5917,7 +5963,8 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         #screen-lobby .invite-card{ padding:10px 12px; }
         #screen-lobby .code-tile{ width:42px; height:46px; font-size:1.5rem; }
         #screen-lobby .invite-params{ margin-top:5px; font-size:12px; }
-        #screen-lobby .invite-copy{ margin-top:7px; min-height:40px; }
+        #screen-lobby .invite-copy-row{ margin-top:7px; }
+        #screen-lobby .invite-copy{ min-height:40px; }
         #screen-lobby .invite-state{ margin-top:5px; font-size:12px; }
         #screen-lobby .lobby-note{ margin-top:6px; font-size:12px; line-height:1.45; }
         #screen-lobby .lobby-seats-head{ margin-top:8px; }
@@ -5930,7 +5977,8 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         #screen-lobby .invite-card{ padding:8px 12px; }
         #screen-lobby .code-tile{ width:40px; height:36px; font-size:1.3rem; }
         #screen-lobby .invite-params{ margin-top:4px; }
-        #screen-lobby .invite-copy{ margin-top:6px; min-height:36px; }
+        #screen-lobby .invite-copy-row{ margin-top:6px; }
+        #screen-lobby .invite-copy{ min-height:36px; }
         #screen-lobby .invite-state{ margin-top:4px; }
         #screen-lobby .lobby-note{ display:none; }
         #screen-lobby .lobby-seats-head{ margin-top:6px; }
@@ -6001,7 +6049,8 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       #screen-lobby .invite-card{ padding:10px 14px; }
       #screen-lobby .code-tile{ width:48px; height:50px; font-size:1.85rem; }
       #screen-lobby .invite-params{ margin-top:6px; }
-      #screen-lobby .invite-copy{ margin-top:8px; min-height:42px; }
+      #screen-lobby .invite-copy-row{ margin-top:8px; }
+      #screen-lobby .invite-copy{ min-height:42px; }
       #screen-lobby .invite-state{ margin-top:6px; }
       #screen-lobby .lobby-note{ margin-top:6px; }
       #screen-lobby .lobby-seats-head{ margin:10px 2px 0; }
@@ -6290,7 +6339,10 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
             <span class="code-tile">-</span><span class="code-tile">-</span><span class="code-tile">-</span><span class="code-tile">-</span>
           </div>
           <p class="invite-params" id="lobby-settings"></p>
-          <button class="btn room-main-btn invite-copy" id="btn-copy-invite" type="button"><svg class="ic sm copy-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="cp-back" d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/><rect class="cp-front" x="9" y="9" width="11" height="11" rx="2"/><path class="cp-check" d="M6.5 12.5l3.5 3.5L17.5 8.5"/></svg><span id="copy-invite-label">复制邀请文案</span></button>
+          <div class="invite-copy-row">
+            <button class="btn room-main-btn invite-copy" id="btn-copy-invite" type="button"><svg class="ic sm copy-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="cp-back" d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/><rect class="cp-front" x="9" y="9" width="11" height="11" rx="2"/><path class="cp-check" d="M6.5 12.5l3.5 3.5L17.5 8.5"/></svg><span id="copy-invite-label">复制邀请文案</span></button>
+            <button class="invite-more-btn" id="btn-invite-lines" type="button" aria-label="选择邀请文案" aria-haspopup="dialog" aria-expanded="false" title="选择邀请文案"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button>
+          </div>
           <p class="invite-state"><span class="conn-dot" id="conn-dot" aria-hidden="true"></span><span id="conn-text" role="status" aria-live="polite">正在连接联机服务…</span></p>
         </div>
         <p class="lobby-note" id="lobby-note" hidden></p>
@@ -6415,6 +6467,16 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         </div>
         <div id="create-set-host"></div>
         <button class="btn room-main-btn" id="btn-create-go" type="button">开房</button>
+      </div>
+    </div>
+
+    <div class="modal-mask sheet-mask" id="invite-lines-mask" role="dialog" aria-modal="true" aria-label="选择邀请文案" aria-keyshortcuts="Escape">
+      <div class="modal sheet invite-lines-sheet">
+        <div class="room-head">
+          <h2>选择邀请文案</h2>
+        </div>
+        <button class="invite-random-chip" id="btn-invite-random" type="button">🎲 随机来一条</button>
+        <div class="invite-lines-list" id="invite-lines-list"></div>
       </div>
     </div>
 
@@ -15642,24 +15704,25 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
 
 
     const INVITE_LINES = [
-      '🃏 炸金花开桌了！房号 {code}，底注 {ante}，点链接直接入座，手快有手慢无 👉 {url}',
-      '三张牌定乾坤，就差你了！房号 {code}，底注 {ante} 👉 {url}',
-      '🂡 牌已洗好，座位给你留着。房号 {code}，点开就进桌 👉 {url}',
-      '今晚的牌桌缺个主角，房号 {code}，底注 {ante}，来战 👉 {url}',
-      '闷牌还是看牌，你说了算。炸金花房号 {code} 👉 {url}',
-      '🍵 茶已备好，就等你摸牌。房号 {code}，底注 {ante} 👉 {url}',
+      '🃏 炸金花开桌了！房号 {code}，底注 {ante}，点链接直接入座 👉 {url}',
+      '三张牌定乾坤。房号 {code}，底注 {ante} 👉 {url}',
+      '🂡 牌已洗好，座位给你留着。房号 {code}，底注 {ante}，点开就进桌 👉 {url}',
+      '今晚的牌桌缺个主角。房号 {code}，底注 {ante}，来战 👉 {url}',
+      '闷牌还是看牌，你说了算。房号 {code}，底注 {ante} 👉 {url}',
       '牌桌已摆好，缺一位江湖故人。房号 {code}，底注 {ante} 👉 {url}',
-      '别潜水了，上桌摸三张。房号 {code} 👉 {url}',
+      '别潜水了，上桌摸三张。房号 {code}，底注 {ante} 👉 {url}',
       '今晚不聊工作，只聊牌面。房号 {code}，底注 {ante} 👉 {url}',
-      '座位给你擦亮了，就等你入座。房号 {code} 👉 {url}',
       '三张牌，一桌江湖。房号 {code}，底注 {ante} 👉 {url}',
-      '运气这事，得上桌才知道。房号 {code} 👉 {url}',
-      '豹子在向你招手，进不进随你。房号 {code}，底注 {ante} 👉 {url}',
-      '闷到底还是见好就收，进来再说。房号 {code} 👉 {url}',
+      '运气这事，得上桌才知道。房号 {code}，底注 {ante} 👉 {url}',
+      '豹子在向你招手。房号 {code}，底注 {ante} 👉 {url}',
+      '闷到底还是见好就收。房号 {code}，底注 {ante} 👉 {url}',
       '朋友局不拼钱，拼演技。房号 {code}，底注 {ante} 👉 {url}',
-      '牌已切好，故事还没开始。房号 {code} 👉 {url}',
-      '差你一个，热闹就齐了。房号 {code}，底注 {ante} 👉 {url}',
-      '点开链接，今晚的快乐有着落了。房号 {code} 👉 {url}'
+      '牌已切好，故事还没开始。房号 {code}，底注 {ante} 👉 {url}',
+      '刚才有人说自己从来不诈唬，你来鉴定一下？房号 {code}，底注 {ante} 👉 {url}',
+      '别怕，2-3-5 也能砍豹子。房号 {code}，底注 {ante} 👉 {url}',
+      '不注册不下载，点开就是影帝片场。房号 {code}，底注 {ante} 👉 {url}',
+      '想玩就入座，想吃瓜也能观战。房号 {code}，底注 {ante} 👉 {url}',
+      '点开链接，今晚的快乐有着落了。房号 {code}，底注 {ante} 👉 {url}'
     ];
     function inviteCopyText(room, url, pick){
       const code = (room && room.code) || '';
@@ -15671,6 +15734,26 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       if(url) text = text.replace('{url}', url);
       else text = text.replace(' 👉 {url}', '，打开游戏页面输入房号就能进桌');
           return text;
+    }
+    function invitePreviewText(raw, room){
+      const code = (room && room.code) || '';
+      const ante = (room && room.ante != null) ? room.ante : 10;
+      return String(raw || '').replace('{code}', code).replace('{ante}', ante).replace(' 👉 {url}', '').trim();
+    }
+    function inviteRandomIndex(n, avoid, rnd){
+      if(!(n > 0)) return 0;
+      let r = (typeof rnd === 'number' && isFinite(rnd)) ? rnd : Math.random();
+      r = r - Math.floor(r);
+      let i = Math.floor(r * n);
+      if(i >= n) i = n - 1;
+      if(n > 1 && i === avoid) i = (i + 1) % n;
+      return i;
+    }
+    function invitePickArg(chosen, rnd){
+      const n = INVITE_LINES.length;
+      if(typeof chosen === 'number' && isFinite(chosen) && Math.floor(chosen) === chosen && chosen >= 0 && chosen < n) return chosen;
+      const r = (typeof rnd === 'number' && isFinite(rnd)) ? rnd : Math.random();
+      return r - Math.floor(r);
     }
      
      
@@ -16268,6 +16351,8 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
     document.addEventListener('keydown', e=>{
       if(e.key !== 'Escape') return;
       if(['#summary-mask','#history-mask','#subpage-mask'].some(sel=>{ const m = $(sel); return m && m.classList.contains('open'); })) return;
+      const ilm = $('#invite-lines-mask');
+      if(ilm && ilm.classList.contains('open')){ closeInviteLinesSheet(); return; }
       const jm = $('#join-mask');
       if(jm && jm.classList.contains('open')){ closeJoinSheet(); return; }
       const cm = $('#create-mask');
@@ -16381,7 +16466,8 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
     }
     initSheetDrag('#more-mask', closeMore);
     initSheetDrag('#join-mask', ()=>closeJoinSheet());
-    initSheetDrag('#create-mask', ()=>closeCreateSheet()); 
+    initSheetDrag('#create-mask', ()=>closeCreateSheet());
+    initSheetDrag('#invite-lines-mask', ()=>closeInviteLinesSheet()); 
      
 
 
@@ -16599,15 +16685,83 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
     }
      
 
+    let invitePickedIdx = -1;
+    function inviteRoomNow(){
+      return { code: Game.code, ante:(Game.settings && Game.settings.ante) || 10 };
+    }
+    function renderInviteLines(){
+      const list = $('#invite-lines-list'); if(!list) return;
+      const room = inviteRoomNow();
+      list.textContent = '';
+      INVITE_LINES.forEach((raw, i)=>{
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'invite-line' + (i === invitePickedIdx ? ' picked' : '');
+        b.setAttribute('data-idx', String(i));
+        if(i === invitePickedIdx) b.setAttribute('aria-current', 'true');
+        const tx = document.createElement('span');
+        tx.className = 'invite-line-text';
+        tx.textContent = invitePreviewText(raw, room);
+        b.appendChild(tx);
+        if(i === invitePickedIdx){
+          const mk = document.createElement('span');
+          mk.className = 'invite-line-mark'; mk.setAttribute('aria-hidden', 'true'); mk.textContent = '✓';
+          b.appendChild(mk);
+        }
+        b.addEventListener('click', ()=>{ pickInviteLine(i); });
+        list.appendChild(b);
+      });
+      if(invitePickedIdx >= 0){
+        const cur = list.querySelector('.invite-line.picked');
+        if(cur && cur.scrollIntoView){ try{ cur.scrollIntoView({ block:'nearest' }); }catch(e){} }
+      }
+    }
+    function openInviteLinesSheet(){
+      const mm = $('#invite-lines-mask'); if(!mm) return;
+      renderInviteLines();
+      openSheetMask(mm);
+      const ob = $('#btn-invite-lines'); if(ob) ob.setAttribute('aria-expanded', 'true');
+      AudioFX.click();
+    }
+    function closeInviteLinesSheet(instant){
+      const mm = $('#invite-lines-mask'); if(!mm) return;
+      const ob = $('#btn-invite-lines'); if(ob) ob.setAttribute('aria-expanded', 'false');
+      closeSheetMask(mm, instant);
+    }
+    async function copyInviteWords(pick){
+      const room = inviteRoomNow();
+      const link = inviteLinkFor(Game.code, location);
+      const ok = await copyText(inviteCopyText(room, link, pick));
+      if(ok){ Haptics.play('copy'); setCopyDone(); toast('邀请文案已复制'); }
+      else toast('复制失败，请手动告诉朋友房号：' + Game.code);
+      return ok;
+    }
+    async function pickInviteLine(i){
+      if(!(i >= 0 && i < INVITE_LINES.length)) return;
+      if(await copyInviteWords(i)){ invitePickedIdx = i; closeInviteLinesSheet(); }
+    }
+    async function pickRandomInviteLine(){
+      const i = inviteRandomIndex(INVITE_LINES.length, invitePickedIdx, Math.random());
+      if(await copyInviteWords(i)){ invitePickedIdx = -1; closeInviteLinesSheet(); }
+    }
+
     const copyInviteBtn = $('#btn-copy-invite');
     if(copyInviteBtn) copyInviteBtn.addEventListener('click', async ()=>{
       const code = Game.code;
       const link = inviteLinkFor(code, location);
       const room = { code, ante:(Game.settings && Game.settings.ante) || 10 };
+      const chosen = (invitePickedIdx >= 0 && invitePickedIdx < INVITE_LINES.length) ? invitePickedIdx : -1;
+      if(chosen >= 0){ await copyInviteWords(chosen); return; }
       const ok = await copyText(inviteCopyText(room, link, Math.random()));
-      if(ok){ Haptics.play('copy'); setCopyDone(); } 
+      if(ok){ Haptics.play('copy'); setCopyDone(); toast('邀请文案已复制'); }
       else toast('复制失败，请手动告诉朋友房号：' + code);
     });
+    const inviteLinesBtn = $('#btn-invite-lines');
+    if(inviteLinesBtn) inviteLinesBtn.addEventListener('click', openInviteLinesSheet);
+    const inviteRandomBtn = $('#btn-invite-random');
+    if(inviteRandomBtn) inviteRandomBtn.addEventListener('click', pickRandomInviteLine);
+    const inviteLinesMask = $('#invite-lines-mask');
+    if(inviteLinesMask) inviteLinesMask.addEventListener('click', e=>{ if(e.target === inviteLinesMask) closeInviteLinesSheet(); });
      
     const toggleSound = ()=>{ setSound(!AudioFX.enabled); if(AudioFX.enabled) AudioFX.click(); refreshSettingsSummary(); };
     $('#btn-sound').addEventListener('click', toggleSound);

@@ -77,7 +77,7 @@
 
 ### 一个文件，十块拼图
 
-交付物只有一个 `index.html`（v7.6.1：970,398 字节，约 0.93 MB，内联 PeerJS 1.5.4）：零外部依赖、零 CDN、零构建步骤，丢到任意静态托管就能跑。
+交付物只有一个 `index.html`（v7.6.1：979,067 字节，约 0.93 MB，内联 PeerJS 1.5.4）：零外部依赖、零 CDN、零构建步骤，丢到任意静态托管就能跑。
 
 源码按功能域切成 10 个**连续字节分片**放在 `src/`，由零依赖的 `scripts/build.mjs` 逐字节拼回去。改代码请改 `src/` 对应分片，别直接改根目录的 `index.html`（下次合成会被覆盖）。
 
@@ -100,7 +100,7 @@
 node scripts/build.mjs                 # src/ → index.html 重新合成
 node scripts/build.mjs --check         # 逐字节校验一致（改了 src 忘合成会立刻报错）
 node scripts/check.mjs                 # 421 项静态 + 沙盒检查
-node --test tests/*.test.mjs           # 514 条单测（89 个文件）
+node --test tests/*.test.mjs           # 519 条单测（90 个文件）
 node scripts/bump-version.mjs vX.Y.Z   # 一处升版，全仓同步
 ```
 
@@ -117,7 +117,7 @@ node scripts/bump-version.mjs vX.Y.Z   # 一处升版，全仓同步
 index.html                    # 唯一交付物（生成物，勿手改）
 src/                          # 10 个源分片 + 说明
 scripts/                      # build / check / bump-version，零依赖
-tests/                        # 89 个测试文件 / 514 条用例 + 索引
+tests/                        # 90 个测试文件 / 519 条用例 + 索引
 sw.js  manifest.webmanifest  icon-*-v3.png   # PWA 壳
 docs/                         # 设计稿与 CSS 审计（历史存档）
 CHANGELOG.md  ROADMAP.md  LICENSE

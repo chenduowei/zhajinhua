@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **89 个文件 / 514 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **90 个文件 / 519 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 421 项静态检查
-node --test tests/*.test.mjs     # 514 条单测
+node --test tests/*.test.mjs     # 519 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -27,6 +27,7 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | [`online-v7415.test.mjs`](online-v7415.test.mjs) | 5 | v7.4.17 联机提示条生命周期、同类合并键（换座/观战/踢人/转让）、结算页去座位调整 |
 | [`host-transfer-v717.test.mjs`](host-transfer-v717.test.mjs) | 3 | 房主转让后原房主变客人：同屏 showScreen 不误收互动盘/菜单/记录 |
 | [`invite-copy-v703.test.mjs`](invite-copy-v703.test.mjs) | 4 | 邀请文案轮换、密码不进文案、file:// 降级房号文案、复制路径 |
+| [`invite-picker-v761.test.mjs`](invite-picker-v761.test.mjs) | 5 | v7.6.1 邀请文案升级 19 条（4 条新文案）、弹层预览去链接、随机/选中解析、选文案 sheet 结构与接线 |
 | [`invite-desktop-v6100.test.mjs`](invite-desktop-v6100.test.mjs) | 8 | 邀请链接解析/清理、双渠道域名适配、桌面宽屏两档；bump-version 脚本临时副本真跑 |
 | [`seat-swap-v721.test.mjs`](seat-swap-v721.test.mjs) | 5 | 换座三修：发牌承诺随座位迁移、回房卡可关闭、选座点空白取消 |
 | [`reliability-v696.test.mjs`](reliability-v696.test.mjs) | 6 | 稳健性：reportErr 诊断环、客人稳定身份三级降级、copyText 兜底、TURN 注入、SW 更新确认（另见 PWA 与更新） |
