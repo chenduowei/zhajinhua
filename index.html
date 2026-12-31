@@ -6626,7 +6626,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
             </div></div></div>
         </div>
         </div>
-        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.6.8</button>
+        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.6.9</button>
       </div>
     </section>
 
@@ -6970,7 +6970,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
     const ENGINE_PHASE = Object.freeze({ IDLE:'idle', PLAYING:'playing', ENDED:'ended' });
      
      
-    const APP_VERSION = 'v7.6.8';
+    const APP_VERSION = 'v7.6.9';
      
 
 
@@ -9604,9 +9604,9 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         if(labelHtml && p.handLabel) ariaParts.push('牌型 ' + p.handLabel);
         if(actBubShow && p.lastAction) ariaParts.push('最近动作' + p.lastAction);
         seat.setAttribute('aria-label', ariaParts.join('，'));
-        /* v7.6.5 结算亮牌钮不再占结算条：按「看牌」原位（手牌上方居中）生成在同一只手上 */
+        /* v7.6.5 结算亮牌钮不再占结算条：按「看牌」原位（手牌上方居中）生成在同一只手上；v7.6.9 文案「点击亮牌」与「点击看牌」对仗 */
         const revealHtml = (isMeSeat && viewCanShowHand(view))
-          ? '<button class="reveal-tag" type="button" aria-label="亮牌，把你的牌亮给全桌看">亮牌</button>' : '';
+          ? '<button class="reveal-tag" type="button" aria-label="点击亮牌，把你的牌亮给全桌看">点击亮牌</button>' : '';
         seat.innerHTML = `${bubble}${isFollowed && !labelHtml ? '<span class="follow-tag" aria-hidden="true">正在关注</span>' : ''}${revealHtml}<div class="cards" aria-hidden="true">${cards}</div>${betPill}
           <div class="plate ${nmCls.split(' ')[1]}${ringCls}"${ringStyle} aria-hidden="true"><span class="avatar-wrap">${secBadge}<span class="avatar ${avCls(p.color)}${isMeSeat && isTurn && careerFrameTier() ? ' frame-'+careerFrameTier() : '' }">${esc((p.name||'?').slice(0,1))}</span>${dealerBadge}${crownHTMLFor(view, seatIdx)}</span>
           <span class="nm">${esc(p.name)}</span><span class="${chipsCls}"><span class="static-num">${esc(fmtPlateChips(dispChips))}</span></span>${stateDot}</div>

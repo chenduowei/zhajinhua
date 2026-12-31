@@ -77,7 +77,7 @@ test('判定药丸精简自适应：去底池段、字号按文案与槽位宽�
   assert.ok(!/底池 \$\{data\.winAmount\}/.test(html), '判定药丸不再报底池');
   assert.match(html, /const winTxt = \(data\.final && data\.winNet != null\)\s*\n\s*\? ` · 净 \$\{data\.winNet>0\?'\+':\(data\.winNet<0\?'−':''\)\}\$\{fmtChips\(Math\.abs\(data\.winNet\)\)\}` : '';/);
   assert.ok(!/底池 \$\{potAmt\}/.test(html), '结算条不再报底池');
-  assert.match(html, /<span class="rs-round">第 \$\{view\.handId\} 局<\/span>\$\{resultNetHTML\(myNetRs\)\}/); // v7.6.8 结算条左栏：局数胶囊 + 净额
+  assert.match(html, /<span class="rs-round">第 \$\{view\.handId\} 局<\/span>\$\{resultNetHTML\(myNetRs\)\}/); // v7.6.9 结算条左栏：局数胶囊 + 净额
   // 接线：估算 + 实测兜底逐档收小；判定期间房号签让位
   assert.match(html, /duelPillFontSize\(pill\.textContent, avail\)/);
   assert.match(html, /txtEl\.scrollWidth > txtEl\.clientWidth/);
