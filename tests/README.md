@@ -8,12 +8,12 @@
 
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
-node scripts/check.mjs           # 422 项静态检查
+node scripts/check.mjs           # 421 项静态检查
 node --test tests/*.test.mjs     # 514 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
-> 另有 422 项静态/沙盒检查在 `scripts/check.mjs`（含内联脚本语法、引擎核心沙盒、SW 缓存断言、各版本落地断言），
+> 另有 421 项静态/沙盒检查在 `scripts/check.mjs`（含内联脚本语法、引擎核心沙盒、SW 缓存断言、各版本落地断言），
 > 不在本目录计数内。
 
 ## 一、协议与联机（含引擎规则、结算、邀请与换座约束）
