@@ -98,7 +98,9 @@ test('结算条重设计：三区单行结构 + 毛玻璃墨绿底 / 香槟金�
   assert.match(html, /strip\.classList\.toggle\('is-guest', Game\.mode==='guest'\);/);
   // 表面：毛玻璃 + 墨绿渐变 + 香槟金细线 + 顶部内高光 + 氛围阴影
   assert.match(html, /\.result-strip\{\n        position:relative; z-index:5;\n        display:flex; align-items:center; justify-content:space-between; gap:10px;\n        flex-wrap:nowrap; width:min\(620px,100%\); margin:0 auto;\n        height:auto; min-height:60px; max-height:none; padding:8px 10px 8px 12px;\n        border-radius:18px;/);
-  assert.match(html, /-webkit-backdrop-filter:blur\(12px\) saturate\(1\.25\);\n        backdrop-filter:blur\(12px\) saturate\(1\.25\);/);
+  assert.match(html, /-webkit-backdrop-filter:blur\(12px\) saturate\(1\.25\) !important;\n        backdrop-filter:blur\(12px\) saturate\(1\.25\) !important;/);
+  // 块位于样式表最末：压在旧的 ≤380 两行规则和粗糙指针关毛玻璃规则之后
+  assert.ok(html.lastIndexOf('.result-strip{') > html.lastIndexOf('.result-strip .btn{ min-height:44px; }'));
   assert.match(html, /border:1px solid rgba\(246,227,174,\.24\);\n        border-top-color:rgba\(246,227,174,\.44\);/);
   assert.match(html, /box-shadow:0 14px 34px rgba\(0,0,0,\.42\), inset 0 1px 0 rgba\(255,250,235,\.16\), inset 0 -1px 0 rgba\(0,0,0,\.34\);/);
   // 入场：淡入 + 轻微上移（translate 属性不碰 transform），减弱动效关闭
