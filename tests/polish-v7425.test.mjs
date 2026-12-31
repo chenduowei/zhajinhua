@@ -11,10 +11,10 @@ test('桌面结算名单手牌与顶部赢家手牌同宽同隙同中心', () =>
   assert.match(html, /\.sd-cards\{ gap:6px; justify-content:center; \}/);
 });
 
-test('桌面结算条补余筹新信息，不复制顶部（手机 v7.4.26 起也显示）', () => {
+test('桌面结算条补余筹新信息，不复制顶部（v7.6.3 起手机端隐藏余筹）', () => {
   assert.match(html, /const remainRs = meRs && view\.you >= 0 \? `<span class="rs-remain"> · 余 \$\{fmtChips\(meRs\.chips\)\}<\/span>` : '';/);
-  assert.match(html, /@media \(max-width:640px\)\{\s*\.result-strip \.rs-remain\{ display:inline; \}/);
-  assert.ok(html.lastIndexOf('.result-strip .rs-remain{ display:inline; }') > html.lastIndexOf('.result-strip .rs-remain{ display:none; }'), '手机 inline 为最终覆盖');
+  assert.match(html, /@media \(max-width:640px\)\{\s*\.result-strip \.rs-remain\{ display:none; \}\}/);
+  assert.doesNotMatch(html, /\.result-strip \.rs-remain\{ display:inline; \}/);
 });
 
 test('桌面打字气泡 15 字一行不折行', () => {
@@ -33,7 +33,7 @@ test('桌面 7-8 人三件套收紧保呼吸；版本协议同步', () => {
   assert.match(html, /@media \(min-width:1024px\)\{\s*\.table\[data-seats="7"\] \.seat,\.table\[data-seats="8"\] \.seat\{\s*height:132px; margin-top:-66px; --bet-bottom:46px; \}/);
   assert.match(html, /\.table\[data-seats="8"\] \.seat\.me\{\s*height:150px; margin-top:-75px; --bet-bottom:48px; \}/);
   assert.match(html, /@media \(min-width:1600px\)\{\s*\.table\[data-seats="7"\] \.seat,\.table\[data-seats="8"\] \.seat\{\s*height:140px; margin-top:-70px; --bet-bottom:49px; \}/);
-  assert.match(html, /const APP_VERSION = 'v7\.6\.2'/);
-  assert.match(sw, /const VERSION = 'v7\.6\.2'/);
+  assert.match(html, /const APP_VERSION = 'v7\.6\.3'/);
+  assert.match(sw, /const VERSION = 'v7\.6\.3'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

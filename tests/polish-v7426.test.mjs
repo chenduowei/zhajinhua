@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-test('手机结算条补余筹、结算手牌居中、比牌胶囊自适应', () => {
-  assert.match(html, /\.result-strip \.rs-remain\{ display:inline; \}/);
+test('手机结算条隐藏余筹（v7.6.3 大道至简）、结算手牌居中、比牌胶囊自适应', () => {
+  assert.match(html, /\.result-strip \.rs-remain\{ display:none; \}/);
+  assert.doesNotMatch(html, /\.result-strip \.rs-remain\{ display:inline; \}/);
   assert.match(html, /grid-template-columns:24px minmax\(0,1fr\) 103px 38px 46px/); // v7.4.27 单行收高
   assert.match(html, /\.sd-row \.sd-cards\{ gap:2px; justify-content:center; \}/);
   assert.match(html, /\.sd-row \.sd-net\{ justify-self:end; \}\s*\.duel-pill\{ flex:0 1 auto; width:fit-content; \}/);
@@ -47,7 +48,7 @@ test('入座需房主同意，观战免批准，拒绝/超时提示客人', () =
   assert.match(html, /if\(msg\.spectate===true\)\{[\s\S]*?Game\.spectators\[conn\.peer\] = \{ conn, name, color:avatar \};[\s\S]*?queueJoinApproval\(conn, name, avatar\);/); // 观战分支在入座批准之前，不进批准队列
 });
 test('版本同步，协议不变（leave 为兼容追加）', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.6\.2'/);
-  assert.match(sw, /const VERSION = 'v7\.6\.2'/);
+  assert.match(html, /const APP_VERSION = 'v7\.6\.3'/);
+  assert.match(sw, /const VERSION = 'v7\.6\.3'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

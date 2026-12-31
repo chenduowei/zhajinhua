@@ -695,15 +695,6 @@
         border:1px solid rgba(255,179,92,.5); border-radius:var(--r-pill); padding:.14rem .65rem;
         background:rgba(255,140,40,.12);
       }
-      /* v7.6.1 连胜 / 偷池小标签：只在结算条与结算页出现，克制不抢牌面 */
-      .result-strip .rs-streak, .result-strip .rs-steal{
-        display:inline-flex; align-items:center; gap:3px; margin-left:5px; padding:1px 6px;
-        border-radius:var(--r-pill); font-size:11px; font-weight:900; line-height:1.35;
-        vertical-align:middle; white-space:nowrap;
-      }
-      .result-strip .rs-streak{ color:#ffb35c; background:rgba(255,140,40,.14); border:1px solid rgba(255,179,92,.45); }
-      .result-strip .rs-steal{ color:#8ee0b0; background:rgba(60,200,120,.10); border:1px solid rgba(120,220,160,.35); }
-      #modal-mask .result-hand .result-streak.result-steal{ color:#8ee0b0; }
       .result-lines{ display:grid; gap:6px; margin:10px 0 2px; }
       .modal-fair{ font-size:var(--fs-12); color:var(--ink-dim); text-align:center; margin:8px 0 0; letter-spacing:.02em; }
       .modal-fair:empty{ display:none; }
@@ -1586,7 +1577,7 @@ button, [role="button"], .pcard, .pcard .face, .pcard .back, .seat, .seat .plate
       }
 
       .dealer-badge{
-        top:-4px; right:-4px; width:17px; height:17px; font-size:10.5px;
+        top:-3px; right:-3px; width:13px; height:13px; font-size:8px;
         border:1px solid var(--gold); background:#f7ecd2; color:#1b1406;
         box-shadow:0 0 0 1.5px rgba(3,14,9,.85), 0 2px 5px rgba(0,0,0,.45);
       }
@@ -2809,7 +2800,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       .state-dot.fold{background:#4a3436;color:#e8b4ac}
       .state-dot.off{background:#7e2a24;color:#ffd2c9}
       .state-dot.spec{background:#2c3e50;color:#cfe3f5}
-      .dealer-badge{width:18px;height:18px;font-size:11px;top:-7px;left:-7px;right:auto;border-width:1.5px}
+      .dealer-badge{width:16px;height:16px;font-size:10px;top:-7px;left:-7px;right:auto;border-width:1.5px}
       .round-dots{display:none !important}
       .table-center{width:min(34%,320px);padding:8px 12px 7px}
       .stake-line{white-space:normal;overflow:visible;text-overflow:clip;letter-spacing:.02em}
@@ -3467,7 +3458,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       .seat .plate .avatar{ font-size:13px; }
       .seat .plate .state-dot{ position:absolute; right:-6px; bottom:-5px;
         width:18px; height:18px; font-size:10px; margin:0; z-index:4; }
-      .seat .plate .dealer-badge{ top:-6px; left:-6px; width:18px; height:18px; font-size:11px; }
+      .seat .plate .dealer-badge{ top:-6px; left:-6px; width:16px; height:16px; font-size:10px; }
       .seat .plate .nm{ letter-spacing:.01em; }
       .seat .plate .chips{ display:flex; align-items:baseline; width:100%; }
 
@@ -3679,8 +3670,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       }
       .seat .plate .avatar-wrap{ width:24px; height:24px; }
       .seat .plate .avatar{ font-size:11.5px; }
-      /* v7.6.1 庄家「庄」徽章略放大：14×14/9px → 17×17/10.5px，位置微调避免压到昵称与状态点 */
-      .seat .plate .dealer-badge{ width:17px; height:17px; font-size:10.5px; top:-6px; left:-6px; }
+      .seat .plate .dealer-badge{ width:14px; height:14px; font-size:9px; top:-5px; left:-5px; }
       .seat .plate .nm{
         font-size:calc(var(--nm-base) * var(--nm-scale,1));
         height:calc(var(--nm-base) * 1.34); line-height:1.1;
@@ -5065,8 +5055,6 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
           height:158px; margin-top:-79px; --bet-bottom:51px; }}
 
 @media (max-width:640px){
-        .result-strip .rs-remain{ display:inline; }
-
         .sd-row{ grid-template-columns:24px minmax(0,1fr) 103px 38px 46px;
           grid-template-areas:none; column-gap:6px; row-gap:0; padding:3px 8px; }
         .sd-row .avatar,.sd-row .sd-name,.sd-row .sd-cards,.sd-row .sd-label,.sd-row .sd-net{ grid-area:auto; }
@@ -5351,16 +5339,6 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
 
       .seat .plate .avatar-wrap:has(.crown-badge) .dealer-badge{ z-index:9; }
       .seat.streak-fire .plate{ box-shadow:0 0 0 1.5px rgba(255,140,40,.85), 0 0 14px rgba(255,110,30,.55); }
-      /* v7.6.1 连胜 ≥2 时在赢家头像角上的微型标签（纯装饰，不占布局） */
-      .seat .plate .avatar-wrap .streak-badge{
-        position:absolute; left:-6px; bottom:-9px; z-index:6; padding:1px 4px;
-        border-radius:999px; font-family:var(--font-sans); font-size:9px; font-weight:900;
-        line-height:1.15; letter-spacing:0; white-space:nowrap; color:#2a1400;
-        background:linear-gradient(180deg,#ffd27a,#ff9a3c); border:1px solid rgba(0,0,0,.4);
-        box-shadow:0 2px 5px rgba(0,0,0,.42); pointer-events:none;
-      }
-@media (max-width:640px){
-        .seat .plate .avatar-wrap .streak-badge{ font-size:8.5px; left:-5px; bottom:-8px; padding:1px 3px; } }
       .seat.leopard-glow .cards{ filter:drop-shadow(0 0 10px rgba(255,205,70,.95)); }
       .seat.prop-hit .avatar-wrap{ animation:avatar-shake .45s ease both; }
       @keyframes avatar-shake{ 0%,100%{transform:translateX(0) rotate(0)} 20%{transform:translateX(-3px) rotate(-4deg)} 45%{transform:translateX(3px) rotate(4deg)} 70%{transform:translateX(-2px) rotate(-2deg)} }
@@ -6331,7 +6309,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
             </div></div></div>
         </div>
         </div>
-        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.6.2</button>
+        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.6.3</button>
       </div>
     </section>
 
@@ -6676,7 +6654,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
     const ENGINE_PHASE = Object.freeze({ IDLE:'idle', PLAYING:'playing', ENDED:'ended' });
      
      
-    const APP_VERSION = 'v7.6.2';
+    const APP_VERSION = 'v7.6.3';
      
 
 
@@ -8621,7 +8599,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       spectators:{}, spectating:false, preHandChips:null, hostGoneAt:0, lastJoinCode:'', modalRevealHand:0, restoredNotice:false,
       hostOpened:false, lobbyParked:false, lobbyCount:0,
       cmpArm:null, duelKey:'', cmpRecords:[], lastDuelRec:null, pendingResult:null, duelPotHold:null, potCollectUntil:0, potSettleTimer:null, duelStripTimer:null, duel:null, aiTimer:null, tickTimer:null, rafTimer:null,
-      stats:{streak:0, steals:0, blindSteals:0},
+      stats:{streak:0},
       countedHand:0,
       prevMySeen:false, myRevealAnim:null, lastHandRendered:0, pendingFly:null, dealSoundUntil:0, prevPot:0, lastTickSec:-1,
       lastLogStr:null, lastViewSig:null, lastPotChipsPot:null, lastRoundKey:null,
@@ -10615,15 +10593,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
 
       const iWin = winnerSeatsOf(view).includes(view.you);
       if(me && me.inHand){
-        if(iWin){
-          Game.stats.streak++;
-          /* v7.6.1 本地会话战绩：全弃偷池计数（闷牌偷池另计） */
-          if(view.wonByFolds){
-            Game.stats.steals = (Game.stats.steals || 0) + 1;
-            if(!me.seen) Game.stats.blindSteals = (Game.stats.blindSteals || 0) + 1;
-          }
-          if(!outcomeHold(view)) Haptics.play('win');
-        } else Game.stats.streak = 0;
+        if(iWin){ Game.stats.streak++; if(!outcomeHold(view)) Haptics.play('win'); } else Game.stats.streak = 0;
         
         
         if(me.inHand){
@@ -10721,18 +10691,6 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       const strip = $('#result-strip'); if(strip) strip.hidden = true;
       Game.resultStripHand = 0;
     }
-    /* v7.6.1 结算条上的连胜/偷池小标签（赢家名仍不进结算条，由顶部药丸常驻） */
-    function resultStripBadges(view){
-      const who = view.winner;
-      const stkRaw = who === view.you
-        ? Math.max(Game.stats.streak||0, (Game.streakMap && Game.streakMap[who])||0)
-        : ((Game.streakMap && Game.streakMap[who])||0);
-      const streakRs = (who >= 0 && view.phase === 'ended' && stkRaw >= 2)
-        ? `<span class="rs-streak">${icon('flame','sm')}${stkRaw} 连胜</span>` : '';
-      const stealRs = (who === view.you && view.wonByFolds && (Game.stats.steals||0) >= 1)
-        ? `<span class="rs-steal">偷池 ×${Game.stats.steals}</span>` : '';
-      return streakRs + stealRs;
-    }
     function showResultStrip(view){
       clearTimeout(Game.resultTimer); Game.resultTimer = null;
       if(!view) return;
@@ -10750,8 +10708,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
        
 
       const remainRs = meRs && view.you >= 0 ? `<span class="rs-remain"> · 余 ${fmtChips(meRs.chips)}</span>` : '';
-      const badgesRs = resultStripBadges(view);
-      $('#rs-text').innerHTML = `<span class="rs-extra">第 ${view.handId} 局${myNetRs != null ? ' · 你 ' + (myNetRs>0?'+':(myNetRs<0?'−':'')) + fmtChips(Math.abs(myNetRs)) : ''}${remainRs}</span>${badgesRs}`;
+      $('#rs-text').innerHTML = `<span class="rs-extra">第 ${view.handId} 局${myNetRs != null ? ' · 你 ' + (myNetRs>0?'+':(myNetRs<0?'−':'')) + fmtChips(Math.abs(myNetRs)) : ''}${remainRs}</span>`;
       const showBtn = $('#rs-show');
       if(showBtn) showBtn.hidden = !viewCanShowHand(view);
        
@@ -10840,8 +10797,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         hlEl.classList.remove('hl-low','hl-mid','hl-high');
         if(hl) hlEl.classList.add(handLabelTier(w.handLabel));
         hlEl.innerHTML = (hl ? `<span class="hand-name">${esc(hl)}</span>` : '')
-          + (iWin && s0.streak>=2 ? `<span class="result-streak">${icon('flame','sm')}${s0.streak} 连胜</span>` : '')
-          + (iWin && (s0.steals||0)>=1 ? `<span class="result-streak result-steal">偷池 ×${s0.steals}</span>` : '');
+          + (iWin && s0.streak>=2 ? `<span class="result-streak">${icon('flame','sm')}${s0.streak} 连胜</span>` : '');
       }
        
 
@@ -17151,13 +17107,6 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
           if(sameHandFx) view.players.forEach((p,i)=>{
             const el=seatEl(i); if(!el) return;
             el.classList.toggle('streak-fire', (streaks[i]||0)>=3);
-            /* v7.6.1 连胜 ≥2：赢家头像角上挂一枚微型「连胜×N」标签，仅结算时显示，下一局自动摘掉 */
-            { const sn = streaks[i]||0, sbShow = sn >= 2 && view.phase === 'ended';
-              let sb = el.querySelector('.plate .avatar-wrap .streak-badge');
-              if(sbShow){
-                if(!sb){ const aw = el.querySelector('.plate .avatar-wrap'); if(aw) aw.insertAdjacentHTML('beforeend', `<span class="streak-badge" aria-hidden="true">连胜×${sn}</span>`); }
-                else { const txt = '连胜×'+sn; if(sb.textContent !== txt) sb.textContent = txt; }
-              } else if(sb) sb.remove(); }
             el.classList.toggle('leopard-glow', p.handLabel==='豹子' && view.phase==='ended' && !(typeof outcomeHold==='function' && outcomeHold(view)));
              
 
