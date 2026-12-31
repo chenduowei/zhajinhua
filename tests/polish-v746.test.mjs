@@ -15,7 +15,7 @@ test('全弹窗顶部安全区避刘海', () => {
   assert.match(html, /\.modal-mask\{ padding-top:calc\(14px \+ env\(safe-area-inset-top, 0px\)\); \}/);
   assert.match(html, /\.modal\{ max-height:calc\(100dvh - 28px - env\(safe-area-inset-top, 0px\) - env\(safe-area-inset-bottom, 0px\)\); \}/);
 });
-test('版本与协议：APP v7.6.0，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.6\.0'/);
+test('版本与协议：APP v7.6.1，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.6\.1'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
