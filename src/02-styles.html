@@ -599,7 +599,10 @@
 
       .log-panel{
         position:fixed; right:10px; top:70px; z-index:90;
-        width:min(280px,82vw); max-height:38dvh; overflow:auto; padding:10px 12px;
+        width:min(280px,82vw); max-height:38dvh; overflow:auto; padding:10px 12px 18px;
+        /* v7.6.1 抽屉底部留白 + 轻微渐隐：滚动时最下面一行不再被底边拦腰截断 */
+        -webkit-mask-image:linear-gradient(to bottom, #000 0, #000 calc(100% - 14px), transparent 100%);
+        mask-image:linear-gradient(to bottom, #000 0, #000 calc(100% - 14px), transparent 100%);
         background:rgba(6,18,11,.93); border:1px solid var(--gold-border); border-radius:var(--r-card);
         font-size:var(--fs-13); line-height:1.65; color:var(--ink-dim); display:none; box-shadow:var(--shadow);
       }
@@ -667,6 +670,15 @@
         border:1px solid rgba(255,179,92,.5); border-radius:var(--r-pill); padding:.14rem .65rem;
         background:rgba(255,140,40,.12);
       }
+      /* v7.6.1 连胜 / 偷池小标签：只在结算条与结算页出现，克制不抢牌面 */
+      .result-strip .rs-streak, .result-strip .rs-steal{
+        display:inline-flex; align-items:center; gap:3px; margin-left:5px; padding:1px 6px;
+        border-radius:var(--r-pill); font-size:11px; font-weight:900; line-height:1.35;
+        vertical-align:middle; white-space:nowrap;
+      }
+      .result-strip .rs-streak{ color:#ffb35c; background:rgba(255,140,40,.14); border:1px solid rgba(255,179,92,.45); }
+      .result-strip .rs-steal{ color:#8ee0b0; background:rgba(60,200,120,.10); border:1px solid rgba(120,220,160,.35); }
+      #modal-mask .result-hand .result-streak.result-steal{ color:#8ee0b0; }
       .result-lines{ display:grid; gap:6px; margin:10px 0 2px; }
       .modal-fair{ font-size:var(--fs-12); color:var(--ink-dim); text-align:center; margin:8px 0 0; letter-spacing:.02em; }
       .modal-fair:empty{ display:none; }
@@ -1549,7 +1561,7 @@ button, [role="button"], .pcard, .pcard .face, .pcard .back, .seat, .seat .plate
       }
 
       .dealer-badge{
-        top:-3px; right:-3px; width:13px; height:13px; font-size:8px;
+        top:-4px; right:-4px; width:17px; height:17px; font-size:10.5px;
         border:1px solid var(--gold); background:#f7ecd2; color:#1b1406;
         box-shadow:0 0 0 1.5px rgba(3,14,9,.85), 0 2px 5px rgba(0,0,0,.45);
       }
@@ -2771,7 +2783,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       .state-dot.fold{background:#4a3436;color:#e8b4ac}
       .state-dot.off{background:#7e2a24;color:#ffd2c9}
       .state-dot.spec{background:#2c3e50;color:#cfe3f5}
-      .dealer-badge{width:16px;height:16px;font-size:10px;top:-7px;left:-7px;right:auto;border-width:1.5px}
+      .dealer-badge{width:18px;height:18px;font-size:11px;top:-7px;left:-7px;right:auto;border-width:1.5px}
       .round-dots{display:none !important}
       .table-center{width:min(34%,320px);padding:8px 12px 7px}
       .stake-line{white-space:normal;overflow:visible;text-overflow:clip;letter-spacing:.02em}
@@ -3386,7 +3398,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       .seat .plate .avatar{ font-size:13px; }
       .seat .plate .state-dot{ position:absolute; right:-6px; bottom:-5px;
         width:18px; height:18px; font-size:10px; margin:0; z-index:4; }
-      .seat .plate .dealer-badge{ top:-6px; left:-6px; width:16px; height:16px; font-size:10px; }
+      .seat .plate .dealer-badge{ top:-6px; left:-6px; width:18px; height:18px; font-size:11px; }
       .seat .plate .nm{ letter-spacing:.01em; }
       .seat .plate .chips{ display:flex; align-items:baseline; width:100%; }
 
@@ -3598,7 +3610,8 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       }
       .seat .plate .avatar-wrap{ width:24px; height:24px; }
       .seat .plate .avatar{ font-size:11.5px; }
-      .seat .plate .dealer-badge{ width:14px; height:14px; font-size:9px; top:-5px; left:-5px; }
+      /* v7.6.1 庄家「庄」徽章略放大：14×14/9px → 17×17/10.5px，位置微调避免压到昵称与状态点 */
+      .seat .plate .dealer-badge{ width:17px; height:17px; font-size:10.5px; top:-6px; left:-6px; }
       .seat .plate .nm{
         font-size:calc(var(--nm-base) * var(--nm-scale,1));
         height:calc(var(--nm-base) * 1.34); line-height:1.1;
@@ -5269,6 +5282,16 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
 
       .seat .plate .avatar-wrap:has(.crown-badge) .dealer-badge{ z-index:9; }
       .seat.streak-fire .plate{ box-shadow:0 0 0 1.5px rgba(255,140,40,.85), 0 0 14px rgba(255,110,30,.55); }
+      /* v7.6.1 连胜 ≥2 时在赢家头像角上的微型标签（纯装饰，不占布局） */
+      .seat .plate .avatar-wrap .streak-badge{
+        position:absolute; left:-6px; bottom:-9px; z-index:6; padding:1px 4px;
+        border-radius:999px; font-family:var(--font-sans); font-size:9px; font-weight:900;
+        line-height:1.15; letter-spacing:0; white-space:nowrap; color:#2a1400;
+        background:linear-gradient(180deg,#ffd27a,#ff9a3c); border:1px solid rgba(0,0,0,.4);
+        box-shadow:0 2px 5px rgba(0,0,0,.42); pointer-events:none;
+      }
+@media (max-width:640px){
+        .seat .plate .avatar-wrap .streak-badge{ font-size:8.5px; left:-5px; bottom:-8px; padding:1px 3px; } }
       .seat.leopard-glow .cards{ filter:drop-shadow(0 0 10px rgba(255,205,70,.95)); }
       .seat.prop-hit .avatar-wrap{ animation:avatar-shake .45s ease both; }
       @keyframes avatar-shake{ 0%,100%{transform:translateX(0) rotate(0)} 20%{transform:translateX(-3px) rotate(-4deg)} 45%{transform:translateX(3px) rotate(4deg)} 70%{transform:translateX(-2px) rotate(-2deg)} }
