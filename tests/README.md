@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **100 个文件 / 596 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **101 个文件 / 602 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 421 项静态检查
-node --test tests/*.test.mjs     # 596 条单测
+node --test tests/*.test.mjs     # 602 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -46,6 +46,7 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | 文件 | 用例 | 覆盖内容 |
 | --- | ---: | --- |
 | [`ai-structural.test.mjs`](ai-structural.test.mjs) | 7 | v5.6.4 结构性决策：底池赔率、范围胜率、防守频率、对手建模、三档难度动作恒合法 |
+| [`ai-sim-v780.test.mjs`](ai-sim-v780.test.mjs) | 6 | v7.8.0 AI 人设模拟校准：PERSONAS 校准值（小狐 raiseP 0.12 / 豪哥 raiseJumps [2,2,3,3]）与不变的人设看家参数、`scripts/sim-ai.mjs` 零依赖与确定性（同种子逐手复现）、600 手零异常零缺赛零和 EV、2500 手行为指纹快照（加注/比牌/闷牌/看牌/弃牌/均加注排序）、CLI `--json` / `--help` |
 
 ## 四、布局与响应式（含牌桌/名牌/胶囊几何与换座动画）
 
