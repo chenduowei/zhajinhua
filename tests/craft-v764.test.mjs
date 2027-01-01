@@ -83,8 +83,8 @@ test('v7.7.0 手机端呼吸间距：本人 .seat.me 与他家同为向上长高
   assert.ok(Math.abs((126 - 39 - 19) - 42 * 1.4 - 9.2) < 0.01);
 });
 
-test('版本 v7.7.0 与 sw 缓存说明', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.7\.0';/);
-  assert.match(sw, /const VERSION = 'v7\.7\.0';/);
-  assert.match(sw, /v7\.7\.0：跨年四项锦上添花/);
+test('版本 v7.8.0 与 sw 缓存说明', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.0';/);
+  assert.match(sw, /const VERSION = 'v7\.8\.0';/);
+  assert.match(sw, /v7\.8\.0：工程收官/);
 });

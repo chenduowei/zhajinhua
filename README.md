@@ -3,7 +3,7 @@
 > 三张牌，一桌江湖。不注册、不下载、不充值，也不看你通讯录。
 > 把链接甩进群里，三十秒后你们已经开始互相怀疑对方在诈唬。
 
-![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v7.7.0-brightgreen)
+![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v7.8.0-brightgreen)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-%E5%9C%A8%E7%BA%BF%E7%8E%A9-blue)](https://chenduowei.github.io/zhajinhua/)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
@@ -11,7 +11,7 @@
 
 | 入口 | 说明 |
 | --- | --- |
-| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | 最新版 v7.7.0，推荐 |
+| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | 最新版 v7.8.0，推荐 |
 | ☁️ [腾讯云 CloudBase](https://zhajinhua-d9g06qyzda75a60a4-1551875811.tcloudbaseapp.com/) | 国内入口，打开更快 |
 
 **怎么把人拉上桌：** 起个 5 字以内的昵称 → 房主点「创建房间」，把邀请文案复制到群里 → 朋友点开链接，房号已经自动填好，申请入座等房主点头。想先看看牌风？观战免批准，直接进。
@@ -80,7 +80,7 @@
 
 ### 一个文件，十块拼图
 
-交付物只有一个 `index.html`（v7.7.0：998,385 字节，约 0.95 MB，内联 PeerJS 1.5.4）：零外部依赖、零 CDN、零构建步骤，丢到任意静态托管就能跑。
+交付物只有一个 `index.html`（v7.8.0：998,385 字节，约 0.95 MB，内联 PeerJS 1.5.4）：零外部依赖、零 CDN、零构建步骤，丢到任意静态托管就能跑。
 
 源码按功能域切成 10 个**连续字节分片**放在 `src/`，由零依赖的 `scripts/build.mjs` 逐字节拼回去。改代码请改 `src/` 对应分片，别直接改根目录的 `index.html`（下次合成会被覆盖）。
 
@@ -147,4 +147,4 @@ CHANGELOG.md  ROADMAP.md  LICENSE
 - 联机信令依赖 PeerJS 公共服务（可用 `window.ZJH_TURN` 自备中继）。
 - 以 [MIT License](LICENSE) 开源。
 
-当前版本 **v7.7.0** 🃏
+当前版本 **v7.8.0** 🃏
