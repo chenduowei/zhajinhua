@@ -34,6 +34,8 @@
 
 单机里你发聊天、快捷短语、扔鸡蛋、送花、飞吻，它们还会按各自性格接一句——不刷屏，不耽误出牌。
 
+五位牌友的出手分布可以用 `node scripts/sim-ai.mjs` 复现核对（零依赖，默认 5 个种子 × 1 万手同桌真打，只测量、不改规则）：大炮加注局全桌第一（约 20%）、豪哥加注单注最大（均注约 8.7 个底注）、小狐主动比牌与诈唬第一（比牌局约 4%）、闷神闷牌出手约四分之三、阿稳看牌 99% 且弃牌最多。
+
 ### 📡 零服务器联机
 
 - 最多 **8 人同桌 + 10 人观战**：房主浏览器自己当裁判，不要服务器、不要账号、不要数据库。
@@ -101,9 +103,10 @@
 node scripts/build.mjs                 # src/ → index.html 重新合成
 node scripts/build.mjs --check         # 逐字节校验一致（改了 src 忘合成会立刻报错）
 node scripts/check.mjs                 # 421 项静态 + 沙盒检查
-node --test tests/*.test.mjs           # 596 条单测（100 个文件）
+node --test tests/*.test.mjs           # 602 条单测（101 个文件）
 node scripts/bump-version.mjs vX.Y.Z   # 一处升版，全仓同步
 node scripts/check-mirrors.mjs         # 双入口一致性核验（Pages ↔ CloudBase）
+node scripts/sim-ai.mjs                # AI 人设蒙特卡洛模拟（5 种子 × 1 万手，只测量）
 ```
 
 ### 质量门
@@ -123,8 +126,8 @@ node scripts/check-mirrors.mjs         # 双入口一致性核验（Pages ↔ Cl
 ```text
 index.html                    # 唯一交付物（生成物，勿手改）
 src/                          # 10 个源分片 + 说明
-scripts/                      # build / check / bump-version / check-mirrors，零依赖
-tests/                        # 100 个测试文件 / 596 条用例 + 索引
+scripts/                      # build / check / bump-version / check-mirrors / sim-ai，零依赖
+tests/                        # 101 个测试文件 / 602 条用例 + 索引
 sw.js  manifest.webmanifest  icon-*-v3.png   # PWA 壳
 docs/                         # 设计稿、CSS 审计与 CloudBase 同步模板
 CHANGELOG.md  ROADMAP.md  LICENSE

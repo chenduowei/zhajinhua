@@ -24,7 +24,7 @@
 
 - 语义化版本：补丁随修随升，小打磨升次版本，大改版升主版本。
 - 每版改动记入 [CHANGELOG.md](CHANGELOG.md)；不发 GitHub Release，标签只留 6 个里程碑（v2.0、v3.12、v4.0、v5.0.0、v6.0.0、v7.0.0），补丁版不打标签。
-- 版本号用 `scripts/bump-version.mjs` 一键同步（14 处）；发布前过质量门：`node scripts/check.mjs` + `node --test tests/*.test.mjs`（421 项检查 + 596 条单测），CI 同步把关。
+- 版本号用 `scripts/bump-version.mjs` 一键同步（14 处）；发布前过质量门：`node scripts/check.mjs` + `node --test tests/*.test.mjs`（421 项检查 + 602 条单测），CI 同步把关。
 
 ## 🎉 已收官（摘要）
 
@@ -52,7 +52,7 @@
 
 ## 🔭 后续候选（未拍板，先评估再做）
 
-- AI 性格与下注策略再调一轮（模拟分布达标）
+- （暂无）AI 性格与下注策略模拟校准已在 v7.8.0 完成（`scripts/sim-ai.mjs` 5 种子 × 1 万手分布复核）。
 
 ## 🚨 质量红线（每版必查）
 
