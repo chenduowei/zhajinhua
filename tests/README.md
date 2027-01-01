@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **101 个文件 / 602 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **102 个文件 / 608 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 421 项静态检查
-node --test tests/*.test.mjs     # 602 条单测
+node --test tests/*.test.mjs     # 608 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -80,6 +80,8 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | [`swap-rotate-v726.test.mjs`](swap-rotate-v726.test.mjs) | 5 | v7.2.6 换座平滑依次旋转零闪烁（克隆冻结、统一时钟、落位摘座）与图标居中 |
 | [`swap-rotate-all-v727.test.mjs`](swap-rotate-all-v727.test.mjs) | 4 | v7.2.7 全员依次逆时针旋转、锚点轮转、首页胶囊实际放大 |
 | [`swap-simple-v729.test.mjs`](swap-simple-v729.test.mjs) | 5 | v7.2.9 换座两步逻辑（先互换再轮转落底）、时长克制、零闪烁口径 |
+
+| [`css-slim-v780.test.mjs`](css-slim-v780.test.mjs) | 6 | v7.8.0 CSS 安全瘦身（`src/02-styles.html`）：0 空规则 / 0 空 @media、字节/行/规则/@media/`!important`/keyframes 计数与 `docs/css-audit.md` 记录一致、vh→dvh 等旧浏览器兜底对保留、关键设计 token 未动、被删死规则不回潮、`index.html` 体积一致 |
 
 ## 五、PWA 与更新
 
