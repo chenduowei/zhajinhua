@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **99 个文件 / 587 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **100 个文件 / 596 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 421 项静态检查
-node --test tests/*.test.mjs     # 587 条单测
+node --test tests/*.test.mjs     # 596 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -134,6 +134,7 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 - **AI**：`ai-structural.test.mjs` 专测决策结构；`rebuy-summary.test.mjs` 里有 AI 缺钱只回补码/弃牌与不空转，`game-protocol.test.mjs` 覆盖 AI 回合推进与合法性。
 - **安全与防作弊**：`malicious-guest.test.mjs`、`blind-privacy.test.mjs`、`commit-reveal.test.mjs`；`reliability-v696.test.mjs` 覆盖客人身份 token 与 TURN 凭证最小化。
 - **协议与联机**：`game-protocol.test.mjs`、`room-features-v720.test.mjs` 之外，换座动画几何在 `seat-swap-anim-v723` / `swap-rotate-v726` / `swap-rotate-all-v727` / `swap-simple-v729`，换座战绩在 `swap-stats-v738`。
+- **部署与双入口**：`mirrors-v780.test.mjs` 守 `scripts/check-mirrors.mjs` 与 `docs/deploy-cloudbase.workflow.yml`（双入口逐字节一致核验、CloudBase 同步模板）。
 - **共享测试工具**：多数文件直接从 `index.html`（或 `src/` 合成产物）抽取函数/标记块到 `node:vm` 沙盒真跑；`scripts/check.mjs` 的标记段（`@engine-core-begin/end`、`@diag-begin/end` 等）为抽取锚点，改版勿删。
 
 | [`polish-v7426.test.mjs`](polish-v7426.test.mjs) | 8 | v7.4.26 手机三项/退出自动移出/观战全桌可见/局间踢人/回房卡房号保存 |
@@ -156,3 +157,9 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | [`polish-v769.test.mjs`](polish-v769.test.mjs) | 3 | v7.6.9 手牌亮牌钮文案「亮牌」→「点击亮牌」：与「点击看牌」同为四字胶囊、aria-label 同步、点击仍走 doShowHand；结算弹窗 #modal-show 仍是「亮牌」；版本与 sw 同步 |
 | [`craft-v770.test.mjs`](craft-v770.test.mjs) | 15 | v7.7.0 跨年四项锦上添花：分级微震（五档图案 / 静音不震 / 无 API 静默跳过 / forAction / 看牌去重）vm 真跑；底池蓄势呼吸（`isBigRaise` / `potAnticipateDelay` / `potAnticipate`、大额加注与比牌前 1 秒两处触发、判定即收、减弱动效）；单机 AI 人设短表情（五人设 `AI_REACT_EMOJI`、`aiReactPlan` 冷却与文字让位、`aiReactEmoji` 真跑、比牌赢 / 道具命中接线）；本地高光战绩（`Career` 单局最高 / 豹子 / 最长连胜记账与 `zjh-career` 持久化、旧存档兼容、脏数据钳位、`isLeopardHand`、高光行只嵌首页）；版本与 sw 同步 |
 | [`prop-arc-v7610.test.mjs`](prop-arc-v7610.test.mjs) | 8 | v7.6.11 扔道具抛物线回精「大道至简」（文件名保留 v7.6.10）：头像中心锚点回退、二次贝塞尔拱顶与 cy 钳位、取点不变；vm 真跑 flyProp 只建 1 个道具节点、15 帧 / 920ms / 缓动 cubic-bezier(.22,.65,.28,1) / 缩放 0.95→1.15→0.94 / 顺方向旋转 / 全程无透明淡出；0 虚线弧·拖尾·细环·微粒节点且节点/样式/色表集中归零；减弱动效直达落点；毛玻璃规则不回退；版本与 sw 同步 |
+
+## 八、部署与双入口核验
+
+| 文件 | 用例 | 覆盖内容 |
+| --- | ---: | --- |
+| [`mirrors-v780.test.mjs`](mirrors-v780.test.mjs) | 9 | v7.8.0 双入口一致性核验脚本 `scripts/check-mirrors.mjs`：默认入口与 README 一致、零第三方依赖、版本提取、`compareMirrors`（一致 / 仅 Last-Modified 不同不算漂移 / 内容漂移 / 某侧取不到）、本机双 HTTP 服务真跑 CLI（一致退出 0、漂移退出 1、缺文件退出 2、`--json`、请求带 `Cache-Control: no-cache`）、`docs/deploy-cloudbase.workflow.yml` 模板含三个 Secret 与静态文件清单 |
