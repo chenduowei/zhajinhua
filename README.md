@@ -101,8 +101,9 @@
 node scripts/build.mjs                 # src/ → index.html 重新合成
 node scripts/build.mjs --check         # 逐字节校验一致（改了 src 忘合成会立刻报错）
 node scripts/check.mjs                 # 421 项静态 + 沙盒检查
-node --test tests/*.test.mjs           # 587 条单测（99 个文件）
+node --test tests/*.test.mjs           # 596 条单测（100 个文件）
 node scripts/bump-version.mjs vX.Y.Z   # 一处升版，全仓同步
+node scripts/check-mirrors.mjs         # 双入口一致性核验（Pages ↔ CloudBase）
 ```
 
 ### 质量门
@@ -112,15 +113,20 @@ node scripts/bump-version.mjs vX.Y.Z   # 一处升版，全仓同步
 - 单测同样直接读 `index.html` 抽函数真跑：恶意客人的房主入站校验、闷牌视角裁剪、AI 三档动作合法性，以及各版本的回归用例都在里面。
 - 测试索引见 [tests/README.md](tests/README.md)，CSS 重复规则与 `!important` 审计见 [docs/css-audit.md](docs/css-audit.md)。
 
+### 双入口一致性与 CloudBase 自动同步
+
+- 线上两个入口：GitHub Pages（默认）与腾讯云 CloudBase（国内）。发版后跑 `node scripts/check-mirrors.mjs` 核对两侧 `index.html` 与 `sw.js` 是否逐字节一致：带 `Cache-Control: no-cache` 抓取，列出字节数、SHA-256、Last-Modified 与版本号；内容不同或某侧缺文件退出码 1，网络/HTTP 失败 2，一致 0（`--json` 输出机器可读结果，`--pages` / `--cloudbase` 可改地址）。脚本只读核验，不上传也不碰任何凭证。
+- CloudBase 自动同步模板在 [`docs/deploy-cloudbase.workflow.yml`](docs/deploy-cloudbase.workflow.yml)：仓库拥有者把它复制为 `.github/workflows/deploy-cloudbase.yml`，并在 Actions Secrets 里配好 `TCB_ENV_ID`（环境 ID）、`TCB_SECRET_ID`、`TCB_SECRET_KEY`（腾讯云 API 密钥），每次 `main` 更新线上文件就会自动同步；缺任一 Secret 时自动跳过，不影响 CI 与 Pages。不配也能手动覆盖上传：`index.html`、`sw.js`、`manifest.webmanifest` 与 4 个 `icon-*-v3.png` 到静态托管根目录。
+
 ### 目录速览
 
 ```text
 index.html                    # 唯一交付物（生成物，勿手改）
 src/                          # 10 个源分片 + 说明
-scripts/                      # build / check / bump-version，零依赖
-tests/                        # 99 个测试文件 / 587 条用例 + 索引
+scripts/                      # build / check / bump-version / check-mirrors，零依赖
+tests/                        # 100 个测试文件 / 596 条用例 + 索引
 sw.js  manifest.webmanifest  icon-*-v3.png   # PWA 壳
-docs/                         # 设计稿与 CSS 审计（历史存档）
+docs/                         # 设计稿、CSS 审计与 CloudBase 同步模板
 CHANGELOG.md  ROADMAP.md  LICENSE
 ```
 

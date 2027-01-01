@@ -1,0 +1,91 @@
+name: deploy-cloudbase
+
+# 腾讯云 CloudBase 国内入口自动同步（模板，见 README「双入口一致性与 CloudBase 自动同步」）。
+#
+# 这是放在 docs/ 里的模板文件，不会自己运行：启用时请仓库拥有者把它复制为
+#   .github/workflows/deploy-cloudbase.yml
+# 再提交（GitHub 网页「Add file → Create new file」直接粘贴即可；本仓库的 GitHub App 令牌
+# 没有 workflows 权限，无法代推到 .github/workflows/）。
+#
+# 触发：push 到 main 且改到线上静态文件（index.html / sw.js / manifest / 四个 v3 图标），
+#       或手动 Actions → deploy-cloudbase → Run workflow（workflow_dispatch）。
+#       PR 不部署、不碰密钥。
+#
+# 需要的 3 个仓库 Secrets（Settings → Secrets and variables → Actions → New repository secret）：
+#   TCB_ENV_ID      CloudBase 环境 ID（形如 zhajinhua-xxxxxxxx，可在 CloudBase 控制台「环境」页看到）
+#   TCB_SECRET_ID   腾讯云 API 密钥 SecretId（CAM 子账号，建议只授予 CloudBase 静态托管部署权限）
+#   TCB_SECRET_KEY  腾讯云 API 密钥 SecretKey（与 SecretId 成对）
+# 三个 Secrets 缺任何一个时，guard 步骤给出 notice 并跳过后续步骤（工作流仍显示成功，不影响 CI 与 GitHub Pages）。
+#
+# 同步范围与手动上传一致：dist/ 里只放 index.html、sw.js、manifest.webmanifest、4 个图标，
+# 部署到 CloudBase 静态托管根目录；不携带 .git、docs、tests 等仓库文件。
+# 部署后可在本地跑 `node scripts/check-mirrors.mjs` 核对两个入口是否逐字节一致
+# （CloudBase CDN 有 max-age=300 / s-maxage=600 的短缓存，刚部署完可能要多等几分钟才看到新版）。
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'sw.js'
+      - 'manifest.webmanifest'
+      - 'icon-*-v3.png'
+  workflow_dispatch:
+
+concurrency:
+  group: cloudbase-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      TCB_ENV_ID: ${{ secrets.TCB_ENV_ID }}
+      TCB_SECRET_ID: ${{ secrets.TCB_SECRET_ID }}
+      TCB_SECRET_KEY: ${{ secrets.TCB_SECRET_KEY }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check CloudBase secrets
+        id: guard
+        run: |
+          if [ -z "$TCB_ENV_ID" ] || [ -z "$TCB_SECRET_ID" ] || [ -z "$TCB_SECRET_KEY" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=CloudBase 未配置::未配置 TCB_ENV_ID / TCB_SECRET_ID / TCB_SECRET_KEY，跳过 CloudBase 部署（不影响 CI 与 GitHub Pages）。"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "CloudBase 密钥已配置，开始同步静态站点。"
+          fi
+
+      - name: Setup Node.js
+        if: steps.guard.outputs.ready == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 20
+
+      - name: Verify single-file build is in sync
+        if: steps.guard.outputs.ready == 'true'
+        run: node scripts/build.mjs --check
+
+      - name: Stage static site
+        if: steps.guard.outputs.ready == 'true'
+        run: |
+          mkdir -p dist
+          cp index.html sw.js manifest.webmanifest \
+             icon-180-v3.png icon-192-v3.png icon-512-v3.png icon-maskable-512-v3.png \
+             dist/
+          ls -la dist
+
+      - name: Install CloudBase CLI
+        if: steps.guard.outputs.ready == 'true'
+        run: npm install -g @cloudbase/cli
+
+      - name: Login to CloudBase
+        if: steps.guard.outputs.ready == 'true'
+        run: tcb login --apiKeyId "$TCB_SECRET_ID" --apiKey "$TCB_SECRET_KEY"
+
+      - name: Deploy to CloudBase static hosting
+        if: steps.guard.outputs.ready == 'true'
+        run: tcb hosting deploy ./dist -e "$TCB_ENV_ID" --concurrency 20 --retry-count 3
