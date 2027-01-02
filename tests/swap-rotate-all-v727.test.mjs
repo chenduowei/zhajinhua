@@ -8,21 +8,20 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const fn = html.slice(html.indexOf('function playSwapAnim'), html.indexOf('function playPendingSwapAnim'));
 
-test('全员真实位移：按屏幕位移判定移动，锚点轮转波及者同样轮转（v7.3.1 最短弧）', () => {
-  // 两步现标识符：disp1Of 槽位 + step1Dur/step2Dur/holdMs（注释已剥离）
-  assert.match(fn, /const disp1Of = it => \(\(it\.to - anchor\) % n \+ n\) % n;/);
-  assert.match(fn, /const step1Dur =[\s\S]*?const step2Dur =[\s\S]*?const holdMs = \(step1Dur && step2Dur\) \? 150 : 0;/);
-  // 不再按座位号是否变化判定（旧版未换座者探身后落位直跳=闪烁）
-  assert.match(fn, /const disp1Of = it =>/);
+test('全员真实位移：按屏幕位移判定移动，槽位没动者新座直接可见（v7.8.7 单段最短弧）', () => {
+  assert.match(fn, /if\(Math\.hypot\(p2\.cx-p0\.cx, p2\.cy-p0\.cy\) < 1\.5\) return;/);
+  assert.match(fn, /const delta = wrapDelta\(p2\.a - p0\.a\);/);
+  // 不再按座位号是否变化判定
   assert.ok(!fn.includes('const mover = it.from !== it.to;'));
   assert.ok(!fn.includes('lift*0.08')); // 小幅探身已删
-  assert.match(fn, /const unwrap = \(a, ref\)/); // 第二步最短弧（v7.3.1）
+  assert.match(fn, /const wrapDelta = d => \{/);
+  assert.match(fn, /if\(Math\.abs\(Math\.abs\(d\) - Math\.PI\) < 1e-6\) return Math\.PI;/);
 });
 
-test('v7.2.9 两步：不涉及我旁人不动，全员不错峰统一时长', () => {
+test('v7.2.9 全员统一时长不错峰：单段 moveDur 按最大角行程', () => {
   assert.ok(!fn.includes('stepAng'));
-  // 不涉及我旁人不动现形态：未位移且 k=0 直接退出动画
-  assert.match(fn, /if\(!moved1 && !k\)\{ Game\.swapAnimTargets\.delete\(it\.to\); return; \}/);
+  assert.match(fn, /const maxDeg = Math\.max\(\.\.\.flights\.map\(f=>Math\.abs\(deg\(f\.delta\)\)\)\);/);
+  assert.match(fn, /const moveDur = maxDeg > 1/);
   assert.ok(!/delay\s*:/.test(fn), '换座动画不应有错峰 delay'); // 不错峰
   assert.match(fn, /\{ duration:moveDur, easing:'linear', fill:'forwards' \}/);
 });
@@ -36,7 +35,7 @@ test('首页胶囊实际放大：高主档+4px、宽与单机一致、内元素 
   assert.match(html, /#screen-home \.home-main-row \.btn-start\{\s*height:var\(--home-main-h\);/);
 });
 
-test('版本与协议：APP v7.8.6，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.6'/);
+test('版本与协议：APP v7.8.7，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.7'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

@@ -55,14 +55,14 @@ test('加注圆角对称：按可见钮打 rc-first/rc-last，末档隐藏右角
   assert.match(block, /\.raise-row\{ overflow:hidden; border-radius:14px; \}/);
 });
 
-test('换座平滑克制零缩放：scale 恒1、去错峰、单轨迹降速、微弧2、淡化240', () => {
+test('换座平滑克制零缩放：scale 恒1、去错峰、单段最短弧降速、淡化140', () => {
   assert.match(swapFn, /translate3d/);
   assert.doesNotMatch(swapFn, /midSc|endSc/);
-  assert.doesNotMatch(swapFn, /delay/); // 不错峰（原注释）
-  assert.match(swapFn, /const pol = r =>/); // 椭圆弧（原注释）
-  assert.match(swapFn, /const lift = moved1 && k/); // 径向让行（原注释）
+  assert.doesNotMatch(swapFn, /delay/); // 不错峰
+  assert.match(swapFn, /const pol = r =>/); // 椭圆弧
+  assert.match(swapFn, /const wrapDelta = d =>/); // v7.8.7 单段最短弧（旧径向让行已删）
   assert.match(swapFn, /const fadeMs = 140,/);
-  assert.match(swapFn, /step2Dur/);
+  assert.match(swapFn, /const moveDur = maxDeg > 1/);
   assert.match(swapFn, /ghost\.animate\(frames/);
   assert.match(html, /Game\.swapRevealSet\.has\(seatIdx\)/); // 淡化抗重渲染
   assert.match(block, /\.swap-ghost \.plate,\.swap-ghost \.bubble\{\s*backdrop-filter:none !important;/);
@@ -123,8 +123,8 @@ test('菜单图标查重：仅入座/牌背同 i-cards 一对，其余互不重�
     assert.match(html, new RegExp(`<symbol id="${id}" viewBox="0 0 24 24">`));
 });
 
-test('版本与协议：APP v7.8.6，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.6'/);
+test('版本与协议：APP v7.8.7，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.7'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
 

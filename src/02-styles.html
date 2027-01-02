@@ -4347,7 +4347,10 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       .seat .bubble.placed{ animation:bubble-pop .18s var(--ease-io) both !important; }
       @keyframes bubble-pop{ from{ opacity:0; scale:.94; } to{ opacity:1; scale:1; } }
       .seat-hand-label{ transition:opacity .14s var(--ease-io), transform .14s var(--ease-io); }
-      .swap-ghost{ will-change:transform,opacity; backface-visibility:hidden; contain:layout paint; }
+      /* v7.8.7 换座克隆体不再 contain:paint：座位盒 118px 宽而名牌胶囊最宽 168px，
+         paint containment 会把左右溢出的头像/名牌胶囊裁掉（换座时左右边缘截断根因）；
+         改回与 .seat 相同的 layout style，飞行动画期间胶囊完整显示 */
+      .swap-ghost{ will-change:transform,opacity; backface-visibility:hidden; contain:layout style; }
 
       #create-mask .fold-head{ display:none; }
       #more-mask .set-group, #create-mask .set-group{ gap:14px; }

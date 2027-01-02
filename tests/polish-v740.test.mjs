@@ -27,13 +27,12 @@ test('结算顶部文案：新开回顶、刷新保位，不被滚出屏外', ()
   assert.match(html, /if\(modalEl\) modalEl\.scrollTop = wasOpen \? keepScroll : 0;/);
 });
 
-test('换座两步清晰：第一步互换、停 150ms、第二步就近轮转', () => {
-  assert.match(html, /const holdMs = \(step1Dur && step2Dur\) \? 150 : 0;/);
-  assert.match(html, /Game\.swapAnimPlan = \{ step1:step1Dur, hold:holdMs, step2:step2Dur, total:moveDur \};/);
-  // 第一步只有互换两人径向让行（原注释「第一步只有互换两人沿椭圆弧」已剥离，改守现标识符）
-  assert.match(html, /const lift = moved1 && k && \(it\.from===anchor \? 8 : \(disp1Of\(it\)===0 \? -8 : 0\)\);/);
-  assert.match(html, /if\(step1Dur && ms < step1Dur\)\{/);
-  assert.match(html, /else if\(ms < step1Dur \+ holdMs \|\| !step2Dur\)\{/);
+test('换座统一旋转（v7.8.7）：逻辑换座后单段最短弧到新槽位，计划时长只余 total', () => {
+  assert.match(html, /Game\.swapAnimPlan = \{ total:moveDur \};/);
+  assert.ok(!html.includes('holdMs = (step1Dur && step2Dur)'), '旧两步停 150ms 已收成单段旋转');
+  assert.match(html, /const wrapDelta = d =>/);
+  assert.match(html, /if\(Math\.hypot\(p2\.cx-p0\.cx, p2\.cy-p0\.cy\) < 1\.5\) return;/);
+  assert.match(html, /const posAt = \(f, ms\)=>\{/);
 });
 
 test('首页提示条落底部避开三张牌；首页 dvh 安全区口径键盘不上移', () => {

@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **107 个文件 / 648 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **108 个文件 / 655 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 421 项静态检查
-node --test tests/*.test.mjs     # 648 条单测
+node --test tests/*.test.mjs     # 655 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -197,3 +197,9 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | 文件 | 用例 | 覆盖内容 |
 | --- | ---: | --- |
 | [`lobby-and-touch-v786.test.mjs`](lobby-and-touch-v786.test.mjs) | 9 | v7.8.6 五项手机实测：① 座位 × 按钮 `top:50% + translateY(-50%) + min-height:0` 使 42/44/46/54/56px 胶囊中心偏移恒为 0（旧规则偏心）；② 点 × 移除单人仍免确认免 toast（v7.5.38 红线）；③ 复制邀请链接 / 选文案手势内先 `AudioFX.revive(true)` 再 `click()` 后 `copyText`，不重复响、haptic/toast 保留；④ 解散房间确认弹层 vm 真跑（文案 / 取消 ghost / 解散 danger / 取消与遮罩 Esc 不解散 / 解散才 `dissolveRoom` / 非房主不弹确认）与接线；⑤ `html,body` 全局禁选中+输入区恢复、`touch-action:manipulation` 与抽屉 pan-y / 手牌 PTT none、viewport 不加 `user-scalable=no`、`installTouchGuards` 行为与连点 10 次照常触发 |
+
+## 十四、v7.8.7 换座动画统一旋转 + 克隆体不裁名牌胶囊
+
+| 文件 | 用例 | 覆盖内容 |
+| --- | ---: | --- |
+| [`seat-swap-v787.test.mjs`](seat-swap-v787.test.mjs) | 7 | v7.8.7 换座两修：① `.swap-ghost` 去 `contain:layout paint`（118px 座位盒不裁 168px 名牌胶囊左右 25px 溢出）；② `wrapDelta` 最短弧 (-π,π] 且 ±180°（含浮点误差）统一顺时针；③ 真跑 `playSwapAnim`：最上↔最下我与对家原地不插克隆、其余 4 人同向顺时针半圈（终帧精确落位、950ms、零来回）、旁人互换最短弧、我↔邻座 5 人同向逆时针、减弱动效直达；④ 零缩放 / 140ms 交叉淡化 / WAAPI / 兜底清理 / 两路接客保留 |
