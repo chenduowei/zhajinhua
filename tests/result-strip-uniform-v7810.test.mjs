@@ -1,4 +1,4 @@
-// v7.8.11 结算条元素尺寸统一（用户：「结算条中元素大小应该统一才好看：第几局胶囊、净胜筹码数字、连胜胶囊、偷池胶囊」）：
+// v7.8.12 结算条元素尺寸统一（用户：「结算条中元素大小应该统一才好看：第几局胶囊、净胜筹码数字、连胜胶囊、偷池胶囊」）：
 //   四枚元素共用一组几何：display:inline-flex / align-items:center / height:var(--rs-cap-h) /
 //   padding:0 var(--rs-cap-pad) / border-radius:999px / font-size:var(--rs-cap-fs) / font-weight:800 /
 //   line-height:1 / tabular-nums / white-space:nowrap；净额保留极性色 + 900 字重与同色微底。
@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
-test('v7.8.11 四枚同槽元素共用同一几何：高度/字号/行高/内距/圆角/垂直居中/等宽数字', () => {
+test('v7.8.12 四枚同槽元素共用同一几何：高度/字号/行高/内距/圆角/垂直居中/等宽数字', () => {
   const block = html.match(/\.result-strip \.rs-round,\s*\n\s*\.result-strip \.rs-net,\s*\n\s*\.result-strip \.rs-streak,\s*\n\s*\.result-strip \.rs-steal\{[\s\S]*?\n      \}/);
   assert.ok(block, '缺四枚共用几何规则');
   const r = block[0];
@@ -28,7 +28,7 @@ test('v7.8.11 四枚同槽元素共用同一几何：高度/字号/行高/内距
   assert.match(html, /\.result-strip\{ --rs-cap-h:24px; --rs-cap-fs:12px; --rs-cap-pad:8px; \}/);
 });
 
-test('v7.8.11 净额极性可读性保留：金/暖红/米白 + 900 字重，同圆角微底不抢镜', () => {
+test('v7.8.12 净额极性可读性保留：金/暖红/米白 + 900 字重，同圆角微底不抢镜', () => {
   assert.match(html, /\.result-strip \.rs-net\{ font-weight:900; letter-spacing:-\.01em; border:1px solid transparent; \}/);
   assert.match(html, /\.result-strip \.rs-net\.rs-win\{ color:var\(--gold-bright\); background:rgba\(255,217,122,\.10\);\s*\n\s*border-color:rgba\(255,217,122,\.30\); text-shadow:0 0 14px rgba\(255,217,122,\.24\); \}/);
   assert.match(html, /\.result-strip \.rs-net\.rs-loss\{ color:#e6a49d; background:rgba\(224,86,78,\.10\); border-color:rgba\(255,157,122,\.26\); \}/);
@@ -40,7 +40,7 @@ test('v7.8.11 净额极性可读性保留：金/暖红/米白 + 900 字重，同
   assert.match(html, /\.result-strip \.rs-round\{\s*\n\s*color:rgba\(201,191,165,\.86\); background:rgba\(255,255,255,\.05\);\s*\n\s*border:1px solid rgba\(246,227,174,\.16\); letter-spacing:\.02em; word-spacing:-\.12em;/);
 });
 
-test('v7.8.11 三档窄屏同比例收紧：≤640 / ≤380 / ≤340 只改共用变量，不再各自改单个元素字号', () => {
+test('v7.8.12 三档窄屏同比例收紧：≤640 / ≤380 / ≤340 只改共用变量，不再各自改单个元素字号', () => {
   assert.match(html, /@media \(max-width:640px\)\{[\s\S]*?\.result-strip\{ --rs-cap-h:20px; --rs-cap-fs:10\.5px; --rs-cap-pad:5px; \}/);
   assert.match(html, /@media \(max-width:380px\)\{[\s\S]*?\.result-strip\{ --rs-cap-h:19px; --rs-cap-fs:10px; --rs-cap-pad:4px; \}/);
   assert.match(html, /@media \(max-width:340px\)\{[\s\S]*?\.result-strip\{ --rs-cap-h:18px; --rs-cap-fs:9\.5px; --rs-cap-pad:3px; \}/);
@@ -61,7 +61,7 @@ test('v7.8.11 三档窄屏同比例收紧：≤640 / ≤380 / ≤340 只改共�
   assert.match(html, /\.result-strip #rs-next, \.result-strip\.is-guest #rs-view\{/);
 });
 
-test('v7.8.11 375/390 单行预算复核：四枚胶囊同档总宽 ≤ 355px（不与按钮重叠、不换行）', () => {
+test('v7.8.12 375/390 单行预算复核：四枚胶囊同档总宽 ≤ 355px（不与按钮重叠、不换行）', () => {
   // ≤640 档：cap-h 20 / fs 10.5 / pad 5 / 间距 1~3 / 图标 10
   const fs = 10.5, pad = 5;
   const cap = (textUnits, extra) => textUnits * fs + pad * 2 + (extra || 0);

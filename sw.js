@@ -1,5 +1,5 @@
-/* 炸金花 · 轻量 Service Worker（v7.8.11）
- * v7.8.11：亮牌整手可点 · 亮牌资格在位时点本人手牌任意位置即亮牌（与看牌同一 hit-area / 指针手型 / 按压提亮，bindRevealCards），胶囊自身监听保留不双触发，键盘 Enter/Space 可亮牌；刷新缓存。
+/* 炸金花 · 轻量 Service Worker（v7.8.12）
+ * v7.8.12：长按看牌（280ms）· 看牌胶囊改「长按看牌」，按住手牌 280ms 轻压牌 + 金线进度走满即翻牌（doAction 内 peek 微震），松手/移出/移动>10px 取消，轻点仅限频轻提示「长按看牌」，长按后补发 click 被吞，键盘 Enter/Space 保留；刷新缓存。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
  * 双击本地单文件（file://）时根本不会走到这里——单文件离线玩法零影响。
@@ -18,7 +18,7 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.8.11';
+const VERSION = 'v7.8.12';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./index.html', './manifest.webmanifest', './icon-180-v3.png', './icon-192-v3.png', './icon-512-v3.png', './icon-maskable-512-v3.png'];
 

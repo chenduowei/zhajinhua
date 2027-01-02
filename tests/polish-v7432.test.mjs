@@ -18,8 +18,8 @@ test('本人再申请入座只提示「已申请」，成功同口径短句', ()
   assert.match(html, /msg:'下一局入座'/);
 });
 
-test('版本 v7.8.11 / 协议 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.11'/);
+test('版本 v7.8.12 / 协议 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.12'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
-  assert.match(sw, /const VERSION = 'v7\.8\.11'/);
+  assert.match(sw, /const VERSION = 'v7\.8\.12'/);
 });

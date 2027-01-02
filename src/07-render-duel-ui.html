@@ -677,7 +677,7 @@
 
 
         if(isMeSeat && view.phase==='playing' && p.inHand && !p.folded && !p.seen && p.cardCount>0){
-          cards += '<span class="look-tag" aria-hidden="true">点击看牌</span>';
+          cards += '<span class="look-tag" aria-hidden="true">长按看牌</span>';
           seat.classList.add('has-looktag');
         }
          
@@ -748,7 +748,7 @@
             bindLookPress(myCardsEl);
             myCardsEl.removeAttribute('aria-hidden');
             myCardsEl.setAttribute('role','button'); myCardsEl.tabIndex = 0;
-            myCardsEl.setAttribute('aria-label','你的手牌，未看牌。点击或按回车看牌，看牌后下注翻倍');
+            myCardsEl.setAttribute('aria-label','你的手牌，未看牌。长按或按回车看牌，看牌后下注翻倍');
             myCardsEl.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); doAction({ type:'look' }); } });
           }
         }
@@ -3506,32 +3506,61 @@
       el.addEventListener('click', e=>{ if(e.target && e.target.closest && e.target.closest('.reveal-tag')) return; doShowHand(); });
       el.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); doShowHand(); } });
     }
-    const LOOK_HOLD_MS = 400;
+    /* v7.8.12 长按看牌（Chen 选定）：按住手牌 280ms 看牌（complete 时 doAction 内 Haptics.play('peek')），
+       按住期间轻微压牌 + 胶囊底部金线 280ms 走满；松手/取消/移出/移动>10px 即取消不翻牌；
+       轻点（<280ms）不翻牌，仅限频轻提示「长按看牌」；长按完成后浏览器补发的 click 在 .cards 上被吞掉；
+       contextmenu 仍阻止；键盘 Enter/Space（.cards 自带 keydown）与行动栏看牌按钮不受影响；减弱动效不压牌不弹 */
+    const LOOK_HOLD_MS = 280;
+    const LOOK_HINT_MIN_GAP = 2200;
+    let _lastLookHintAt = 0;
     function bindLookPress(el){
       if(!el) return;
-      let active = false, fired = false, timer = 0;
+      let active = false, fired = false, timer = 0, sx = 0, sy = 0, pid = null;
+      const stopTimer = ()=>{ clearTimeout(timer); timer = 0; };
+      const cancel = ()=>{
+        active = false; pid = null;
+        stopTimer();
+        el.classList.remove('hold-peek-pressing');
+      };
       const fire = ()=>{
         if(fired) return;
         fired = true;
+        active = false; pid = null;
+        stopTimer();
+        el.classList.remove('hold-peek-pressing');
         doAction({ type:'look' });
       };
       el.addEventListener('pointerdown', e=>{
+        if(e.pointerType === 'mouse' && e.button !== 0) return;
         e.preventDefault();
         active = true; fired = false;
-        clearTimeout(timer);
-        timer = setTimeout(()=>{ if(active) fire(); }, LOOK_HOLD_MS);
+        pid = e.pointerId != null ? e.pointerId : null;
+        sx = e.clientX || 0; sy = e.clientY || 0;
+        el.classList.add('hold-peek-pressing');
+        stopTimer();
+        timer = setTimeout(fire, LOOK_HOLD_MS);
       });
-      el.addEventListener('pointerup', ()=>{
+      el.addEventListener('pointerup', e=>{
         if(!active) return;
-        active = false; clearTimeout(timer);
-        fire();
+        if(fired){ cancel(); return; }
+        cancel();
+        /* 轻点未满 280ms：不翻牌，只给一次限频轻提示，引导长按 */
+        const now = Date.now();
+        if(now - _lastLookHintAt > LOOK_HINT_MIN_GAP){
+          _lastLookHintAt = now;
+          toast('长按看牌', 1500, true);
+        }
       });
-      ['pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev, ()=>{
-        active = false; clearTimeout(timer);
-      }));
+      ['pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev, ()=>cancel()));
+      el.addEventListener('pointermove', e=>{
+        if(!active) return;
+        if(e.pointerId != null && pid != null && e.pointerId !== pid) return;
+        if(Math.hypot((e.clientX||0)-sx, (e.clientY||0)-sy) > 10) cancel();
+      });
       el.addEventListener('contextmenu', e=>e.preventDefault());
+      /* 长按完成 / 轻点后浏览器可能补发 click：看牌态下 .cards 不吃 click（键盘/亮牌另走自己的监听） */
+      el.addEventListener('click', e=>{ e.preventDefault(); e.stopPropagation(); });
     }
-     
 
     function hideModal(){ $('#modal-mask').classList.remove('open'); }
      

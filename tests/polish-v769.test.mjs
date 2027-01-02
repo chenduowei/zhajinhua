@@ -17,14 +17,14 @@ test('手牌 .reveal-tag 按钮文案为「点击亮牌」，aria-label 同步�
   assert.equal((html.match(/class="reveal-tag"/g) || []).length, 1);
 });
 
-test('与「点击看牌」对仗：两者都是四字胶囊，同位置同样式；结算弹窗 #modal-show 仍是「亮牌」', () => {
-  assert.match(html, /<span class="look-tag" aria-hidden="true">点击看牌<\/span>/);
-  const look = '点击看牌', reveal = '点击亮牌';
+test('看牌/亮牌都是四字胶囊同位置同样式（v7.8.12 看牌改为「长按看牌」）；结算弹窗 #modal-show 仍是「亮牌」', () => {
+  assert.match(html, /<span class="look-tag" aria-hidden="true">长按看牌<\/span>/);
+  const look = '长按看牌', reveal = '点击亮牌';
   assert.equal(look.length, 4);
   assert.equal(reveal.length, 4);
   assert.ok(html.includes(`>${reveal}</button>`));
-  const lookCss = html.match(/\.look-tag\{([^}]*)\}/)[1];
-  const revealCss = html.match(/\.reveal-tag\{([^}]*)\}/)[1];
+  const lookCss = html.match(/\n      \.look-tag\{([^}]*)\}/)[1];
+  const revealCss = html.match(/\n      \.reveal-tag\{([^}]*)\}/)[1];
   ['font-size:11px', 'font-weight:900', 'letter-spacing:.1em', 'padding:1px 6px 1px 7px', 'border-radius:var(--r-pill)'].forEach(p => {
     assert.ok(lookCss.includes(p) && revealCss.includes(p), `看牌 / 亮牌同形：缺 ${p}`);
   });
@@ -32,11 +32,11 @@ test('与「点击看牌」对仗：两者都是四字胶囊，同位置同样�
   assert.match(html, /<button class="btn" id="modal-show" type="button" hidden>亮牌<\/button>/);
 });
 
-test('v7.8.11 版本与 sw 缓存同步', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.11';/);
-  assert.match(html, /class="app-version">v7\.8\.11<\/button>/);
-  assert.match(sw, /const VERSION = 'v7\.8\.11';/);
+test('v7.8.12 版本与 sw 缓存同步', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.12';/);
+  assert.match(html, /class="app-version">v7\.8\.12<\/button>/);
+  assert.match(sw, /const VERSION = 'v7\.8\.12';/);
   assert.match(sw, /const CACHE = 'zjh-' \+ VERSION;/);
-  assert.match(sw, /v7\.8\.11：亮牌整手可点/);
+  assert.match(sw, /v7\.8\.12：长按看牌（280ms）/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/);
 });

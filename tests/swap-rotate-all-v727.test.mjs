@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const fn = html.slice(html.indexOf('function playSwapAnim'), html.indexOf('function playPendingSwapAnim'));
 
-test('全员真实位移：按屏幕位移判定移动，槽位没动者新座直接可见（v7.8.11 单段最短弧）', () => {
+test('全员真实位移：按屏幕位移判定移动，槽位没动者新座直接可见（v7.8.12 单段最短弧）', () => {
   assert.match(fn, /if\(Math\.hypot\(p2\.cx-p0\.cx, p2\.cy-p0\.cy\) < 1\.5\) return;/);
   assert.match(fn, /const delta = wrapDelta\(p2\.a - p0\.a\);/);
   // 不再按座位号是否变化判定
@@ -35,7 +35,7 @@ test('首页胶囊实际放大：高主档+4px、宽与单机一致、内元素 
   assert.match(html, /#screen-home \.home-main-row \.btn-start\{\s*height:var\(--home-main-h\);/);
 });
 
-test('版本与协议：APP v7.8.11，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.11'/);
+test('版本与协议：APP v7.8.12，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.12'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
