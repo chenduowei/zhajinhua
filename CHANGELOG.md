@@ -1,5 +1,17 @@
 ## 更新日志 CHANGELOG
 
+## v7.8.1（2027-01-02）· 移动端来电 / 切后台后音频复活
+
+修复手机（iOS Safari / 微信 WKWebView 等）在来电或切后台回来后「音效全哑、语音也听不见」的问题；不碰 `navigator.audioSession`，只做可验证的恢复链路。`sw.js` 缓存名升到 `zjh-v7.8.1`（`index.html` 1,004,602 字节；421 项检查 / 617 条单测，103 个测试文件）。
+
+- **根因 1 · `_resumePending` 永久死锁**：`AudioContext.resume()` 在 iOS 来电打断后可能返回永不 resolve / reject 的 promise，旧代码 `_resumePending` 一直为 true，后续非手势 `_tryResume(false)` 全被挡住。现记录 `_resumePendingAt` + 1500ms 超时计时器，并把回调绑定到 `_resumeSeq` 与当前 ctx（旧 ctx 的迟到回调 / 旧 promise 不会污染新 ctx）。
+- **根因 2 · 僵尸 AudioContext**：来电 / 切后台后 `ctx.state` 可能卡在 `interrupted` / `suspended`，或表面 `running` 但 `currentTime` 不再前进。新增 `AudioFX._rebuild(fromGesture, force)`：干净停止音景、`close()` 旧 ctx（try/catch）、清空 ctx / master / buses 与所有恢复计时器、重新 `ensure()`（保留 `enabled` / `vol` / `ambienceOn`，音景在新 ctx 上重建不重复），手势触发时立即 `_tryResume(true)`。
+- **恢复看门狗与冷却**：手势后 800ms 仍非 running → 重建；running 时 500ms 采样 `currentTime`，一点没前进 → 重建。重建冷却 2500ms，绝不连环重建；`revive(false)` 安全用于 `pageshow` / `focus` / `visibilitychange`（定时重试 350 / 1200 / 2400ms），桌面 / 无头环境零噪音。
+- **statechange 归属校验**：监听器捕获创建时的 ctx，`this.ctx !== myCtx` 直接忽略，已关闭 / 替换的旧上下文事件不再干扰新 ctx。
+- **Voice 远端音频复活 `Voice.revive()`**：仅在 `Voice.on` 时恢复已有的 `Voice.actx` 并重新 `play()` 被系统暂停的远端 `<audio>`（`muted` 同步、拒绝静默吞掉；没有远端流时不无端新建 AudioContext）；接入手势 / `pageshow` / `focus` / `visibilitychange` 六个入口。
+- **测试**：新增 `tests/audio-revive-v781.test.mjs` 9 条（可控时钟假 Web Audio 沙盒真跑：挂起超时解锁、跨 ctx 旧回调隔离、interrupted 手势 800ms 重建且保留 vol / enabled / ambienceOn 与音景不泄漏、冷却不连环重建、假 running 冻结时钟看门狗与健康时钟不动手、旧 ctx statechange 忽略、`Voice.revive()` 仅开启时恢复 / 重播 / 静默失败、六个入口接线与常量断言）。
+- **说明**：真实 iPhone 来电后的硬件表现无法在无头环境验证；代码路径已用假 Web Audio 全覆盖，需要用户在手机上实测一次来电 / 切后台回来。
+
 ## v7.8.0（2027-01-01）· 工程收官四项（双入口核验 / CloudBase 模板 / AI 模拟校准 / CSS 安全瘦身）
 
 四件事按「独立 PR、逐个 squash 合并」做完：先测量后动手，只加工具、只调参数、只删证明无用的死规则。`sw.js` 缓存名升到 `zjh-v7.8.0`（`index.html` 998,385 字节，较 v7.7.0 −23,435 字节；421 项检查 / 608 条单测，102 个测试文件）。

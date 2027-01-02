@@ -1227,6 +1227,25 @@
           this.analysers[id] = an;
         }catch(e){}
       },
+      /* v7.8.1 来电/切后台后语音复活：恢复语音分析用 AudioContext，并把被系统暂停的远端 <audio> 重新 play() 一次（仅语音开启时调用，失败静默） */
+      revive(){
+        if(!this.on) return;
+        try{
+          if(this.actx && this.actx.state !== 'running'){
+            const pr = this.actx.resume();
+            if(pr && pr.catch) pr.catch(()=>{});
+          }
+        }catch(e){}
+        Object.keys(this.audios).forEach(id=>{
+          const a = this.audios[id];
+          if(!a || !a.paused) return;
+          try{
+            a.muted = this.muted;
+            const p = a.play();
+            if(p && p.catch) p.catch(()=>{});
+          }catch(e){}
+        });
+      },
       startLevelLoop(){
         if(this.levelTimer) return;
         const buf = new Uint8Array(64);
@@ -3917,17 +3936,18 @@
 
      
      
-    document.addEventListener('pointerdown', ()=>AudioFX.revive(true));
-    document.addEventListener('touchend', ()=>AudioFX.revive(true), {passive:true});
-    document.addEventListener('keydown', ()=>AudioFX.revive(true));
+    document.addEventListener('pointerdown', ()=>{ AudioFX.revive(true); if(Voice.on) Voice.revive(); });
+    document.addEventListener('touchend', ()=>{ AudioFX.revive(true); if(Voice.on) Voice.revive(); }, {passive:true});
+    document.addEventListener('keydown', ()=>{ AudioFX.revive(true); if(Voice.on) Voice.revive(); });
      
 
-    window.addEventListener('pageshow', ()=>{ if(!document.hidden) AudioFX.revive(false); });
-    window.addEventListener('focus', ()=>{ if(!document.hidden) AudioFX.revive(false); });
+    window.addEventListener('pageshow', ()=>{ if(!document.hidden){ AudioFX.revive(false); if(Voice.on) Voice.revive(); } });
+    window.addEventListener('focus', ()=>{ if(!document.hidden){ AudioFX.revive(false); if(Voice.on) Voice.revive(); } });
     document.addEventListener('visibilitychange', ()=>{
       document.documentElement.classList.toggle('page-hidden', document.hidden);
       if(document.hidden) return;
-      AudioFX.revive(false);                                           
+      AudioFX.revive(false);
+      if(Voice.on) Voice.revive();                                           
       if(Game.E && Game.E.phase==='playing') keepAwake();              
       resumeOnlineAfterForeground();                                    
     });
