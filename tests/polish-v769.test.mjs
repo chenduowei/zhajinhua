@@ -32,11 +32,11 @@ test('与「点击看牌」对仗：两者都是四字胶囊，同位置同样�
   assert.match(html, /<button class="btn" id="modal-show" type="button" hidden>亮牌<\/button>/);
 });
 
-test('v7.8.4 版本与 sw 缓存同步', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.4';/);
-  assert.match(html, /class="app-version">v7\.8\.4<\/button>/);
-  assert.match(sw, /const VERSION = 'v7\.8\.4';/);
+test('v7.8.5 版本与 sw 缓存同步', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.5';/);
+  assert.match(html, /class="app-version">v7\.8\.5<\/button>/);
+  assert.match(sw, /const VERSION = 'v7\.8\.5';/);
   assert.match(sw, /const CACHE = 'zjh-' \+ VERSION;/);
-  assert.match(sw, /v7\.8\.4：四项打磨/);
+  assert.match(sw, /v7\.8\.5：定版收尾/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/);
 });

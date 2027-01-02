@@ -3,7 +3,7 @@
 > 三张牌，一桌江湖。不注册、不下载、不充值，也不看你通讯录。
 > 把链接甩进群里，三十秒后你们已经开始互相怀疑对方在诈唬。
 
-![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v7.8.4-brightgreen)
+![版本](https://img.shields.io/badge/%E7%82%B8%E9%87%91%E8%8A%B1-v7.8.5-brightgreen)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-%E5%9C%A8%E7%BA%BF%E7%8E%A9-blue)](https://chenduowei.github.io/zhajinhua/)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
@@ -11,10 +11,10 @@
 
 | 入口 | 说明 |
 | --- | --- |
-| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | 最新版 v7.8.4，推荐 |
+| 🌐 [GitHub Pages](https://chenduowei.github.io/zhajinhua/) | 最新版 v7.8.5，推荐 |
 | ☁️ [腾讯云 CloudBase](https://zhajinhua-d9g06qyzda75a60a4-1551875811.tcloudbaseapp.com/) | 国内入口，打开更快 |
 
-**怎么把人拉上桌：** 起个 5 字以内的昵称 → 房主点「创建房间」，把邀请文案复制到群里 → 朋友点开链接，房号已经自动填好，申请入座等房主点头。想先看看牌风？观战免批准，直接进。
+**怎么把人拉上桌：** 起个 5 字以内的昵称 → 房主点「创建房间」，点「复制邀请链接」把邀请发到群里（`▾` 还能挑一条文案） → 朋友点开链接，房号已经自动填好，申请入座等房主点头。想先看看牌风？观战免批准，直接进。
 
 手机浏览器「添加到主屏幕」就是全屏 App，打开过一次之后断网也能秒开。一局牌可能十几秒就结束，一晚上能打多少局就不好说了。
 
@@ -56,7 +56,7 @@
 - 发牌逐张错峰、看牌三张依次掀开、比牌原地翻牌配全桌压暗聚光、赢家只亮自己其余扣暗、弃牌整手轻斜推出去、底池里的实物筹码一枚一枚飞进来——而且加总恒等于底池，一枚不多一枚不少。
 - 净胜 50 倍底注会戴一局皇冠，连胜有火焰，豹子有金光。赢家的名字常驻牌桌顶部，底部结算条只报第几局、你的净额（桌面另有余筹，手机端不占位）。
 - 分级微震：看牌 / 跟注轻点、加注一记、比牌赢双脉冲、道具命中轻拍（静音即不震，不支持的设备安静跳过）；大额加注或比牌揭晓前 1 秒底池香槟金轻呼吸一次；单机里比牌赢 AI 或道具砸中，AI 按人设回一枚短表情；首页「我的战绩」多一行本地高光：单局最高 / 豹子 / 最长连胜。
-- 手机竖屏定版（横屏会请你转回来），平板与桌面宽屏两档放大，主屏幕模式避让刘海和 Home 指示条。
+- 手机竖屏定版（触屏横屏会请你转回来；键鼠宽短横屏 844×390 也收进一屏，不裁底），平板与桌面宽屏两档放大，主屏幕模式避让刘海和 Home 指示条。
 - 无障碍：读屏播报不泄底牌、键盘能玩、按钮热区 ≥44px。音效全部由 Web Audio 现场合成，零音频文件。
 
 ### 📴 装进主屏幕，断网也能打
@@ -80,7 +80,7 @@
 
 ### 一个文件，十块拼图
 
-交付物只有一个 `index.html`（v7.8.4：1,009,329 字节，约 0.96 MB，内联 PeerJS 1.5.4）：零外部依赖、零 CDN、零构建步骤，丢到任意静态托管就能跑。
+交付物只有一个 `index.html`（v7.8.5：1,009,329 字节，约 0.96 MB，内联 PeerJS 1.5.4）：零外部依赖、零 CDN、零构建步骤，丢到任意静态托管就能跑。
 
 源码按功能域切成 10 个**连续字节分片**放在 `src/`，由零依赖的 `scripts/build.mjs` 逐字节拼回去。改代码请改 `src/` 对应分片，别直接改根目录的 `index.html`（下次合成会被覆盖）。
 
@@ -103,7 +103,7 @@
 node scripts/build.mjs                 # src/ → index.html 重新合成
 node scripts/build.mjs --check         # 逐字节校验一致（改了 src 忘合成会立刻报错）
 node scripts/check.mjs                 # 421 项静态 + 沙盒检查
-node --test tests/*.test.mjs           # 626 条单测（104 个文件）
+node --test tests/*.test.mjs           # 639 条单测（106 个文件）
 node scripts/bump-version.mjs vX.Y.Z   # 一处升版，全仓同步
 node scripts/check-mirrors.mjs         # 双入口一致性核验（Pages ↔ CloudBase）
 node scripts/sim-ai.mjs                # AI 人设蒙特卡洛模拟（5 种子 × 1 万手，只测量）
@@ -127,7 +127,7 @@ node scripts/sim-ai.mjs                # AI 人设蒙特卡洛模拟（5 种子 
 index.html                    # 唯一交付物（生成物，勿手改）
 src/                          # 10 个源分片 + 说明
 scripts/                      # build / check / bump-version / check-mirrors / sim-ai，零依赖
-tests/                        # 104 个测试文件 / 626 条用例 + 索引
+tests/                        # 106 个测试文件 / 639 条用例 + 索引
 sw.js  manifest.webmanifest  icon-*-v3.png   # PWA 壳
 docs/                         # 设计稿、CSS 审计与 CloudBase 同步模板
 CHANGELOG.md  ROADMAP.md  LICENSE
@@ -147,4 +147,4 @@ CHANGELOG.md  ROADMAP.md  LICENSE
 - 联机信令依赖 PeerJS 公共服务（可用 `window.ZJH_TURN` 自备中继）。
 - 以 [MIT License](LICENSE) 开源。
 
-当前版本 **v7.8.4** 🃏
+当前版本 **v7.8.5** 🃏
