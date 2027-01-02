@@ -60,7 +60,7 @@ test('换座平滑克制零缩放：scale 恒1、去错峰、单段最短弧降�
   assert.doesNotMatch(swapFn, /midSc|endSc/);
   assert.doesNotMatch(swapFn, /delay/); // 不错峰
   assert.match(swapFn, /const pol = r =>/); // 椭圆弧
-  assert.match(swapFn, /const wrapDelta = d =>/); // v7.8.8 单段最短弧（旧径向让行已删）
+  assert.match(swapFn, /const wrapDelta = d =>/); // v7.8.9 单段最短弧（旧径向让行已删）
   assert.match(swapFn, /const fadeMs = 140,/);
   assert.match(swapFn, /const moveDur = maxDeg > 1/);
   assert.match(swapFn, /ghost\.animate\(frames/);
@@ -124,8 +124,8 @@ test('菜单图标查重：仅入座/牌背同 i-cards 一对，其余互不重�
     assert.match(html, new RegExp(`<symbol id="${id}" viewBox="0 0 24 24">`));
 });
 
-test('版本与协议：APP v7.8.8，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.8'/);
+test('版本与协议：APP v7.8.9，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.9'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
 

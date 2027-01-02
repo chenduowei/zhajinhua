@@ -433,23 +433,23 @@
 @media (min-width:641px){
         .seat.pos-top .bubble.chat{ max-width:calc(30em + 1.2rem); max-height:calc(1.35em + .6rem); }}
       .seat.pos-tl .bubble.chat{ transform:translate(-38%,-100%); animation-name:bubble-in-tl; }
-      .seat.pos-tl .bubble.chat::after{ left:38%; }
+      .seat.pos-tl .bubble.chat:not(.placed)::after{ left:38%; }
       .seat.pos-tr .bubble.chat{ transform:translate(-62%,-100%); animation-name:bubble-in-tr; }
-      .seat.pos-tr .bubble.chat::after{ left:62%; }
+      .seat.pos-tr .bubble.chat:not(.placed)::after{ left:62%; }
       .seat.pos-top.has-hlabel .bubble{ top:-9px; }
       .seat.pos-tl.has-hlabel .bubble,.seat.pos-tc.has-hlabel .bubble{ transform:translate(calc(-50% + 64px),-100%); animation-name:bubble-in-r; }
-      .seat.pos-tl.has-hlabel .bubble::after,.seat.pos-tc.has-hlabel .bubble::after{ left:calc(50% - 64px); }
+      .seat.pos-tl.has-hlabel .bubble:not(.placed)::after,.seat.pos-tc.has-hlabel .bubble:not(.placed)::after{ left:calc(50% - 64px); }
       .seat.pos-tr.has-hlabel .bubble{ transform:translate(calc(-50% - 64px),-100%); animation-name:bubble-in-l; }
-      .seat.pos-tr.has-hlabel .bubble::after{ left:calc(50% + 64px); }
+      .seat.pos-tr.has-hlabel .bubble:not(.placed)::after{ left:calc(50% + 64px); }
       .seat.pos-top{ --bub-shift:104px; }
 
 @media (min-width:641px){ .seat.pos-top{ --bub-shift:176px; }}
       .seat.pos-tl.has-hlabel .bubble.chat{ transform:translate(calc(-38% + var(--bub-shift)),-100%); animation-name:bubble-in-tl-hl; }
-      .seat.pos-tl.has-hlabel .bubble.chat::after{ left:calc(38% - var(--bub-shift)); }
+      .seat.pos-tl.has-hlabel .bubble.chat:not(.placed)::after{ left:calc(38% - var(--bub-shift)); }
       .seat.pos-tc.has-hlabel .bubble.chat{ transform:translate(calc(-50% + var(--bub-shift)),-100%); animation-name:bubble-in-tc-hl; }
-      .seat.pos-tc.has-hlabel .bubble.chat::after{ left:calc(50% - var(--bub-shift)); }
+      .seat.pos-tc.has-hlabel .bubble.chat:not(.placed)::after{ left:calc(50% - var(--bub-shift)); }
       .seat.pos-tr.has-hlabel .bubble.chat{ transform:translate(calc(-62% - var(--bub-shift)),-100%); animation-name:bubble-in-tr-hl; }
-      .seat.pos-tr.has-hlabel .bubble.chat::after{ left:calc(62% + var(--bub-shift)); }
+      .seat.pos-tr.has-hlabel .bubble.chat:not(.placed)::after{ left:calc(62% + var(--bub-shift)); }
       @keyframes bubble-in-tl{ from{ opacity:0; transform:translate(-38%,-80%) scale(.8);} to{ opacity:1; transform:translate(-38%,-100%) scale(1);} }
       @keyframes bubble-in-tr{ from{ opacity:0; transform:translate(-62%,-80%) scale(.8);} to{ opacity:1; transform:translate(-62%,-100%) scale(1);} }
       @keyframes bubble-in-r{ from{ opacity:0; transform:translate(calc(-50% + 64px),-80%) scale(.8);} to{ opacity:1; transform:translate(calc(-50% + 64px),-100%) scale(1);} }
@@ -3205,6 +3205,8 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         display:grid; place-items:center; font-family:inherit; }
       .toast-item .toast-x:hover{ background:rgba(255,255,255,.16); color:var(--ink); }
 
+      /* v7.8.9 已落位气泡箭头只认 placeBubble 算出的 --arrow-x；旧 pos-tl/tr/tc.has-hlabel
+         箭头平移已加 :not(.placed) 限定，不再把箭头甩出气泡外成「黑色小箭头」 */
       .seat .bubble.placed::after{ left:var(--arrow-x,50%); }
       .seat .bubble.placed.side-bottom::after{
         bottom:auto; top:-5px; border-top-color:transparent; border-bottom:5px solid rgba(6,20,13,.92); border-top:0; }
@@ -3299,9 +3301,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       .seat .plate .chips{ display:flex; align-items:baseline; width:100%; }
 
 @media (min-width:641px){
-        .seat .plate,.seat.me .plate{ width:168px; column-gap:8px; padding:5px 10px 5px 5px; }
-        .seat.pos-edge-l .plate{ transform:translateX(-44%); }
-        .seat.pos-edge-r .plate{ transform:translateX(-56%); }}
+        .seat .plate,.seat.me .plate{ width:168px; column-gap:8px; padding:5px 10px 5px 5px; }}
 
 @media (min-width:1024px){
         .seat .plate,.seat.me .plate{ width:178px; }
@@ -3558,17 +3558,23 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       }
       .seat .plate .nm{ font-weight:700; color:#fff8e7; }
       .seat .plate .chips{ font-weight:800; }
-      .seat{ --bet-bottom:41px; --pill-dx:0px; }
+      .seat{ --bet-bottom:41px; --pill-dx:0px; --edge-dx:0px; }
       .seat.me{ --bet-bottom:40px; }
       .seat .bet-pill{ transform:translateX(calc(-50% + var(--pill-dx,0px))); }
+      /* v7.8.9 左右边座手牌与头像/名牌胶囊居中同轴：边座整组（手牌/已下注药丸/名牌/牌型胶囊）
+         共用同一 --edge-dx 向内让位，中心严格对齐，同时保持贴边一侧留在视口内 */
+      .seat.pos-edge-l .cards, .seat.pos-edge-l .plate,
+      .seat.pos-edge-r .cards, .seat.pos-edge-r .plate{ transform:translateX(calc(-50% + var(--edge-dx, 0px))); }
+      .seat.pos-edge-l .seat-hand-label, .seat.pos-edge-r .seat-hand-label{
+        transform:translateX(calc(-50% + var(--edge-dx, 0px))); }
+      .seat.pos-edge-l .seat-hand-label.swapped-out, .seat.pos-edge-r .seat-hand-label.swapped-out{
+        transform:translateX(calc(-50% + var(--edge-dx, 0px))) translateY(3px) scale(.88); }
 
 @media (max-width:640px){
         .table[data-seats="7"] .seat,.table[data-seats="8"] .seat{ --bet-bottom:39px; }
         .table[data-seats="7"] .seat.me,.table[data-seats="8"] .seat.me{ --bet-bottom:39px; }
-        .seat.pos-edge-l .plate{ transform:translateX(-40%); }
-        .seat.pos-edge-r .plate{ transform:translateX(-60%); }
-        .seat.pos-edge-l{ --pill-dx:5px; }
-        .seat.pos-edge-r{ --pill-dx:-5px; }
+        .seat.pos-edge-l{ --edge-dx:10px; --pill-dx:10px; }
+        .seat.pos-edge-r{ --edge-dx:-10px; --pill-dx:-10px; }
         .seat-hand-label .hand-label.sm{ font-size:12.5px; padding:.12rem .6rem; }
         .duel-pill{ padding:.3rem .65rem; letter-spacing:0; }
          
@@ -3578,10 +3584,8 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         .seat .plate,.seat.me .plate{ --nm-base:13.8px; max-width:138px; height:42px; column-gap:5px; padding:3px 8px 3px 3px; }
         .seat{ --bet-bottom:47px; }
         .seat.me{ --bet-bottom:46px; }
-        .seat.pos-edge-l .plate{ transform:translateX(-46%); }
-        .seat.pos-edge-r .plate{ transform:translateX(-54%); }
-        .seat.pos-edge-l{ --pill-dx:3.5px; }
-        .seat.pos-edge-r{ --pill-dx:-3.5px; }}
+        .seat.pos-edge-l{ --edge-dx:6px; --pill-dx:6px; }
+        .seat.pos-edge-r{ --edge-dx:-6px; --pill-dx:-6px; }}
 
 @media (min-width:1024px){
         .seat .plate,.seat.me .plate{ --nm-base:14.6px; max-width:147px; height:44px; column-gap:6px; }
@@ -4218,10 +4222,8 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
           height:92px; margin-top:-46px; --bet-bottom:35px; }
         .table[data-seats="7"] .table-center,.table[data-seats="8"] .table-center{
           width:min(32%,94px); }
-        .table[data-seats="7"] .seat.pos-edge-l .plate,.table[data-seats="8"] .seat.pos-edge-l .plate{
-          transform:translateX(-44%); }
-        .table[data-seats="7"] .seat.pos-edge-r .plate,.table[data-seats="8"] .seat.pos-edge-r .plate{
-          transform:translateX(-52%); }}
+        .table[data-seats="7"] .seat.pos-edge-l,.table[data-seats="8"] .seat.pos-edge-l{ --edge-dx:8px; --pill-dx:8px; }
+        .table[data-seats="7"] .seat.pos-edge-r,.table[data-seats="8"] .seat.pos-edge-r{ --edge-dx:-8px; --pill-dx:-8px; }}
       #screen-game:has(#interact-tray:not([hidden])) .table-wrap{ transform:none; }
       .interact-tray{
         bottom:calc(4px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
@@ -4277,8 +4279,8 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         .table[data-seats="7"] .seat.me,.table[data-seats="8"] .seat.me{
           height:88px; margin-top:-44px; --bet-bottom:31px; }
 
-        .table[data-seats="7"] .seat.pos-edge-l .plate,.table[data-seats="8"] .seat.pos-edge-l .plate{ transform:translateX(-42%); }
-        .table[data-seats="7"] .seat.pos-edge-r .plate,.table[data-seats="8"] .seat.pos-edge-r .plate{ transform:translateX(-58%); }}
+        .table[data-seats="7"] .seat.pos-edge-l,.table[data-seats="8"] .seat.pos-edge-l{ --edge-dx:8px; --pill-dx:8px; }
+        .table[data-seats="7"] .seat.pos-edge-r,.table[data-seats="8"] .seat.pos-edge-r{ --edge-dx:-8px; --pill-dx:-8px; }}
 
 @media (max-width:380px) and (orientation:portrait){
         .seat{ width:104px; height:104px; margin-left:-52px; margin-top:-52px; --bet-bottom:36px; }
@@ -6337,7 +6339,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
             </div></div></div>
         </div>
         </div>
-        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.8.8</button>
+        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.8.9</button>
       </div>
     </section>
 
@@ -6681,7 +6683,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
     const ENGINE_PHASE = Object.freeze({ IDLE:'idle', PLAYING:'playing', ENDED:'ended' });
      
      
-    const APP_VERSION = 'v7.8.8';
+    const APP_VERSION = 'v7.8.9';
      
 
 

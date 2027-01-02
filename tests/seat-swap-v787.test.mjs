@@ -1,8 +1,8 @@
-// v7.8.8 换座动画统一旋转 + 克隆体不裁名牌胶囊（用户手机实测）：
+// v7.8.9 换座动画统一旋转 + 克隆体不裁名牌胶囊（用户手机实测）：
 //   1) 左右边缘被截断根因：座位盒 118px 宽、名牌胶囊最宽 168px（<=640 媒体），
 //      旧 .swap-ghost 的 contain:layout paint 把左右溢出部分裁掉；改回 contain:layout style 放行溢出。
 //   2) 最上↔最下换座动画不一致根因：旧两步对「我↔对家」先换半圈、再反向转半圈（来回），
-//      其他换座是单段弧。v7.8.8 改为：逻辑换座先完成 → 有屏幕位移的玩家沿椭圆桌环单段最短弧平滑旋转；
+//      其他换座是单段弧。v7.8.9 改为：逻辑换座先完成 → 有屏幕位移的玩家沿椭圆桌环单段最短弧平滑旋转；
 //      正好 180° 统一走顺时针；槽位没动者（我永远锚底部、最上↔最下时对家仍在最上）直接可见不插克隆。
 //   3) 零闪烁口径保留：克隆冻结、140ms 交叉淡化、WAAPI 合成层、减弱动效直达、零缩放。
 import test from 'node:test';
@@ -27,7 +27,7 @@ function declaration(text, marker) {
 
 /* ---------- 1) 克隆体不裁胶囊 ---------- */
 
-test('v7.8.8 克隆体不再 contain:paint：118px 座位盒里 168px 名牌胶囊左右溢出不被裁', () => {
+test('v7.8.9 克隆体不再 contain:paint：118px 座位盒里 168px 名牌胶囊左右溢出不被裁', () => {
   const rule = (html.match(/\.swap-ghost\{[^}]*\}/g) || []).find(r => r.includes('contain')) || '';
   assert.match(rule, /contain:layout style;/);
   assert.doesNotMatch(rule, /contain:layout paint/, 'paint containment 正是左右边缘截断根因');
@@ -44,7 +44,7 @@ test('v7.8.8 克隆体不再 contain:paint：118px 座位盒里 168px 名牌胶�
 
 /* ---------- 2) 单段最短弧 + 180° 统一顺时针 ---------- */
 
-test('v7.8.8 wrapDelta：最短弧归一到 (-π,π]，-π 归 +π = 180° 统一顺时针', () => {
+test('v7.8.9 wrapDelta：最短弧归一到 (-π,π]，-π 归 +π = 180° 统一顺时针', () => {
   const src = fn.match(/const wrapDelta = d => \{[\s\S]*?\};/);
   assert.ok(src, '缺少 wrapDelta');
   assert.match(src[0], /if\(Math\.abs\(Math\.abs\(d\) - Math\.PI\) < 1e-6\) return Math\.PI;/, '±180°（含浮点误差）统一顺时针');
@@ -170,7 +170,7 @@ function makeSwapEnv(opt = {}) {
   };
 }
 
-test('v7.8.8 最上↔最下互换：我与对家槽位不变直接可见，其余 4 人同一方向顺时针转半圈（不再来回 360°）', () => {
+test('v7.8.9 最上↔最下互换：我与对家槽位不变直接可见，其余 4 人同一方向顺时针转半圈（不再来回 360°）', () => {
   // 6 人桌：我=槽位0（底部），对家=槽位3（最上）；逻辑换座后视角重锚（anchor 0→3）：
   // 槽位1→4、2→5、4→1、5→2 都是 180°，必须统一顺时针 +π；槽位0(我)、3(对家) 原地不动。
   const n = 6;
@@ -217,7 +217,7 @@ test('v7.8.8 最上↔最下互换：我与对家槽位不变直接可见，其�
   assert.equal(env.Game.swapRevealSet, null);
 });
 
-test('v7.8.8 旁人互换：只飞互换两人，最短弧一顺一逆各一格；时长按 60° 行程', () => {
+test('v7.8.9 旁人互换：只飞互换两人，最短弧一顺一逆各一格；时长按 60° 行程', () => {
   // 我(槽0)不动；槽1↔槽2 互换：一个顺时针 +60°、一个逆时针 -60°
   const n = 6;
   const map = { 0: 0, 1: 2, 2: 1, 3: 3, 4: 4, 5: 5 };
@@ -247,7 +247,7 @@ test('v7.8.8 旁人互换：只飞互换两人，最短弧一顺一逆各一格�
   assert.equal(env.Game.swapAnimTargets, null);
 });
 
-test('v7.8.8 我↔邻座互换：我原地锚底不动，其余 5 人同向（逆时针）平滑旋转', () => {
+test('v7.8.9 我↔邻座互换：我原地锚底不动，其余 5 人同向（逆时针）平滑旋转', () => {
   // 我槽0 与槽1 换：视角重锚 anchor 0→1；槽1（对家）1→5 = -120°，其余 2→1,3→2,4→3,5→4 各 -60°
   const n = 6, newAnchor = 1;
   const map = { 0: 1, 1: 0, 2: 2, 3: 3, 4: 4, 5: 5 };
@@ -273,7 +273,7 @@ test('v7.8.8 我↔邻座互换：我原地锚底不动，其余 5 人同向（�
   assert.equal(env.Game.swapAnimTargets, null);
 });
 
-test('v7.8.8 减弱动效：直接落位不插克隆、不建动画', () => {
+test('v7.8.9 减弱动效：直接落位不插克隆、不建动画', () => {
   const n = 6, map = { 0: 0, 1: 2, 2: 1, 3: 3, 4: 4, 5: 5 };
   const items = Object.keys(map).map(k => ({ from: Number(k), to: map[Number(k)], fromSlot: Number(k) }));
   const targets = {}; Object.keys(map).forEach(k => { targets[map[k]] = map[k]; });
@@ -283,7 +283,7 @@ test('v7.8.8 减弱动效：直接落位不插克隆、不建动画', () => {
   assert.equal(env.Game.swapAnimTargets, null);
 });
 
-test('v7.8.8 源码头：单段最短弧 + 统一入口 + 零缩放/140ms 交叉淡化 + 兜底清理', () => {
+test('v7.8.9 源码头：单段最短弧 + 统一入口 + 零缩放/140ms 交叉淡化 + 兜底清理', () => {
   assert.match(fn, /const pol = r => \{ const u=\(r\.left\+r\.width\/2-C\.x\)\/Rx, v=\(r\.top\+r\.height\/2-C\.y\)\/Ry;/);
   assert.match(fn, /const delta = wrapDelta\(p2\.a - p0\.a\);/);
   assert.match(fn, /if\(Math\.hypot\(p2\.cx-p0\.cx, p2\.cy-p0\.cy\) < 1\.5\) return;/);

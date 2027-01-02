@@ -1,4 +1,4 @@
-// v7.6.1 邀请文案升级 + 开房页「选文案」轻量弹层（v7.8.8 收敛为 10 条精选文案）
+// v7.6.1 邀请文案升级 + 开房页「选文案」轻量弹层（v7.8.9 收敛为 10 条精选文案）
 // 纯函数（inviteCopyText / invitePreviewText / inviteRandomIndex / invitePickArg）
 // 从 index.html 现标识符边界抽取在 vm 沙盒真跑；结构断言守住一键复制主路径与弹层接线。
 import test from 'node:test';

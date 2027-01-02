@@ -61,11 +61,11 @@ test('庄家「庄」徽章恢复原尺寸：手机档 14×14 / 9px（top/left -
   assert.match(html.slice(last, last + 120), /width:14px; height:14px; font-size:9px; top:-5px; left:-5px;/);
 });
 
-test('版本 v7.8.8：APP_VERSION / 首页按钮 / sw.js VERSION 与缓存名同步，协议保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.8';/);
-  assert.match(html, /class="app-version">v7\.8\.8<\/button>/);
-  assert.match(sw, /const VERSION = 'v7\.8\.8';/);
+test('版本 v7.8.9：APP_VERSION / 首页按钮 / sw.js VERSION 与缓存名同步，协议保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.9';/);
+  assert.match(html, /class="app-version">v7\.8\.9<\/button>/);
+  assert.match(sw, /const VERSION = 'v7\.8\.9';/);
   assert.match(sw, /const CACHE = 'zjh-' \+ VERSION;/);
-  assert.match(sw, /v7\.8\.8：同槽位轮换统一/);
+  assert.match(sw, /v7\.8\.9：边座手牌↔名牌胶囊居中对齐/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/);
 });
