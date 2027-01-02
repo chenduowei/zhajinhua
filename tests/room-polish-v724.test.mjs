@@ -28,16 +28,14 @@ test('人数不足不卡死：先判人数再关弹窗，出路弹窗补 AI/回�
   assert.ok(fn.indexOf('eligibleCount(E) < 2') < fn.indexOf('hideModal()'));
 });
 
-test('换座动画重设计：全员依次轮转（v7.3.1 最短弧），换空位中间玩家顺移同播', () => {
-  // 两步：互换+全员轮转（现标识符 disp1Of/step1Dur/step2Dur/holdMs）
-  assert.match(html, /const disp1Of = it => \(\(it\.to - anchor\) % n \+ n\) % n;/);
-  assert.match(html, /const step1Dur =[\s\S]*?const step2Dur =[\s\S]*?const holdMs = \(step1Dur && step2Dur\) \? 150 : 0;/);
-  assert.match(html, /const unwrap = \(a, ref\)/); // 最短弧（v7.3.1）
+test('换座动画：全员沿桌环单段最短弧轮转（v7.8.7 统一旋转），换空位中间玩家顺移同播', () => {
+  assert.match(html, /const wrapDelta = d =>/); // 最短弧
+  assert.match(html, /const delta = wrapDelta\(p2\.a - p0\.a\);/);
   // 不错峰现形态：全员同一 moveDur、无 delay
   const swapFn = html.slice(html.indexOf('function playSwapAnim'), html.indexOf('function playPendingSwapAnim'));
   assert.ok(!/delay\s*:/.test(swapFn), '换座动画不应有错峰 delay');
   assert.match(swapFn, /\{ duration:moveDur, easing:'linear', fill:'forwards' \}/);
-  assert.doesNotMatch(html, /两步位置正弦混合/); // v7.3.6 单轨迹替混合
+  assert.doesNotMatch(html, /两步位置正弦混合/);
   assert.match(html, /const center = hr && hr\.width/); // 绕桌心轮转
   // capture 不再跳过未换座者（全员入镜）
   assert.ok(!/from===to\) return/.test(html.slice(html.indexOf('function captureSwapAnim'), html.indexOf('function playSwapAnim'))));

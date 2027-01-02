@@ -43,8 +43,8 @@ test('人数不足出路动态：筹码不足补码、座位满禁用、单机�
 });
 
 test('换座整座轮转：手牌+药丸+名牌整座克隆，节奏统一收敛', () => {
-  assert.match(html, /const disp1Of = it => \(\(it\.to - anchor\) % n \+ n\) % n;/);
-  assert.match(html, /const step1Dur =[\s\S]*?const step2Dur =/);
+  assert.match(html, /const moveDur = maxDeg > 1/);
+  assert.match(html, /const a = f\.p0\.a \+ f\.delta\*t;/);
   // capture 抓整座而非名牌
   const cap = html.slice(html.indexOf('function swapPlateEl'), html.indexOf('function playSwapAnim'));
   assert.match(cap, /querySelector\(`\.seat\[data-seat="\$\{seat\}"\]`\)/);

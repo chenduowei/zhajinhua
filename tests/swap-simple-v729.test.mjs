@@ -11,30 +11,30 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const fn = html.slice(html.indexOf('function playSwapAnim'), html.indexOf('function playPendingSwapAnim'));
 const cap = html.slice(html.indexOf('function captureSwapAnim'), html.indexOf('function playSwapAnim'));
 
-test('两步逻辑：disp1 槽位 + 全员最短弧转 k 格我落底部', () => {
-  // 两步现标识符：step1Dur/step2Dur/holdMs（注释已剥离）
-  assert.match(fn, /const step1Dur =[\s\S]*?const step2Dur =[\s\S]*?const holdMs = \(step1Dur && step2Dur\) \? 150 : 0;/);
+test('v7.8.7 单段逻辑：逻辑换座先完成，全员沿椭圆最短弧旋到新槽位', () => {
   assert.match(cap, /const anchor = Game\.view \? viewAnchor\(Game\.view\)/);
-  assert.match(fn, /const disp1Of = it => \(\(it\.to - anchor\) % n \+ n\) % n;/);
-  assert.match(fn, /const k = meItem \? disp1Of\(meItem\) : 0;/);
-  assert.match(fn, /const unwrap = \(a, ref\)/); // 第二步最短弧
-  assert.match(fn, /while\(a-ref < -Math\.PI\) a \+= Math\.PI\*2;/);
-  assert.ok(!fn.includes('while(a2 >= a1)')); // 不再恒逆时针
+  assert.match(fn, /const wrapDelta = d => \{/);
+  assert.match(fn, /if\(Math\.abs\(Math\.abs\(d\) - Math\.PI\) < 1e-6\) return Math\.PI;/);
+  assert.match(fn, /const delta = wrapDelta\(p2\.a - p0\.a\);/);
+  assert.match(fn, /const a = f\.p0\.a \+ f\.delta\*t;/);
+  assert.ok(!fn.includes('disp1Of')); // 旧两步 disp1 槽位已删
+  assert.ok(!fn.includes('while(a2 >= a1)'));
+  assert.ok(!fn.includes('while(a-ref < -Math.PI)'));
 });
 
-test('不涉及我时只有第一步，旁人不动', () => {
-  assert.match(fn, /if\(!moved1 && !k\)\{ Game\.swapAnimTargets\.delete\(it\.to\); return; \}/);
+test('槽位没动的玩家不插克隆：新座直接可见零闪烁（最上↔最下时我与对家不动）', () => {
+  assert.match(fn, /if\(Math\.hypot\(p2\.cx-p0\.cx, p2\.cy-p0\.cy\) < 1\.5\) return;/);
+  assert.match(fn, /Game\.swapAnimTargets = new Set\(flights\.map\(f=>f\.it\.to\)\);/);
+  assert.match(fn, /if\(!flights\.length\)\{ Game\.swapAnimTargets = null; Game\.swapAnimUntil = 0; return; \}/);
 });
 
-test('两步时长克制：互换封顶 900 + 轮转封顶 950 + 不错峰', () => {
-  assert.match(fn, /const step1Dur =/); assert.match(fn, /const step2Dur =/);
-  assert.match(fn, /disp1Of\(meItem\)/);
-  assert.match(fn, /step2Dur/);
-  assert.match(fn, /const step1Dur = maxLeg1 > 1 \? Math\.round\(Math\.min\(900, Math\.max\(480, 420 \+ maxLeg1\*2\.6\)\)\) : 0;/);
-  assert.match(fn, /const step2Dur = maxLeg2 > 1 \? Math\.round\(Math\.min\(950, Math\.max\(480, 420 \+ maxLeg2\*3\.2\)\)\) : 0;/);
+test('单段时长克制：480–950ms 随最大角行程、不错峰', () => {
+  assert.match(fn, /const maxDeg = Math\.max\(\.\.\.flights\.map\(f=>Math\.abs\(deg\(f\.delta\)\)\)\);/);
+  assert.match(fn, /const moveDur = maxDeg > 1 \? Math\.round\(Math\.min\(950, Math\.max\(480, 420 \+ maxDeg\*3\.2\)\)\) : 1;/);
   assert.ok(!/delay\s*:/.test(fn), '换座动画不应有错峰 delay'); // 不错峰
   assert.match(fn, /\{ duration:moveDur, easing:'linear', fill:'forwards' \}/);
   assert.ok(!fn.includes('stepAng'));
+  assert.ok(!fn.includes('step1Dur') && !fn.includes('step2Dur') && !fn.includes('holdMs'));
 });
 
 test('零闪烁口径保留：克隆冻结、落位摘当前座、虚拟时钟', () => {
@@ -44,7 +44,7 @@ test('零闪烁口径保留：克隆冻结、落位摘当前座、虚拟时钟',
   assert.match(fn, /if\(reducedMotion\(\)\) return;/);
 });
 
-test('版本与协议：APP v7.8.6，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.6'/);
+test('版本与协议：APP v7.8.7，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.7'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

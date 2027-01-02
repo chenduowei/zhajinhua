@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.8.6';
+const VERSION = 'v7.8.7';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1783,10 +1783,10 @@ else bad('v7.2.3 换座动画未落地');
 
 // v7.2.4 房间打磨：7-8 人空间重分配/人数不足出路/全员轮转（v7.3.1 最短弧）/删托管/菜单排序
 if (/function eligibleCount\(E\)/.test(html) && /补 AI 并开局/.test(html) &&
-    /const unwrap = \(a, ref\)/.test(html) && !html.includes('id="btn-away"') &&
+    /const wrapDelta = d =>/.test(html) && !html.includes('id="btn-away"') &&
     !html.includes('class="gm-sep"') &&
-    readFileSync(new URL('../tests/room-polish-v724.test.mjs', import.meta.url), 'utf8').includes('依次轮转'))
-  ok('v7.2.4 7-8 人空间重分配、人数不足出路弹窗、换座全员依次轮转（v7.3.1 最短弧）、删暂离托管、菜单排序（v7.2.5 去分组线），单测在仓');
+    readFileSync(new URL('../tests/room-polish-v724.test.mjs', import.meta.url), 'utf8').includes('最短弧轮转'))
+  ok('v7.2.4 7-8 人空间重分配、人数不足出路弹窗、换座全员沿桌环最短弧轮转（v7.8.7 统一单段旋转）、删暂离托管、菜单排序（v7.2.5 去分组线），单测在仓');
 else bad('v7.2.4 房间打磨未落地');
 
 // v7.2.5 房间打磨二：移除 AI 全路径不卡死/整座轮转/菜单去分组线
@@ -1818,12 +1818,12 @@ if (/function syncRaiseCapsule\(\)/.test(html) &&
   ok('v7.2.8 加注胶囊按四按钮并集实测定位刚好覆盖、内钮自适应等宽铺满热区 44，单测在仓');
 else bad('v7.2.8 加注胶囊未落地');
 
-// v7.2.9 换座两步逻辑：先互换、再全员轮转我落底部（v7.3.1 最短弧）
-if (/const disp1Of = it =>/.test(html) && !html.includes('stepAng') &&
-    /const a1 = unwrap\(p1\.a, p0\.a\), a2 = unwrap\(p2\.a, a1\);/.test(html) &&
-    readFileSync(new URL('../tests/swap-simple-v729.test.mjs', import.meta.url), 'utf8').includes('两步逻辑'))
-  ok('v7.2.9 换座两步逻辑（先互换/再全员最短弧轮转我落底部），单测在仓');
-else bad('v7.2.9 换座两步逻辑未落地');
+// v7.2.9 换座全员同拍统一时长（v7.8.7 收成单段最短弧旋转）
+if (/const wrapDelta = d =>/.test(html) && !html.includes('stepAng') &&
+    /const delta = wrapDelta\(p2\.a - p0\.a\);/.test(html) &&
+    readFileSync(new URL('../tests/swap-simple-v729.test.mjs', import.meta.url), 'utf8').includes('单段逻辑'))
+  ok('v7.8.7 换座单段旋转（逻辑换座后全员沿椭圆最短弧到新槽位、180° 统一顺时针、不错峰统一时长），单测在仓');
+else bad('v7.8.7 换座单段旋转未落地');
 
 // v7.3.0 审计清单一版收完（横屏首页/单注移顶栏/热区44/320内收/托盘上移/结算条收起/聊天空收缩/菜单图标）
 if (/id="pill-stake"/.test(html) &&
@@ -1836,7 +1836,7 @@ else bad('v7.3.0 审计修复未落地');
 
 // v7.3.1 手机竖屏定版+首页海报感（横屏禁用/8人收紧/换座最短弧/海报首页）
 if (/pointer:coarse/.test(html) && html.includes('请竖屏游玩') &&
-    /while\(a-ref < -Math\.PI\) a \+= Math\.PI\*2;/.test(html) &&
+    /if\(Math\.abs\(Math\.abs\(d\) - Math\.PI\) < 1e-6\) return Math\.PI;/.test(html) &&
     /#screen-home h1\.title\{ font-size:5\.4rem;/.test(html) &&
     readFileSync(new URL('../tests/portrait-poster-v731.test.mjs', import.meta.url), 'utf8').includes('手机竖屏定版'))
   ok('v7.3.1 手机竖屏定版+首页海报感（横屏禁用遮罩/8人间距收紧/换座最短弧/三牌标题放大），单测在仓');
@@ -1885,7 +1885,7 @@ else bad('v7.3.9 未落地');
 
 // v7.4.0 大道至简细节收官（互动盘恢复原样/记录面板菜单实高/结算抽屉不合上/换座两步清晰/首页提示避三牌键盘不上移/加入页自动键盘去重复）
 if (!/tray\.style\.height = h/.test(html) && !/Game\.panelH = Math\.max/.test(html) &&
-    !/modal-seats/.test(html) && /holdMs = \(step1Dur && step2Dur\) \? 150 : 0/.test(html) &&
+    !/modal-seats/.test(html) && /Game\.swapAnimPlan = \{ total:moveDur \};/.test(html) &&
     /height:100dvh; min-height:100dvh;/.test(html) &&
     !html.includes("toast('没找到这个房间") &&
     readFileSync(new URL('../tests/polish-v740.test.mjs', import.meta.url), 'utf8').includes('大道至简细节收官'))

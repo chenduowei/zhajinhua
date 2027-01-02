@@ -4365,7 +4365,10 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       .seat .bubble.placed{ animation:bubble-pop .18s var(--ease-io) both !important; }
       @keyframes bubble-pop{ from{ opacity:0; scale:.94; } to{ opacity:1; scale:1; } }
       .seat-hand-label{ transition:opacity .14s var(--ease-io), transform .14s var(--ease-io); }
-      .swap-ghost{ will-change:transform,opacity; backface-visibility:hidden; contain:layout paint; }
+      /* v7.8.7 换座克隆体不再 contain:paint：座位盒 118px 宽而名牌胶囊最宽 168px，
+         paint containment 会把左右溢出的头像/名牌胶囊裁掉（换座时左右边缘截断根因）；
+         改回与 .seat 相同的 layout style，飞行动画期间胶囊完整显示 */
+      .swap-ghost{ will-change:transform,opacity; backface-visibility:hidden; contain:layout style; }
 
       #create-mask .fold-head{ display:none; }
       #more-mask .set-group, #create-mask .set-group{ gap:14px; }
@@ -6315,7 +6318,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
             </div></div></div>
         </div>
         </div>
-        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.8.6</button>
+        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.8.7</button>
       </div>
     </section>
 
@@ -6659,7 +6662,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
     const ENGINE_PHASE = Object.freeze({ IDLE:'idle', PLAYING:'playing', ENDED:'ended' });
      
      
-    const APP_VERSION = 'v7.8.6';
+    const APP_VERSION = 'v7.8.7';
      
 
 
@@ -14892,40 +14895,34 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       if(!pending || Date.now() - pending.at > 4000) return;
       if(Game.swapAnimCleanup) Game.swapAnimCleanup();
       if(reducedMotion()) return;
-       
-
-
-
-
-
-
-
+      /* v7.8.7 统一换座旋转（Chen 实测：最上↔最下换座动画跟别的不一样）：
+         逻辑换座已先完成（状态与目标座已渲染），这里只把屏幕上有位移的玩家沿椭圆
+         桌环单段平滑旋到新槽位——顺时针/逆时针取最短弧，正好 180° 时统一走顺时针；
+         最上↔最下互换时「我」（永远锚在底部）与对家（换完仍在最上）槽位不变、
+         直接可见，其余玩家整环同心转半圈；不再走旧版「先互换再猜方向转回」的两步。 */
       const C = pending.center || { x:innerWidth/2, y:innerHeight/2 };
       const Rx = Math.max(140, (pending.radii && pending.radii.x) || innerWidth*.42);
       const Ry = Math.max(110, (pending.radii && pending.radii.y) || innerHeight*.34);
-      const items = pending.items, n = items.length;
-      const anchor = ((pending.anchor||0) % n + n) % n;
-      const disp1Of = it => ((it.to - anchor) % n + n) % n;
-      const meItem = items.find(it=>it.from===anchor);
-      const k = meItem ? disp1Of(meItem) : 0;
-      const slotRect = {};
-      items.forEach(it=>{ slotRect[((it.from-anchor)%n+n)%n] = it.rect; });
+      const items = pending.items;
       const smoother = t => t*t*t*(t*(t*6-15)+10);
-      const unwrap = (a, ref)=>{ while(a-ref > Math.PI) a -= Math.PI*2;
-        while(a-ref < -Math.PI) a += Math.PI*2; return a; };
       const pol = r => { const u=(r.left+r.width/2-C.x)/Rx, v=(r.top+r.height/2-C.y)/Ry;
         return { cx:r.left+r.width/2, cy:r.top+r.height/2, a:Math.atan2(v,u), r:Math.hypot(u,v) }; };
-      Game.swapAnimTargets = new Set(items.map(it=>it.to));
-      Game.swapAnimUntil = Date.now() + 4400;
+      /* 最短弧归一到 (-π, π]；屏幕坐标 y 向下、角度增大即顺时针。
+         正好 ±180° 时（含浮点误差）统一返回 +π 顺时针，保证最上↔最下换座方向一致 */
+      const wrapDelta = d => {
+        while(d > Math.PI) d -= Math.PI*2;
+        while(d < -Math.PI) d += Math.PI*2;
+        if(Math.abs(Math.abs(d) - Math.PI) < 1e-6) return Math.PI;
+        return d;
+      };
       const flights = [];
       items.forEach(it=>{
         const target = swapPlateEl(it.to);
-        if(!target){ Game.swapAnimTargets.delete(it.to); return; }
+        if(!target) return;
         const tr = target.getBoundingClientRect();
-        const mid = slotRect[disp1Of(it)] || it.rect;
-        const moved1 = Math.hypot(mid.left+mid.width/2-(it.rect.left+it.rect.width/2),
-                                  mid.top+mid.height/2-(it.rect.top+it.rect.height/2)) > 4;
-        if(!moved1 && !k){ Game.swapAnimTargets.delete(it.to); return; } 
+        const p0 = pol(it.rect), p2 = pol(tr);
+        if(Math.hypot(p2.cx-p0.cx, p2.cy-p0.cy) < 1.5) return; /* 槽位没动：新座直接可见，不插克隆 */
+        const delta = wrapDelta(p2.a - p0.a);
         target.classList.add('swap-hidden');
         it.node.classList.remove('swap-hidden','swap-pick');
         const ghost = it.node;
@@ -14935,46 +14932,23 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         ghost.style.width = it.rect.width+'px'; ghost.style.height = it.rect.height+'px';
         ghost.style.transform = 'translate3d(0px,0px,0)';
         document.body.appendChild(ghost);
-        const p0 = pol(it.rect), p1 = pol(mid), p2 = pol(tr);
-        const a1 = unwrap(p1.a, p0.a), a2 = unwrap(p2.a, a1);
-        const leg1 = Math.abs(a1-p0.a) + Math.abs(p1.r-p0.r);
-        const leg2 = Math.abs(a2-a1) + Math.abs(p2.r-p1.r);
-        const split = (leg1+leg2) > .001 ? leg1/(leg1+leg2) : 0;
-         
-
-        const lift = moved1 && k && (it.from===anchor ? 8 : (disp1Of(it)===0 ? -8 : 0));
-        flights.push({ it, ghost, target, p0, p1, p2, a1, a2, split, lift, leg1, leg2,
-          travel: Math.abs(a1-p0.a)+Math.abs(a2-a1), anims:[] });
+        flights.push({ it, ghost, target, p0, p2, delta, anims:[] });
       });
+      Game.swapAnimTargets = new Set(flights.map(f=>f.it.to));
       if(!flights.length){ Game.swapAnimTargets = null; Game.swapAnimUntil = 0; return; }
       const deg = r => r * 180/Math.PI;
-      const maxLeg1 = Math.max(...flights.map(f=>deg(f.leg1)));
-      const maxLeg2 = Math.max(...flights.map(f=>deg(f.leg2)));
-      const step1Dur = maxLeg1 > 1 ? Math.round(Math.min(900, Math.max(480, 420 + maxLeg1*2.6))) : 0;
-      const step2Dur = maxLeg2 > 1 ? Math.round(Math.min(950, Math.max(480, 420 + maxLeg2*3.2))) : 0;
-      const holdMs = (step1Dur && step2Dur) ? 150 : 0;
-      const moveDur = step1Dur + holdMs + step2Dur;
-      Game.swapAnimPlan = { step1:step1Dur, hold:holdMs, step2:step2Dur, total:moveDur };
+      const maxDeg = Math.max(...flights.map(f=>Math.abs(deg(f.delta))));
+      const moveDur = maxDeg > 1 ? Math.round(Math.min(950, Math.max(480, 420 + maxDeg*3.2))) : 1;
+      Game.swapAnimPlan = { total:moveDur };
       const fadeMs = 140, total = moveDur + fadeMs;
       Game.swapAnimUntil = Date.now() + total + 2000;
-       
-
       const posAt = (f, ms)=>{
-        let a, r, liftPx = 0;
-        if(step1Dur && ms < step1Dur){
-          const t = smoother(Math.max(0, ms/step1Dur));
-          a = f.p0.a + (f.a1-f.p0.a)*t; r = f.p0.r + (f.p1.r-f.p0.r)*t;
-          liftPx = f.lift ? Math.sin(t*Math.PI)*f.lift : 0;
-        } else if(ms < step1Dur + holdMs || !step2Dur){
-          a = f.a1; r = f.p1.r;
-          if(!step2Dur && ms >= moveDur) return { x:f.p2.cx-f.p0.cx, y:f.p2.cy-f.p0.cy };
-        } else {
-          const t = smoother(Math.min(1, (ms-step1Dur-holdMs)/step2Dur));
-          a = f.a1 + (f.a2-f.a1)*t; r = f.p1.r + (f.p2.r-f.p1.r)*t;
-        }
-        const cx = C.x + Math.cos(a)*r*Rx + Math.cos(a)*liftPx;
-        const cy = C.y + Math.sin(a)*r*Ry + Math.sin(a)*liftPx;
         if(ms >= moveDur) return { x:f.p2.cx-f.p0.cx, y:f.p2.cy-f.p0.cy };
+        const t = smoother(Math.max(0, ms/moveDur));
+        const a = f.p0.a + f.delta*t;
+        const r = f.p0.r + (f.p2.r-f.p0.r)*t;
+        const cx = C.x + Math.cos(a)*r*Rx;
+        const cy = C.y + Math.sin(a)*r*Ry;
         return { x:cx-f.p0.cx, y:cy-f.p0.cy };
       };
       let safety = 0, finished = false, revealed = false, raf = 0;

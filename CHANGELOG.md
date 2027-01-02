@@ -1,5 +1,13 @@
 ## 更新日志 CHANGELOG
 
+## v7.8.7（2027-01-02）· 换座动画统一旋转 + 克隆体不裁名牌胶囊
+
+用户手机实测两个换座问题：① 换座时玩家头像名牌胶囊左右边缘被截断；② 最上方↔最下方换座动画与其他换座不一致；`sw.js` 缓存名升到 `zjh-v7.8.7`（`index.html` 1,012,941 字节；421 项检查 / 655 条单测，108 个测试文件）。
+
+- **左右边缘截断根因与修复**：换座克隆体 `.swap-ghost` 带 `contain:layout paint`，而座位盒宽 118px（窄屏）而名牌胶囊 `max-width:168px`，左右各溢出 25px 被 paint containment 裁掉；改为 `contain:layout style` 不再裁子元素（幽灵挂在 `body` fixed，不受 `#screen-game overflow:hidden` 影响）。
+- **最上↔最下动画不一致根因与修复**：旧两步对「我↔对家」先换半圈、再反向转回（来回 360°），其他换座是单段弧；现改为逻辑换座先完成后沿椭圆桌环单段最短弧平滑旋转：顺时针/逆时针取最短弧，正好 ±180°（含浮点误差）统一走顺时针；槽位没动的玩家（「我」永远锚底、最上↔最下时对家仍在最上）直接可见不插克隆；不再有 `disp1Of / step1Dur / step2Dur / holdMs` 两步。保留不错峰、零缩放、WAAPI 合成层、末 140ms 真交叉淡化与减弱动效直达。
+- **测试与验证**：新增 `tests/seat-swap-v787.test.mjs` 7 条（`.swap-ghost` 不再 paint 裁切 / `wrapDelta` 最短弧与 180° 统一顺时针 / 真跑 `playSwapAnim`：最上↔最下 4 人同向顺时针半圈且我与对家不动、旁人互换最短弧、我↔邻座同向逆时针、减弱动效 / 源码头）；旧换座单测（v7.2.3/7.2.4/7.2.9/7.3.1/7.3.2/7.3.4/7.3.6/7.3.8/7.4.0）同步到单段旋转口径，`scripts/check.mjs` 对应断言同步；`tests/css-slim-v780.test.mjs` 计数与 `index.html` 字节同步；全仓版本断言平移到 v7.8.7（`version-check-v762` fixture 移到 v7.8.8）。`build.mjs --check` 逐字节一致；`check.mjs` 421 项全过；`node --test tests/*.test.mjs` 655 条全过（108 个文件）。不碰 `.github/workflows/` 与 CloudBase。
+
 ## v7.8.6（2027-01-02）· 开房页三修与全局防误触
 
 用户手机实测报的 5 个问题一次修完；`sw.js` 缓存名升到 `zjh-v7.8.6`（`index.html` 1,013,614 字节；421 项检查 / 648 条单测，107 个测试文件）。

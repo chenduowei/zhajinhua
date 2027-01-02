@@ -16,17 +16,18 @@ test('竖屏 7-8 人间隙约 5px：舱高 100/104、320 档 92/98', () => {
   assert.match(block, /height:92px; margin-top:-46px; --bet-bottom:35px/);
   assert.match(html, /8:\[\[50,84\.5\],\[13,75\],\[13,46\],\[16\.5,17\.5\],\[50,11\.5\],\[83\.5,17\.5\],\[87,46\],\[87,75\]\]/);
 });
-test('换座克制：降速时长、零错峰、正弦缓动（v7.3.6）', () => {
-  assert.match(fn, /const step1Dur =/); assert.match(fn, /const step2Dur =/);
-  assert.match(fn, /const pol = r =>/); // 椭圆极坐标（原注释「椭圆弧」）
+test('换座克制：降速时长、零错峰、正弦缓动（v7.8.7 单段单一时长）', () => {
+  assert.match(fn, /const moveDur = maxDeg > 1 \? Math\.round\(Math\.min\(950, Math\.max\(480, 420 \+ maxDeg\*3\.2\)\)\) : 1;/);
+  assert.match(fn, /const pol = r =>/); // 椭圆极坐标
   assert.match(fn, /Math\.cos\(a\)\*r\*Rx/);
   assert.doesNotMatch(fn, /delay/); // 不错峰：全员同 moveDur、无 delay
   assert.match(fn, /smoother/);
 });
-test('换座弦线微弧：路径短、峰值速度低', () => {
+test('换座弦线微弧：单段最短弧沿椭圆、路径短峰值速度低（v7.8.7）', () => {
   assert.match(fn, /const pol = r =>/); // 椭圆弧
-  assert.match(fn, /const lift = moved1 && k/); // 径向让行（原注释）
-  assert.match(fn, /Math\.sin\(t\*Math\.PI\)\*f\.lift/);
+  assert.match(fn, /const wrapDelta = d =>/); // 最短弧（旧两步径向让行已删）
+  assert.match(fn, /const a = f\.p0\.a \+ f\.delta\*t;/);
+  assert.match(fn, /const r = f\.p0\.r \+ \(f\.p2\.r-f\.p0\.r\)\*t;/);
 });
 test('互动面板悬浮不挤桌：牌桌 transform none、贴坞底毛玻璃', () => {
   assert.match(block, /#screen-game:has\(#interact-tray:not\(\[hidden\]\)\) \.table-wrap\{ transform:none; \}/);
