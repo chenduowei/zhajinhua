@@ -11,7 +11,7 @@ test('首页称号统一生涯口径：playerLevel 读 Career.data.wins，不读
 
 
 
-test('版本与协议：APP v7.8.2，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.2'/);
+test('版本与协议：APP v7.8.3，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.3'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

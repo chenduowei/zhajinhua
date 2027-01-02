@@ -1,4 +1,4 @@
-// v7.8.2 第一局发牌没声音（iOS Safari 首次 AudioContext.resume() 异步）：
+// v7.8.3 第一局发牌没声音（iOS Safari 首次 AudioContext.resume() 异步）：
 //   1) 挂起期间 tone()/noise() 不再直接丢弃：进入有界待播队列 _pending（满 48 丢最旧）
 //   2) ctx 变 running（statechange / resume().then / 安全 180ms 检查）后按剩余延迟补播：
 //      6 次洗牌 + 18 次发牌 + click 在 ~40ms 异步 resume 后全部补播，错峰 t0 保留、不堆在 0
@@ -126,7 +126,7 @@ const noisesOf = (ctx) => ctx.bufferStarts.filter((b) => b.buffer && b.buffer.le
 
 /* ---------- 1) 第一局发牌：异步 resume 后整串补播，错峰延迟保留 ---------- */
 
-test('v7.8.2 第一局发牌：异步 resume ~40ms 期间 0 个噪声源启动，恢复后 shuffle + 18 次 deal 全部补播且错峰延迟保留', async () => {
+test('v7.8.3 第一局发牌：异步 resume ~40ms 期间 0 个噪声源启动，恢复后 shuffle + 18 次 deal 全部补播且错峰延迟保留', async () => {
   const env = makeAudioFX();
   const { FX, contexts, advance } = env;
   FX.revive(true); // #btn-start 手势：确保/恢复 ctx（resume 异步）
@@ -162,7 +162,7 @@ test('v7.8.2 第一局发牌：异步 resume ~40ms 期间 0 个噪声源启动�
 
 /* ---------- 2) 有界队列 ---------- */
 
-test('v7.8.2 悬挂待播队列有界：最多 48 条，超出丢最旧', async () => {
+test('v7.8.3 悬挂待播队列有界：最多 48 条，超出丢最旧', async () => {
   const env = makeAudioFX();
   const { FX, contexts, advance } = env;
   FX.ensure();
@@ -179,7 +179,7 @@ test('v7.8.2 悬挂待播队列有界：最多 48 条，超出丢最旧', async 
 
 /* ---------- 3) TTL 与过期排程 ---------- */
 
-test('v7.8.2 超过 1.5s TTL 的待播音效全部丢弃，恢复后不补播', async () => {
+test('v7.8.3 超过 1.5s TTL 的待播音效全部丢弃，恢复后不补播', async () => {
   const env = makeAudioFX();
   const { FX, contexts, advance } = env;
   FX.ensure();
@@ -196,7 +196,7 @@ test('v7.8.2 超过 1.5s TTL 的待播音效全部丢弃，恢复后不补播', 
   assert.equal(FX._pending.length, 0, '过期队列已清空');
 });
 
-test('v7.8.2 过期阈值：elapsed 0.4s 时 t0=0 的旧排程丢弃，t0=1.0 的仍在 0.6s 补播', async () => {
+test('v7.8.3 过期阈值：elapsed 0.4s 时 t0=0 的旧排程丢弃，t0=1.0 的仍在 0.6s 补播', async () => {
   const env = makeAudioFX();
   const { FX, contexts, advance } = env;
   FX.ensure();
@@ -214,7 +214,7 @@ test('v7.8.2 过期阈值：elapsed 0.4s 时 t0=0 的旧排程丢弃，t0=1.0 �
 
 /* ---------- 4) 安全 180ms 检查与静音/隐藏 ---------- */
 
-test('v7.8.2 安全补播检查：ctx 已 running 但没触发 statechange 时 180ms 后仍会补播', async () => {
+test('v7.8.3 安全补播检查：ctx 已 running 但没触发 statechange 时 180ms 后仍会补播', async () => {
   const env = makeAudioFX();
   const { FX, contexts, advance } = env;
   FX.ensure();
@@ -230,7 +230,7 @@ test('v7.8.2 安全补播检查：ctx 已 running 但没触发 statechange 时 1
   assert.equal(FX._pending.length, 0);
 });
 
-test('v7.8.2 静音清空待播队列：setEnabled(false) 立即清空并阻止入队，恢复后不爆音', async () => {
+test('v7.8.3 静音清空待播队列：setEnabled(false) 立即清空并阻止入队，恢复后不爆音', async () => {
   const env = makeAudioFX();
   const { FX, contexts, advance } = env;
   FX.ensure();
@@ -250,7 +250,7 @@ test('v7.8.2 静音清空待播队列：setEnabled(false) 立即清空并阻止�
   assert.equal(FX.enabled, true);
 });
 
-test('v7.8.2 document.hidden 时不入队', async () => {
+test('v7.8.3 document.hidden 时不入队', async () => {
   const env = makeAudioFX();
   const { FX, contexts, documentStub } = env;
   FX.ensure();
@@ -261,7 +261,7 @@ test('v7.8.2 document.hidden 时不入队', async () => {
 
 /* ---------- 5) 接线与旧重试移除 ---------- */
 
-test('v7.8.2 接线：#btn-start 先 AudioFX.revive(true) 再 AudioFX.click(); startSingle()；旧单槽重试已移除', () => {
+test('v7.8.3 接线：#btn-start 先 AudioFX.revive(true) 再 AudioFX.click(); startSingle()；旧单槽重试已移除', () => {
   const start = html.indexOf("$('#btn-start').addEventListener('click'");
   assert.notEqual(start, -1, '缺少 #btn-start 监听');
   const handler = html.slice(start, start + 260);
@@ -287,7 +287,7 @@ test('v7.8.2 接线：#btn-start 先 AudioFX.revive(true) 再 AudioFX.click(); s
   assert.equal(env.FX.seatPan(null), 0);
 });
 
-test('v7.8.2 邀请按钮改名：主按钮「复制邀请链接」、toast「邀请链接已复制」，▾ 选文案弹层文案保持不动', () => {
+test('v7.8.3 邀请按钮改名：主按钮「复制邀请链接」、toast「邀请链接已复制」，▾ 选文案弹层文案保持不动', () => {
   assert.match(html, /<span id="copy-invite-label">复制邀请链接<\/span>/);
   assert.match(html, /lab\.textContent = restore \|\| '复制邀请链接';/);
   assert.equal((html.match(/toast\('邀请链接已复制'\)/g) || []).length, 2, '主按钮与选文案弹层两条复制路径都改 toast');
