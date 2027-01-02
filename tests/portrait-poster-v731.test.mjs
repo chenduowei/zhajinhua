@@ -83,8 +83,8 @@ test('首页海报感：三牌+标题现行分档（144/88/6rem、竖屏130/78/4
   assert.ok(poster.length > 200 && !/btn-start|home-alt-row|home-main-row/.test(poster), '海报档不碰按钮区');
 });
 
-test('版本与协议：APP v7.8.1，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.1'/);
+test('版本与协议：APP v7.8.2，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.2'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
-  assert.match(html, /class="app-version">v7\.8\.1</);
+  assert.match(html, /class="app-version">v7\.8\.2</);
 });

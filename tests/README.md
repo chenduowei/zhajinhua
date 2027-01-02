@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **103 个文件 / 617 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **104 个文件 / 626 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 421 项静态检查
-node --test tests/*.test.mjs     # 617 条单测
+node --test tests/*.test.mjs     # 626 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -27,7 +27,7 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | [`online-v7415.test.mjs`](online-v7415.test.mjs) | 5 | v7.4.17 联机提示条生命周期、同类合并键（换座/观战/踢人/转让）、结算页去座位调整 |
 | [`host-transfer-v717.test.mjs`](host-transfer-v717.test.mjs) | 3 | 房主转让后原房主变客人：同屏 showScreen 不误收互动盘/菜单/记录 |
 | [`invite-copy-v703.test.mjs`](invite-copy-v703.test.mjs) | 4 | 邀请文案轮换、密码不进文案、file:// 降级房号文案、复制路径 |
-| [`invite-picker-v761.test.mjs`](invite-picker-v761.test.mjs) | 5 | v7.6.1 邀请文案升级 19 条（4 条新文案）、弹层预览去链接、随机/选中解析、选文案 sheet 结构与接线 |
+| [`invite-picker-v761.test.mjs`](invite-picker-v761.test.mjs) | 5 | v7.6.1 邀请文案升级 + 弹层预览去链接、随机/选中解析、选文案 sheet 结构与接线（v7.8.2 收敛为 10 条精选文字并逐条断言） |
 | [`invite-desktop-v6100.test.mjs`](invite-desktop-v6100.test.mjs) | 8 | 邀请链接解析/清理、双渠道域名适配、桌面宽屏两档；bump-version 脚本临时副本真跑 |
 | [`seat-swap-v721.test.mjs`](seat-swap-v721.test.mjs) | 5 | 换座三修：发牌承诺随座位迁移、回房卡可关闭、选座点空白取消 |
 | [`reliability-v696.test.mjs`](reliability-v696.test.mjs) | 6 | 稳健性：reportErr 诊断环、客人稳定身份三级降级、copyText 兜底、TURN 注入、SW 更新确认（另见 PWA 与更新） |
@@ -173,3 +173,9 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | 文件 | 用例 | 覆盖内容 |
 | --- | ---: | --- |
 | [`audio-revive-v781.test.mjs`](audio-revive-v781.test.mjs) | 9 | v7.8.1 移动端来电 / 切后台后音频复活：`AudioFX` resume 挂起 1500ms 超时解锁与跨 ctx 旧回调隔离、卡在 interrupted 手势 800ms 后重建新 ctx（保留 enabled / vol / ambienceOn、旧音景停止、新音景属于新 ctx）、2.5s 重建冷却不连环重建、假 running 冻结时钟 500ms 看门狗重建一次且健康时钟不动手、旧 ctx statechange 被忽略、`Voice.revive()` 仅在 Voice.on 时恢复 actx / 重播暂停音频 / 失败静默，以及六个入口接线 |
+
+## 十、第一局发牌音频（v7.8.2）
+
+| 文件 | 用例 | 覆盖内容 |
+| --- | ---: | --- |
+| [`first-deal-audio-v782.test.mjs`](first-deal-audio-v782.test.mjs) | 9 | v7.8.2 第一局发牌没声音：异步 resume ~40ms 期间 0 个噪声源启动，恢复后 6 次洗牌 + 18 次发牌 + click 全部补播且错峰延迟保留（最大 t0 1.36→1.32s）、有界队列上限 48 丢最旧、超过 1.5s TTL 丢弃、0.4s 后 t0=0 旧排程丢弃而 t0=1.0 仍在 0.6s 补播、180ms 安全检查补播、静音 `setEnabled(false)` 清空队列、`document.hidden` 不入队、`#btn-start` 先 `AudioFX.revive(true)` 再 `click()`、旧单槽重试已移除；另守邀请主按钮「复制邀请链接」与 toast「邀请链接已复制」（`▾` 选文案弹层文案不动） |

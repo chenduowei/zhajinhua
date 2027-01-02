@@ -33,17 +33,17 @@ function inviteCopyTextFn() {
 
 const URL1 = 'https://chenduowei.github.io/zhajinhua/?room=8888';
 
-test('邀请文案含房号、底注与链接，19 句轮换不重样', () => {
+test('邀请文案含房号、底注与链接，10 句轮换不重样', () => {
   const f = inviteCopyTextFn();
   const seen = new Set();
-  for (let i = 0; i < 19; i++) {
+  for (let i = 0; i < 10; i++) {
     const t = f({ code: '8888', ante: 10, hasPwd: false }, URL1, i);
     assert.ok(t.includes('8888'), '文案缺房号: ' + t);
     assert.ok(t.includes(URL1), '文案缺链接: ' + t);
     assert.ok(!t.includes('{'), '文案有未替换占位符: ' + t);
     seen.add(t);
   }
-  assert.equal(seen.size, 19);
+  assert.equal(seen.size, 10);
   // 0~1 随机数口径同样可用
   assert.ok(f({ code: '1234', ante: 20 }, URL1, 0.99).includes('1234'));
 });
@@ -60,7 +60,7 @@ test('房间密码已删：hasPwd 不再改变文案，密码本身永不进文�
 
 test('file:// 无链接降级房号文案，同风格无占位符', () => {
   const f = inviteCopyTextFn();
-  for (let i = 0; i < 19; i++) {
+  for (let i = 0; i < 10; i++) {
     const t = f({ code: '6666', ante: 10, hasPwd: false }, null, i);
     assert.ok(t.includes('6666'));
     assert.ok(!t.includes('{') && !t.includes('http'), t);
@@ -69,7 +69,7 @@ test('file:// 无链接降级房号文案，同风格无占位符', () => {
 
 test('邀请复制路径无系统分享页，按钮文案与图标已换', () => {
   assert.doesNotMatch(html, /navigator\.share/);
-  assert.match(html, /class="ic sm copy-ic"[^>]*>[\s\S]*?cp-check[\s\S]*?<span id="copy-invite-label">复制邀请文案<\/span>/);
+  assert.match(html, /class="ic sm copy-ic"[^>]*>[\s\S]*?cp-check[\s\S]*?<span id="copy-invite-label">复制邀请链接<\/span>/);
   assert.match(html, /copyText\(inviteCopyText\(room, link, Math\.random\(\)\)\)/);
   assert.match(html, /复制失败，请手动告诉朋友房号/);
 });

@@ -1,5 +1,5 @@
-/* 炸金花 · 轻量 Service Worker（v7.8.1）
- * v7.8.1：音频复活 · 移动端来电 / 切后台后自动恢复音效与语音（resume 挂起 1500ms 超时 + 僵尸 AudioContext 重建 + 冻结时钟看门狗 + Voice.revive）；刷新缓存。
+/* 炸金花 · 轻量 Service Worker（v7.8.2）
+ * v7.8.2：第一局发牌音频 · 首次 AudioContext 异步 resume 期间音效进入有界待播队列，恢复后按剩余延迟补播（第一局洗牌 + 发牌不再静音）+ #btn-start 手势提前 revive；房间邀请按钮改名「复制邀请链接」、邀请文案收敛 10 条精选；刷新缓存。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
  * 双击本地单文件（file://）时根本不会走到这里——单文件离线玩法零影响。
@@ -18,7 +18,7 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.8.1';
+const VERSION = 'v7.8.2';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./index.html', './manifest.webmanifest', './icon-180-v3.png', './icon-192-v3.png', './icon-512-v3.png', './icon-maskable-512-v3.png'];
 

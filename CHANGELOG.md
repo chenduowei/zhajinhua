@@ -1,5 +1,17 @@
 ## 更新日志 CHANGELOG
 
+## v7.8.2（2027-01-02）· 第一局发牌没声音修复 + 邀请按钮改名「复制邀请链接」
+
+修复 iOS Safari / 微信 WKWebView 第一局开桌时洗牌与发牌几乎全部静音的问题；同步把房间邀请主按钮改名为「复制邀请链接」。`sw.js` 缓存名升到 `zjh-v7.8.2`（`index.html` 1,006,318 字节；421 项检查 / 626 条单测，104 个测试文件）。
+
+- **根因**：首次点击「开始单机 / 开局」时新建的 `AudioContext` 处于 `suspended`，iOS Safari 的 `ctx.resume()` 异步兑现（约 40ms）；旧 `tone()` / `noise()` 在 `ctx.state !== 'running'` 时直接丢弃，只留一个 350ms 节流的单槽重试（t0 硬编码 0）。第一局 6 次洗牌 + 18 次发牌同步触发时几乎全部落空。
+- **有界待播队列**：`AudioFX` 新增 `_pending`（上限 48，满了丢最旧）、`PENDING_TTL` 1500ms、过期阈值 0.25s；挂起期间 `tone()` / `noise()` 不再丢弃而是入队；ctx 变 running（`statechange`、`resume().then`、`_tryResume` 已 running 分支、`revive()`）立即 `_flushPending()`，按 `t0 - elapsed` 保留错峰补播；另留 180ms 安全检查兜底。旧 `_toneRetryAt` / `_noiseRetryAt` 单槽重试移除。
+- **静音/隐藏**：`setSound(false)` 走 `AudioFX.setEnabled(on)`，静音立即清空 `_pending`，静音期间不入队；`document.hidden` 时不入队。
+- **手势提前解锁**：`#btn-start` 点击处理先 `AudioFX.revive(true)` 再 `AudioFX.click(); startSingle()`（与 `pointerdown` / `touchend` 互补）。
+- **邀请按钮改名**：创建房间页主按钮「复制邀请文案」→「复制邀请链接」，复制成功 toast「邀请文案已复制」→「邀请链接已复制」（主按钮与 `▾` 选文案弹层两条路径同步）；`▾` 按钮 `aria-label` / `title`「选择邀请文案」与弹层文案保持不变。
+- **邀请文案收敛**：`INVITE_LINES` 由 19 条收敛为 10 条精选文案（逐条定稿，保留最强老文案与 4 条点名新文案，清掉重复/凑数句），随机与选中复制逻辑不变。
+- **测试**：新增 `tests/first-deal-audio-v782.test.mjs`（异步 resume 假 Web Audio 沙盒：挂起期间 0 噪声源、恢复后 24 噪声 + click 全部补播且最大 t0 1.32s、有界队列 48、TTL 过期、0.4s 过期阈值、180ms 安全补播、静音清空、hidden 不入队、#btn-start 接线与旧重试移除、邀请按钮改名）；其余版本号断言同步到 v7.8.2。
+- **说明**：真实 iPhone 上的首次发牌声音需用户在手机上点底部版本号更新到 v7.8.2 后实测一次。
 ## v7.8.1（2027-01-02）· 移动端来电 / 切后台后音频复活
 
 修复手机（iOS Safari / 微信 WKWebView 等）在来电或切后台回来后「音效全哑、语音也听不见」的问题；不碰 `navigator.audioSession`，只做可验证的恢复链路。`sw.js` 缓存名升到 `zjh-v7.8.1`（`index.html` 1,004,602 字节；421 项检查 / 617 条单测，103 个测试文件）。

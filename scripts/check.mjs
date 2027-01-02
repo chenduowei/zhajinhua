@@ -25,7 +25,7 @@ const ok = (msg) => console.log('✓ ' + msg);
 const bad = (msg) => { failed++; console.error('✗ ' + msg); };
 
 // 版本号只在这里改一处：路线图、首页、README 的断言共用
-const VERSION = 'v7.8.1';
+const VERSION = 'v7.8.2';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const roadmap = readFileSync(new URL('../ROADMAP.md', import.meta.url), 'utf8');
@@ -1508,8 +1508,8 @@ else bad('v7.0.0 恶意客人测试缺失或 PROTO_VERSION 被改');
 
 // v7.0.1 房间页精简与设置页风格 / 桌面比牌条不遮挡
 if (!/toast\('房间已创建，把房号发给朋友吧'\)/.test(html) && !/id="btn-copy-code"/.test(html) &&
-    /id="btn-copy-invite"[^>]*><svg class="ic sm copy-ic"[\s\S]*?cp-check[\s\S]*?<span id="copy-invite-label">复制邀请文案<\/span>/.test(html))
-  ok('v7.0.1 创建房间页无入口提示条、无复制房号，只留复制邀请文案');
+    /id="btn-copy-invite"[^>]*><svg class="ic sm copy-ic"[\s\S]*?cp-check[\s\S]*?<span id="copy-invite-label">复制邀请链接<\/span>/.test(html))
+  ok('v7.0.1 创建房间页无入口提示条、无复制房号，只留复制邀请链接');
 else bad('v7.0.1 创建房间页未精简');
 if (/id="join-mask" role="dialog"/.test(html) && /function closeJoinSheet\(instant\)/.test(html) &&
     /function openJoinSheet\(\)/.test(html) && /id="lobby-close"/.test(html) &&
@@ -1550,9 +1550,9 @@ else bad('v7.0.2 单测缺失或 PROTO_VERSION 被改');
 
 // v7.0.3 复制邀请文案直达剪贴板，去系统分享页
 if (!/navigator\.share/.test(html) && /function inviteCopyText\(room, url, pick\)/.test(html) &&
-    /复制邀请文案/.test(html) && /const INVITE_LINES = \[/.test(html) && /三张牌，一桌江湖。房号 \{code\}/.test(html) &&
+    /复制邀请链接/.test(html) && /const INVITE_LINES = \[/.test(html) && /三张牌，一桌江湖。房号 \{code\}/.test(html) &&
     readFileSync(new URL('../tests/invite-copy-v703.test.mjs', import.meta.url), 'utf8').includes('inviteCopyText'))
-  ok('v7.0.3 复制邀请文案直达剪贴板，无系统分享页，18 条文案轮换');
+  ok('v7.0.3 复制邀请链接直达剪贴板，无系统分享页，10 条精选文案轮换');
 else bad('v7.0.3 邀请文案复制未落地');
 
 // v7.0.4 已下注融入名牌 / 状态角标放大 / 手机补位行随座位下移
