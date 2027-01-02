@@ -221,11 +221,11 @@ test('大道至简：虚线弧 / 拖尾光点 / 落点细环 / 微粒的节点�
   assert.match(html, /\.seat\.prop-hit \.avatar-wrap\{ animation:avatar-shake \.45s ease both; \}/, '头像抖动保留');
 });
 
-test('v7.8.1 版本与 sw 缓存同步', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.1';/);
-  assert.match(html, /class="app-version">v7\.8\.1<\/button>/);
-  assert.match(sw, /const VERSION = 'v7\.8\.1';/);
+test('v7.8.2 版本与 sw 缓存同步', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.2';/);
+  assert.match(html, /class="app-version">v7\.8\.2<\/button>/);
+  assert.match(sw, /const VERSION = 'v7\.8\.2';/);
   assert.match(sw, /const CACHE = 'zjh-' \+ VERSION;/);
-  assert.match(sw, /v7\.8\.1：音频复活/);
+  assert.match(sw, /v7\.8\.2：第一局发牌音频/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/, '协议版本不动');
 });

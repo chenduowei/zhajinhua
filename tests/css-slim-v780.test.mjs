@@ -110,7 +110,7 @@ test('被删的纯死规则不回潮（示例：已被更晚同选择器规则�
 });
 
 test('交付物 index.html 体积与记录一致（< 1 MiB），且与 src 分片逐字节一致', () => {
-  assert.equal(Buffer.byteLength(html), 1004602);
+  assert.equal(Buffer.byteLength(html), 1007106);
   assert.ok(Buffer.byteLength(html) < 1024 * 1024);
   const styleInHtml = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
   assert.ok(styleInHtml.includes('--seat-gap-pill:'), 'index.html 内联样式应已是瘦身版');

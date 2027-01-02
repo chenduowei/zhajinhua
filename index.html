@@ -6293,7 +6293,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
             </div></div></div>
         </div>
         </div>
-        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.8.1</button>
+        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.8.2</button>
       </div>
     </section>
 
@@ -6310,7 +6310,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
           </div>
           <p class="invite-params" id="lobby-settings"></p>
           <div class="invite-copy-row">
-            <button class="btn room-main-btn invite-copy" id="btn-copy-invite" type="button"><svg class="ic sm copy-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="cp-back" d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/><rect class="cp-front" x="9" y="9" width="11" height="11" rx="2"/><path class="cp-check" d="M6.5 12.5l3.5 3.5L17.5 8.5"/></svg><span id="copy-invite-label">复制邀请文案</span></button>
+            <button class="btn room-main-btn invite-copy" id="btn-copy-invite" type="button"><svg class="ic sm copy-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="cp-back" d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/><rect class="cp-front" x="9" y="9" width="11" height="11" rx="2"/><path class="cp-check" d="M6.5 12.5l3.5 3.5L17.5 8.5"/></svg><span id="copy-invite-label">复制邀请链接</span></button>
             <button class="invite-more-btn" id="btn-invite-lines" type="button" aria-label="选择邀请文案" aria-haspopup="dialog" aria-expanded="false" title="选择邀请文案"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button>
           </div>
           <p class="invite-state"><span class="conn-dot" id="conn-dot" aria-hidden="true"></span><span id="conn-text" role="status" aria-live="polite">正在连接联机服务…</span></p>
@@ -6637,7 +6637,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
     const ENGINE_PHASE = Object.freeze({ IDLE:'idle', PLAYING:'playing', ENDED:'ended' });
      
      
-    const APP_VERSION = 'v7.8.1';
+    const APP_VERSION = 'v7.8.2';
      
 
 
@@ -7408,6 +7408,10 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       _rebuildAt:0, _gen:0, _unlockCtx:null, _unlockAt:0,
       _watchCtx:null, _watchAt:0, _watchTimer:0, _stuckTimer:0, _lastClock:null,
       RESUME_TIMEOUT:1500, REBUILD_COOLDOWN:2500, STUCK_MS:800, WATCH_MS:500,
+      /* v7.8.2 第一局发牌没声音：首次 ctx.resume() 在 iOS Safari 上是异步的，挂起期间按原定 t0
+         暂存音效，ctx 变 running 后按剩余延迟补播（有界队列 + 1.5s TTL + 过期阈值） */
+      _pending:[], _flushTimer:0, _flushing:false,
+      PENDING_MAX:48, PENDING_TTL:1500, PENDING_STALE:0.25, FLUSH_CHECK_MS:180,
       BUS_LEVELS:{ ui:0.8, card:1.0, chip:0.85, ceremony:1.0, result:1.0, alert:0.7 },
       ensure(){
          
@@ -7466,6 +7470,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
               if(myCtx.state === 'running'){
                 if(this._stuckTimer){ try{ clearTimeout(this._stuckTimer); }catch(e){} this._stuckTimer = 0; }
                 this._watchClock();
+                this._flushPending();
               } else this._tryResume(false);
             }); }catch(e){}
             if(this.ambienceOn && this.enabled){ const on=this.ambienceOn; this.ambienceOn=false; this.setAmbience(on); }
@@ -7486,6 +7491,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         if(ctx.state === 'closed'){ this._rebuild(fromGesture, true); return; }
         if(ctx.state === 'running'){
           if(fromGesture){ this._unlock(); this._watchClock(); }
+          this._flushPending();
           return;
         }
         const now = Date.now();
@@ -7511,7 +7517,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
               this._resumePending = false; this._resumePendingAt = 0;
               if(this._resumeTimer){ try{ clearTimeout(this._resumeTimer); }catch(e){} this._resumeTimer = 0; }
               if(fromGesture) this._unlock();
-              if(ctx.state === 'running') this._watchClock();
+              if(ctx.state === 'running'){ this._watchClock(); this._flushPending(); }
             };
             const fail = ()=>{
               if(this._resumeSeq !== tok || this.ctx !== ctx) return;
@@ -7587,7 +7593,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         if(!this.enabled && !this.ctx) return;
         this.ensure();
         this._tryResume(!!fromGesture);
-        if(this.ctx && this.ctx.state === 'running') this._watchClock();
+        if(this.ctx && this.ctx.state === 'running'){ this._watchClock(); this._flushPending(); }
         if(fromGesture) return;
         this._reviveTimers.forEach(clearTimeout); this._reviveTimers = [];
         [350, 1200, 2400].forEach(ms=>{ this._reviveTimers.push(setTimeout(()=>{ if(!document.hidden){ this._tryResume(false); if(this.ctx && this.ctx.state === 'running') this._watchClock(); } }, ms)); });
@@ -7612,11 +7618,57 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
           return (x - 50) / 50 * 0.65;
         }catch(e){ return 0; }
       },
+      /* v7.8.2 挂起期音效暂存（有界队列，满了丢最旧；静音/过期即清；补播时不重入队列） */
+      _queueSound(kind, args, t0){
+        if(!this.enabled || document.hidden || this._flushing) return;
+        if(!this._pending) this._pending = [];
+        this._pending.push({ kind, args, t0: t0 || 0, at: Date.now() });
+        while(this._pending.length > this.PENDING_MAX) this._pending.shift();
+        this._scheduleFlush();
+      },
+      _scheduleFlush(){
+        if(this._flushTimer || this._flushing) return;
+        try{
+          this._flushTimer = setTimeout(()=>{
+            this._flushTimer = 0;
+            const ctx = this.ctx;
+            if(ctx && ctx.state === 'running'){ this._flushPending(); return; }
+            if(this._pending && this._pending.length && Date.now() - this._pending[0].at < this.PENDING_TTL) this._scheduleFlush();
+          }, this.FLUSH_CHECK_MS);
+        }catch(e){}
+      },
+      _clearPending(){
+        if(this._pending) this._pending.length = 0;
+        if(this._flushTimer){ try{ clearTimeout(this._flushTimer); }catch(e){} this._flushTimer = 0; }
+      },
+      _flushPending(){
+        if(!this._pending || !this._pending.length) return;
+        const ctx = this.ctx;
+        if(!this.enabled || document.hidden || !ctx || ctx.state !== 'running') return;
+        const items = this._pending; this._pending = [];
+        if(this._flushTimer){ try{ clearTimeout(this._flushTimer); }catch(e){} this._flushTimer = 0; }
+        const now = Date.now(), ttl = this.PENDING_TTL, stale = this.PENDING_STALE;
+        this._flushing = true;
+        try{
+          for(const it of items){
+            const ageMs = now - it.at;
+            if(ageMs > ttl) continue;
+            const t0 = it.t0 - ageMs / 1000;
+            if(t0 < -stale) continue;
+            const when = Math.max(0, t0), a = it.args;
+            if(it.kind === 'tone') this.tone(a[0], when, a[1], a[2], a[3], a[4], a[5], a[6]);
+            else this.noise(when, a[0], a[1], a[2], a[3], a[4]);
+          }
+        } finally { this._flushing = false; }
+      },
+      setEnabled(on){
+        this.enabled = !!on;
+        if(!this.enabled) this._clearPending();
+      },
       tone(freq, t0, dur, type, vol, slideTo, cat, pan){
         if(!this.enabled) return; const ctx=this.ensure(); if(!ctx) return;
         if(ctx.state !== 'running'){ this._tryResume(false);
-          if(!this._toneRetryAt || Date.now()-this._toneRetryAt>350){ this._toneRetryAt=Date.now();
-            setTimeout(()=>{ if(ctx.state==='running') this.tone(freq,0,dur,type,vol,slideTo,cat,pan); },180); }
+          this._queueSound('tone', [freq, dur, type, vol, slideTo, cat, pan], t0);
           return; }
         const o=ctx.createOscillator(), g=ctx.createGain();
         o.type=type||'sine'; o.frequency.setValueAtTime(freq, ctx.currentTime+t0);
@@ -7632,8 +7684,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       noise(t0, dur, vol, freq, cat, pan){
         if(!this.enabled) return; const ctx=this.ensure(); if(!ctx) return;
         if(ctx.state !== 'running'){ this._tryResume(false);
-          if(!this._noiseRetryAt || Date.now()-this._noiseRetryAt>350){ this._noiseRetryAt=Date.now();
-            setTimeout(()=>{ if(ctx.state==='running') this.noise(0,dur,vol,freq,cat,pan); },180); }
+          this._queueSound('noise', [dur, vol, freq, cat, pan], t0);
           return; }
         const len = Math.max(1, (dur*ctx.sampleRate)|0);
         const buf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -7739,7 +7790,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       decisiveTail(){ this.tone(98,0,1.6,'sine',0.10,65,'ceremony'); this.tone(784,0.05,1.2,'sine',0.035,null,'ceremony'); },
     };
     function setSound(on){
-      AudioFX.enabled = on;
+      if(AudioFX.setEnabled) AudioFX.setEnabled(on); else AudioFX.enabled = on;
       Prefs.data.sound = on; Prefs.save();
       const sb0 = $('#btn-sound'); sb0.setAttribute('aria-pressed', String(on));
       const sl = $('#sound-label'); if(sl) sl.textContent = on ? '音效：开' : '音效：关';
@@ -16544,7 +16595,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
     $('#btn-start').addEventListener('click', ()=>{
       if(parkedRoomGuard()) return;
       if(!identityReady()) return;
-      AudioFX.click(); startSingle();
+      AudioFX.revive(true); AudioFX.click(); startSingle();
     });
      
 
@@ -16922,7 +16973,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       btn.classList.add('copied');
       clearTimeout(copyDoneTimers.get(btn));
       copyDoneTimers.set(btn, setTimeout(()=>{
-        lab.textContent = restore || '复制邀请文案';
+        lab.textContent = restore || '复制邀请链接';
         btn.classList.remove('copied');
       }, st.holdMs));
     }
@@ -16975,7 +17026,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       const room = inviteRoomNow();
       const link = inviteLinkFor(Game.code, location);
       const ok = await copyText(inviteCopyText(room, link, pick));
-      if(ok){ Haptics.play('copy'); setCopyDone(); toast('邀请文案已复制'); }
+      if(ok){ Haptics.play('copy'); setCopyDone(); toast('邀请链接已复制'); }
       else toast('复制失败，请手动告诉朋友房号：' + Game.code);
       return ok;
     }
@@ -16996,7 +17047,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       const chosen = (invitePickedIdx >= 0 && invitePickedIdx < INVITE_LINES.length) ? invitePickedIdx : -1;
       if(chosen >= 0){ await copyInviteWords(chosen); return; }
       const ok = await copyText(inviteCopyText(room, link, Math.random()));
-      if(ok){ Haptics.play('copy'); setCopyDone(); toast('邀请文案已复制'); }
+      if(ok){ Haptics.play('copy'); setCopyDone(); toast('邀请链接已复制'); }
       else toast('复制失败，请手动告诉朋友房号：' + code);
     });
     const inviteLinesBtn = $('#btn-invite-lines');

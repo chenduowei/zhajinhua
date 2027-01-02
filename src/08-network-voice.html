@@ -3979,7 +3979,7 @@
     $('#btn-start').addEventListener('click', ()=>{
       if(parkedRoomGuard()) return;
       if(!identityReady()) return;
-      AudioFX.click(); startSingle();
+      AudioFX.revive(true); AudioFX.click(); startSingle();
     });
      
 
@@ -4357,7 +4357,7 @@
       btn.classList.add('copied');
       clearTimeout(copyDoneTimers.get(btn));
       copyDoneTimers.set(btn, setTimeout(()=>{
-        lab.textContent = restore || '复制邀请文案';
+        lab.textContent = restore || '复制邀请链接';
         btn.classList.remove('copied');
       }, st.holdMs));
     }
@@ -4410,7 +4410,7 @@
       const room = inviteRoomNow();
       const link = inviteLinkFor(Game.code, location);
       const ok = await copyText(inviteCopyText(room, link, pick));
-      if(ok){ Haptics.play('copy'); setCopyDone(); toast('邀请文案已复制'); }
+      if(ok){ Haptics.play('copy'); setCopyDone(); toast('邀请链接已复制'); }
       else toast('复制失败，请手动告诉朋友房号：' + Game.code);
       return ok;
     }
@@ -4431,7 +4431,7 @@
       const chosen = (invitePickedIdx >= 0 && invitePickedIdx < INVITE_LINES.length) ? invitePickedIdx : -1;
       if(chosen >= 0){ await copyInviteWords(chosen); return; }
       const ok = await copyText(inviteCopyText(room, link, Math.random()));
-      if(ok){ Haptics.play('copy'); setCopyDone(); toast('邀请文案已复制'); }
+      if(ok){ Haptics.play('copy'); setCopyDone(); toast('邀请链接已复制'); }
       else toast('复制失败，请手动告诉朋友房号：' + code);
     });
     const inviteLinesBtn = $('#btn-invite-lines');

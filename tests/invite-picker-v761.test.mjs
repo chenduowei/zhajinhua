@@ -124,5 +124,5 @@ test('弹层接线：预览/点选/随机/Esc/拖拽关闭与记住选中', () =
   assert.match(html, /initSheetDrag\('#invite-lines-mask', \(\)=>closeInviteLinesSheet\(\)\)/);
   assert.match(html, /if\(e\.target === inviteLinesMask\) closeInviteLinesSheet\(\)/);
   // 点选/随机都经 copyInviteWords 走 copyText(inviteCopyText(...))，并保留 toast + 主按钮对勾
-  assert.match(html, /if\(ok\)\{ Haptics\.play\('copy'\); setCopyDone\(\); toast\('邀请文案已复制'\); \}/);
+  assert.match(html, /if\(ok\)\{ Haptics\.play\('copy'\); setCopyDone\(\); toast\('邀请链接已复制'\); \}/);
 });
