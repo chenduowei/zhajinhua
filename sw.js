@@ -1,5 +1,5 @@
-/* 炸金花 · 轻量 Service Worker（v7.8.5）
- * v7.8.5：定版收尾 · 文档口径对齐（ROADMAP / README 单测 626→639 条、106 个测试文件，邀请主按钮「复制邀请链接」）+ 升版刷新缓存；无玩法改动（v7.8.4 四项打磨原样保留）。
+/* 炸金花 · 轻量 Service Worker（v7.8.6）
+ * v7.8.6：开房页三修与全局防误触 · 开房页座位 × 移除按钮垂直居中（top:50% + translateY(-50%) + min-height:0）；复制邀请链接 / 选文案补点击音（手势内先 revive(true) 再 click）；解散房间加二次确认弹层（取消/解散，危险色）；html,body 全局禁选中/长按菜单（输入区与 .allow-select 恢复可选）+ touch-action:manipulation + installTouchGuards 防双击/捏合缩放；刷新缓存。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
  * 双击本地单文件（file://）时根本不会走到这里——单文件离线玩法零影响。
@@ -18,7 +18,7 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.8.5';
+const VERSION = 'v7.8.6';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./index.html', './manifest.webmanifest', './icon-180-v3.png', './icon-192-v3.png', './icon-512-v3.png', './icon-maskable-512-v3.png'];
 

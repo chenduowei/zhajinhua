@@ -66,7 +66,7 @@ test('计数与 docs/css-audit.md 的 v7.8.0 记录一致（字节 / 行 / 规�
     bytes, lines, rules: parsed.rules.length,
     media: count(/@media\b/g), important: count(/!important/g), keyframes: count(/@keyframes\b/g),
   };
-  assert.deepEqual(stats, { bytes: 348984, lines: 6094, rules: 2753, media: 330, important: 140, keyframes: 87 });
+  assert.deepEqual(stats, { bytes: 349678, lines: 6102, rules: 2752, media: 330, important: 140, keyframes: 87 });
   const sec = audit.slice(audit.indexOf('# v7.8.0 安全瘦身实录'));
   assert.ok(sec.length > 0, 'css-audit.md 应有 v7.8.0 记录段');
   for (const s of ['371,087', '347,652', '6,432', '6,080', '3,075', '2,741', '342', '329', '140', '87']) {
@@ -110,7 +110,7 @@ test('被删的纯死规则不回潮（示例：已被更晚同选择器规则�
 });
 
 test('交付物 index.html 体积与记录一致（< 1 MiB），且与 src 分片逐字节一致', () => {
-  assert.equal(Buffer.byteLength(html), 1009329);
+  assert.equal(Buffer.byteLength(html), 1013614);
   assert.ok(Buffer.byteLength(html) < 1024 * 1024);
   const styleInHtml = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
   assert.ok(styleInHtml.includes('--seat-gap-pill:'), 'index.html 内联样式应已是瘦身版');

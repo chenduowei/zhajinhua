@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **106 个文件 / 639 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **107 个文件 / 648 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 421 项静态检查
-node --test tests/*.test.mjs     # 639 条单测
+node --test tests/*.test.mjs     # 648 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -191,3 +191,9 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | 文件 | 用例 | 覆盖内容 |
 | --- | ---: | --- |
 | [`polish-v784.test.mjs`](polish-v784.test.mjs) | 7 | v7.8.4 四项：① 打字气泡 `word-break:normal + overflow-wrap:anywhere`、`.spec-bubble` 居中换行不截断；② `.seat .bubble` 合并去重 + 最小级联求值器三档（375×667 / 1280×800 / 844×390 fine）验证 padding / max-width / 主题 / 字号零漂移；③ `Voice.attachStream` 复用 `AudioFX.ensure()` ctx / AudioFX 不可用才自建 / `off()` 不 close 共享 ctx / `revive()` 跟随重建；④ 宽短横屏 fine-pointer 媒体块、首页与牌桌/结算条紧凑值、coarse `.rotate-lock` 与竖屏红线不动 |
+
+## 十三、v7.8.6 开房页三修与全局防误触
+
+| 文件 | 用例 | 覆盖内容 |
+| --- | ---: | --- |
+| [`lobby-and-touch-v786.test.mjs`](lobby-and-touch-v786.test.mjs) | 9 | v7.8.6 五项手机实测：① 座位 × 按钮 `top:50% + translateY(-50%) + min-height:0` 使 42/44/46/54/56px 胶囊中心偏移恒为 0（旧规则偏心）；② 点 × 移除单人仍免确认免 toast（v7.5.38 红线）；③ 复制邀请链接 / 选文案手势内先 `AudioFX.revive(true)` 再 `click()` 后 `copyText`，不重复响、haptic/toast 保留；④ 解散房间确认弹层 vm 真跑（文案 / 取消 ghost / 解散 danger / 取消与遮罩 Esc 不解散 / 解散才 `dissolveRoom` / 非房主不弹确认）与接线；⑤ `html,body` 全局禁选中+输入区恢复、`touch-action:manipulation` 与抽屉 pan-y / 手牌 PTT none、viewport 不加 `user-scalable=no`、`installTouchGuards` 行为与连点 10 次照常触发 |

@@ -4,7 +4,8 @@
 
 ## 📌 现状
 
-- 当前版本为 v7.8.5。线协议 `PROTO_VERSION` 为 v7.2.0，只有协议不兼容时才升协议版，旧版客人握手提示刷新、不混桌。
+- 当前版本为 v7.8.6。线协议 `PROTO_VERSION` 为 v7.2.0，只有协议不兼容时才升协议版，旧版客人握手提示刷新、不混桌。
+- v7.8.6（2027-01-02）开房页三修与全局防误触：① 座位 × 按钮垂直居中（`top:50% + translateY(-50%) + min-height:0`，不再被 `button min-height` 撑成椭圆/裁底）；② 复制邀请链接 / 选文案补点击音（手势内先 `revive(true)` 再 `click()`，不重复响）；③ 解散房间二次确认弹层（复用 `transferModal`，取消/解散危险色，点解散才 `dissolveRoom`；点 × 移除单人仍即时免确认）；④ `html, body` 全局禁选中/长按菜单 + 输入区/.allow-select 恢复可选；⑤ `touch-action:manipulation` + `installTouchGuards()` 防双击/捏合缩放（不拦 click）；新增 `tests/lobby-and-touch-v786.test.mjs` 9 条；升版刷新 sw.js 缓存为 `zjh-v7.8.6`。
 - v7.8.5（2027-01-02）定版收尾：文档口径对齐 + 升版，**无玩法改动**（v7.8.4 的样式与联机代码一字未动，只在版本位置换号）。ROADMAP 版本口径与 README 的过期单测数字修到实际值（626→**639 条单测 / 106 个测试文件**，`421 项检查` 不变）；README 入口话术跟上 v7.8.2 的「复制邀请链接」（`▾` 选文案）与 v7.8.4 的键鼠宽短横屏 844×390；CHANGELOG 补本条目；`scripts/bump-version.mjs v7.8.5` 同步 14 处 + `src/` 2 处，sw.js 缓存名升 `zjh-v7.8.5`；按用户指示不碰 `.github/workflows/` 与 CloudBase 自动同步（国内入口仍由用户自行覆盖上传）。
 - v7.8.4（2027-01-02）四项打磨：① 打字气泡换行 `word-break:normal; overflow-wrap:anywhere`（数字/英文不再拆断）+ `.spec-bubble` 窄屏居中换行不截断；② 散落 `.seat .bubble` 覆盖合并为唯一基础规则（主题/内边距/基宽单点，级联零漂移）；③ `Voice.attachStream` 复用 `AudioFX.ensure()` 的 AudioContext（不可用才自建），清理不 `close()` 共享 ctx，`revive()` 跟随重建；④ 宽短横屏 fine-pointer `844×390` 首页与牌桌/结算条收进视口（`pointer:coarse` `.rotate-lock` 与竖屏不动）；新增 `tests/polish-v784.test.mjs` 7 条；升版刷新 sw.js 缓存为 `zjh-v7.8.4`。
 - v7.8.3（2027-01-02）打字互动文字气泡不居中修复：`bubblePlace()` 居中优先——能零重叠避开所有障碍时仍完全避让，若所有候选都躲不开（375 宽下 15 字气泡比两侧邻座名牌间空隙更宽）则不再为压缩局部重叠横移 14%（约 27px），按居中/贴锚分选位，气泡与箭头指针都正对手牌中心；`.seat .bubble.chat` 文字改居中；新增 `tests/chat-bubble-center-v783.test.mjs` 6 条；升版刷新 sw.js 缓存为 `zjh-v7.8.3`。
@@ -30,10 +31,11 @@
 
 - 语义化版本：补丁随修随升，小打磨升次版本，大改版升主版本。
 - 每版改动记入 [CHANGELOG.md](CHANGELOG.md)；不发 GitHub Release，标签只留 6 个里程碑（v2.0、v3.12、v4.0、v5.0.0、v6.0.0、v7.0.0），补丁版不打标签。
-- 版本号用 `scripts/bump-version.mjs` 一键同步（14 处）；发布前过质量门：`node scripts/check.mjs` + `node --test tests/*.test.mjs`（421 项检查 + 639 条单测），CI 同步把关。
+- 版本号用 `scripts/bump-version.mjs` 一键同步（14 处）；发布前过质量门：`node scripts/check.mjs` + `node --test tests/*.test.mjs`（421 项检查 + 648 条单测），CI 同步把关。
 
 ## 🎉 已收官（摘要）
 
+- v7.8.6：开房页三修与全局防误触——座位 × 垂直居中 / 复制邀请链接点击音 / 解散房间二次确认 / 全局禁选中与长按菜单 / 防双击与捏合缩放（421 项检查 / 648 条单测）
 - v7.8.5：定版收尾——文档口径对齐（单测 626→639、106 个测试文件、「复制邀请链接」与 844×390 横屏口径）+ 升版刷新 sw.js 缓存为 zjh-v7.8.5，无玩法改动（421 项检查 / 639 条单测）
 - v7.8.4：四项打磨——气泡换行/观战气泡换行 / 气泡 CSS 合并 / Voice 复用 AudioFX AudioContext / 844×390 fine-pointer 不裁底（421 项检查 / 639 条单测）
 - v7.8.3：打字互动文字气泡不居中修复——bubblePlace 居中优先（避不开障碍时不再横移偏心）+ 文字居中（421 项检查 / 632 条单测）

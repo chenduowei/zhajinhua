@@ -769,11 +769,15 @@
       .seat.pos-left .seat-mid{ transform:translateX(-32%); }
       .seat.pos-right .seat-mid{ transform:translateX(-68%); }
 
-button, [role="button"], .pcard, .pcard .face, .pcard .back, .seat, .seat .plate, .actionbar, .table-center, .chip, .topbar, .seat-row, .badge, .emoji-bar, .modal, .toast, .av-pick, .logo-cards {
+      /* v7.8.6 全局防误触选中/长按菜单：此前只白名单 button/.seat/.modal 等，
+         标题、副标题、房号标签、统计、背景、结算条等仍会被双击或长按选中；
+         改为 html,body 全局禁用（选择框/可编辑区/.allow-select 仍可正常选字复制），
+         顺带全局 touch-action:manipulation 关掉双击缩放（抽屉 pan-y / 手牌与 PTT none 保留） */
+      html, body{
         -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+        touch-action:manipulation;
       }
-      .table, .home-card, .lobby-wrap{ touch-action:manipulation; }
-      input, textarea{
+      input, textarea, select, [contenteditable="true"], .allow-select{
         -webkit-user-select:text; user-select:text; -webkit-touch-callout:default;
       }
 
@@ -3025,10 +3029,14 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       .seat-role{ display:block; font-size:11.5px; letter-spacing:.1em; color:var(--ink-dim); margin-top:1px; }
       .seat-role.host{ color:var(--gold); font-weight:700; }
       .seat-chip.spec{ border-style:dotted; }
+      /* v7.8.6 开房页座位 × 按钮垂直居中（Chen 手机实测）：此前 top:5px 且被全局
+         button min-height:2.25rem 撑成 26×36 椭圆，42px 胶囊里中心偏下 3px、底部被
+         overflow:hidden 裁掉；改 top:50% + translateY(-50%) 并复位 min-height,
+         任意胶囊高度（42/44/46/54/56px）中心都严格落在胶囊中线 */
       .seat-remove{
-        position:absolute; top:5px; right:5px; width:26px; height:26px; padding:0;
+        position:absolute; top:50%; right:5px; width:26px; height:26px; min-height:0; padding:0;
         border:0; border-radius:50%; background:rgba(255,255,255,.06); color:var(--ink-dim);
-        display:grid; place-items:center; cursor:pointer;
+        display:grid; place-items:center; cursor:pointer; transform:translateY(-50%);
       }
       .seat-remove::after{ content:""; position:absolute; inset:-9px; }
       .seat-remove .ic{ width:12px; height:12px; }

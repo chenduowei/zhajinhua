@@ -25,10 +25,10 @@ test('减弱动效仍关 sheet 动画（静态 blur 8 不受影响）', () => {
   assert.match(html, /@media \(prefers-reduced-motion: reduce\)\{ \.modal\.sheet, \.sheet-mask\.open\{ animation:none !important; \}\}/);
 });
 
-test('版本 v7.8.5 / 协议 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.5'/);
+test('版本 v7.8.6 / 协议 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.6'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
-  assert.match(sw, /const VERSION = 'v7\.8\.5'/);
+  assert.match(sw, /const VERSION = 'v7\.8\.6'/);
 });
 
 test('聊天/记录抽屉毛玻璃通透度微调：8px 小半径 + 80/84% 半透明底 + 亮边内高光', () => {
