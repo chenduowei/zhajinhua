@@ -30,7 +30,7 @@ test('八人气泡零遮挡：间隙收紧、坐标纵向拉开、带气泡座�
   assert.match(html, /height:82px; margin-top:-41px; --bet-bottom:30px/); // v7.3.4 320单元再收
   assert.match(html, /8:\[\[50,84\.5\],\[13,75\],\[13,46\],\[16\.5,17\.5\],\[50,11\.5\],\[83\.5,17\.5\],\[87,46\],\[87,75\]\]/); // v7.3.4 整体单元行距
   assert.match(block, /\.seat:has\(\.bubble\)\{ z-index:20; \}/);
-  assert.match(block, /animation:bubble-pop \.22s var\(--ease-io\) both !important/);
+  assert.match(block, /animation:slot-pop-in \.24s cubic-bezier\(\.22,1\.15,\.36,1\) both !important/);
 });
 
 test('气泡落位障碍感知：上方重叠时同侧微调/翻侧，不硬压名牌', () => {
@@ -63,7 +63,7 @@ test('首页上下边缘连续：theme-color 与背景顶色同值、氛围层�
   assert.match(manifest, /"background_color": "#03130b"/);
 });
 
-test('版本与协议：APP v7.8.7，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.7'/);
+test('版本与协议：APP v7.8.8，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.8'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

@@ -2732,14 +2732,17 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
 
       .rules .fold-pad{text-align:left;line-height:1.65}
 
-      .toast.toast-near-hand{top:auto;bottom:auto;transition:opacity var(--dur-fast) var(--ease-io),transform var(--dur-fast) var(--ease-io);
-        transform:translateX(-50%) translateY(-8px);max-width:min(80vw,320px)}
+      /* v7.8.8 已亮牌胶囊（手牌上方同槽位）：进入 slot-pop-in 弹出、退出 slot-tuck-out 收起 */
+      .toast.toast-near-hand{top:auto;bottom:auto;transition:none;transform-origin:center bottom;
+        transform:translateX(-50%);max-width:min(80vw,320px)}
 
       .toast.toast-near-hand{ padding:.16rem .72rem; border-radius:999px; font-size:13.5px;
         line-height:1.15; font-weight:700; letter-spacing:.06em; white-space:nowrap;
         background:linear-gradient(180deg,#a87c22,#6f4f10); color:#fff3d6;
         border:1px solid rgba(255,217,122,.55); }
-      .toast.toast-near-hand.show{transform:translateX(-50%) translateY(0)}
+      .toast.toast-near-hand.show{transform:translateX(-50%);
+        animation:slot-pop-in .24s cubic-bezier(.22,1.15,.36,1) both}
+      .toast.toast-near-hand.slot-tuck{animation:slot-tuck-out .16s cubic-bezier(.4,0,1,1) both}
 
       body:not(:has(#screen-game.active)) .toast.toast-near-hand{opacity:0 !important;pointer-events:none}
 
@@ -3776,8 +3779,9 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
 
        
 
-      .seat-hand-label{ transition:opacity .18s var(--ease-io), transform .18s var(--ease-io); }
-      .seat-hand-label.swapped-out{ opacity:0; transform:translateX(-50%) translateY(4px) scale(.9); }
+      /* v7.8.8 牌型胶囊：退出/回场由共享 slot-tuck-out / slot-pop-in 关键帧驱动（见气泡规则块） */
+      .seat-hand-label{ transform-origin:center bottom; }
+      .seat-hand-label.swapped-out{ opacity:0; transform:translateX(-50%) translateY(3px) scale(.88); }
       .home-main-row{ max-width:380px; margin:0 auto; display:flex; flex-direction:column; gap:12px; }
       #screen-home .home-main-row .id-zone{ margin:0; max-width:none; width:100%; }
       #screen-home .home-main-row .id-card{
@@ -3853,8 +3857,8 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         .seat .bet-pill .bet-coin{ width:13px; height:13px; }}
 
 @media (prefers-reduced-motion: reduce){
-        .seat-hand-label{ transition:none !important; }
-        .seat .bubble.swap-in{ animation-delay:0s !important; }
+        .seat-hand-label, .seat .bubble.placed, .seat .bubble.swap-in, .toast.toast-near-hand.show{ animation:none !important; transition:none !important; }
+        .seat-hand-label.slot-tuck, .seat .bubble.slot-tuck, .toast.toast-near-hand.slot-tuck{ animation:none !important; opacity:0 !important; }
         .pot-amount,.pot-label{ transition:none !important; }
         .table-center.settled .pot-amount{ animation:none !important; }}
        
@@ -4237,7 +4241,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       .seat .bubble.placed,.seat.pos-tl .bubble.placed,.seat.pos-tr .bubble.placed,
       .seat.pos-tc .bubble.placed,.seat.has-hlabel .bubble.placed{
         transform:none !important;
-        animation:bubble-pop .22s var(--ease-io) both !important; }
+        animation:slot-pop-in .24s cubic-bezier(.22,1.15,.36,1) both !important; }
 
 @media (max-width:640px) and (orientation:portrait){
         .table[data-seats="7"] .seat,.table[data-seats="8"] .seat{
@@ -4362,9 +4366,24 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       .seat.pos-tr .bubble.no-anim.placed,.seat.pos-tc .bubble.no-anim.placed,
       .seat.has-hlabel .bubble.no-anim.placed{ animation:none !important; }
       .seat .bubble.swap-in{ animation-delay:0s; }
-      .seat .bubble.placed{ animation:bubble-pop .18s var(--ease-io) both !important; }
-      @keyframes bubble-pop{ from{ opacity:0; scale:.94; } to{ opacity:1; scale:1; } }
-      .seat-hand-label{ transition:opacity .14s var(--ease-io), transform .14s var(--ease-io); }
+      /* v7.8.8 同槽位轮换统一「平滑收起 → 弹出」：已亮牌胶囊 ↔ 牌型胶囊、互动表情 ↔ 互动文字
+         等所有同槽共用一个进入/退出关键帧对（slot-tuck-out / slot-pop-in）。
+         只动独立 translate/scale/opacity，不碰 .placed 的 transform:none !important；
+         transform-origin:center bottom 贴着手牌上方生长。退出 160ms 收进槽，进入 240ms 轻弹 */
+      .seat-hand-label, .seat .bubble, .toast.toast-near-hand{ transform-origin:center bottom; }
+      @keyframes slot-tuck-out{
+        from{ opacity:1; translate:0 0; scale:1; }
+        to{ opacity:0; translate:0 3px; scale:.88; }
+      }
+      @keyframes slot-pop-in{
+        0%{ opacity:0; translate:0 4px; scale:.84; }
+        55%{ opacity:1; translate:0 -1px; scale:1.03; }
+        100%{ opacity:1; translate:0 0; scale:1; }
+      }
+      .seat .bubble.placed{ animation:slot-pop-in .24s cubic-bezier(.22,1.15,.36,1) both !important; }
+      .seat .bubble.placed.slot-tuck{ animation:slot-tuck-out .16s cubic-bezier(.4,0,1,1) both !important; }
+      .seat-hand-label.slot-tuck{ animation:slot-tuck-out .16s cubic-bezier(.4,0,1,1) both !important; }
+      .seat-hand-label.slot-pop{ animation:slot-pop-in .24s cubic-bezier(.22,1.15,.36,1) both !important; }
       /* v7.8.7 换座克隆体不再 contain:paint：座位盒 118px 宽而名牌胶囊最宽 168px，
          paint containment 会把左右溢出的头像/名牌胶囊裁掉（换座时左右边缘截断根因）；
          改回与 .seat 相同的 layout style，飞行动画期间胶囊完整显示 */
@@ -6318,7 +6337,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
             </div></div></div>
         </div>
         </div>
-        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.8.7</button>
+        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.8.8</button>
       </div>
     </section>
 
@@ -6662,7 +6681,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
     const ENGINE_PHASE = Object.freeze({ IDLE:'idle', PLAYING:'playing', ENDED:'ended' });
      
      
-    const APP_VERSION = 'v7.8.7';
+    const APP_VERSION = 'v7.8.8';
      
 
 
@@ -7230,10 +7249,33 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
     }
      
 
+    /* v7.8.8 同槽位轮换统一动效（已亮牌/牌型胶囊/互动气泡共用）：
+       退出：slot-tuck-out 160ms 收进槽（scale .88、下沉 3px、淡出）；
+       进入：slot-pop-in 240ms 轻弹（.84→1.03→1、上浮 4px→-1px→0）。
+       reducedMotion 时不加动画类，CSS 也整段关闭，直接落位 */
+    function slotTuck(el){
+      if(!el || reducedMotion()) return;
+      el.classList.remove('slot-pop','slot-tuck');
+      void el.offsetWidth;
+      el.classList.add('slot-tuck');
+    }
+    function slotPop(el){
+      if(!el || reducedMotion()) return;
+      el.classList.remove('slot-tuck','slot-pop');
+      void el.offsetWidth;
+      el.classList.add('slot-pop');
+      clearTimeout(el._slotPopT);
+      el._slotPopT = setTimeout(()=>{ el.classList.remove('slot-pop'); }, 320);
+    }
+    function tuckSlotLabel(lab){
+      if(!lab || lab.classList.contains('swapped-out')) return;
+      lab.classList.add('swapped-out');
+      slotTuck(lab);
+    }
     function clearNearHandToast(){
       const nt = $('#toast');
       clearTimeout(toastTimer);
-      if(nt) { nt.classList.remove('show','toast-near-hand'); nt.style.left=''; nt.style.top=''; }
+      if(nt) { nt.classList.remove('show','toast-near-hand','slot-tuck','slot-pop'); nt.style.left=''; nt.style.top=''; }
       Game.shownSlotUntil = 0;
       Game._pendingShown = null; Game._pendingBubble = null; /* v7.5.38 同槽轮换队列随槽位清理 */
       const lab = document.querySelector('.seat.me .seat-hand-label.swapped-out');
@@ -7262,6 +7304,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       const mm = $('#modal-mask'), sm = $('#summary-mask');
       if((mm && mm.classList.contains('open')) || (sm && sm.classList.contains('open'))) return;
       const t = $('#toast'); t.textContent = msg;
+      t.classList.remove('slot-tuck','slot-pop');
       t.classList.add('toast-near-hand'); 
       t.style.left = ''; t.style.top = '';
        
@@ -7269,18 +7312,26 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
 
       Game.shownSlotUntil = Date.now() + (ms || 2600);
       const lab = document.querySelector('.seat.me .seat-hand-label');
+      const labOut = !!(lab && lab.classList.contains('swapped-out'));
       if(lab) lab.classList.add('swapped-out');
+      if(lab && !labOut) slotTuck(lab);
       t.classList.add('show');
       positionNearHandToast(t, true);
-      clearTimeout(toastTimer); toastTimer = setTimeout(()=>{
-        t.classList.remove('show'); t.classList.remove('toast-near-hand');
-        t.style.left = ''; t.style.top = '';
-        Game.shownSlotUntil = 0;
-        const pb = Game._pendingBubble; Game._pendingBubble = null;
-        if(pb){ showSeatBubble(Game.myIdx, pb.cls, pb.text); return; } /* 轮换：排队的气泡接槽，牌型继续让位 */
-        const l2 = document.querySelector('.seat.me .seat-hand-label.swapped-out');
-        if(l2 && !(Game.bubbles && Game.bubbles[Game.myIdx]) && !(Game._actBub && Game._actBub[Game.myIdx] && Game._actBub[Game.myIdx].show)) l2.classList.remove('swapped-out');
-        if(Game.view && typeof renderGame==='function') renderGame(Game.view);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(()=>{
+        /* 先 160ms 收起已亮牌胶囊，再交还槽位（排队气泡接槽 / 牌型胶囊弹回） */
+        t.classList.add('slot-tuck');
+        const hide = ()=>{
+          t.classList.remove('show','toast-near-hand','slot-tuck');
+          t.style.left = ''; t.style.top = '';
+          Game.shownSlotUntil = 0;
+          const pb = Game._pendingBubble; Game._pendingBubble = null;
+          if(pb){ showSeatBubble(Game.myIdx, pb.cls, pb.text); return; } /* 轮换：排队的气泡接槽，牌型继续让位 */
+          const l2 = document.querySelector('.seat.me .seat-hand-label.swapped-out');
+          if(l2 && !(Game.bubbles && Game.bubbles[Game.myIdx]) && !(Game._actBub && Game._actBub[Game.myIdx] && Game._actBub[Game.myIdx].show)){ l2.classList.remove('swapped-out'); Game._slotPopBack = Game.myIdx; }
+          if(Game.view && typeof renderGame==='function') renderGame(Game.view);
+        };
+        toastTimer = setTimeout(hide, reducedMotion() ? 0 : 160);
       }, ms || 2600);
     }
      
@@ -9720,6 +9771,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       if(!outcomeHold(view)) renderLog(view.log); 
       restoreBubbles();   
       placeAllBubbles();  
+      restoreSlotPops();  
       applyRollAnimations(table); 
       
       if(Game.pendingFly){
@@ -11412,6 +11464,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
           entry.fading = true;
           const el = document.querySelector(`.seat[data-seat="${seatIdx}"] .bubble[data-bid="${entry.id}"]`);
           if(el) el.classList.add('fading');
+          if(el) el.classList.add('slot-tuck');
           setTimeout(()=>{
             if(Game.bubbles && Game.bubbles[seatIdx] === entry){
               delete Game.bubbles[seatIdx];
@@ -11424,30 +11477,45 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
                 return;
               }
               const lab = seatEl && seatEl.querySelector('.seat-hand-label.swapped-out');
-              if(lab && !(Game.shownSlotUntil > Date.now()) && !(Game._actBub && Game._actBub[seatIdx] && Game._actBub[seatIdx].show)) lab.classList.remove('swapped-out');
+              if(lab && !(Game.shownSlotUntil > Date.now()) && !(Game._actBub && Game._actBub[seatIdx] && Game._actBub[seatIdx].show)){
+                lab.classList.remove('swapped-out'); Game._slotPopBack = seatIdx;
+              }
               if(Game.view) renderGame(Game.view);
             }
-          }, 210);
+          }, 180);
         }
       }, BUBBLE_MS);
     }
     function attachBubble(seatIdx, entry){
       const seatEl = document.querySelector(`.seat[data-seat="${seatIdx}"]`); if(!seatEl) return;
        
-
       const cur = seatEl.querySelector(`.bubble[data-bid="${entry.id}"]`);
       if(cur) return;
-      seatEl.querySelectorAll('.bubble').forEach(el=>el.remove()); 
-       
-      const lab = seatEl.querySelector('.seat-hand-label');
-      if(lab) lab.classList.add('swapped-out');
-      const bub = document.createElement('div');
-      bub.className = 'bubble ' + entry.cls + (entry.animated ? ' no-anim' : (entry.swapIn ? ' swap-in' : ''))
-        + (entry.fading ? ' fading' : '');
-      bub.dataset.bid = entry.id; bub.textContent = entry.text; bub._entry = entry;
-      entry.animated = true;
-      seatEl.appendChild(bub);
-      placeBubble(bub, seatEl); 
+      /* v7.8.8 同槽轮换：旧气泡先 160ms 收起（slot-tuck-out），错开 ~10ms 再弹出新气泡，
+         退出与进入不重叠文字；期间被更新气泡接管则放弃本次插入 */
+      const old = [...seatEl.querySelectorAll('.bubble')];
+      const build = ()=>{
+        if(!seatEl.isConnected) return;
+        const active = Game.bubbles && Game.bubbles[seatIdx];
+        if(active && active !== entry && active.id !== entry.id) return;
+        if(seatEl.querySelector(`.bubble[data-bid="${entry.id}"]`)) return;
+        seatEl.querySelectorAll('.bubble').forEach(el=>el.remove()); 
+        const bub = document.createElement('div');
+        bub.className = 'bubble ' + entry.cls + (entry.animated ? ' no-anim' : (entry.swapIn ? ' swap-in' : ''))
+          + (entry.fading ? ' fading' : '');
+        bub.dataset.bid = entry.id; bub.textContent = entry.text; bub._entry = entry;
+        entry.animated = true;
+        seatEl.appendChild(bub);
+        placeBubble(bub, seatEl); 
+      };
+      tuckSlotLabel(seatEl.querySelector('.seat-hand-label'));
+      if(old.length){
+        old.forEach(el=>{ el.classList.add('fading','slot-tuck'); });
+        clearTimeout(entry._tuckT);
+        entry._tuckT = setTimeout(build, reducedMotion() ? 0 : 150);
+        return;
+      }
+      build();
     }
     function restoreBubbles(){
       if(!Game.bubbles) return;
@@ -11457,6 +11525,14 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         if(entry.until <= now && !entry.fading){ delete Game.bubbles[k]; return; }
         attachBubble(parseInt(k,10), entry);
       });
+    }
+    /* v7.8.8 牌型胶囊回场弹出：槽位腾出后重渲染，新节点挂 slot-pop 轻弹一下 */
+    function restoreSlotPops(){
+      const idx = Game._slotPopBack;
+      if(idx == null) return;
+      Game._slotPopBack = null;
+      const lab = document.querySelector(`.seat[data-seat="${idx}"] .seat-hand-label`);
+      if(lab && !lab.classList.contains('swapped-out')) slotPop(lab);
     }
     let _specBubbleTimer = null;
     function showSpecBubble(name, text){

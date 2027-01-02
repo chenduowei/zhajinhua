@@ -1,5 +1,14 @@
 ## 更新日志 CHANGELOG
 
+## v7.8.8（2027-01-02）· 同槽位轮换统一「平滑收起 → 弹出」动效
+
+用户要顶级细节：「手牌上方已亮牌胶囊和牌型胶囊同槽位轮换…平滑弹出和收起，而不是直接淡出；互动表情/互动文字也按这样设计」；`sw.js` 缓存名升到 `zjh-v7.8.8`（`index.html` 1,017,244 字节；421 项检查 / 663 条单测，109 个测试文件）。
+
+- **一对共享关键帧**：`slot-tuck-out`（160ms `cubic-bezier(.4,0,1,1)`：`scale 1→.88`、`translateY 0→3px`、`opacity 1→0`）与 `slot-pop-in`（240ms `cubic-bezier(.22,1.15,.36,1)`：`.84/4px → 1.03/-1px → 1/0`，opacity 0→1）；只动独立 `translate/scale/opacity`，不碰 `.bubble.placed` 的 `transform:none !important`；`transform-origin:center bottom` 贴手牌上方生长；旧 `bubble-pop` 平淡出删除。
+- **全同槽位统一接线**：牌型胶囊 `.seat-hand-label`（退 `.slot-tuck` / 回 `.slot-pop`，回场经 `_slotPopBack` + `renderGame` 尾部 `restoreSlotPops()` 补弹）；已亮牌胶囊 `.toast.toast-near-hand.show` 进 `slot-pop-in`、到期先挂 `.slot-tuck` 160ms 收起再交还槽位（排队气泡接槽 / 牌型胶囊弹回 / 清场清动画类）；互动表情/文字气泡 `.seat .bubble.placed` 进 `slot-pop-in`，同槽旧气泡先 160ms 收起，错开 ~10ms（150ms 定时）再插入新气泡（期间被更新气泡接管则放弃插入），过期 `.fading + .slot-tuck` 180ms 后清理。
+- **减弱动效**：CSS 整段关闭动画/过渡，`.slot-tuck` 直接隐藏；JS `slotTuck/slotPop` 直接返回、气泡换槽 0ms。
+- **测试与验证**：新增 `tests/slot-pop-v788.test.mjs` 8 条（共享关键帧与缓动 / 三处选择器接线 / 减弱动效 / `slotTuck/slotPop/tuckSlotLabel` 真跑含回流与 320ms 自摘 / `attachBubble` 先后与接管 / 已亮牌与气泡到期接线）；旧断言 `bubble-pop`、`.seat-hand-label` transition 锚点与 210ms 的测试（bubble-swap-v715、polish-v733、polish-v736、revert-polish-v716）同步；`css-slim-v780` 计数同步；全仓版本平移到 v7.8.8（`version-check-v762` fixture 到 v7.8.9）。`build.mjs --check` 逐字节一致；`check.mjs` 421 项全过；`node --test tests/*.test.mjs` 663 条全过（109 个文件）。不碰 `.github/workflows/` 与 CloudBase。
+
 ## v7.8.7（2027-01-02）· 换座动画统一旋转 + 克隆体不裁名牌胶囊
 
 用户手机实测两个换座问题：① 换座时玩家头像名牌胶囊左右边缘被截断；② 最上方↔最下方换座动画与其他换座不一致；`sw.js` 缓存名升到 `zjh-v7.8.7`（`index.html` 1,012,941 字节；421 项检查 / 655 条单测，108 个测试文件）。

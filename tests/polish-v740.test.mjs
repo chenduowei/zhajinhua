@@ -27,7 +27,7 @@ test('结算顶部文案：新开回顶、刷新保位，不被滚出屏外', ()
   assert.match(html, /if\(modalEl\) modalEl\.scrollTop = wasOpen \? keepScroll : 0;/);
 });
 
-test('换座统一旋转（v7.8.7）：逻辑换座后单段最短弧到新槽位，计划时长只余 total', () => {
+test('换座统一旋转（v7.8.8）：逻辑换座后单段最短弧到新槽位，计划时长只余 total', () => {
   assert.match(html, /Game\.swapAnimPlan = \{ total:moveDur \};/);
   assert.ok(!html.includes('holdMs = (step1Dur && step2Dur)'), '旧两步停 150ms 已收成单段旋转');
   assert.match(html, /const wrapDelta = d =>/);
