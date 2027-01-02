@@ -21,7 +21,7 @@ test('局中、等待确认、无接任者与转让弹窗均只呈现一条合�
 });
 
 test('版本同步，协议不变', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.3'/);
-  assert.match(sw, /const VERSION = 'v7\.8\.3'/);
+  assert.match(html, /const APP_VERSION = 'v7\.8\.4'/);
+  assert.match(sw, /const VERSION = 'v7\.8\.4'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

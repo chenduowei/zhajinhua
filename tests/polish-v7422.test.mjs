@@ -35,8 +35,8 @@ test('图标槽恒 20px 且光学尺寸统一', () => {
     assert.match(html, new RegExp(`\\.gm-row\\[data-icon="${icon}"\\] > \\.ic\\{ transform:scale\\(`));
 });
 
-test('版本与协议：APP v7.8.3，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.3'/);
+test('版本与协议：APP v7.8.4，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.4'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });
 

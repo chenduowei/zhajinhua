@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **105 个文件 / 632 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **106 个文件 / 639 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 421 项静态检查
-node --test tests/*.test.mjs     # 632 条单测
+node --test tests/*.test.mjs     # 639 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -185,3 +185,9 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | 文件 | 用例 | 覆盖内容 |
 | --- | ---: | --- |
 | [`chat-bubble-center-v783.test.mjs`](chat-bubble-center-v783.test.mjs) | 6 | v7.8.3 打字互动文字气泡不居中：375×667 实测障碍回归（15 字气泡与箭头严格正对手牌中心、不再被两侧邻座名牌挤偏 27px）、短气泡居中、零重叠候选仍完全避让、全被挡 topOnly 不翻面仍居中、贴边钳位、`.seat .bubble.chat` 文字居中与 `bestClear \|\| bestBase` 接线 |
+
+## 十二、v7.8.4 四项打磨
+
+| 文件 | 用例 | 覆盖内容 |
+| --- | ---: | --- |
+| [`polish-v784.test.mjs`](polish-v784.test.mjs) | 7 | v7.8.4 四项：① 打字气泡 `word-break:normal + overflow-wrap:anywhere`、`.spec-bubble` 居中换行不截断；② `.seat .bubble` 合并去重 + 最小级联求值器三档（375×667 / 1280×800 / 844×390 fine）验证 padding / max-width / 主题 / 字号零漂移；③ `Voice.attachStream` 复用 `AudioFX.ensure()` ctx / AudioFX 不可用才自建 / `off()` 不 close 共享 ctx / `revive()` 跟随重建；④ 宽短横屏 fine-pointer 媒体块、首页与牌桌/结算条紧凑值、coarse `.rotate-lock` 与竖屏红线不动 |

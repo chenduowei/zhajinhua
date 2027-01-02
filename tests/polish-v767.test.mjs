@@ -157,11 +157,11 @@ test('v7.6.8 关键视口实算：390×844 / 375×667 / 320×568 / 横屏 / 平�
   assert.equal(r(h(D.oth8)), 137); assert.equal(r(mt(D.oth8)), -67);
 });
 
-test('v7.8.3 版本与 sw 缓存同步', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.3';/);
-  assert.match(html, /class="app-version">v7\.8\.3<\/button>/);
-  assert.match(sw, /const VERSION = 'v7\.8\.3';/);
+test('v7.8.4 版本与 sw 缓存同步', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.4';/);
+  assert.match(html, /class="app-version">v7\.8\.4<\/button>/);
+  assert.match(sw, /const VERSION = 'v7\.8\.4';/);
   assert.match(sw, /const CACHE = 'zjh-' \+ VERSION;/);
-  assert.match(sw, /v7\.8\.3：打字互动文字气泡不居中修复/);
+  assert.match(sw, /v7\.8\.4：四项打磨/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/);
 });

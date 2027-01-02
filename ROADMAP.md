@@ -4,7 +4,8 @@
 
 ## 📌 现状
 
-- 当前版本为 v7.8.3。线协议 `PROTO_VERSION` 为 v7.2.0，只有协议不兼容时才升协议版，旧版客人握手提示刷新、不混桌。
+- 当前版本为 v7.8.4。线协议 `PROTO_VERSION` 为 v7.2.0，只有协议不兼容时才升协议版，旧版客人握手提示刷新、不混桌。
+- v7.8.4（2027-01-02）四项打磨：① 打字气泡换行 `word-break:normal; overflow-wrap:anywhere`（数字/英文不再拆断）+ `.spec-bubble` 窄屏居中换行不截断；② 散落 `.seat .bubble` 覆盖合并为唯一基础规则（主题/内边距/基宽单点，级联零漂移）；③ `Voice.attachStream` 复用 `AudioFX.ensure()` 的 AudioContext（不可用才自建），清理不 `close()` 共享 ctx，`revive()` 跟随重建；④ 宽短横屏 fine-pointer `844×390` 首页与牌桌/结算条收进视口（`pointer:coarse` `.rotate-lock` 与竖屏不动）；新增 `tests/polish-v784.test.mjs` 7 条；升版刷新 sw.js 缓存为 `zjh-v7.8.4`。
 - v7.8.3（2027-01-02）打字互动文字气泡不居中修复：`bubblePlace()` 居中优先——能零重叠避开所有障碍时仍完全避让，若所有候选都躲不开（375 宽下 15 字气泡比两侧邻座名牌间空隙更宽）则不再为压缩局部重叠横移 14%（约 27px），按居中/贴锚分选位，气泡与箭头指针都正对手牌中心；`.seat .bubble.chat` 文字改居中；新增 `tests/chat-bubble-center-v783.test.mjs` 6 条；升版刷新 sw.js 缓存为 `zjh-v7.8.3`。
 - v7.8.2（2027-01-02）第一局发牌没声音：iOS Safari 首次 `AudioContext.resume()` 异步兑现期间，`AudioFX.tone()` / `noise()` 不再丢弃而是进入有界待播队列 `_pending`（上限 48，TTL 1500ms，过期排程阈值 0.25s），ctx 变 running（statechange / resume().then / 180ms 安全检查）后按剩余延迟补播并保留洗牌与 18 次发牌的错峰；`setEnabled(false)` 静音清空队列、`document.hidden` 不入队；`#btn-start` 点击先 `AudioFX.revive(true)` 再 `AudioFX.click(); startSingle()`；旧单槽 350ms 打点重试移除；同步房间邀请主按钮改名「复制邀请链接」（toast「邀请链接已复制」，`▾` 选文案弹层不动）与 `INVITE_LINES` 收敛为 10 条精选文案；新增 `tests/first-deal-audio-v782.test.mjs` 9 条；升版刷新 sw.js 缓存为 `zjh-v7.8.2`。
 - v7.8.1（2027-01-02）移动端来电 / 切后台后音频复活：`AudioFX._resumePending` 挂起 1500ms 超时解锁（iOS Safari / WKWebView resume 永不 resolve 不再卡死）；手势后 800ms 仍卡在 interrupted / suspended 时重建新 AudioContext（保留 enabled / vol / ambienceOn，旧音景停掉重建）；假 running 但 `currentTime` 冻结由 500ms 看门狗识别并重建一次（2.5s 冷却不连环重建）；statechange 校验 ctx 归属忽略旧上下文；`Voice.revive()` 仅在语音开启时恢复 `Voice.actx` 并重播被系统暂停的远端 `<audio>`（失败静默）；新增 `tests/audio-revive-v781.test.mjs` 9 条；升版刷新 sw.js 缓存为 `zjh-v7.8.1`。
@@ -32,6 +33,7 @@
 
 ## 🎉 已收官（摘要）
 
+- v7.8.4：四项打磨——气泡换行/观战气泡换行 / 气泡 CSS 合并 / Voice 复用 AudioFX AudioContext / 844×390 fine-pointer 不裁底（421 项检查 / 639 条单测）
 - v7.8.3：打字互动文字气泡不居中修复——bubblePlace 居中优先（避不开障碍时不再横移偏心）+ 文字居中（421 项检查 / 632 条单测）
 - v7.8.2：第一局发牌没声音修复——异步 resume 期间有界待播队列并按剩余延迟补播 + #btn-start 手势提前 revive + 邀请按钮改名「复制邀请链接」（421 项检查 / 626 条单测）
 - v7.8.1：移动端来电 / 切后台后音频复活——resume 挂起超时 + 僵尸 AudioContext 重建 + 冻结时钟看门狗 + Voice.revive（421 项检查 / 617 条单测）
