@@ -1260,6 +1260,9 @@
        
 
       .seat.me .cards.tappable{ cursor:pointer; -webkit-tap-highlight-color:transparent; }
+      /* v7.8.11 亮牌态整手可点：与看牌同一指针手型与按压实感（点 .reveal-tag 胶囊同样只触发一次） */
+      .seat.me .cards.reveal-ready{ cursor:pointer; }
+      .seat.me .cards.reveal-ready:active .pcard{ filter:brightness(1.09); }
       .raise-row{ height:auto; min-height:56px; padding:8px 10px; row-gap:8px; }
 
 @media (max-width:640px){
@@ -6333,7 +6336,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
             </div></div></div>
         </div>
         </div>
-        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.8.10</button>
+        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.8.11</button>
       </div>
     </section>
 
@@ -6677,7 +6680,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
     const ENGINE_PHASE = Object.freeze({ IDLE:'idle', PLAYING:'playing', ENDED:'ended' });
      
      
-    const APP_VERSION = 'v7.8.10';
+    const APP_VERSION = 'v7.8.11';
      
 
 
@@ -9556,6 +9559,16 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
             myCardsEl.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); doAction({ type:'look' }); } });
           }
         }
+        /* v7.8.11 亮牌同看牌整手可点（Chen）：亮牌胶囊在位时，点本人手牌任意位置即亮牌，
+           与看牌同一 hit-area / 指针手型；胶囊本身是 DOM 兄弟节点（自带 click→doShowHand），
+           不会冒泡到 .cards，不双触发。键盘 Enter/Space 在 .cards 或 .reveal-tag 都可亮牌 */
+        if(myCardsEl && isMeSeat && viewCanShowHand(view)){
+          myCardsEl.classList.add('tappable','reveal-ready');
+          myCardsEl.removeAttribute('aria-hidden');
+          myCardsEl.setAttribute('role','button'); myCardsEl.tabIndex = 0;
+          myCardsEl.setAttribute('aria-label','你的手牌，点击亮牌，把牌亮给全桌看');
+          bindRevealCards(myCardsEl);
+        }
         table.appendChild(seat);
       });
        
@@ -12293,6 +12306,13 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
 
 
 
+    /* v7.8.11 亮牌整手可点：点手牌任意处即亮牌；target 是 .reveal-tag 胶囊时交给胶囊自己的监听
+       （胶囊是 .cards 的兄弟节点，本就不会冒泡到这里，这层守卫再兜一层不双触发） */
+    function bindRevealCards(el){
+      if(!el) return;
+      el.addEventListener('click', e=>{ if(e.target && e.target.closest && e.target.closest('.reveal-tag')) return; doShowHand(); });
+      el.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); doShowHand(); } });
+    }
     const LOOK_HOLD_MS = 400;
     function bindLookPress(el){
       if(!el) return;

@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **111 个文件 / 669 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **112 个文件 / 673 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 421 项静态检查
-node --test tests/*.test.mjs     # 669 条单测
+node --test tests/*.test.mjs     # 673 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -221,3 +221,9 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | 文件 | 用例 | 覆盖内容 |
 | --- | ---: | --- |
 | [`result-strip-uniform-v7810.test.mjs`](result-strip-uniform-v7810.test.mjs) | 4 | v7.8.10 结算条：第几局胶囊 / 净胜筹码 / 连胜胶囊 / 偷池胶囊共用同一高度/字号/行高/内距/圆角/垂直居中；净额极性色 + 900 字重保留；≤640/≤380/≤340 三档统一变量与旧覆盖清理；375/320 单行预算复核 |
+
+## 十八、v7.8.11 亮牌整手可点
+
+| 文件 | 用例 | 覆盖内容 |
+| --- | ---: | --- |
+| [`tap-cards-reveal-v7811.test.mjs`](tap-cards-reveal-v7811.test.mjs) | 4 | v7.8.11 亮牌整手可点：`bindRevealCards` 真跑（手牌点击/胶囊守卫/Enter-Space/空守卫）；亮牌资格在位 `.cards.tappable.reveal-ready` + role/aria 接线与资格口径；`.reveal-tag` 兄弟结构与不双触发；指针/按压样式无新增动画 |

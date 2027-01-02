@@ -348,11 +348,11 @@ test('高光战绩只嵌在首页「我的战绩」里的一行（不进牌桌�
 
 /* ---------- 版本 ---------- */
 
-test('v7.8.10 版本与 sw 缓存同步', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.10';/);
-  assert.match(html, /class="app-version">v7\.8\.10<\/button>/);
-  assert.match(sw, /const VERSION = 'v7\.8\.10';/);
+test('v7.8.11 版本与 sw 缓存同步', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.11';/);
+  assert.match(html, /class="app-version">v7\.8\.11<\/button>/);
+  assert.match(sw, /const VERSION = 'v7\.8\.11';/);
   assert.match(sw, /const CACHE = 'zjh-' \+ VERSION;/);
-  assert.match(sw, /v7\.8\.10：/);
+  assert.match(sw, /v7\.8\.11：/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/);
 });

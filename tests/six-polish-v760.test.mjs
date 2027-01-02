@@ -260,8 +260,8 @@ test('庄家「庄」徽章恢复原尺寸（v7.6.3 回调 PR #113 的放大）�
   assert.doesNotMatch(html, /\.seat \.plate \.dealer-badge\{ width:17px; height:17px; font-size:10\.5px;/);
 });
 
-test('版本保持 v7.8.10 / 协议 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.10'/);
+test('版本保持 v7.8.11 / 协议 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.11'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
-  assert.match(sw, /const VERSION = 'v7\.8\.10'/);
+  assert.match(sw, /const VERSION = 'v7\.8\.11'/);
 });

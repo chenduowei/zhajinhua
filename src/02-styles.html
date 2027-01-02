@@ -1242,6 +1242,9 @@
        
 
       .seat.me .cards.tappable{ cursor:pointer; -webkit-tap-highlight-color:transparent; }
+      /* v7.8.11 亮牌态整手可点：与看牌同一指针手型与按压实感（点 .reveal-tag 胶囊同样只触发一次） */
+      .seat.me .cards.reveal-ready{ cursor:pointer; }
+      .seat.me .cards.reveal-ready:active .pcard{ filter:brightness(1.09); }
       .raise-row{ height:auto; min-height:56px; padding:8px 10px; row-gap:8px; }
 
 @media (max-width:640px){
