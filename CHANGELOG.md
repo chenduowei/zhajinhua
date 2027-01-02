@@ -1,5 +1,16 @@
 ## 更新日志 CHANGELOG
 
+## v7.8.12（2027-01-02）· 长按看牌（280ms）
+
+用户选定交互：「短长按 280ms 看牌（加微震 + 轻点一下提示「长按看牌」）」；`sw.js` 缓存名升到 `zjh-v7.8.12`（`index.html` 1,022,491 字节；421 项检查 / 678 条单测，113 个测试文件）。
+
+- **文案与可达性**：`.look-tag` 从「点击看牌」改为「长按看牌」（与「点击亮牌」同为四字胶囊同形）；卡片 `aria-label` 改为「你的手牌，未看牌。长按或按回车看牌，看牌后下注翻倍」；键盘 Enter/Space、行动栏看牌钮、`.reveal-tag` 亮牌链路均不动。
+- **长按手势**：`bindLookPress` 改为 280ms（`LOOK_HOLD_MS = 280`）：pointerdown 挂 `.hold-peek-pressing`（三张牌微错峰下压 2px/scale .985 + 提亮 1.07，看牌胶囊底部金线 `look-hold-fill` 280ms 走满），到点 `doAction({ type:'look' })`（其内 `Haptics.play('peek')` 微震）并摘按压态；pointerup/pointerleave/pointercancel/pointermove>10px 取消；右键忽略；`contextmenu` 仍阻止。
+- **轻点提示**：<280ms 松手不翻牌，只弹一次限频（2.2s）轻提示 `toast('长按看牌', 1500, true)`。
+- **补发 click 吞掉**：看牌态下 `.cards` 的 click `preventDefault + stopPropagation`，长按完成/轻点后浏览器补发 click 不会误触其它逻辑（亮牌态是另一套监听，互斥不冲突）。
+- **减弱动效**：`prefers-reduced-motion` 关压牌 `transform` 与进度动画（不弹不抖），280ms 时长不变。
+- **测试与验证**：新增 `tests/hold-to-peek-v7812.test.mjs` 5 条（vm 真跑 280ms 到点/松手/吞 click、轻点限频提示、取消路径与 10px 抖动/右键、文案接线与微震单次、进度压牌样式与减弱动效）；旧断言同步（polish-v769 看牌文案与胶囊同形、css-slim-v780 计数、titles 平移）；全仓版本平移到 v7.8.12（`version-check-v762` fixture 到 v7.8.13）。`build.mjs --check` 逐字节一致；`check.mjs` 421 项全过；`node --test tests/*.test.mjs` 678 条全过（113 个文件）。不碰 `.github/workflows/` 与 CloudBase。
+
 ## v7.8.11（2027-01-02）· 亮牌整手可点
 
 用户：「收尾结束要亮牌，但是因为点手牌没反应，以为没法亮牌」；`sw.js` 缓存名升到 `zjh-v7.8.11`（`index.html` 1,019,311 字节；421 项检查 / 673 条单测，112 个测试文件）。

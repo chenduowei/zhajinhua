@@ -1,4 +1,4 @@
-// v7.8.11 左右边座手牌↔名牌居中对齐 + 左上/右上气泡黑色小箭头（用户手机实测）：
+// v7.8.12 左右边座手牌↔名牌居中对齐 + 左上/右上气泡黑色小箭头（用户手机实测）：
 //   1) 旧贴边规则只把 .plate 用 translateX(-40%/-60%) 向内挪（-50% 基准变成偏心 10%/4%）：
 //      375×667 实测 pos-edge-l 名牌中心比手牌中心右偏 +9.5px、pos-edge-r 左偏 -9.5px。
 //      改为边座整组共用 --edge-dx：cards / plate / seat-hand-label / 已下注药丸同一平移量，中心严格同轴；
@@ -16,7 +16,7 @@ const style = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
 
 /* ---------- 1) 边座居中 ---------- */
 
-test('v7.8.11 边座整组共用 --edge-dx：手牌/名牌/牌型胶囊/药丸同一平移量，中心严格对齐', () => {
+test('v7.8.12 边座整组共用 --edge-dx：手牌/名牌/牌型胶囊/药丸同一平移量，中心严格对齐', () => {
   // 破折号：旧「只挪 .plate 的百分比」全部移除
   assert.ok(!/\.seat\.pos-edge-[lr] \.plate\{ transform:translateX\(-\d+%\); \}/.test(html), '旧 plate-only 贴边规则已删');
   // 共享平移核心规则：cards 与 plate 同为 -50% + --edge-dx
@@ -50,7 +50,7 @@ test('v7.8.11 边座整组共用 --edge-dx：手牌/名牌/牌型胶囊/药丸�
 
 /* ---------- 2) 落位气泡箭头 ---------- */
 
-test('v7.8.11 黑色小箭头根因修复：旧 pos-tl/tr/tc.has-hlabel 箭头平移全部限定 :not(.placed)', () => {
+test('v7.8.12 黑色小箭头根因修复：旧 pos-tl/tr/tc.has-hlabel 箭头平移全部限定 :not(.placed)', () => {
   // 落位气泡箭头只认 placeBubble 写入的 --arrow-x
   assert.match(html, /\.seat \.bubble\.placed::after\{ left:var\(--arrow-x,50%\); \}/);
   // 旧规则全部加 :not(.placed)（未落位兜底保留）

@@ -1245,6 +1245,20 @@
       /* v7.8.11 亮牌态整手可点：与看牌同一指针手型与按压实感（点 .reveal-tag 胶囊同样只触发一次） */
       .seat.me .cards.reveal-ready{ cursor:pointer; }
       .seat.me .cards.reveal-ready:active .pcard{ filter:brightness(1.09); }
+      /* v7.8.12 长按看牌（280ms）：按住轻压牌 + 看牌胶囊底部金线走满即翻牌；松手/移出/移动 >10px 取消 */
+      .seat.me .cards.tappable .pcard{ transition:transform var(--dur-fast) var(--ease-io), filter var(--dur-fast) var(--ease-io); }
+      .seat.me .cards.tappable .look-tag{ overflow:hidden; }
+      .seat.me .cards.hold-peek-pressing .pcard{ transform:translateY(2px) scale(.985); filter:brightness(1.07); }
+      .seat.me .cards.hold-peek-pressing .pcard:nth-child(2){ transition-delay:15ms; }
+      .seat.me .cards.hold-peek-pressing .pcard:nth-child(3){ transition-delay:30ms; }
+      .seat.me .cards.hold-peek-pressing .look-tag{ color:#ffe7a6; background:rgba(2,10,6,.9); }
+      .seat.me .cards.hold-peek-pressing .look-tag::after{
+        content:''; position:absolute; left:0; right:0; bottom:0; height:2px;
+        background:linear-gradient(90deg, var(--gold-bright), #ffe7a6);
+        transform-origin:left center; transform:scaleX(0);
+        animation:look-hold-fill 280ms linear forwards;
+      }
+      @keyframes look-hold-fill{ from{ transform:scaleX(0); } to{ transform:scaleX(1); } }
       .raise-row{ height:auto; min-height:56px; padding:8px 10px; row-gap:8px; }
 
 @media (max-width:640px){
@@ -1310,7 +1324,10 @@
 
 @media (prefers-reduced-motion: reduce){
         .reveal-tag{ transition:none; }
-        .reveal-tag:active{ transform:translateX(-50%); }}
+        .reveal-tag:active{ transform:translateX(-50%); }
+        .seat.me .cards.tappable .pcard{ transition:none; }
+        .seat.me .cards.hold-peek-pressing .pcard{ transform:none; }
+        .seat.me .cards.hold-peek-pressing .look-tag::after{ animation:none; transform:scaleX(1); }}
 
 @media (prefers-reduced-motion: reduce){
         .flip-inner.my-flip{ transition:none; }}

@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **112 个文件 / 673 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **113 个文件 / 678 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 421 项静态检查
-node --test tests/*.test.mjs     # 673 条单测
+node --test tests/*.test.mjs     # 678 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -227,3 +227,9 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | 文件 | 用例 | 覆盖内容 |
 | --- | ---: | --- |
 | [`tap-cards-reveal-v7811.test.mjs`](tap-cards-reveal-v7811.test.mjs) | 4 | v7.8.11 亮牌整手可点：`bindRevealCards` 真跑（手牌点击/胶囊守卫/Enter-Space/空守卫）；亮牌资格在位 `.cards.tappable.reveal-ready` + role/aria 接线与资格口径；`.reveal-tag` 兄弟结构与不双触发；指针/按压样式无新增动画 |
+
+## 十九、v7.8.12 长按看牌（280ms）
+
+| 文件 | 用例 | 覆盖内容 |
+| --- | ---: | --- |
+| [`hold-to-peek-v7812.test.mjs`](hold-to-peek-v7812.test.mjs) | 5 | v7.8.12 长按看牌：vm 真跑 280ms 到点翻牌一次/松手不重复/补发 click 被吞；轻点不翻牌且限频 2.2s 轻提示「长按看牌」；pointerleave/cancel/移动>10px 取消、≤10px 抖动仍有效、右键忽略、contextmenu 阻止；文案/aria/微震只走 doAction peek/键盘与亮牌保留；压牌与金线进度样式、减弱动效关压牌与动画 |
