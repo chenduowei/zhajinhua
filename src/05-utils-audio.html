@@ -268,7 +268,11 @@
       /* v7.8.3 居中优先：能零重叠避开所有障碍时选最优避让位；若所有候选都躲不开
          （例如 375 宽下 15 字气泡比两侧名牌间空隙更宽），不再为压缩局部重叠而横移偏心，
          直接按居中/贴锚的 base 分选位，让气泡与箭头指针都正对手牌中心。 */
-      let bestBase = null, bestClear = null;
+      /* v7.8.13 底池红线：带 pot:true 的障碍（底池 .table-center）视作硬禁区。
+         零重叠候选不存在时（8 人桌窄屏，左右边座手牌与上邻名牌只隔 ~21px），
+         不再让「侧翻」候选压到底池上，而是在不压底池的候选里按 base 选位——
+         宁可轻擦邻座名牌 1-2px，也绝不跳进/停在底池区域。 */
+      let bestBase = null, bestClear = null, bestPotFree = null;
       cand.forEach(c=>{
         const pl = {
           side:c.side,
@@ -279,11 +283,13 @@
         };
         const anchorPen = overlapPen(pl.x, pl.y, anchor);
         const base = pl.overflow * 0.1 + c.pref + anchorPen * 0.5;
-        let obsPen = 0;
-        (obstacles || []).forEach(r=>{ obsPen += overlapPen(pl.x, pl.y, r); });
-        if(!bestBase || base < bestBase.score) bestBase = { ...pl, score: base };
+        let obsPen = 0, potPen = 0;
+        (obstacles || []).forEach(r=>{ const p = overlapPen(pl.x, pl.y, r); obsPen += p; if(r.pot) potPen += p; });
+        if(!bestBase || base < bestBase.score) bestBase = { ...pl, score: base, potPen };
         if(anchorPen === 0 && obsPen === 0 && (!bestClear || base < bestClear.score)) bestClear = { ...pl, score: base };
+        if(potPen === 0 && (!bestPotFree || base < bestPotFree.score)) bestPotFree = { ...pl, score: base };
       });
+      if(!bestClear && bestBase && bestBase.potPen > 0 && bestPotFree) bestBase = bestPotFree;
       const best = bestClear || bestBase;
       const arrowX = Math.min(Math.max(cx - best.x, 14), Math.max(14, size.width - 14));
       const arrowY = Math.min(Math.max(cy - best.y, 12), Math.max(12, size.height - 12));

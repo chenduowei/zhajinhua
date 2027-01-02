@@ -38,7 +38,7 @@ test('果冻按压：主要按钮微压 squash + 弹簧过冲回弹，只动 tra
   assert.match(html, /\.btn:disabled:active,\.act-btn:disabled:active\{ transform:none; \}/);
 });
 
-test('协议保持 v7.2.0、版本 v7.8.12', () => {
+test('协议保持 v7.2.0、版本 v7.8.13', () => {
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
-  assert.match(html, /const APP_VERSION = 'v7\.8\.12'/);
+  assert.match(html, /const APP_VERSION = 'v7\.8\.13'/);
 });

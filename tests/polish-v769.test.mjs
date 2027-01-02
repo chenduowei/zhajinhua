@@ -17,7 +17,7 @@ test('手牌 .reveal-tag 按钮文案为「点击亮牌」，aria-label 同步�
   assert.equal((html.match(/class="reveal-tag"/g) || []).length, 1);
 });
 
-test('看牌/亮牌都是四字胶囊同位置同样式（v7.8.12 看牌改为「长按看牌」）；结算弹窗 #modal-show 仍是「亮牌」', () => {
+test('看牌/亮牌都是四字胶囊同位置同样式（v7.8.13 看牌改为「长按看牌」）；结算弹窗 #modal-show 仍是「亮牌」', () => {
   assert.match(html, /<span class="look-tag" aria-hidden="true">长按看牌<\/span>/);
   const look = '长按看牌', reveal = '点击亮牌';
   assert.equal(look.length, 4);
@@ -32,11 +32,11 @@ test('看牌/亮牌都是四字胶囊同位置同样式（v7.8.12 看牌改为�
   assert.match(html, /<button class="btn" id="modal-show" type="button" hidden>亮牌<\/button>/);
 });
 
-test('v7.8.12 版本与 sw 缓存同步', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.12';/);
-  assert.match(html, /class="app-version">v7\.8\.12<\/button>/);
-  assert.match(sw, /const VERSION = 'v7\.8\.12';/);
+test('v7.8.13 版本与 sw 缓存同步', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.13';/);
+  assert.match(html, /class="app-version">v7\.8\.13<\/button>/);
+  assert.match(sw, /const VERSION = 'v7\.8\.13';/);
   assert.match(sw, /const CACHE = 'zjh-' \+ VERSION;/);
-  assert.match(sw, /v7\.8\.12：长按看牌（280ms）/);
+  assert.match(sw, /v7\.8\.13：8 人桌气泡跑偏与拥挤/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/);
 });

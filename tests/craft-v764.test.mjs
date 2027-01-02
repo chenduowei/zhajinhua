@@ -52,7 +52,7 @@ test('结算页偷池徽章与分隔线；头像角 streak-badge 仍彻底缺席
   assert.doesNotMatch(html, /连胜×\$\{sn\}/);
 });
 
-test('手机结算条（v7.8.12 尺寸统一）：四枚胶囊同高同字号同内距，375px 单行放得下 + 两个按钮', () => {
+test('手机结算条（v7.8.13 尺寸统一）：四枚胶囊同高同字号同内距，375px 单行放得下 + 两个按钮', () => {
   assert.match(html, /@media \(max-width:640px\)\{\s*\.result-strip \.rs-remain\{ display:none; \}\}/);
   assert.match(html, /\.result-strip\{ --rs-cap-h:20px; --rs-cap-fs:10\.5px; --rs-cap-pad:5px; \}/);
   assert.match(html, /\.result-strip\{ --rs-cap-h:19px; --rs-cap-fs:10px; --rs-cap-pad:4px; \}/);
@@ -85,8 +85,8 @@ test('v7.7.0 手机端呼吸间距：本人 .seat.me 与他家同为向上长高
   assert.ok(Math.abs((126 - 39 - 19) - 42 * 1.4 - 9.2) < 0.01);
 });
 
-test('版本 v7.8.12 与 sw 缓存说明', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.12';/);
-  assert.match(sw, /const VERSION = 'v7\.8\.12';/);
-  assert.match(sw, /v7\.8\.12：长按看牌（280ms）/);
+test('版本 v7.8.13 与 sw 缓存说明', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.13';/);
+  assert.match(sw, /const VERSION = 'v7\.8\.13';/);
+  assert.match(sw, /v7\.8\.13：8 人桌气泡跑偏与拥挤/);
 });

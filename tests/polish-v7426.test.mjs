@@ -48,7 +48,7 @@ test('入座需房主同意，观战免批准，拒绝/超时提示客人', () =
   assert.match(html, /if\(msg\.spectate===true\)\{[\s\S]*?Game\.spectators\[conn\.peer\] = \{ conn, name, color:avatar \};[\s\S]*?queueJoinApproval\(conn, name, avatar\);/); // 观战分支在入座批准之前，不进批准队列
 });
 test('版本同步，协议不变（leave 为兼容追加）', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.12'/);
-  assert.match(sw, /const VERSION = 'v7\.8\.12'/);
+  assert.match(html, /const APP_VERSION = 'v7\.8\.13'/);
+  assert.match(sw, /const VERSION = 'v7\.8\.13'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

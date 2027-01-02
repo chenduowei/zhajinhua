@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **113 个文件 / 678 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **114 个文件 / 683 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 421 项静态检查
-node --test tests/*.test.mjs     # 678 条单测
+node --test tests/*.test.mjs     # 683 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -233,3 +233,9 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | 文件 | 用例 | 覆盖内容 |
 | --- | ---: | --- |
 | [`hold-to-peek-v7812.test.mjs`](hold-to-peek-v7812.test.mjs) | 5 | v7.8.12 长按看牌：vm 真跑 280ms 到点翻牌一次/松手不重复/补发 click 被吞；轻点不翻牌且限频 2.2s 轻提示「长按看牌」；pointerleave/cancel/移动>10px 取消、≤10px 抖动仍有效、右键忽略、contextmenu 阻止；文案/aria/微震只走 doAction peek/键盘与亮牌保留；压牌与金线进度样式、减弱动效关压牌与动画 |
+
+## 二十、v7.8.13 8 人桌气泡跑偏与拥挤
+
+| 文件 | 用例 | 覆盖内容 |
+| --- | ---: | --- |
+| [`bubble-8p-v7813.test.mjs`](bubble-8p-v7813.test.mjs) | 5 | v7.8.13 8 人桌气泡：375×667 真实几何复现中线位表情气泡侧翻压底池（旧 38×28）；`pot:true` 底池硬禁区零重叠不存在时也只在不压池候选里选位（两侧对称）；收紧后表情 32×20 可零重叠站在手牌上方 + 2 行聊天 30vw 不压池；`placeBubble` 整块底池障碍接线与 `--arrow-x` / `slot-pop-in` / `topOnly` 保留；7-8 人桌窄屏专属样式（5-6 人与桌面不动） |

@@ -24,7 +24,7 @@ function declaration(marker) {
   assert.fail(`声明未闭合：${marker}`);
 }
 
-test('同槽轮换（v7.8.12 共享 slot-tuck-out / slot-pop-in）：胶囊收起、气泡弹出先后不重叠', () => {
+test('同槽轮换（v7.8.13 共享 slot-tuck-out / slot-pop-in）：胶囊收起、气泡弹出先后不重叠', () => {
   assert.match(block, /\.seat-hand-label\.swapped-out\{ opacity:0; transform:translateX\(-50%\) translateY\(3px\) scale\(\.88\); \}/);
   assert.match(block, /\.seat-hand-label\.slot-tuck\{ animation:slot-tuck-out \.16s cubic-bezier\(\.4,0,1,1\) both !important; \}/);
   assert.match(block, /\.seat \.bubble\.placed\{ animation:slot-pop-in \.24s cubic-bezier\(\.22,1\.15,\.36,1\) both !important; \}/);

@@ -1,5 +1,5 @@
-/* 炸金花 · 轻量 Service Worker（v7.8.12）
- * v7.8.12：长按看牌（280ms）· 看牌胶囊改「长按看牌」，按住手牌 280ms 轻压牌 + 金线进度走满即翻牌（doAction 内 peek 微震），松手/移出/移动>10px 取消，轻点仅限频轻提示「长按看牌」，长按后补发 click 被吞，键盘 Enter/Space 保留；刷新缓存。
+/* 炸金花 · 轻量 Service Worker（v7.8.13）
+ * v7.8.13：8 人桌气泡跑偏与拥挤 · 底池整块入障碍并标 pot 硬禁区（零重叠候选不存在时也只在「不压底池」候选里选位）；7-8 人桌窄屏气泡收紧（表情 28→20 高、文字/动作 10px、聊天限宽 30vw），气泡稳站自己手牌上方不再侧翻到底池；刷新缓存。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
  * 双击本地单文件（file://）时根本不会走到这里——单文件离线玩法零影响。
@@ -18,7 +18,7 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.8.12';
+const VERSION = 'v7.8.13';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./index.html', './manifest.webmanifest', './icon-180-v3.png', './icon-192-v3.png', './icon-512-v3.png', './icon-maskable-512-v3.png'];
 

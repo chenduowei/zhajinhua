@@ -66,15 +66,15 @@ test('计数与 docs/css-audit.md 的 v7.8.0 记录一致（字节 / 行 / 规�
     bytes, lines, rules: parsed.rules.length,
     media: count(/@media\b/g), important: count(/!important/g), keyframes: count(/@keyframes\b/g),
   };
-  assert.deepEqual(stats, { bytes: 353644, lines: 6140, rules: 2760, media: 329, important: 146, keyframes: 89 });
+  assert.deepEqual(stats, { bytes: 354620, lines: 6156, rules: 2763, media: 330, important: 146, keyframes: 89 });
   const sec = audit.slice(audit.indexOf('# v7.8.0 安全瘦身实录'));
   assert.ok(sec.length > 0, 'css-audit.md 应有 v7.8.0 记录段');
   for (const s of ['371,087', '347,652', '6,432', '6,080', '3,075', '2,741', '342', '329', '140', '87']) {
     assert.ok(sec.includes(s), `审计记录应含 ${s}`);
   }
   // 瘦身「不碰 !important / keyframes」：与文档口径一致
-  assert.equal(stats.important, 146, '!important 仅 v7.8.12 同槽动效新增 6 处');
-  assert.equal(stats.keyframes, 89, '@keyframes：v7.8.8 共享 slot 一对（88）+ v7.8.12 look-hold-fill（89）');
+  assert.equal(stats.important, 146, '!important 仅 v7.8.13 同槽动效新增 6 处');
+  assert.equal(stats.keyframes, 89, '@keyframes：v7.8.8 共享 slot 一对（88）+ v7.8.13 look-hold-fill（89）');
 });
 
 test('旧浏览器兜底对原样保留：vh→dvh 同块 5 处、max-width:180px 兜底与 min() 覆盖共存', () => {
@@ -110,7 +110,7 @@ test('被删的纯死规则不回潮（示例：已被更晚同选择器规则�
 });
 
 test('交付物 index.html 体积与记录一致（< 1 MiB），且与 src 分片逐字节一致', () => {
-  assert.equal(Buffer.byteLength(html), 1022491);
+  assert.equal(Buffer.byteLength(html), 1024370);
   assert.ok(Buffer.byteLength(html) < 1024 * 1024);
   const styleInHtml = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
   assert.ok(styleInHtml.includes('--seat-gap-pill:'), 'index.html 内联样式应已是瘦身版');

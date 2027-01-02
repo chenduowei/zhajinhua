@@ -6056,6 +6056,21 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         .result-strip{ padding:4px 10px; }
         .result-strip .btn{ min-height:38px; }}
 
+      /* v7.8.13 7-8 人桌窄屏气泡收紧：8 人桌中线位手牌与上邻名牌只隔 ~21px，原 28px 表情气泡
+         躲不开就侧翻到底池上；收紧到 20px 高 + 文字 10px 后稳站自己手牌上方，聊天限宽 30vw
+         与底池保持安全间距（仅 7-8 人桌且窄屏生效，5-6 人与桌面样式不动）。 */
+@media (max-width:640px){
+        .table[data-seats="7"] .seat .bubble,
+        .table[data-seats="8"] .seat .bubble{
+          font-size:10px; padding:.07rem .45rem; max-width:min(46vw,170px); }
+        .table[data-seats="7"] .seat .bubble.emoji,
+        .table[data-seats="8"] .seat .bubble.emoji{
+          font-size:15px; min-width:32px; height:20px; padding:0 6px; }
+        .table[data-seats="7"] .seat .bubble.chat,
+        .table[data-seats="8"] .seat .bubble.chat{
+          font-size:10px; line-height:1.25; padding:.18rem .45rem;
+          max-width:min(30vw,150px); max-height:calc(2 * 1.25em + .36rem); }}
+
       /* v7.6.8 全场景「手牌 ↔ 已下注药丸 ↔ 名牌胶囊」两段间距统一（用户「所有玩家、所有情况、所有屏幕下的手牌、已下注药丸、名牌胶囊间距应当适中并统一才对」）：
          座位只保留四个尺寸变量（--card-w 手牌宽 / --pill-h 药丸高 / --plate-h 名牌高 / --seat-anchor 座位底边锚点），
          两段间距只由 --seat-gap（Gap A 手牌 ↔ 已下注药丸 = 6.2px）与 --seat-gap-pill（Gap B 已下注药丸 ↔ 名牌胶囊 = 4.4px）决定：
@@ -6155,6 +6170,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
 @media (orientation:landscape) and (max-height:520px) and (min-width:1600px){
         .table[data-seats="7"] .seat.me, .table[data-seats="8"] .seat.me{ --card-w:32px; --pill-h:20px; --plate-h:31px; --seat-anchor:79px; }
         .table[data-seats="7"] .seat:not(.me), .table[data-seats="8"] .seat:not(.me){ --card-w:22px; --pill-h:20px; --plate-h:31px; --seat-anchor:70px; }}
+
 </style>
   </head>
   <body>
@@ -6353,7 +6369,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
             </div></div></div>
         </div>
         </div>
-        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.8.12</button>
+        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.8.13</button>
       </div>
     </section>
 
@@ -6697,7 +6713,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
     const ENGINE_PHASE = Object.freeze({ IDLE:'idle', PLAYING:'playing', ENDED:'ended' });
      
      
-    const APP_VERSION = 'v7.8.12';
+    const APP_VERSION = 'v7.8.13';
      
 
 
@@ -7029,7 +7045,11 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       /* v7.8.3 居中优先：能零重叠避开所有障碍时选最优避让位；若所有候选都躲不开
          （例如 375 宽下 15 字气泡比两侧名牌间空隙更宽），不再为压缩局部重叠而横移偏心，
          直接按居中/贴锚的 base 分选位，让气泡与箭头指针都正对手牌中心。 */
-      let bestBase = null, bestClear = null;
+      /* v7.8.13 底池红线：带 pot:true 的障碍（底池 .table-center）视作硬禁区。
+         零重叠候选不存在时（8 人桌窄屏，左右边座手牌与上邻名牌只隔 ~21px），
+         不再让「侧翻」候选压到底池上，而是在不压底池的候选里按 base 选位——
+         宁可轻擦邻座名牌 1-2px，也绝不跳进/停在底池区域。 */
+      let bestBase = null, bestClear = null, bestPotFree = null;
       cand.forEach(c=>{
         const pl = {
           side:c.side,
@@ -7040,11 +7060,13 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         };
         const anchorPen = overlapPen(pl.x, pl.y, anchor);
         const base = pl.overflow * 0.1 + c.pref + anchorPen * 0.5;
-        let obsPen = 0;
-        (obstacles || []).forEach(r=>{ obsPen += overlapPen(pl.x, pl.y, r); });
-        if(!bestBase || base < bestBase.score) bestBase = { ...pl, score: base };
+        let obsPen = 0, potPen = 0;
+        (obstacles || []).forEach(r=>{ const p = overlapPen(pl.x, pl.y, r); obsPen += p; if(r.pot) potPen += p; });
+        if(!bestBase || base < bestBase.score) bestBase = { ...pl, score: base, potPen };
         if(anchorPen === 0 && obsPen === 0 && (!bestClear || base < bestClear.score)) bestClear = { ...pl, score: base };
+        if(potPen === 0 && (!bestPotFree || base < bestPotFree.score)) bestPotFree = { ...pl, score: base };
       });
+      if(!bestClear && bestBase && bestBase.potPen > 0 && bestPotFree) bestBase = bestPotFree;
       const best = bestClear || bestBase;
       const arrowX = Math.min(Math.max(cx - best.x, 14), Math.max(14, size.width - 14));
       const arrowY = Math.min(Math.max(cy - best.y, 12), Math.max(12, size.height - 12));
@@ -11422,10 +11444,12 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
           if(r.width && r.height) obstacles.push({ left:r.left-1, right:r.right+1, top:r.top-1, bottom:r.bottom+1 }); 
         });
       });
+      /* v7.8.13 底池整块入障碍并标 pot:true：旧实现只取中间 44% 宽，侧翻气泡会停在
+         底池左右上沿（8 人桌中线位）——用户实测「互动气泡跑在底池上方位置」的根因之一。 */
       const potEl = document.querySelector('.table-center');
       if(potEl){ const r = potEl.getBoundingClientRect();
-        if(r.width) obstacles.push({ left:r.left + r.width*.28, right:r.right - r.width*.28,
-          top:r.top-1, bottom:r.bottom+1 }); }
+        if(r.width) obstacles.push({ left:r.left, right:r.right,
+          top:r.top-1, bottom:r.bottom+1, pot:true }); }
        
 
       const stakeEl = document.querySelector('.stake-line');
