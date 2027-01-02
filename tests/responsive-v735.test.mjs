@@ -46,6 +46,7 @@ test('数字底纹消失：毡面/桌体/首页/牌面编织纹撤除只留干�
 });
 
 test('气泡障碍：底池内容列放宽+单注行实测入障碍（320不盖单注）', () => {
-  assert.match(html, /r\.width\*\.28/);
+  // v7.8.13：底池障碍从「中间 44% 窄条」放宽为整块 .table-center 并标 pot:true 硬禁区
+  assert.match(html, /obstacles\.push\(\{ left:r\.left, right:r\.right,\s*\n\s*top:r\.top-1, bottom:r\.bottom\+1, pot:true \}\);/);
   assert.match(html, /const stakeEl = document\.querySelector\('\.stake-line'\);/);
 });

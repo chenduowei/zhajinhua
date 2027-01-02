@@ -6038,6 +6038,21 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         .result-strip{ padding:4px 10px; }
         .result-strip .btn{ min-height:38px; }}
 
+      /* v7.8.13 7-8 人桌窄屏气泡收紧：8 人桌中线位手牌与上邻名牌只隔 ~21px，原 28px 表情气泡
+         躲不开就侧翻到底池上；收紧到 20px 高 + 文字 10px 后稳站自己手牌上方，聊天限宽 30vw
+         与底池保持安全间距（仅 7-8 人桌且窄屏生效，5-6 人与桌面样式不动）。 */
+@media (max-width:640px){
+        .table[data-seats="7"] .seat .bubble,
+        .table[data-seats="8"] .seat .bubble{
+          font-size:10px; padding:.07rem .45rem; max-width:min(46vw,170px); }
+        .table[data-seats="7"] .seat .bubble.emoji,
+        .table[data-seats="8"] .seat .bubble.emoji{
+          font-size:15px; min-width:32px; height:20px; padding:0 6px; }
+        .table[data-seats="7"] .seat .bubble.chat,
+        .table[data-seats="8"] .seat .bubble.chat{
+          font-size:10px; line-height:1.25; padding:.18rem .45rem;
+          max-width:min(30vw,150px); max-height:calc(2 * 1.25em + .36rem); }}
+
       /* v7.6.8 全场景「手牌 ↔ 已下注药丸 ↔ 名牌胶囊」两段间距统一（用户「所有玩家、所有情况、所有屏幕下的手牌、已下注药丸、名牌胶囊间距应当适中并统一才对」）：
          座位只保留四个尺寸变量（--card-w 手牌宽 / --pill-h 药丸高 / --plate-h 名牌高 / --seat-anchor 座位底边锚点），
          两段间距只由 --seat-gap（Gap A 手牌 ↔ 已下注药丸 = 6.2px）与 --seat-gap-pill（Gap B 已下注药丸 ↔ 名牌胶囊 = 4.4px）决定：
@@ -6137,4 +6152,5 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
 @media (orientation:landscape) and (max-height:520px) and (min-width:1600px){
         .table[data-seats="7"] .seat.me, .table[data-seats="8"] .seat.me{ --card-w:32px; --pill-h:20px; --plate-h:31px; --seat-anchor:79px; }
         .table[data-seats="7"] .seat:not(.me), .table[data-seats="8"] .seat:not(.me){ --card-w:22px; --pill-h:20px; --plate-h:31px; --seat-anchor:70px; }}
+
 </style>

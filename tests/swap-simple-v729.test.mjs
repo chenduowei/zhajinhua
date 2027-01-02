@@ -11,7 +11,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const fn = html.slice(html.indexOf('function playSwapAnim'), html.indexOf('function playPendingSwapAnim'));
 const cap = html.slice(html.indexOf('function captureSwapAnim'), html.indexOf('function playSwapAnim'));
 
-test('v7.8.12 单段逻辑：逻辑换座先完成，全员沿椭圆最短弧旋到新槽位', () => {
+test('v7.8.13 单段逻辑：逻辑换座先完成，全员沿椭圆最短弧旋到新槽位', () => {
   assert.match(cap, /const anchor = Game\.view \? viewAnchor\(Game\.view\)/);
   assert.match(fn, /const wrapDelta = d => \{/);
   assert.match(fn, /if\(Math\.abs\(Math\.abs\(d\) - Math\.PI\) < 1e-6\) return Math\.PI;/);
@@ -44,7 +44,7 @@ test('零闪烁口径保留：克隆冻结、落位摘当前座、虚拟时钟',
   assert.match(fn, /if\(reducedMotion\(\)\) return;/);
 });
 
-test('版本与协议：APP v7.8.12，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.12'/);
+test('版本与协议：APP v7.8.13，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.13'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

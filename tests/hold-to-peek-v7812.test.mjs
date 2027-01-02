@@ -1,4 +1,4 @@
-// v7.8.12 长按看牌（Chen 选定）：「短长按 280ms 看牌（加微震 + 轻点一下提示「长按看牌」）」：
+// v7.8.13 长按看牌（Chen 选定）：「短长按 280ms 看牌（加微震 + 轻点一下提示「长按看牌」）」：
 //   - .look-tag 文案 点击看牌 → 长按看牌；卡片 aria-label 同步「长按或按回车看牌」；
 //   - pointerdown 起 280ms 计时 + 按住轻压牌与胶囊金线 280ms 进度；
 //     到点 doAction({type:'look'})（其内 Haptics.play('peek')）并摘掉按压态；
@@ -69,7 +69,7 @@ function harness() {
   return { ctx, el, fire, advance, timers, lookCalls, toasts, set, now: () => now, setNow: (v) => { now = v; } };
 }
 
-test('v7.8.12 按住 280ms 到点翻牌（doAction look 一次），松手不再提示/不再翻牌；按压缩放态随起落摘挂', () => {
+test('v7.8.13 按住 280ms 到点翻牌（doAction look 一次），松手不再提示/不再翻牌；按压缩放态随起落摘挂', () => {
   const h = harness();
   const down = h.fire('pointerdown', { pointerType: 'touch', pointerId: 1, clientX: 100, clientY: 200 });
   assert.ok(down._prevented, 'pointerdown 阻止默认长按菜单/选中');
@@ -90,7 +90,7 @@ test('v7.8.12 按住 280ms 到点翻牌（doAction look 一次），松手不再
   assert.ok(clk._prevented && clk._stopped, '看牌态 .cards 吞掉补发 click');
 });
 
-test('v7.8.12 轻点（<280ms）不翻牌，只限频轻提示「长按看牌」；超过间隔后再点会再提示', () => {
+test('v7.8.13 轻点（<280ms）不翻牌，只限频轻提示「长按看牌」；超过间隔后再点会再提示', () => {
   const h = harness();
   h.fire('pointerdown', { pointerType: 'touch', pointerId: 2, clientX: 50, clientY: 60 });
   h.advance(120);
@@ -113,7 +113,7 @@ test('v7.8.12 轻点（<280ms）不翻牌，只限频轻提示「长按看牌」
   assert.equal(h.lookCalls.length, 0);
 });
 
-test('v7.8.12 取消路径：pointerleave / pointercancel / 移动 >10px 取消不翻牌；≤10px 抖动仍有效；右键忽略', () => {
+test('v7.8.13 取消路径：pointerleave / pointercancel / 移动 >10px 取消不翻牌；≤10px 抖动仍有效；右键忽略', () => {
   for (const ev of ['pointerleave', 'pointercancel']) {
     const h = harness();
     h.fire('pointerdown', { pointerType: 'touch', pointerId: 1, clientX: 10, clientY: 10 });
@@ -153,7 +153,7 @@ test('v7.8.12 取消路径：pointerleave / pointercancel / 移动 >10px 取消�
   }
 });
 
-test('v7.8.12 文案/接线：.look-tag「长按看牌」、aria-label 长按、280ms 常量、微震只在 doAction peek、键盘 Enter/Space 与亮牌链路保留', () => {
+test('v7.8.13 文案/接线：.look-tag「长按看牌」、aria-label 长按、280ms 常量、微震只在 doAction peek、键盘 Enter/Space 与亮牌链路保留', () => {
   assert.match(html, /<span class="look-tag" aria-hidden="true">长按看牌<\/span>/);
   assert.ok(!html.includes('>点击看牌<'), '旧「点击看牌」文案已换');
   assert.match(html, /myCardsEl\.setAttribute\('aria-label','你的手牌，未看牌。长按或按回车看牌，看牌后下注翻倍'\);/);
@@ -174,7 +174,7 @@ test('v7.8.12 文案/接线：.look-tag「长按看牌」、aria-label 长按、
   assert.match(html, /function bindRevealCards\(el\)\{/);
 });
 
-test('v7.8.12 进度/压牌样式：280ms 金线走满 + 三张牌微错峰轻压；减弱动效关压牌与动画（不弹）', () => {
+test('v7.8.13 进度/压牌样式：280ms 金线走满 + 三张牌微错峰轻压；减弱动效关压牌与动画（不弹）', () => {
   assert.match(html, /\.seat\.me \.cards\.hold-peek-pressing \.pcard\{ transform:translateY\(2px\) scale\(\.985\); filter:brightness\(1\.07\); \}/);
   assert.match(html, /\.seat\.me \.cards\.hold-peek-pressing \.pcard:nth-child\(2\)\{ transition-delay:15ms; \}/);
   assert.match(html, /\.seat\.me \.cards\.hold-peek-pressing \.pcard:nth-child\(3\)\{ transition-delay:30ms; \}/);

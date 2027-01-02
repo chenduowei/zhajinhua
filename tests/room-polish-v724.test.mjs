@@ -28,7 +28,7 @@ test('人数不足不卡死：先判人数再关弹窗，出路弹窗补 AI/回�
   assert.ok(fn.indexOf('eligibleCount(E) < 2') < fn.indexOf('hideModal()'));
 });
 
-test('换座动画：全员沿桌环单段最短弧轮转（v7.8.12 统一旋转），换空位中间玩家顺移同播', () => {
+test('换座动画：全员沿桌环单段最短弧轮转（v7.8.13 统一旋转），换空位中间玩家顺移同播', () => {
   assert.match(html, /const wrapDelta = d =>/); // 最短弧
   assert.match(html, /const delta = wrapDelta\(p2\.a - p0\.a\);/);
   // 不错峰现形态：全员同一 moveDur、无 delay

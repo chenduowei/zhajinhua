@@ -157,11 +157,11 @@ test('v7.6.8 关键视口实算：390×844 / 375×667 / 320×568 / 横屏 / 平�
   assert.equal(r(h(D.oth8)), 137); assert.equal(r(mt(D.oth8)), -67);
 });
 
-test('v7.8.12 版本与 sw 缓存同步', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.12';/);
-  assert.match(html, /class="app-version">v7\.8\.12<\/button>/);
-  assert.match(sw, /const VERSION = 'v7\.8\.12';/);
+test('v7.8.13 版本与 sw 缓存同步', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.13';/);
+  assert.match(html, /class="app-version">v7\.8\.13<\/button>/);
+  assert.match(sw, /const VERSION = 'v7\.8\.13';/);
   assert.match(sw, /const CACHE = 'zjh-' \+ VERSION;/);
-  assert.match(sw, /v7\.8\.12：长按看牌（280ms）/);
+  assert.match(sw, /v7\.8\.13：8 人桌气泡跑偏与拥挤/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/);
 });

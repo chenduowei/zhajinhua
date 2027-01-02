@@ -2598,10 +2598,12 @@
           if(r.width && r.height) obstacles.push({ left:r.left-1, right:r.right+1, top:r.top-1, bottom:r.bottom+1 }); 
         });
       });
+      /* v7.8.13 底池整块入障碍并标 pot:true：旧实现只取中间 44% 宽，侧翻气泡会停在
+         底池左右上沿（8 人桌中线位）——用户实测「互动气泡跑在底池上方位置」的根因之一。 */
       const potEl = document.querySelector('.table-center');
       if(potEl){ const r = potEl.getBoundingClientRect();
-        if(r.width) obstacles.push({ left:r.left + r.width*.28, right:r.right - r.width*.28,
-          top:r.top-1, bottom:r.bottom+1 }); }
+        if(r.width) obstacles.push({ left:r.left, right:r.right,
+          top:r.top-1, bottom:r.bottom+1, pot:true }); }
        
 
       const stakeEl = document.querySelector('.stake-line');
