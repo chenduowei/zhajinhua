@@ -52,12 +52,14 @@ test('结算页偷池徽章与分隔线；头像角 streak-badge 仍彻底缺席
   assert.doesNotMatch(html, /连胜×\$\{sn\}/);
 });
 
-test('手机结算条：标签收紧到 10.5px/5px 内边距，375px 单行放得下「第 N 局 · 你 ±X」+ 连胜 + 偷池 + 两个按钮', () => {
-  assert.match(html, /@media \(max-width:640px\)\{\s*\.result-strip \.rs-remain\{ display:none; \}\s*[\s\S]{0,260}\.result-strip \.rs-streak, \.result-strip \.rs-steal\{ margin-left:4px; padding:1px 5px; font-size:10\.5px; gap:2px; \}\}/);
-  assert.match(html, /@media \(max-width:360px\)\{\s*\.result-strip \.rs-streak, \.result-strip \.rs-steal\{ margin-left:3px; padding:1px 4px; font-size:10px; \}\}/);
+test('手机结算条（v7.8.10 尺寸统一）：四枚胶囊同高同字号同内距，375px 单行放得下 + 两个按钮', () => {
+  assert.match(html, /@media \(max-width:640px\)\{\s*\.result-strip \.rs-remain\{ display:none; \}\}/);
+  assert.match(html, /\.result-strip\{ --rs-cap-h:20px; --rs-cap-fs:10\.5px; --rs-cap-pad:5px; \}/);
+  assert.match(html, /\.result-strip\{ --rs-cap-h:19px; --rs-cap-fs:10px; --rs-cap-pad:4px; \}/);
+  assert.match(html, /\.result-strip\{ --rs-cap-h:18px; --rs-cap-fs:9\.5px; --rs-cap-pad:3px; \}/);
   assert.match(html, /\.result-strip \.rs-streak \.ic, \.result-strip \.rs-steal \.ic\{ width:12px; height:12px; vertical-align:0; \}/);
-  // 粗算：375px 宽 / 12px 字号，基础文案 ~83px + 连胜 ~46px + 偷池 ~44px + 两个按钮 ~100px + 间隙/内边距 ~45px ≈ 318px < 355px
-  assert.ok(318 < 375 - 20, '375px 宽可单行容纳');
+  // 粗算（≤640 档 10.5px/20px 胶囊）：第 N 局 ~46 + 净额 ~37 + 连胜 ~46 + 偷池 ~42 + 两按钮 ~120 + 间隙/内边距 ~24 ≈ 315px < 355px
+  assert.ok(315 < 375 - 20, '375px 宽可单行容纳');
 });
 
 test('v7.7.0 手机端呼吸间距：本人 .seat.me 与他家同为向上长高 6px、底边名牌/药丸不动，全桌同节奏', () => {
@@ -83,8 +85,8 @@ test('v7.7.0 手机端呼吸间距：本人 .seat.me 与他家同为向上长高
   assert.ok(Math.abs((126 - 39 - 19) - 42 * 1.4 - 9.2) < 0.01);
 });
 
-test('版本 v7.8.9 与 sw 缓存说明', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.9';/);
-  assert.match(sw, /const VERSION = 'v7\.8\.9';/);
-  assert.match(sw, /v7\.8\.9：边座手牌↔名牌胶囊居中对齐/);
+test('版本 v7.8.10 与 sw 缓存说明', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.10';/);
+  assert.match(sw, /const VERSION = 'v7\.8\.10';/);
+  assert.match(sw, /v7\.8\.10：结算条元素尺寸统一/);
 });

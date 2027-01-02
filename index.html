@@ -4800,12 +4800,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         .duel-pill{ flex:0 1 auto; width:fit-content; }}
 
 @media (max-width:640px){
-        .result-strip .rs-remain{ display:none; }
-        /* v7.6.4 手机结算条：连胜/偷池小标签收紧，375px 宽可单行放下不挤按钮 */
-        .result-strip .rs-streak, .result-strip .rs-steal{ margin-left:4px; padding:1px 5px; font-size:10.5px; gap:2px; }}
-
-@media (max-width:360px){
-        .result-strip .rs-streak, .result-strip .rs-steal{ margin-left:3px; padding:1px 4px; font-size:10px; }}
+        .result-strip .rs-remain{ display:none; }}
 
       /* v7.6.5 手机竖屏座位呼吸间距：撤销 v7.6.4 对本人的加高（本人手牌—药丸回到原间距），
          只给他家座位向上长高 6px、底边（名牌/药丸）不动 → 他家手牌与「已下注」药丸间距 +6px；
@@ -5910,34 +5905,37 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         display:inline-flex; align-items:center; gap:6px; min-width:0; flex:0 0 auto;
         color:var(--ink-dim);
       }
+      /* v7.8.10 结算条元素尺寸统一（Chen）：第几局胶囊 / 净胜筹码 / 连胜胶囊 / 偷池胶囊
+         同一高度、字号档、圆角、内距节奏与垂直居中（tabular-nums），左+中读作一条齐整横排；
+         净额保留极性色 + 900 字重与同色微底，一眼可读 */
+      .result-strip{ --rs-cap-h:24px; --rs-cap-fs:12px; --rs-cap-pad:8px; }
+      .result-strip .rs-round,
+      .result-strip .rs-net,
+      .result-strip .rs-streak,
+      .result-strip .rs-steal{
+        display:inline-flex; align-items:center; justify-content:center; gap:3px;
+        box-sizing:border-box; height:var(--rs-cap-h); min-height:var(--rs-cap-h); flex:none;
+        padding:0 var(--rs-cap-pad); border-radius:999px;
+        font-size:var(--rs-cap-fs); font-weight:800; line-height:1;
+        letter-spacing:.01em; font-variant-numeric:tabular-nums; white-space:nowrap;
+        vertical-align:middle;
+      }
       .result-strip .rs-round{
-        display:inline-flex; align-items:center; height:20px; padding:0 7px;
-        border-radius:999px; font-size:11px; font-weight:700; letter-spacing:.02em;
-        color:rgba(201,191,165,.82); background:rgba(255,255,255,.05);
-        border:1px solid rgba(246,227,174,.16);
-        font-variant-numeric:tabular-nums; white-space:nowrap; word-spacing:-.12em;
+        color:rgba(201,191,165,.86); background:rgba(255,255,255,.05);
+        border:1px solid rgba(246,227,174,.16); letter-spacing:.02em; word-spacing:-.12em;
       }
-      .result-strip .rs-net{
-        display:inline-block; font-size:18px; font-weight:800; line-height:1;
-        letter-spacing:-.02em; font-variant-numeric:tabular-nums; white-space:nowrap;
-      }
-      .result-strip .rs-net.rs-win{ color:var(--gold-bright); text-shadow:0 0 14px rgba(255,217,122,.28); }
-      .result-strip .rs-net.rs-loss{ color:#e6a49d; }
-      .result-strip .rs-net.rs-even{ color:#e9e2cf; }
+      .result-strip .rs-net{ font-weight:900; letter-spacing:-.01em; border:1px solid transparent; }
+      .result-strip .rs-net.rs-win{ color:var(--gold-bright); background:rgba(255,217,122,.10);
+        border-color:rgba(255,217,122,.30); text-shadow:0 0 14px rgba(255,217,122,.24); }
+      .result-strip .rs-net.rs-loss{ color:#e6a49d; background:rgba(224,86,78,.10); border-color:rgba(255,157,122,.26); }
+      .result-strip .rs-net.rs-even{ color:#e9e2cf; background:rgba(255,255,255,.05); border-color:rgba(246,227,174,.18); }
       .result-strip .rs-remain{
         display:inline; margin-left:0; font-size:11px; font-weight:600;
         color:rgba(201,191,165,.62); font-variant-numeric:tabular-nums; white-space:nowrap;
       }
-      .result-strip .rs-streak, .result-strip .rs-steal{
-        display:inline-flex; align-items:center; gap:2px; flex:none;
-        height:19px; margin-left:0; padding:0 6px; border-radius:999px;
-        font-size:10.5px; font-weight:700; line-height:1; letter-spacing:.01em;
-        vertical-align:middle; white-space:nowrap;
-        box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
-      }
       .result-strip .rs-streak{ color:#ffc27a; background:rgba(255,160,70,.09); border:1px solid rgba(255,179,92,.28); }
       .result-strip .rs-steal{ color:#9fe6bd; background:rgba(80,210,140,.08); border:1px solid rgba(120,220,160,.24); }
-      .result-strip .rs-streak .ic, .result-strip .rs-steal .ic{ width:11px; height:11px; vertical-align:0; }
+      .result-strip .rs-streak .ic, .result-strip .rs-steal .ic{ width:12px; height:12px; vertical-align:0; }
 
       .result-strip .rs-btns{
         display:flex; align-items:center; gap:6px; flex:none; margin-left:auto;
@@ -5969,9 +5967,9 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         }
         .result-strip .rs-text{ font-size:11px; gap:3px; }
         .result-strip .rs-extra{ gap:4px; }
-        .result-strip .rs-round{ height:18px; padding:0 4px; font-size:9.5px; letter-spacing:0; }
-        .result-strip .rs-net{ font-size:15px; }
-        .result-strip .rs-streak, .result-strip .rs-steal{ height:18px; padding:0 4px; font-size:9.5px; gap:1px; }
+        .result-strip{ --rs-cap-h:20px; --rs-cap-fs:10.5px; --rs-cap-pad:5px; }
+        .result-strip .rs-round{ letter-spacing:0; }
+        .result-strip .rs-streak, .result-strip .rs-steal{ gap:1px; }
         .result-strip .rs-streak .ic, .result-strip .rs-steal .ic{ width:10px; height:10px; }
         .result-strip .rs-btns{ gap:4px; }
         .result-strip .btn{ padding:0 8px; font-size:11.5px; }
@@ -5999,17 +5997,13 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         .result-strip{ padding:5px 5px 5px 7px; gap:3px; }
         .result-strip .rs-text{ gap:2px; }
         .result-strip .rs-extra{ gap:3px; }
-        .result-strip .rs-round{ padding:0 3px; font-size:9px; }
-        .result-strip .rs-net{ font-size:14.5px; }
-        .result-strip .rs-streak, .result-strip .rs-steal{ padding:0 3px; font-size:9px; }
+        .result-strip{ --rs-cap-h:19px; --rs-cap-fs:10px; --rs-cap-pad:4px; }
         .result-strip .rs-btns{ gap:3px; }
         .result-strip .btn{ padding:0 7px; font-size:11px; }}
 
 @media (max-width:340px){
         .result-strip{ padding:4px 4px 4px 6px; gap:3px; }
-        .result-strip .rs-round{ padding:0 2px; font-size:8.5px; }
-        .result-strip .rs-net{ font-size:13px; }
-        .result-strip .rs-streak, .result-strip .rs-steal{ padding:0 2px; font-size:8.5px; }
+        .result-strip{ --rs-cap-h:18px; --rs-cap-fs:9.5px; --rs-cap-pad:3px; }
         .result-strip .rs-streak .ic, .result-strip .rs-steal .ic{ display:none; }
         .result-strip .rs-btns{ gap:2px; }
         .result-strip .btn{ padding:0 5px; font-size:10.5px; }}
@@ -6339,7 +6333,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
             </div></div></div>
         </div>
         </div>
-        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.8.9</button>
+        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.8.10</button>
       </div>
     </section>
 
@@ -6683,7 +6677,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
     const ENGINE_PHASE = Object.freeze({ IDLE:'idle', PLAYING:'playing', ENDED:'ended' });
      
      
-    const APP_VERSION = 'v7.8.9';
+    const APP_VERSION = 'v7.8.10';
      
 
 

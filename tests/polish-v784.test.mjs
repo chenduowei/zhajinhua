@@ -1,4 +1,4 @@
-// v7.8.9 四项打磨（用户「全做」）：
+// v7.8.10 四项打磨（用户「全做」）：
 //   ① 打字气泡换行改 word-break:normal + overflow-wrap:anywhere；.spec-bubble 窄屏居中换行不截断
 //   ② 散落的 .seat .bubble 覆盖合并去重（唯一基础规则承载结构/主题/内边距/基宽，级联零漂移）
 //   ③ Voice.attachStream 复用 AudioFX.ensure() 的 AudioContext，清理不 close 共享 ctx
@@ -104,7 +104,7 @@ function computed(elClasses, vp) {
   return out;
 }
 
-test('v7.8.9 ① 打字气泡换行：word-break:normal + overflow-wrap:anywhere，数字/英文不再被拆断', () => {
+test('v7.8.10 ① 打字气泡换行：word-break:normal + overflow-wrap:anywhere，数字/英文不再被拆断', () => {
   const confer = computed(['bubble', 'chat'], { width: 375, height: 667 });
   assert.equal(confer['word-break'], 'normal');
   assert.equal(confer['overflow-wrap'], 'anywhere');
@@ -113,7 +113,7 @@ test('v7.8.9 ① 打字气泡换行：word-break:normal + overflow-wrap:anywhere
   assert.doesNotMatch(html, /\.seat \.bubble\.chat\{[\s\S]*?word-break:break-all/);
 });
 
-test('v7.8.9 ① .spec-bubble 窄屏居中换行：width:max-content + max-width + 居中文本，不再 nowrap 省略截断', () => {
+test('v7.8.10 ① .spec-bubble 窄屏居中换行：width:max-content + max-width + 居中文本，不再 nowrap 省略截断', () => {
   const m = html.match(/\.spec-bubble\{[\s\S]*?\}/);
   assert.ok(m, '缺 .spec-bubble 规则');
   assert.match(m[0], /position:fixed; left:50%;/);
@@ -125,7 +125,7 @@ test('v7.8.9 ① .spec-bubble 窄屏居中换行：width:max-content + max-width
   assert.doesNotMatch(m[0], /white-space:nowrap|text-overflow:ellipsis/);
 });
 
-test('v7.8.9 ② 气泡 CSS 合并去重：基础规则单点承载主题/内边距/基宽，级联结果零漂移', () => {
+test('v7.8.10 ② 气泡 CSS 合并去重：基础规则单点承载主题/内边距/基宽，级联结果零漂移', () => {
   // 去重证据：被遮蔽的散落声明已删，基础 padding/max-width/主题只在基础规则里出现一次
   const baseRules = parseRules().filter(r => !r.cond && r.sel === '.seat .bubble');
   assert.equal(baseRules.filter(r => /(^|;)\s*padding:/.test(r.body)).length, 1, '基础 padding 仅在唯一 .seat .bubble 规则声明');
@@ -182,7 +182,7 @@ test('v7.8.9 ② 气泡 CSS 合并去重：基础规则单点承载主题/内边
   assert.equal(emoji844['font-size'], '16px');
 });
 
-test('v7.8.9 ③ Voice.attachStream 复用 AudioFX.ensure() 的 ctx，不新开第二只 AudioContext', () => {
+test('v7.8.10 ③ Voice.attachStream 复用 AudioFX.ensure() 的 ctx，不新开第二只 AudioContext', () => {
   const start = html.indexOf('const Voice = {');
   const end = html.indexOf('\n    };', start);
   assert.ok(start > 0 && end > start);
@@ -222,7 +222,7 @@ test('v7.8.9 ③ Voice.attachStream 复用 AudioFX.ensure() 的 ctx，不新开�
   assert.equal(V.analysers.peerA.fftSize, 256, 'AnalyserNode fftSize=256');
 });
 
-test('v7.8.9 ③ Voice 降级与清理：AudioFX 不可用才自建 ctx；off() 绝不 close 共享 AudioFX.ctx', () => {
+test('v7.8.10 ③ Voice 降级与清理：AudioFX 不可用才自建 ctx；off() 绝不 close 共享 AudioFX.ctx', () => {
   const start = html.indexOf('const Voice = {');
   const end = html.indexOf('\n    };', start);
   const created = [];
@@ -270,7 +270,7 @@ test('v7.8.9 ③ Voice 降级与清理：AudioFX 不可用才自建 ctx；off() 
   assert.doesNotMatch(html.slice(start, end), /actx\.close\(/);
 });
 
-test('v7.8.9 ③ Voice.revive 跟随 AudioFX 重建后的共享 ctx，且非共享 actx 行为不变', () => {
+test('v7.8.10 ③ Voice.revive 跟随 AudioFX 重建后的共享 ctx，且非共享 actx 行为不变', () => {
   const start = html.indexOf('const Voice = {');
   const end = html.indexOf('\n    };', start);
   const resumed = [];
@@ -297,7 +297,7 @@ test('v7.8.9 ③ Voice.revive 跟随 AudioFX 重建后的共享 ctx，且非共�
   assert.equal(own.state, 'running');
 });
 
-test('v7.8.9 ④ 宽短横屏 fine-pointer 844×390：首页与牌桌/结算条收进视口，不碰 coarse .rotate-lock', () => {
+test('v7.8.10 ④ 宽短横屏 fine-pointer 844×390：首页与牌桌/结算条收进视口，不碰 coarse .rotate-lock', () => {
   const i = html.indexOf('/* v7.8.4 宽短横屏');
   assert.ok(i > 0, '缺 v7.8.4 宽短横屏样式块');
   const j = html.indexOf('/* v7.6.8 全场景', i);

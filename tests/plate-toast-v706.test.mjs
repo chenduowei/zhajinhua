@@ -64,7 +64,7 @@ test('名牌胶囊全桌等宽：解析各档宽度真算最坏预算', () => {
     assert.ok(chipsW <= textCol, `${w} 档筹码行 ${chipsW.toFixed(1)} ≤ 文字列 ${textCol}`);
   }
   // 自己与他人同宽（同一选择器组），贴边座位内移防出屏
-  // v7.8.9 贴边座位不再只挪名牌（会与手牌偏心），整组共用 --edge-dx 向内让位、中心同轴
+  // v7.8.10 贴边座位不再只挪名牌（会与手牌偏心），整组共用 --edge-dx 向内让位、中心同轴
   assert.ok(!/\.seat\.pos-edge-[lr] \.plate\{ transform:translateX\(-\d+%\); \}/.test(html), '旧只挪名牌的贴边规则已删');
   assert.match(html, /\.seat\.pos-edge-l \.cards, \.seat\.pos-edge-l \.plate,\s*\n\s*\.seat\.pos-edge-r \.cards, \.seat\.pos-edge-r \.plate\{ transform:translateX\(calc\(-50% \+ var\(--edge-dx, 0px\)\)\); \}/);
 });
