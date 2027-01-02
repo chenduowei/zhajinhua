@@ -1,5 +1,13 @@
 ## 更新日志 CHANGELOG
 
+## v7.8.10（2027-01-02）· 结算条元素尺寸统一
+
+用户：「结算条中元素大小应该统一才好看：第几局胶囊、净胜筹码数字、连胜胶囊、偷池胶囊」；`sw.js` 缓存名升到 `zjh-v7.8.10`（`index.html` 1,017,731 字节；421 项检查 / 669 条单测，111 个测试文件）。
+
+- **一组共用几何**：`.rs-round` / `.rs-net` / `.rs-streak` / `.rs-steal` 四枚共用 `display:inline-flex; align-items:center; justify-content:center; height:var(--rs-cap-h); padding:0 var(--rs-cap-pad); border-radius:999px; font-size:var(--rs-cap-fs); font-weight:800; line-height:1; font-variant-numeric:tabular-nums; white-space:nowrap`；净额保留极性色（金/暖红/米白）+ 900 字重 + 同色微底与微边，一眼可读。
+- **三档统一收紧**：默认 `24px / 12px / 8px`；≤640 `20px / 10.5px / 5px`；≤380 `19px / 10px / 4px`；≤340 `18px / 9.5px / 3px`，只改变量；删掉旧的分散字号/高度覆盖（含 v7.6.4 的 10.5px/10px 补丁）。≤640 `.rs-remain` 仍隐藏，右侧按钮区（44px 主 CTA 香槟金）与单行不换行保护不动。
+- **测试与验证**：新增 `tests/result-strip-uniform-v7810.test.mjs` 4 条（四枚共用几何与旧覆盖删除 / 极性色可读性 / 三档变量与单行保护 / 375 与 320 单行宽度预算）；旧断言同步（craft-v764 手机标签、polish-v765 结算条重设计、css-slim-v780 计数）；全仓版本平移到 v7.8.10（`version-check-v762` fixture 到 v7.8.11）。`build.mjs --check` 逐字节一致；`check.mjs` 421 项全过；`node --test tests/*.test.mjs` 669 条全过（111 个文件）。不碰 `.github/workflows/` 与 CloudBase。
+
 ## v7.8.9（2027-01-02）· 左右边座手牌↔名牌居中对齐 + 左上/右上气泡黑色小箭头修复
 
 用户手机实测两条：左右两侧玩家手牌和头像名牌胶囊没居中对齐；左上/右上玩家发互动气泡后出现黑色小箭头；`sw.js` 缓存名升到 `zjh-v7.8.9`（`index.html` 1,017,946 字节；421 项检查 / 665 条单测，110 个测试文件）。

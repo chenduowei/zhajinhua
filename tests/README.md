@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **110 个文件 / 665 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **111 个文件 / 669 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 421 项静态检查
-node --test tests/*.test.mjs     # 665 条单测
+node --test tests/*.test.mjs     # 669 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -215,3 +215,9 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | 文件 | 用例 | 覆盖内容 |
 | --- | ---: | --- |
 | [`side-align-arrow-v789.test.mjs`](side-align-arrow-v789.test.mjs) | 2 | v7.8.9 两修：① 边座整组 `--edge-dx`（cards/plate/牌型胶囊/药丸同轴、10/6/8px 三档、375 视口不裁、旧 plate-only 偏心复算）；② 落位气泡箭头只认 `--arrow-x`，旧 `pos-tl/tr/tc.has-hlabel` 箭头偏移全部 `:not(.placed)`，根因数值复算（-46px / 82px 游离黑三角） |
+
+## 十七、v7.8.10 结算条元素尺寸统一
+
+| 文件 | 用例 | 覆盖内容 |
+| --- | ---: | --- |
+| [`result-strip-uniform-v7810.test.mjs`](result-strip-uniform-v7810.test.mjs) | 4 | v7.8.10 结算条：第几局胶囊 / 净胜筹码 / 连胜胶囊 / 偷池胶囊共用同一高度/字号/行高/内距/圆角/垂直居中；净额极性色 + 900 字重保留；≤640/≤380/≤340 三档统一变量与旧覆盖清理；375/320 单行预算复核 |

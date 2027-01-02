@@ -17,7 +17,7 @@ test('真人互换与换空位都走动画（performSwap / moveToEmptySeat）', 
   assert.match(html, /function moveToEmptySeat\(a\)\{[\s\S]*?map\[i\] = i===a \? list\.length-1 : \(i>a \? i-1 : i\)[\s\S]*?playSwapAnim\(pending\);/);
 });
 
-test('弧线飞行（v7.8.9 单段旋转）：时长随角行程、不错峰、克隆体无光晕不挡操作', () => {
+test('弧线飞行（v7.8.10 单段旋转）：时长随角行程、不错峰、克隆体无光晕不挡操作', () => {
   // 椭圆弧现形态：归一化极坐标 pol + 单段最短弧按 Rx/Ry 还原
   assert.match(html, /const pol = r => \{ const u=\(r\.left\+r\.width\/2-C\.x\)\/Rx, v=\(r\.top\+r\.height\/2-C\.y\)\/Ry;/);
   assert.match(html, /const cy = C\.y \+ Math\.sin\(a\)\*r\*Ry/);

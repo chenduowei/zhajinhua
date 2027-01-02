@@ -1,5 +1,5 @@
-/* 炸金花 · 轻量 Service Worker（v7.8.9）
- * v7.8.9：边座手牌↔名牌胶囊居中对齐 + 左上/右上气泡黑色小箭头修复 · 边座整组共用 --edge-dx（cards/plate/牌型胶囊/药丸同轴，10/6/8px 向内让位不出屏），落位气泡箭头只认 --arrow-x（旧 pos-tl/tr/has-hlabel 偏移限定 :not(.placed)）；刷新缓存。
+/* 炸金花 · 轻量 Service Worker（v7.8.10）
+ * v7.8.10：结算条元素尺寸统一 · 第几局胶囊、净胜筹码、连胜胶囊、偷池胶囊共用 --rs-cap-h/--rs-cap-fs/--rs-cap-pad 同一高度/字号/圆角/内距与垂直居中（≤640/≤380/≤340 三档统一收紧），净额保留极性色 + 900 字重；刷新缓存。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
  * 双击本地单文件（file://）时根本不会走到这里——单文件离线玩法零影响。
@@ -18,7 +18,7 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.8.9';
+const VERSION = 'v7.8.10';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./index.html', './manifest.webmanifest', './icon-180-v3.png', './icon-192-v3.png', './icon-512-v3.png', './icon-maskable-512-v3.png'];
 
