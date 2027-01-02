@@ -1059,7 +1059,7 @@
 
 
     const Voice = {
-      on:false, muted:false, stream:null, calls:{}, audios:{}, analysers:{}, peerSeat:{}, pendingCalls:{}, actx:null, levelTimer:null, pttOn:false,
+      on:false, muted:false, stream:null, calls:{}, audios:{}, analysers:{}, peerSeat:{}, pendingCalls:{}, actx:null, actxShared:false, levelTimer:null, pttOn:false,
       vpeer:null, vid:'',
        
 
@@ -1121,6 +1121,7 @@
         if(this.stream){ this.stream.getTracks().forEach(t=>{ try{ t.stop(); }catch(e){} }); this.stream = null; }
         Object.values(this.audios).forEach(a=>{ try{ a.pause(); a.srcObject = null; a.remove(); }catch(e){} });
         this.audios = {}; this.analysers = {};
+        /* v7.8.4 actx 可能复用共享的 AudioFX.ctx：Voice 停止/清理只摘 analysers，绝不 close() 共享上下文 */
         if(this.levelTimer){ clearInterval(this.levelTimer); this.levelTimer = null; }
         this.pttSet(false);
         Game.speakingSeats.clear();
@@ -1211,6 +1212,18 @@
           if(el) el.classList.remove('speaking');
         }
       },
+      /* v7.8.4 说话电平分析复用 AudioFX 的 AudioContext（iOS 上不再另开第二只 ctx 互抢/抢挂）；
+         仅当 AudioFX 不可用（或 ensure 拿不到 ctx）时才自建一只，并用 actxShared 记住归属。 */
+      ensureAnalyserCtx(){
+        try{
+          if(typeof AudioFX !== 'undefined' && AudioFX && typeof AudioFX.ensure === 'function'){
+            const shared = AudioFX.ensure();
+            if(shared){ this.actx = shared; this.actxShared = true; return shared; }
+          }
+        }catch(e){}
+        if(!this.actx){ this.actx = new (window.AudioContext || window.webkitAudioContext)(); this.actxShared = false; }
+        return this.actx;
+      },
       attachStream(id, stream){
         const box = $('#voice-audios'); if(!box) return;
         let a = this.audios[id];
@@ -1219,10 +1232,11 @@
         const p = a.play(); if(p && p.catch) p.catch(()=>{});
         
         try{
-          if(!this.actx) this.actx = new (window.AudioContext || window.webkitAudioContext)();
-          if(this.actx.state !== 'running'){ try{ const pr=this.actx.resume(); if(pr&&pr.catch) pr.catch(()=>{}); }catch(e){} }
-          const src = this.actx.createMediaStreamSource(stream);
-          const an = this.actx.createAnalyser(); an.fftSize = 256;
+          const ctx = this.ensureAnalyserCtx();
+          if(!ctx) return;
+          if(ctx.state !== 'running'){ try{ const pr=ctx.resume(); if(pr&&pr.catch) pr.catch(()=>{}); }catch(e){} }
+          const src = ctx.createMediaStreamSource(stream);
+          const an = ctx.createAnalyser(); an.fftSize = 256;
           src.connect(an);
           this.analysers[id] = an;
         }catch(e){}
@@ -1231,6 +1245,10 @@
       revive(){
         if(!this.on) return;
         try{
+          if(this.actxShared && typeof AudioFX !== 'undefined' && AudioFX && typeof AudioFX.ensure === 'function'){
+            const shared = AudioFX.ensure();
+            if(shared) this.actx = shared; // AudioFX 重建后跟到新上下文，不碰旧 ctx
+          }
           if(this.actx && this.actx.state !== 'running'){
             const pr = this.actx.resume();
             if(pr && pr.catch) pr.catch(()=>{});

@@ -382,10 +382,18 @@
 @media (max-width:640px){ .seat-mid{ bottom:33px; gap:4px; }}
       .seat.me .seat-mid{ bottom:40px; }
        
+      /* 气泡唯一基础规则（v7.8.4 合并散落覆盖）：结构 + 深色玻璃主题 + 内边距 + 基宽/换行都在此；
+         媒体查询只留响应式微调（font-size / 窄屏 max-width），chat / emoji 变体用更高优先级覆盖。 */
       .seat .bubble{
+        background:linear-gradient(180deg, rgba(9,26,17,.90), rgba(5,17,11,.92));
+        color:rgba(245,239,224,.90); border:1px solid rgba(255,255,255,.13);
         position:absolute; left:50%; top:-9px; transform:translate(-50%,-100%); white-space:nowrap;
-        background:#fff8e6; color:#33270a; font-size:var(--fs-12); font-weight:900; padding:.16rem .6rem;
-        border-radius:var(--r-pill); box-shadow:0 4px 10px rgba(0,0,0,.35); animation:bubble-in var(--dur-fast) var(--ease-io) both; z-index:9; pointer-events:none;
+        max-width:min(46vw,220px); overflow-wrap:anywhere;
+        font-size:11px; font-weight:600; letter-spacing:.02em; padding:.1rem .55rem; border-radius:var(--r-pill);
+        box-shadow:0 6px 16px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.06);
+        -webkit-backdrop-filter:blur(6px) saturate(1.2); backdrop-filter:blur(6px) saturate(1.2);
+        text-shadow:0 1px 2px rgba(0,0,0,.5);
+        animation:bubble-in var(--dur-fast) var(--ease-io) both; z-index:9; pointer-events:none;
       }
        
       .seat .bubble{ transition:opacity .2s var(--ease-io); }
@@ -393,7 +401,7 @@
       .seat .bubble.fading{ opacity:0; }
       .seat .bubble::after{
         content:""; position:absolute; left:50%; bottom:-5px; transform:translateX(-50%);
-        border:5px solid transparent; border-top-color:#fff8e6; border-bottom:0;
+        border:5px solid transparent; border-top-color:rgba(6,20,13,.92); border-bottom:0;
       }
       @keyframes bubble-in{ from{ opacity:0; transform:translate(-50%,-80%) scale(.8);} to{ opacity:1; transform:translate(-50%,-100%) scale(1);} }
 
@@ -939,7 +947,7 @@ button, [role="button"], .pcard, .pcard .face, .pcard .back, .seat, .seat .plate
       .sd-name{ max-width:none; overflow:visible; text-overflow:clip; }
 
       .seat .bubble.chat{
-        white-space:normal; word-break:break-all; text-align:center; line-height:1.35;
+        white-space:normal; word-break:normal; overflow-wrap:anywhere; text-align:center; line-height:1.35;
         width:max-content; max-width:calc(10em + 1.2rem); max-height:calc(3 * 1.35em + .6rem);
         overflow:hidden; font-weight:700; padding:.3rem .6rem; border-radius:12px;
       }
@@ -1333,7 +1341,6 @@ button, [role="button"], .pcard, .pcard .face, .pcard .back, .seat, .seat .plate
       .seat-mid{ max-width:46vw; }
       .hand-label{ font-size:clamp(11px,3.4vw,var(--fs-14)); }
       .hand-label.sm{ font-size:clamp(10px,3vw,var(--fs-12)); }
-      .seat .bubble{ max-width:42vw; }
       .topbar .pill{ max-width:40vw; overflow:hidden; text-overflow:ellipsis; }
       .result-strip .rs-text{ font-size:clamp(11px,3.3vw,var(--fs-13)); }
       .result-strip .btn{ font-size:clamp(12px,3.4vw,var(--fs-14)); }
@@ -1561,18 +1568,7 @@ button, [role="button"], .pcard, .pcard .face, .pcard .back, .seat, .seat .plate
         .seat .plate .nm{ font-size:11.5px; line-height:1.1; }
         .seat .plate .chips{ font-size:10.5px; line-height:1.1; }}
 
-      .seat .bubble{
-        background:linear-gradient(180deg, rgba(9,26,17,.90), rgba(5,17,11,.92));
-        color:rgba(245,239,224,.90); border:1px solid rgba(255,255,255,.13);
-        font-size:11px; font-weight:600; letter-spacing:.02em;
-        padding:2px 9px; border-radius:var(--r-pill);
-        box-shadow:0 6px 16px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.06);
-        -webkit-backdrop-filter:blur(6px) saturate(1.2); backdrop-filter:blur(6px) saturate(1.2);
-        text-shadow:0 1px 2px rgba(0,0,0,.5);
-      }
-      .seat .bubble::after{ border-top-color:rgba(6,20,13,.92); }
-
-      .seat .bubble.emoji{ font-size:16px; padding:1px 7px; }
+      .seat .bubble.emoji{ font-size:16px; }
 
       .actionbar{
         background:linear-gradient(0deg, rgba(4,14,9,.94), rgba(4,14,9,.66));
@@ -1809,7 +1805,7 @@ button, [role="button"], .pcard, .pcard .face, .pcard .back, .seat, .seat .plate
         .seat .plate{ padding:5px 12px 5px 5px; column-gap:8px; }
         .seat .plate .nm{ font-size:14px; font-weight:800; }
         .seat .plate .chips{ font-size:13px; font-weight:800; }
-        .seat .bubble{ font-size:12px; font-weight:700; padding:3px 10px; }
+        .seat .bubble{ font-size:12px; font-weight:700; }
         .turn-hint{ font-size:13px; }
         }
 
@@ -2685,7 +2681,6 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
 .seat .plate .chips, .pot-amount, .sum-meta {font-variant-numeric:tabular-nums}
       .seat .plate{min-width:0}
        
-      .seat .bubble{max-width:min(46vw,220px);overflow-wrap:anywhere}
       .duel-pill{max-width:min(52vw,420px)}
       .topbar .pill{max-width:34vw}
        
@@ -3181,7 +3176,6 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         display:grid; place-items:center; font-family:inherit; }
       .toast-item .toast-x:hover{ background:rgba(255,255,255,.16); color:var(--ink); }
 
-      .seat .bubble.placed{ transform:none; animation:bubble-pop .22s var(--ease-io) both; }
       .seat .bubble.placed::after{ left:var(--arrow-x,50%); }
       .seat .bubble.placed.side-bottom::after{
         bottom:auto; top:-5px; border-top-color:transparent; border-bottom:5px solid rgba(6,20,13,.92); border-top:0; }
@@ -3758,8 +3752,6 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
 
       .seat-hand-label{ transition:opacity .18s var(--ease-io), transform .18s var(--ease-io); }
       .seat-hand-label.swapped-out{ opacity:0; transform:translateX(-50%) translateY(4px) scale(.9); }
-      .seat .bubble.swap-in{ animation-delay:.14s; }
-
       .home-main-row{ max-width:380px; margin:0 auto; display:flex; flex-direction:column; gap:12px; }
       #screen-home .home-main-row .id-zone{ margin:0; max-width:none; width:100%; }
       #screen-home .home-main-row .id-card{
@@ -4248,7 +4240,6 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
       .screen.active{ animation-fill-mode:backwards; }
 
       .seat.swap-reveal > *{ opacity:var(--swap-reveal,1) !important; transition:none !important; }
-      .seat .bubble{ padding:.1rem .55rem; }
 
 @media (max-width:340px) and (orientation:portrait){
         .table[data-seats="7"] .seat,.table[data-seats="8"] .seat{
@@ -4819,9 +4810,9 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         .sd-row .sd-cards .pcard{ --w:29px; }}
        
       .spec-bubble{ position:fixed; left:50%; top:calc(var(--sat,0px) + 58px); transform:translateX(-50%);
-        z-index:190; max-width:min(86vw,420px); padding:8px 14px; border-radius:999px;
+        z-index:190; width:max-content; max-width:min(86vw,420px); padding:8px 14px; border-radius:18px;
         background:rgba(10,20,14,.92); color:#f6e3ae; border:1px solid rgba(246,227,174,.55);
-        font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+        font-size:13px; line-height:1.35; text-align:center; white-space:normal; overflow-wrap:anywhere;
         pointer-events:none; animation:spec-bubble-in .25s ease-out both; }
       @keyframes spec-bubble-in{ from{ opacity:0; transform:translate(-50%,-6px); } to{ opacity:1; transform:translate(-50%,0); } }
       .spec-bubble .spec-tag{ margin-right:6px; }
@@ -5977,6 +5968,29 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         .result-strip{ animation:none !important; }
         .result-strip .btn{ transition:none; }}
 
+
+      /* v7.8.4 宽短横屏 fine-pointer（如桌面 844×390）不裁底：
+         手机竖屏/横屏 coarse 仍走 .rotate-lock 遮罩，这里只贴心收窄 fine-pointer 短窗口的首页与牌桌。 */
+@media (orientation:landscape) and (max-height:520px) and (pointer:fine){
+        #screen-home{ padding:12px 24px calc(12px + env(safe-area-inset-bottom, 0px)); }
+        #screen-home .home-card{ padding:10px 32px; }
+        #screen-home .logo-cards{ height:46px; margin:0 0 4px; }
+        #screen-home .logo-cards .pcard{ --w:30px; }
+        #screen-home h1.title{ font-size:2.1rem; line-height:1.05; margin:0 0 2px; }
+        #screen-home .subtitle{ font-size:11.5px; line-height:1.25; margin-bottom:8px; }
+        #screen-home{ --home-main-h:44px; --home-alt-h:36px; --home-gap:6px; --home-inner-h:34px; }
+        #screen-home .home-start{ margin-top:6px; }
+        #screen-home .start-hint{ font-size:11.5px; line-height:1.25; }
+        #screen-home .home-alt-row{ margin-top:6px; }
+        #screen-home .home-alt-row .btn{ font-size:13px; }
+        #screen-home .home-group{ display:none; }
+        #screen-home .app-version{ margin-top:4px; margin-bottom:0; }
+        #screen-game{ overflow:hidden; }
+        .table-wrap{ flex:1; min-height:0; padding:4px 12px; }
+        .table{ width:min(94vw, calc((100dvh - 146px) * 1.9)); min-height:0; }
+        .actionbar{ padding:3px 10px calc(5px + env(safe-area-inset-bottom, 0px)); gap:2px; }
+        .result-strip{ padding:4px 10px; }
+        .result-strip .btn{ min-height:38px; }}
 
       /* v7.6.8 全场景「手牌 ↔ 已下注药丸 ↔ 名牌胶囊」两段间距统一（用户「所有玩家、所有情况、所有屏幕下的手牌、已下注药丸、名牌胶囊间距应当适中并统一才对」）：
          座位只保留四个尺寸变量（--card-w 手牌宽 / --pill-h 药丸高 / --plate-h 名牌高 / --seat-anchor 座位底边锚点），

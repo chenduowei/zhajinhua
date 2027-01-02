@@ -1,5 +1,15 @@
 ## 更新日志 CHANGELOG
 
+## v7.8.4（2027-01-02）· 四项打磨（气泡换行 / 气泡 CSS 合并 / Voice 复用 AudioContext / 844×390 不裁底）
+
+用户一句「全做」：四项打磨一次收完；`sw.js` 缓存名升到 `zjh-v7.8.4`（`index.html` 1,009,329 字节；421 项检查 / 639 条单测，106 个测试文件）。
+
+- **① 打字气泡换行**：`.seat .bubble.chat` 的 `word-break:break-all` 改为 `word-break:normal; overflow-wrap:anywhere`，英文与数字（`2-3-5`、`666`、`GG`）不再被拆成断字；`.spec-bubble` 观战气泡改为 `width:max-content; max-width:min(86vw,420px); border-radius:18px; line-height:1.35; text-align:center; white-space:normal; overflow-wrap:anywhere`，窄屏长观战发言换行居中而不是省略号截断，单行外观不变。
+- **② 气泡 CSS 合并去重**：散落 20+ 条 `.seat .bubble` 规则审计后只做可证明等价的合并——深色玻璃主题/边框/字号/内边距 `.1rem .55rem`/基宽 `min(46vw,220px)`/`overflow-wrap:anywhere` 全部收进唯一基础规则 `.seat .bubble`（删除被遮蔽的旧米白底、旧 padding `2px 9px`/`3px 10px`/`.16rem .6rem`、旧 `max-width:42vw`、重复 `::after` 颜色、重复 `.swap-in .14s`、重复 `.placed` 动画）；`.chat` / `.emoji` / 各媒体微调保留原优先级与生效值。新增最小级联求值器在 375×667、1280×800、844×390 三档逐项验证 padding / max-width / 主题 / 字号 / 换行零漂移。
+- **③ Voice 复用 AudioFX AudioContext**：`Voice.attachStream` 不再无条件 `new AudioContext()` 只为一只 `AnalyserNode`，改为 `Voice.ensureAnalyserCtx()` 优先 `AudioFX.ensure()` 取共享 ctx（iOS 上不再两只 ctx 互抢），仅当 AudioFX 不可用或 ensure 拿不到 ctx 时才自建并记 `actxShared=false`；`Voice.off()`/`detach()` 只摘 analysers，绝不 `close()` 共享 `AudioFX.ctx`；`Voice.revive()` 若共享 ctx 被 AudioFX 重建则跟到新上下文并 `resume()`，非共享旧行为不变。
+- **④ 宽短横屏 fine-pointer 844×390 不裁底**：新增 `@media (orientation:landscape) and (max-height:520px) and (pointer:fine)` 专用块：首页 compact（logo 46 / 标题 2.1rem / 图标与按钮变量 `44/36/6/34`、隐藏分隔线，实测 844×390 卡片 39–351 全在视口内、`scrollHeight=390`）；牌桌改 `#screen-game{overflow:hidden}` + `.table-wrap{flex:1;min-height:0}` + 桌宽按 `100dvh - 146px` 收窄 + 结算条紧凑（按钮 38px），实测结算条底 385 < 390、整屏 `scrollHeight=390`、无裁底。不碰 `pointer:coarse` 的 `.rotate-lock` 遮罩与竖屏布局。
+- **测试**：新增 `tests/polish-v784.test.mjs` 7 条（四项逐一覆盖：换行/观战气泡样式、级联求值与去重、Voice 复用/降级/off 不 close/revive 跟随、844×390 媒体块与 coarse rotate-lock 红线）；其余版本断言同步到 v7.8.4。
+
 ## v7.8.3（2027-01-02）· 打字互动文字气泡不居中修复
 
 修复手机 375×667 等窄屏下打字发出去的互动文字气泡被两侧邻座名牌挤偏的问题；`sw.js` 缓存名升到 `zjh-v7.8.3`（`index.html` 1,006,926 字节；421 项检查 / 632 条单测，105 个测试文件）。
