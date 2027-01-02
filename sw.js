@@ -1,5 +1,5 @@
-/* 炸金花 · 轻量 Service Worker（v7.8.7）
- * v7.8.7：换座动画统一旋转 + 克隆体不裁名牌胶囊 · 逻辑换座后沿椭圆桌环单段最短弧平滑旋转（180° 统一顺时针，我/对家原地可见，最上↔最下不再来回），.swap-ghost 去 contain:paint 修复左右边缘截断；刷新缓存。
+/* 炸金花 · 轻量 Service Worker（v7.8.8）
+ * v7.8.8：同槽位轮换统一「平滑收起 → 弹出」动效 · 已亮牌胶囊 ↔ 牌型胶囊、互动表情 ↔ 互动文字共用 slot-tuck-out（160ms）与 slot-pop-in（240ms 弹簧）关键帧，退出先收再弹 150ms 错开，transform-origin:center bottom，零缩放冲突，减弱动效即时切换；刷新缓存。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
  * 双击本地单文件（file://）时根本不会走到这里——单文件离线玩法零影响。
@@ -18,7 +18,7 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.8.7';
+const VERSION = 'v7.8.8';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./index.html', './manifest.webmanifest', './icon-180-v3.png', './icon-192-v3.png', './icon-512-v3.png', './icon-maskable-512-v3.png'];
 

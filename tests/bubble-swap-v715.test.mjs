@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 // v7.6.0 注释剥离后版本块注释已删：以该块首条规则为锚（牌型胶囊同槽过渡），其后即原 v7.1.5 块
-const blockStart = html.indexOf('.seat-hand-label{ transition:opacity .18s var(--ease-io), transform .18s var(--ease-io); }');
+const blockStart = html.indexOf('.seat-hand-label{ transform-origin:center bottom; }');
 assert.notEqual(blockStart, -1, '缺 v7.1.5 CSS 块（同槽轮换规则）');
 const block = html.slice(blockStart);
 assert.ok(block.length > 500, '缺 v7.1.5 CSS 块');
@@ -24,12 +24,15 @@ function declaration(marker) {
   assert.fail(`声明未闭合：${marker}`);
 }
 
-test('同槽轮换：胶囊淡出下沉退出、气泡延迟淡入，两元素不同时可见', () => {
-  assert.match(block, /\.seat-hand-label\{ transition:opacity \.18s var\(--ease-io\), transform \.18s var\(--ease-io\); \}/);
-  assert.match(block, /\.seat-hand-label\.swapped-out\{ opacity:0; transform:translateX\(-50%\) translateY\(4px\) scale\(\.9\); \}/);
+test('同槽轮换（v7.8.8 共享 slot-tuck-out / slot-pop-in）：胶囊收起、气泡弹出先后不重叠', () => {
+  assert.match(block, /\.seat-hand-label\.swapped-out\{ opacity:0; transform:translateX\(-50%\) translateY\(3px\) scale\(\.88\); \}/);
+  assert.match(block, /\.seat-hand-label\.slot-tuck\{ animation:slot-tuck-out \.16s cubic-bezier\(\.4,0,1,1\) both !important; \}/);
+  assert.match(block, /\.seat \.bubble\.placed\{ animation:slot-pop-in \.24s cubic-bezier\(\.22,1\.15,\.36,1\) both !important; \}/);
+  assert.match(block, /\.seat \.bubble\.placed\.slot-tuck\{ animation:slot-tuck-out \.16s cubic-bezier\(\.4,0,1,1\) both !important; \}/);
   assert.match(html, /\.seat \.bubble\.swap-in\{ animation-delay:0s; \}/); // v7.3.6 取消延迟空窗
-  // attach 时胶囊退出；座位重建时按 Game.bubbles 贴 swapped-out 不闪现
-  assert.match(html, /const lab = seatEl\.querySelector\('\.seat-hand-label'\);\s*\n\s*if\(lab\) lab\.classList\.add\('swapped-out'\);/);
+  // attach 时胶囊收起、旧气泡先 tuck-out 再错开 ~10ms 弹新气泡
+  assert.match(html, /tuckSlotLabel\(seatEl\.querySelector\('\.seat-hand-label'\)\);\s*\n\s*if\(old\.length\)\{\s*\n\s*old\.forEach\(el=>\{ el\.classList\.add\('fading','slot-tuck'\); \}\);/);
+  assert.match(html, /entry\._tuckT = setTimeout\(build, reducedMotion\(\) \? 0 : 150\);/);
   assert.match(html, /seat-hand-label\$\{mergedLabel \? ' merged' : ''\}\$\{isMeSeat && lookLabelHold \? ' look-hold' : ''\}\$\{\(\(Game\.bubbles && Game\.bubbles\[seatIdx\]\) \|\| \(isMeSeat && Game\.shownSlotUntil > Date\.now\(\)\)\) \? ' swapped-out' : ''\}/); // v7.4.24 动作并入牌型胶囊；后加 look-hold 段，同槽 swapped-out 口径不变
 });
 
@@ -40,13 +43,14 @@ test('同槽轮换时序：首发延迟、连续发送不延迟、过期气泡�
   // 过期：先 fading，210ms 后才删 entry 并摘 swapped-out（顺序断言）
   const exp = html.slice(html.indexOf('entry.fading = true;'), html.indexOf('function attachBubble'));
   assert.ok(exp.indexOf("el.classList.add('fading')") < exp.indexOf("lab.classList.remove('swapped-out')"),
-    '气泡淡出在胶囊淡回之前');
-  assert.match(exp, /\}, 210\);/);
+    '气泡收起在胶囊弹回之前');
+  assert.match(exp, /if\(el\) el\.classList\.add\('slot-tuck'\);/);
+  assert.match(exp, /\}, 180\);/);
   // 淡出中座位重建：restore 不提前删 entry、贴回带 fading
   assert.match(html, /if\(entry\.until <= now && !entry\.fading\)\{ delete Game\.bubbles\[k\]; return; \}/);
   assert.match(html, /\+ \(entry\.fading \? ' fading' : ''\);/);
   // 未看牌无胶囊时气泡照常占槽：attach 对 lab 做空守卫
-  assert.match(html, /if\(lab\) lab\.classList\.add\('swapped-out'\);/);
+  assert.match(html, /function tuckSlotLabel\(lab\)\{\s*\n\s*if\(!lab \|\| lab\.classList\.contains\('swapped-out'\)\) return;/);
 });
 
 test('首页两行（v7.1.6 改回）：头像编辑胶囊与单机对局各一行等宽等高对称', () => {

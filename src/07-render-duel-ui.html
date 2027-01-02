@@ -963,6 +963,7 @@
       if(!outcomeHold(view)) renderLog(view.log); 
       restoreBubbles();   
       placeAllBubbles();  
+      restoreSlotPops();  
       applyRollAnimations(table); 
       
       if(Game.pendingFly){
@@ -2655,6 +2656,7 @@
           entry.fading = true;
           const el = document.querySelector(`.seat[data-seat="${seatIdx}"] .bubble[data-bid="${entry.id}"]`);
           if(el) el.classList.add('fading');
+          if(el) el.classList.add('slot-tuck');
           setTimeout(()=>{
             if(Game.bubbles && Game.bubbles[seatIdx] === entry){
               delete Game.bubbles[seatIdx];
@@ -2667,30 +2669,45 @@
                 return;
               }
               const lab = seatEl && seatEl.querySelector('.seat-hand-label.swapped-out');
-              if(lab && !(Game.shownSlotUntil > Date.now()) && !(Game._actBub && Game._actBub[seatIdx] && Game._actBub[seatIdx].show)) lab.classList.remove('swapped-out');
+              if(lab && !(Game.shownSlotUntil > Date.now()) && !(Game._actBub && Game._actBub[seatIdx] && Game._actBub[seatIdx].show)){
+                lab.classList.remove('swapped-out'); Game._slotPopBack = seatIdx;
+              }
               if(Game.view) renderGame(Game.view);
             }
-          }, 210);
+          }, 180);
         }
       }, BUBBLE_MS);
     }
     function attachBubble(seatIdx, entry){
       const seatEl = document.querySelector(`.seat[data-seat="${seatIdx}"]`); if(!seatEl) return;
        
-
       const cur = seatEl.querySelector(`.bubble[data-bid="${entry.id}"]`);
       if(cur) return;
-      seatEl.querySelectorAll('.bubble').forEach(el=>el.remove()); 
-       
-      const lab = seatEl.querySelector('.seat-hand-label');
-      if(lab) lab.classList.add('swapped-out');
-      const bub = document.createElement('div');
-      bub.className = 'bubble ' + entry.cls + (entry.animated ? ' no-anim' : (entry.swapIn ? ' swap-in' : ''))
-        + (entry.fading ? ' fading' : '');
-      bub.dataset.bid = entry.id; bub.textContent = entry.text; bub._entry = entry;
-      entry.animated = true;
-      seatEl.appendChild(bub);
-      placeBubble(bub, seatEl); 
+      /* v7.8.8 同槽轮换：旧气泡先 160ms 收起（slot-tuck-out），错开 ~10ms 再弹出新气泡，
+         退出与进入不重叠文字；期间被更新气泡接管则放弃本次插入 */
+      const old = [...seatEl.querySelectorAll('.bubble')];
+      const build = ()=>{
+        if(!seatEl.isConnected) return;
+        const active = Game.bubbles && Game.bubbles[seatIdx];
+        if(active && active !== entry && active.id !== entry.id) return;
+        if(seatEl.querySelector(`.bubble[data-bid="${entry.id}"]`)) return;
+        seatEl.querySelectorAll('.bubble').forEach(el=>el.remove()); 
+        const bub = document.createElement('div');
+        bub.className = 'bubble ' + entry.cls + (entry.animated ? ' no-anim' : (entry.swapIn ? ' swap-in' : ''))
+          + (entry.fading ? ' fading' : '');
+        bub.dataset.bid = entry.id; bub.textContent = entry.text; bub._entry = entry;
+        entry.animated = true;
+        seatEl.appendChild(bub);
+        placeBubble(bub, seatEl); 
+      };
+      tuckSlotLabel(seatEl.querySelector('.seat-hand-label'));
+      if(old.length){
+        old.forEach(el=>{ el.classList.add('fading','slot-tuck'); });
+        clearTimeout(entry._tuckT);
+        entry._tuckT = setTimeout(build, reducedMotion() ? 0 : 150);
+        return;
+      }
+      build();
     }
     function restoreBubbles(){
       if(!Game.bubbles) return;
@@ -2700,6 +2717,14 @@
         if(entry.until <= now && !entry.fading){ delete Game.bubbles[k]; return; }
         attachBubble(parseInt(k,10), entry);
       });
+    }
+    /* v7.8.8 牌型胶囊回场弹出：槽位腾出后重渲染，新节点挂 slot-pop 轻弹一下 */
+    function restoreSlotPops(){
+      const idx = Game._slotPopBack;
+      if(idx == null) return;
+      Game._slotPopBack = null;
+      const lab = document.querySelector(`.seat[data-seat="${idx}"] .seat-hand-label`);
+      if(lab && !lab.classList.contains('swapped-out')) slotPop(lab);
     }
     let _specBubbleTimer = null;
     function showSpecBubble(name, text){

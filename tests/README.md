@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **108 个文件 / 655 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **109 个文件 / 663 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 421 项静态检查
-node --test tests/*.test.mjs     # 655 条单测
+node --test tests/*.test.mjs     # 663 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -203,3 +203,9 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | 文件 | 用例 | 覆盖内容 |
 | --- | ---: | --- |
 | [`seat-swap-v787.test.mjs`](seat-swap-v787.test.mjs) | 7 | v7.8.7 换座两修：① `.swap-ghost` 去 `contain:layout paint`（118px 座位盒不裁 168px 名牌胶囊左右 25px 溢出）；② `wrapDelta` 最短弧 (-π,π] 且 ±180°（含浮点误差）统一顺时针；③ 真跑 `playSwapAnim`：最上↔最下我与对家原地不插克隆、其余 4 人同向顺时针半圈（终帧精确落位、950ms、零来回）、旁人互换最短弧、我↔邻座 5 人同向逆时针、减弱动效直达；④ 零缩放 / 140ms 交叉淡化 / WAAPI / 兜底清理 / 两路接客保留 |
+
+## 十五、v7.8.8 同槽位轮换统一「平滑收起 → 弹出」
+
+| 文件 | 用例 | 覆盖内容 |
+| --- | ---: | --- |
+| [`slot-pop-v788.test.mjs`](slot-pop-v788.test.mjs) | 8 | v7.8.8 同槽动效：共享 `slot-tuck-out`（160ms）/`slot-pop-in`（240ms 弹簧）关键帧与渐近线；气泡/牌型胶囊/已亮牌胶囊三处接线；减少动效即时切换；`slotTuck/slotPop/tuckSlotLabel` 真跑；`attachBubble` 旧气泡先收 150ms 再弹与接管；到期 `_slotPopBack` 回场 |

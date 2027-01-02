@@ -504,10 +504,33 @@
     }
      
 
+    /* v7.8.8 同槽位轮换统一动效（已亮牌/牌型胶囊/互动气泡共用）：
+       退出：slot-tuck-out 160ms 收进槽（scale .88、下沉 3px、淡出）；
+       进入：slot-pop-in 240ms 轻弹（.84→1.03→1、上浮 4px→-1px→0）。
+       reducedMotion 时不加动画类，CSS 也整段关闭，直接落位 */
+    function slotTuck(el){
+      if(!el || reducedMotion()) return;
+      el.classList.remove('slot-pop','slot-tuck');
+      void el.offsetWidth;
+      el.classList.add('slot-tuck');
+    }
+    function slotPop(el){
+      if(!el || reducedMotion()) return;
+      el.classList.remove('slot-tuck','slot-pop');
+      void el.offsetWidth;
+      el.classList.add('slot-pop');
+      clearTimeout(el._slotPopT);
+      el._slotPopT = setTimeout(()=>{ el.classList.remove('slot-pop'); }, 320);
+    }
+    function tuckSlotLabel(lab){
+      if(!lab || lab.classList.contains('swapped-out')) return;
+      lab.classList.add('swapped-out');
+      slotTuck(lab);
+    }
     function clearNearHandToast(){
       const nt = $('#toast');
       clearTimeout(toastTimer);
-      if(nt) { nt.classList.remove('show','toast-near-hand'); nt.style.left=''; nt.style.top=''; }
+      if(nt) { nt.classList.remove('show','toast-near-hand','slot-tuck','slot-pop'); nt.style.left=''; nt.style.top=''; }
       Game.shownSlotUntil = 0;
       Game._pendingShown = null; Game._pendingBubble = null; /* v7.5.38 同槽轮换队列随槽位清理 */
       const lab = document.querySelector('.seat.me .seat-hand-label.swapped-out');
@@ -536,6 +559,7 @@
       const mm = $('#modal-mask'), sm = $('#summary-mask');
       if((mm && mm.classList.contains('open')) || (sm && sm.classList.contains('open'))) return;
       const t = $('#toast'); t.textContent = msg;
+      t.classList.remove('slot-tuck','slot-pop');
       t.classList.add('toast-near-hand'); 
       t.style.left = ''; t.style.top = '';
        
@@ -543,18 +567,26 @@
 
       Game.shownSlotUntil = Date.now() + (ms || 2600);
       const lab = document.querySelector('.seat.me .seat-hand-label');
+      const labOut = !!(lab && lab.classList.contains('swapped-out'));
       if(lab) lab.classList.add('swapped-out');
+      if(lab && !labOut) slotTuck(lab);
       t.classList.add('show');
       positionNearHandToast(t, true);
-      clearTimeout(toastTimer); toastTimer = setTimeout(()=>{
-        t.classList.remove('show'); t.classList.remove('toast-near-hand');
-        t.style.left = ''; t.style.top = '';
-        Game.shownSlotUntil = 0;
-        const pb = Game._pendingBubble; Game._pendingBubble = null;
-        if(pb){ showSeatBubble(Game.myIdx, pb.cls, pb.text); return; } /* 轮换：排队的气泡接槽，牌型继续让位 */
-        const l2 = document.querySelector('.seat.me .seat-hand-label.swapped-out');
-        if(l2 && !(Game.bubbles && Game.bubbles[Game.myIdx]) && !(Game._actBub && Game._actBub[Game.myIdx] && Game._actBub[Game.myIdx].show)) l2.classList.remove('swapped-out');
-        if(Game.view && typeof renderGame==='function') renderGame(Game.view);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(()=>{
+        /* 先 160ms 收起已亮牌胶囊，再交还槽位（排队气泡接槽 / 牌型胶囊弹回） */
+        t.classList.add('slot-tuck');
+        const hide = ()=>{
+          t.classList.remove('show','toast-near-hand','slot-tuck');
+          t.style.left = ''; t.style.top = '';
+          Game.shownSlotUntil = 0;
+          const pb = Game._pendingBubble; Game._pendingBubble = null;
+          if(pb){ showSeatBubble(Game.myIdx, pb.cls, pb.text); return; } /* 轮换：排队的气泡接槽，牌型继续让位 */
+          const l2 = document.querySelector('.seat.me .seat-hand-label.swapped-out');
+          if(l2 && !(Game.bubbles && Game.bubbles[Game.myIdx]) && !(Game._actBub && Game._actBub[Game.myIdx] && Game._actBub[Game.myIdx].show)){ l2.classList.remove('swapped-out'); Game._slotPopBack = Game.myIdx; }
+          if(Game.view && typeof renderGame==='function') renderGame(Game.view);
+        };
+        toastTimer = setTimeout(hide, reducedMotion() ? 0 : 160);
       }, ms || 2600);
     }
      

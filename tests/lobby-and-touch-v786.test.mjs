@@ -1,4 +1,4 @@
-// v7.8.7 开房页三修与全局防误触（用户手机实测 5 条）：
+// v7.8.8 开房页三修与全局防误触（用户手机实测 5 条）：
 //   1) 开房页座位 × 移除按钮垂直居中（旧 top:5px + 全局 button min-height:2.25rem 撑成 26×36 椭圆，
 //      42px 胶囊里中心偏下 ~3px 且底部被裁；改 top:50% + translateY(-50%) + min-height:0）
 //   2) 复制邀请链接 / 选文案补一声点击音：手势内先 AudioFX.revive(true) 再 AudioFX.click()，不重复响
@@ -28,7 +28,7 @@ function declaration(text, marker) {
 
 /* ---------- 1) 座位 × 垂直居中 ---------- */
 
-test('v7.8.7 座位 × 按钮 CSS：top:50% + translateY(-50%) + min-height:0，任意胶囊高度中心偏移恒为 0', () => {
+test('v7.8.8 座位 × 按钮 CSS：top:50% + translateY(-50%) + min-height:0，任意胶囊高度中心偏移恒为 0', () => {
   const m = html.match(/\.seat-remove\{[^}]*\}/);
   assert.ok(m, '缺少 .seat-remove 基础规则');
   const rule = m[0];
@@ -54,7 +54,7 @@ test('v7.8.7 座位 × 按钮 CSS：top:50% + translateY(-50%) + min-height:0，
   assert.match(html, /rm\.addEventListener\('click', \(\)=>\{ if\(chip\._onRemove\) chip\._onRemove\(\); \}\);/);
 });
 
-test('v7.8.7 点 × 移除单个玩家仍即时免确认免 toast（v7.5.38 红线不动）', () => {
+test('v7.8.8 点 × 移除单个玩家仍即时免确认免 toast（v7.5.38 红线不动）', () => {
   const aiRemove = html.slice(html.indexOf('const onRemove = r.isAI ? ()=>{'), html.indexOf('} : (r.id!==\'host\'', html.indexOf('const onRemove = r.isAI ? ()=>{')));
   assert.match(aiRemove, /Game\.roster\.splice\(i,1\);\s*AudioFX\.click\(\); renderHostLobby\(\); broadcastLobby\(\);/);
   assert.doesNotMatch(aiRemove, /transferModal|confirm|toast|openDissolveConfirm/, '移除单个 AI 不应弹确认/提示');
@@ -67,7 +67,7 @@ test('v7.8.7 点 × 移除单个玩家仍即时免确认免 toast（v7.5.38 红�
 
 /* ---------- 2) 复制邀请链接 / 选文案点击音 ---------- */
 
-test('v7.8.7 复制邀请链接 / 选文案：手势内先 revive(true) 再 click()，随后才 copyText；haptic/toast 保留', async () => {
+test('v7.8.8 复制邀请链接 / 选文案：手势内先 revive(true) 再 click()，随后才 copyText；haptic/toast 保留', async () => {
   const calls = [];
   const ctx = vm.createContext({
     AudioFX: { revive: (g) => calls.push(['revive', g]), click: () => calls.push(['click']) },
@@ -92,7 +92,7 @@ test('v7.8.7 复制邀请链接 / 选文案：手势内先 revive(true) 再 clic
   assert.deepEqual(calls[5], ['toast', '邀请链接已复制']);
 });
 
-test('v7.8.7 邀请文案接线：主按钮直拷分支也补 click 且不重复；选文案/随机都经 copyInviteWords 只响一声', () => {
+test('v7.8.8 邀请文案接线：主按钮直拷分支也补 click 且不重复；选文案/随机都经 copyInviteWords 只响一声', () => {
   const i = html.indexOf("if(copyInviteBtn) copyInviteBtn.addEventListener('click'");
   assert.notEqual(i, -1, '缺少 #btn-copy-invite 监听');
   const seg = html.slice(i, html.indexOf('const inviteLinesBtn', i));
@@ -120,7 +120,7 @@ test('v7.8.7 邀请文案接线：主按钮直拷分支也补 click 且不重复
 
 /* ---------- 3) 解散房间二次确认 ---------- */
 
-test('v7.8.7 解散房间确认弹层：复用 transferModal，取消/解散（危险色），只有点解散才 dissolveRoom', () => {
+test('v7.8.8 解散房间确认弹层：复用 transferModal，取消/解散（危险色），只有点解散才 dissolveRoom', () => {
   const calls = [];
   const Game = { mode: 'host' };
   const ctx = vm.createContext({
@@ -165,7 +165,7 @@ test('v7.8.7 解散房间确认弹层：复用 transferModal，取消/解散（�
   assert.equal(calls.some((c) => Array.isArray(c)), false);
 });
 
-test('v7.8.7 解链接线：disBtn 先 click 再 openDissolveConfirm（不再直连 dissolveRoom）；transferModal 支持 danger/_dismiss', () => {
+test('v7.8.8 解链接线：disBtn 先 click 再 openDissolveConfirm（不再直连 dissolveRoom）；transferModal 支持 danger/_dismiss', () => {
   assert.match(html, /disBtn\.textContent='解散房间';/);
   assert.match(html, /disBtn\.addEventListener\('click', \(\)=>\{ AudioFX\.click\(\); openDissolveConfirm\(\); \}\);/);
   assert.ok(!html.includes("disBtn.addEventListener('click', dissolveRoom)"), '旧一键解散直连已移除');
@@ -183,7 +183,7 @@ test('v7.8.7 解链接线：disBtn 先 click 再 openDissolveConfirm（不再直
 
 /* ---------- 4) 全局防选中 / 长按菜单 ---------- */
 
-test('v7.8.7 全局防选中：html,body 禁 user-select/touch-callout，输入区/.allow-select 恢复可选可复制', () => {
+test('v7.8.8 全局防选中：html,body 禁 user-select/touch-callout，输入区/.allow-select 恢复可选可复制', () => {
   const global = html.match(/html, body\{\s*-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;\s*touch-action:manipulation;\s*\}/);
   assert.ok(global, 'html, body 须全局 user-select:none + touch-callout:none + touch-action:manipulation');
   const restore = html.match(/input, textarea, select, \[contenteditable="true"\], \.allow-select\{\s*-webkit-user-select:text; user-select:text; -webkit-touch-callout:default;\s*\}/);
@@ -197,7 +197,7 @@ test('v7.8.7 全局防选中：html,body 禁 user-select/touch-callout，输入�
 
 /* ---------- 5) 全局防双击缩放 ---------- */
 
-test('v7.8.7 防双击缩放：viewport 干净不加 user-scalable=no；抽屉 pan-y / 手牌与 PTT none 仍保留', () => {
+test('v7.8.8 防双击缩放：viewport 干净不加 user-scalable=no；抽屉 pan-y / 手牌与 PTT none 仍保留', () => {
   const vp = html.match(/<meta name="viewport" content="([^"]+)"/);
   assert.ok(vp, '缺 viewport meta');
   assert.equal(vp[1].trim(), 'width=device-width, initial-scale=1, viewport-fit=cover');
@@ -209,7 +209,7 @@ test('v7.8.7 防双击缩放：viewport 干净不加 user-scalable=no；抽屉 p
   assert.match(html, /html, body\{[\s\S]*?touch-action:manipulation;/);
 });
 
-test('v7.8.7 installTouchGuards：非输入区 dblclick 拦截、输入区放行、双指捏合拦截；不拦 click/touch，连点照常触发', () => {
+test('v7.8.8 installTouchGuards：非输入区 dblclick 拦截、输入区放行、双指捏合拦截；不拦 click/touch，连点照常触发', () => {
   const listeners = {};
   const ctx = vm.createContext({
     document: { addEventListener: (type, fn, opts) => { (listeners[type] = listeners[type] || []).push({ fn, opts }); } },

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 // v7.6.0 注释剥离：以同槽轮换首条现标识符为界
-const block = html.slice(html.indexOf('.seat-hand-label{ transition:opacity .18s'));
+const block = html.slice(html.indexOf('.seat-hand-label{ transform-origin:center bottom; }'));
 assert.ok(block.length > 500, '缺同槽轮换/首页两行 CSS 块（v7.6.0 现标识符）');
 
 test('首页两行：名片与单机按钮同宽同高、纵向排列、间距恒定', () => {
