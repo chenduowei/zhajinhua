@@ -1,5 +1,16 @@
 ## 更新日志 CHANGELOG
 
+## v7.8.6（2027-01-02）· 开房页三修与全局防误触
+
+用户手机实测报的 5 个问题一次修完；`sw.js` 缓存名升到 `zjh-v7.8.6`（`index.html` 1,013,614 字节；421 项检查 / 648 条单测，107 个测试文件）。
+
+- **开房页座位 × 按钮垂直居中**：旧 `.seat-remove{ top:5px; height:26px }` 又被全局 `button{ min-height:2.25rem }` 撑成 26×36 椭圆，42px 胶囊里中心偏下约 3px、底部被 `overflow:hidden` 裁掉；改 `top:50%; transform:translateY(-50%); min-height:0`，42/44/46/54/56px 各档胶囊中心严格对齐。v7.5.38 红线不动：点 × 移除单个玩家仍即时、无确认、无 toast。
+- **复制邀请链接 / 选文案补点击音**：`copyInviteWords()` 与主按钮直拷分支在点击手势里同步先 `AudioFX.revive(true)` 再 `AudioFX.click()`（与 `#btn-start` 同口径），随后才 `copyText`；选文案/随机都经 `copyInviteWords` 只响一声，已选文案的主按钮分支直接 return 不重复响，`openInviteLinesSheet` 开弹层那声不动；`Haptics.play('copy')`、toast、对勾行为保持。
+- **解散房间二次确认**：`disBtn` 不再一键 `dissolveRoom()`，改为 `AudioFX.click(); openDissolveConfirm()`；复用既有 `transferModal`（`#transfer-mask`）弹「解散房间？」+「确定后，桌上的朋友会被移出，当前房间进度也将清空。」+「取消」（ghost）/「解散」（`.btn.danger` 危险色），只有点「解散」才真正 `dissolveRoom()`；弹层支持点遮罩 / Esc 等同取消（仅传 `dismissFn` 的弹层，其余转让/入座/换座流程不受影响）；非房主调用仍直接走 `dissolveRoom()` 的 `leaveToHome()` 分支、不弹确认。
+- **全局防选中 / 长按菜单**：此前 `user-select:none / -webkit-touch-callout:none` 只盖部分元素白名单，标题/副标题/房号标签/统计/背景/结算条仍会被双击或长按选中；改为 `html, body` 全局禁用，并用 `input, textarea, select, [contenteditable="true"], .allow-select` 显式恢复 `user-select:text` / `touch-callout:default`（昵称、房号 OTP、聊天输入照常选字复制）。
+- **全局防双击缩放**：`html, body` 加 `touch-action:manipulation`（抽屉 `.modal.sheet` / `.toast-item` 的 `pan-y`、`.seat.me .cards` / `.ptt-btn` 的 `none` 全部保留）；viewport 保持干净的 `width=device-width, initial-scale=1, viewport-fit=cover`（不加 `user-scalable=no`）；新增 `installTouchGuards()`：非输入区 `dblclick` `preventDefault()`、`gesturestart/gesturechange` 拦截，不注册 `click/touchstart/touchend`，连点加注/跟注/甩道具每次照常触发。
+- **测试与验证**：新增 `tests/lobby-and-touch-v786.test.mjs` 9 条（× 居中几何 + 免确认红线 / 邀请点击音顺序与不重复 / 解散确认 vm 真跑 + 接线 / 全局防选中 CSS / 防双击缩放 CSS + `installTouchGuards` 行为与连点 10 次）；同步 `tests/css-slim-v780.test.mjs` 的 CSS 计数与 `index.html` 字节数、全仓版本断言平移到 v7.8.6（`version-check-v762` 的「更新版」fixture 移到 v7.8.7）。`node scripts/build.mjs --check` 逐字节一致（1,013,614 字节）；`node scripts/check.mjs` 421 项全过；`node --test tests/*.test.mjs` 648 条全过（107 个文件）。不碰 `.github/workflows/` 与 CloudBase。
+
 ## v7.8.5（2027-01-02）· 定版收尾：文档口径对齐 + 升版（无玩法改动）
 
 用户「第一条删掉不做，其余全做，定版7.8.5」：本版是 v7.8.4 之后的干净收官——只对齐文档里的过期数字与文案、升版刷新缓存，玩法、样式、联机代码一字未改；`sw.js` 缓存名升到 `zjh-v7.8.5`（`index.html` 1,009,329 字节，与 v7.8.4 等长；421 项检查 / 639 条单测，106 个测试文件）。

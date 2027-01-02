@@ -812,7 +812,8 @@
         trBtn.addEventListener('click', ()=>{ AudioFX.click(); openTransferPicker(); });
         const sep = document.createElement('span'); sep.className='sep'; sep.setAttribute('aria-hidden','true'); sep.textContent='·';
         const disBtn = document.createElement('button'); disBtn.type='button'; disBtn.className='lobby-link danger'; disBtn.textContent='解散房间';
-        disBtn.addEventListener('click', dissolveRoom);
+        /* v7.8.6 解散房间二次确认（Chen 手机实测误触）：不再一键直接解散，先弹确认弹层 */
+        disBtn.addEventListener('click', ()=>{ AudioFX.click(); openDissolveConfirm(); });
         links.append(trBtn, sep, disBtn);
       }
       setLobbyText($('#lobby-status'), Game.restoredNotice
@@ -1919,23 +1920,27 @@
         handSeq: num(s.handSeq, 1000000) || 0,
       };
     }
-    function transferModal(title, text, listHtml, actions){
+    function transferModal(title, text, listHtml, actions, dismissFn){
       dismissGuideCard();
       const mask = $('#transfer-mask'); if(!mask) return;
+      mask.setAttribute('aria-label', title || '转让房主');
+      /* v7.8.6 可选点遮罩 / 按 Esc 关闭（仅传了 dismissFn 的弹层，解散确认用；
+         加入申请、等待确认等流程弹层不传，保持原有必须点按钮的语义） */
+      mask._dismiss = typeof dismissFn === 'function' ? dismissFn : null;
       $('#transfer-title').textContent = title;
       $('#transfer-text').textContent = text || '';
       $('#transfer-list').innerHTML = listHtml || '';
       const act = $('#transfer-actions'); act.innerHTML = '';
       (actions || []).forEach(a=>{
         const b = document.createElement('button');
-        b.type = 'button'; b.className = 'btn' + (a.ghost ? ' ghost' : ''); b.textContent = a.label;
+        b.type = 'button'; b.className = 'btn' + (a.ghost ? ' ghost' : '') + (a.danger ? ' danger' : ''); b.textContent = a.label;
         if(a.disabled) b.disabled = true;
         b.addEventListener('click', a.fn);
         act.appendChild(b);
       });
       mask.classList.add('open');
     }
-    function closeTransferModal(){ const m = $('#transfer-mask'); if(m) m.classList.remove('open'); }
+    function closeTransferModal(){ const m = $('#transfer-mask'); if(m){ m.classList.remove('open'); m._dismiss = null; } }
     function openTransferPicker(context){
       const forSpec = context==='to-spec';
       Game.specAfterTransfer = forSpec; 
@@ -3000,6 +3005,19 @@
       leaveToHome();
       toast('房间已解散');
     }
+    /* v7.8.6 解散房间确认弹层：复用既有 #transfer-mask / transferModal（标题+正文+
+       取消/解散两键，解散为危险色）；只有点「解散」才真正调 dissolveRoom()。
+       非房主调用仍直接走 dissolveRoom() 的 leaveToHome() 分支，不弹确认。
+       v7.5.38 红线不动：点座位上的 × 移除单个玩家仍即时移除、无确认无 toast */
+    function openDissolveConfirm(){
+      if(Game.mode !== 'host'){ dissolveRoom(); return; }
+      transferModal('解散房间？', '确定后，桌上的朋友会被移出，当前房间进度也将清空。', '',
+        [
+          { label:'取消', ghost:true, fn:()=>{ AudioFX.click(); closeTransferModal(); } },
+          { label:'解散', danger:true, fn:()=>{ AudioFX.click(); closeTransferModal(); dissolveRoom(); } }
+        ],
+        ()=>{ AudioFX.click(); closeTransferModal(); });
+    }
 
     function leaveToHome(opts){
       Game.leaving = true;
@@ -3948,6 +3966,29 @@
     document.addEventListener('pointerdown', ()=>{ AudioFX.revive(true); if(Voice.on) Voice.revive(); });
     document.addEventListener('touchend', ()=>{ AudioFX.revive(true); if(Voice.on) Voice.revive(); }, {passive:true});
     document.addEventListener('keydown', ()=>{ AudioFX.revive(true); if(Voice.on) Voice.revive(); });
+    /* v7.8.6 全局防误触放大（Chen 手机实测：双击容易把页面放大）：
+       CSS html,body 已 touch-action:manipulation 关掉双击缩放，这里再加一道
+       iOS Safari 兑底：非输入区 dblclick 不执行默认行为，双指捏合 gesturestart /
+       gesturechange 一律拦截。不拦 click / touchstart / pointerdown，
+       连点加注、跟注、甩道具每次点击照常触发（单测验证连点 N 次 N 次 click） */
+    function installTouchGuards(){
+      const textual = t=>!!(t && t.closest && t.closest('input, textarea, select, [contenteditable="true"], .allow-select'));
+      document.addEventListener('dblclick', e=>{
+        if(textual(e.target)) return;
+        e.preventDefault();
+      }, {passive:false});
+      ['gesturestart','gesturechange'].forEach(ev=>{
+        document.addEventListener(ev, e=>{ e.preventDefault(); }, {passive:false});
+      });
+    }
+    installTouchGuards();
+    /* v7.8.6 解散确认弹层（#transfer-mask）点遮罩 / 按 Esc 等同「取消」；
+       其他 transferModal 流程不传 dismissFn，点遮罩不会误关 */
+    const transferMaskEl = $('#transfer-mask');
+    if(transferMaskEl) transferMaskEl.addEventListener('click', e=>{
+      if(e.target !== transferMaskEl || !transferMaskEl._dismiss) return;
+      const fn = transferMaskEl._dismiss; transferMaskEl._dismiss = null; fn();
+    });
      
 
     window.addEventListener('pageshow', ()=>{ if(!document.hidden){ AudioFX.revive(false); if(Voice.on) Voice.revive(); } });
@@ -4038,6 +4079,8 @@
     document.addEventListener('keydown', e=>{
       if(e.key !== 'Escape') return;
       if(['#summary-mask','#history-mask','#subpage-mask'].some(sel=>{ const m = $(sel); return m && m.classList.contains('open'); })) return;
+      const tm = $('#transfer-mask');
+      if(tm && tm.classList.contains('open') && tm._dismiss){ const fn = tm._dismiss; tm._dismiss = null; fn(); return; }
       const ilm = $('#invite-lines-mask');
       if(ilm && ilm.classList.contains('open')){ closeInviteLinesSheet(); return; }
       const jm = $('#join-mask');
@@ -4416,6 +4459,10 @@
       closeSheetMask(mm, instant);
     }
     async function copyInviteWords(pick){
+      /* v7.8.6 复制邀请链接 / 选文案都补一声轻点击（Chen 手机实测没声音）：
+         在点击手势里同步先 revive(true) 再 click()，与 #btn-start 同口径；
+         主按钮已选文案时只走这里，不重复响；打开选文案弹层的 openInviteLinesSheet 仍只响自己的那一声 */
+      AudioFX.revive(true); AudioFX.click();
       const room = inviteRoomNow();
       const link = inviteLinkFor(Game.code, location);
       const ok = await copyText(inviteCopyText(room, link, pick));
@@ -4439,6 +4486,8 @@
       const room = { code, ante:(Game.settings && Game.settings.ante) || 10 };
       const chosen = (invitePickedIdx >= 0 && invitePickedIdx < INVITE_LINES.length) ? invitePickedIdx : -1;
       if(chosen >= 0){ await copyInviteWords(chosen); return; }
+      /* v7.8.6 一键直拷同样先 revive(true) 再 click()（已选文案的分支走 copyInviteWords，不重复响） */
+      AudioFX.revive(true); AudioFX.click();
       const ok = await copyText(inviteCopyText(room, link, Math.random()));
       if(ok){ Haptics.play('copy'); setCopyDone(); toast('邀请链接已复制'); }
       else toast('复制失败，请手动告诉朋友房号：' + code);
