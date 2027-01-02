@@ -89,9 +89,9 @@ test('手机牌型胶囊调小、已下药丸居中补偿、筹码图标立体�
   assert.match(block, /\.seat-hand-label \.hand-label\.sm\{ font-size:11\.5px;/); // 横屏
   // 药丸横向居中点补偿 + 贴边胶囊内移收一档
   assert.match(block, /\.seat \.bet-pill\{ transform:translateX\(calc\(-50% \+ var\(--pill-dx,0px\)\)\); \}/);
-  assert.match(block, /\.seat\.pos-edge-l\{ --pill-dx:5px; \}/);
-  assert.match(block, /\.seat\.pos-edge-r\{ --pill-dx:-5px; \}/);
-  assert.match(block, /\.seat\.pos-edge-l \.plate\{ transform:translateX\(-40%\); \}/);
+  assert.match(block, /\.seat\.pos-edge-l\{ --edge-dx:10px; --pill-dx:10px; \}/);
+  assert.match(block, /\.seat\.pos-edge-r\{ --edge-dx:-10px; --pill-dx:-10px; \}/);
+  assert.match(block, /\.seat\.pos-edge-l \.cards, \.seat\.pos-edge-l \.plate,\s*\n\s*\.seat\.pos-edge-r \.cards, \.seat\.pos-edge-r \.plate\{ transform:translateX\(calc\(-50% \+ var\(--edge-dx, 0px\)\)\); \}/);
   // v7.1.5 图标换底池同款立体筹码叠片，旧极简金环 svg 已删
   assert.doesNotMatch(html, /chip-ic/);
   assert.doesNotMatch(html, /function betChipTier/); // v7.1.6 图标不随金额变化

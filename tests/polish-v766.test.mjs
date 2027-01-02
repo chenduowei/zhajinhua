@@ -40,11 +40,11 @@ test('v7.7.0 全桌同节奏：375×667 本人与他家都是 9.4px，390×844 �
   assert.ok(Math.abs(me390 - other390) < 0.01);
 });
 
-test('v7.8.8 版本与 sw 缓存同步', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.8';/);
-  assert.match(html, /class="app-version">v7\.8\.8<\/button>/);
-  assert.match(sw, /const VERSION = 'v7\.8\.8';/);
+test('v7.8.9 版本与 sw 缓存同步', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.9';/);
+  assert.match(html, /class="app-version">v7\.8\.9<\/button>/);
+  assert.match(sw, /const VERSION = 'v7\.8\.9';/);
   assert.match(sw, /const CACHE = 'zjh-' \+ VERSION;/);
-  assert.match(sw, /v7\.8\.8：同槽位轮换统一/);
+  assert.match(sw, /v7\.8\.9：边座手牌↔名牌胶囊居中对齐/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/);
 });

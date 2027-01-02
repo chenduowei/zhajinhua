@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **109 个文件 / 663 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **110 个文件 / 665 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 421 项静态检查
-node --test tests/*.test.mjs     # 663 条单测
+node --test tests/*.test.mjs     # 665 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -209,3 +209,9 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | 文件 | 用例 | 覆盖内容 |
 | --- | ---: | --- |
 | [`slot-pop-v788.test.mjs`](slot-pop-v788.test.mjs) | 8 | v7.8.8 同槽动效：共享 `slot-tuck-out`（160ms）/`slot-pop-in`（240ms 弹簧）关键帧与渐近线；气泡/牌型胶囊/已亮牌胶囊三处接线；减少动效即时切换；`slotTuck/slotPop/tuckSlotLabel` 真跑；`attachBubble` 旧气泡先收 150ms 再弹与接管；到期 `_slotPopBack` 回场 |
+
+## 十六、v7.8.9 左右边座对齐 + 气泡黑色小箭头修复
+
+| 文件 | 用例 | 覆盖内容 |
+| --- | ---: | --- |
+| [`side-align-arrow-v789.test.mjs`](side-align-arrow-v789.test.mjs) | 2 | v7.8.9 两修：① 边座整组 `--edge-dx`（cards/plate/牌型胶囊/药丸同轴、10/6/8px 三档、375 视口不裁、旧 plate-only 偏心复算）；② 落位气泡箭头只认 `--arrow-x`，旧 `pos-tl/tr/tc.has-hlabel` 箭头偏移全部 `:not(.placed)`，根因数值复算（-46px / 82px 游离黑三角） |

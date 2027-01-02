@@ -1,5 +1,13 @@
 ## 更新日志 CHANGELOG
 
+## v7.8.9（2027-01-02）· 左右边座手牌↔名牌居中对齐 + 左上/右上气泡黑色小箭头修复
+
+用户手机实测两条：左右两侧玩家手牌和头像名牌胶囊没居中对齐；左上/右上玩家发互动气泡后出现黑色小箭头；`sw.js` 缓存名升到 `zjh-v7.8.9`（`index.html` 1,017,946 字节；421 项检查 / 665 条单测，110 个测试文件）。
+
+- **边座对齐根因**：旧贴边规则只把 `.plate` 用 `translateX(-40%/-60%)` 向内挪（基准 -50%），375×667 实测 `pos-edge-l` 名牌中心比手牌中心偏 **+9.47px**、`pos-edge-r` 偏 **-9.56px**（牌型胶囊与手牌本来同轴）。修复：边座整组共用 `--edge-dx`（cards / plate / seat-hand-label / 已下注药丸同一平移量，`transform:translateX(calc(-50% + var(--edge-dx,0px)))`），窄屏 10px、桌面 6px、320/7-8 人 8px，对称向内让位，375 下 cards 29→345、plate 36→339 仍留在视口内。
+- **黑色小箭头根因**：`.seat.pos-tl/.pos-tr/.pos-tc.has-hlabel` 的旧箭头平移（`left:calc(50% ± 64px)` / `calc(38% - var(--bub-shift))` 等，5 类选择器）优先级高于 `.seat .bubble.placed::after{ left:var(--arrow-x) }`（3 类），落位气泡 `--arrow-x: 19px` 被甩到 **-46px / 82px** 气泡外成游离黑三角。修复：全部旧箭头规则加 `:not(.placed)`（未落位兜底保留），落位气泡箭头只认 `placeBubble` 算出的 `--arrow-x`。
+- **测试与验证**：新增 `tests/side-align-arrow-v789.test.mjs` 2 条（边座共享 --edge-dx 与三档让位量/几何复算、旧箭头规则全部 :not(.placed) 与根因数值复算）；旧断言同步（plate-toast-v706、polish-v732、ui-refine-v711、css-slim-v780）；全仓版本平移到 v7.8.9（`version-check-v762` fixture 到 v7.8.10）。`build.mjs --check` 逐字节一致；`check.mjs` 421 项全过；`node --test tests/*.test.mjs` 665 条全过（110 个文件）。不碰 `.github/workflows/` 与 CloudBase。
+
 ## v7.8.8（2027-01-02）· 同槽位轮换统一「平滑收起 → 弹出」动效
 
 用户要顶级细节：「手牌上方已亮牌胶囊和牌型胶囊同槽位轮换…平滑弹出和收起，而不是直接淡出；互动表情/互动文字也按这样设计」；`sw.js` 缓存名升到 `zjh-v7.8.8`（`index.html` 1,017,244 字节；421 项检查 / 663 条单测，109 个测试文件）。

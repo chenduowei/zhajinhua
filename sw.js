@@ -1,5 +1,5 @@
-/* 炸金花 · 轻量 Service Worker（v7.8.8）
- * v7.8.8：同槽位轮换统一「平滑收起 → 弹出」动效 · 已亮牌胶囊 ↔ 牌型胶囊、互动表情 ↔ 互动文字共用 slot-tuck-out（160ms）与 slot-pop-in（240ms 弹簧）关键帧，退出先收再弹 150ms 错开，transform-origin:center bottom，零缩放冲突，减弱动效即时切换；刷新缓存。
+/* 炸金花 · 轻量 Service Worker（v7.8.9）
+ * v7.8.9：边座手牌↔名牌胶囊居中对齐 + 左上/右上气泡黑色小箭头修复 · 边座整组共用 --edge-dx（cards/plate/牌型胶囊/药丸同轴，10/6/8px 向内让位不出屏），落位气泡箭头只认 --arrow-x（旧 pos-tl/tr/has-hlabel 偏移限定 :not(.placed)）；刷新缓存。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
  * 双击本地单文件（file://）时根本不会走到这里——单文件离线玩法零影响。
@@ -18,7 +18,7 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.8.8';
+const VERSION = 'v7.8.9';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./index.html', './manifest.webmanifest', './icon-180-v3.png', './icon-192-v3.png', './icon-512-v3.png', './icon-maskable-512-v3.png'];
 

@@ -16,14 +16,14 @@ test('竖屏 7-8 人间隙约 5px：舱高 100/104、320 档 92/98', () => {
   assert.match(block, /height:92px; margin-top:-46px; --bet-bottom:35px/);
   assert.match(html, /8:\[\[50,84\.5\],\[13,75\],\[13,46\],\[16\.5,17\.5\],\[50,11\.5\],\[83\.5,17\.5\],\[87,46\],\[87,75\]\]/);
 });
-test('换座克制：降速时长、零错峰、正弦缓动（v7.8.8 单段单一时长）', () => {
+test('换座克制：降速时长、零错峰、正弦缓动（v7.8.9 单段单一时长）', () => {
   assert.match(fn, /const moveDur = maxDeg > 1 \? Math\.round\(Math\.min\(950, Math\.max\(480, 420 \+ maxDeg\*3\.2\)\)\) : 1;/);
   assert.match(fn, /const pol = r =>/); // 椭圆极坐标
   assert.match(fn, /Math\.cos\(a\)\*r\*Rx/);
   assert.doesNotMatch(fn, /delay/); // 不错峰：全员同 moveDur、无 delay
   assert.match(fn, /smoother/);
 });
-test('换座弦线微弧：单段最短弧沿椭圆、路径短峰值速度低（v7.8.8）', () => {
+test('换座弦线微弧：单段最短弧沿椭圆、路径短峰值速度低（v7.8.9）', () => {
   assert.match(fn, /const pol = r =>/); // 椭圆弧
   assert.match(fn, /const wrapDelta = d =>/); // 最短弧（旧两步径向让行已删）
   assert.match(fn, /const a = f\.p0\.a \+ f\.delta\*t;/);
@@ -36,6 +36,6 @@ test('互动面板悬浮不挤桌：牌桌 transform none、贴坞底毛玻璃',
 });
 test('320 桌心收窄且名牌不压桌心、不贴边裁切', () => {
   assert.match(block, /width:min\(32%,94px\)/);
-  assert.match(block, /pos-edge-l \.plate[\s\S]*?translateX\(-44%\)/);
-  assert.match(block, /pos-edge-r \.plate[\s\S]*?translateX\(-52%\)/);
+  assert.match(block, /\.table\[data-seats="7"\] \.seat\.pos-edge-l,\.table\[data-seats="8"\] \.seat\.pos-edge-l\{ --edge-dx:8px; --pill-dx:8px; \}/);
+  assert.match(block, /\.table\[data-seats="7"\] \.seat\.pos-edge-r,\.table\[data-seats="8"\] \.seat\.pos-edge-r\{ --edge-dx:-8px; --pill-dx:-8px; \}/);
 });
