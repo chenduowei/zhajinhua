@@ -134,11 +134,11 @@ test('结算条重设计：三区单行结构 + 毛玻璃墨绿底 / 香槟金�
   assert.match(html, /\.result-strip\.has-rebuy\{[\s\S]{0,420}flex-wrap:wrap; row-gap:8px;/);
 });
 
-test('版本 v7.8.4 与 sw 缓存说明 / 亮牌条件检查已同步', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.4';/);
-  assert.match(html, /class="app-version">v7\.8\.4<\/button>/);
-  assert.match(sw, /const VERSION = 'v7\.8\.4';/);
+test('版本 v7.8.5 与 sw 缓存说明 / 亮牌条件检查已同步', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.5';/);
+  assert.match(html, /class="app-version">v7\.8\.5<\/button>/);
+  assert.match(sw, /const VERSION = 'v7\.8\.5';/);
   assert.match(sw, /const CACHE = 'zjh-' \+ VERSION;/);
-  assert.match(sw, /v7\.8\.4：四项打磨/);
+  assert.match(sw, /v7\.8\.5：定版收尾/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/);
 });

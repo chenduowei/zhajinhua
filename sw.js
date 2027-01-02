@@ -1,5 +1,5 @@
-/* 炸金花 · 轻量 Service Worker（v7.8.4）
- * v7.8.4：四项打磨 · 打字气泡换行改 word-break:normal + overflow-wrap:anywhere、.spec-bubble 窄屏居中换行不截断；.seat .bubble 散落覆盖合并为唯一基础规则（零级联漂移）；Voice.attachStream 复用 AudioFX.ensure() 的 AudioContext 且清理不 close 共享 ctx；宽短横屏 fine-pointer 844×390 首页与结算条收进视口（coarse .rotate-lock 不动）；刷新缓存。
+/* 炸金花 · 轻量 Service Worker（v7.8.5）
+ * v7.8.5：定版收尾 · 文档口径对齐（ROADMAP / README 单测 626→639 条、106 个测试文件，邀请主按钮「复制邀请链接」）+ 升版刷新缓存；无玩法改动（v7.8.4 四项打磨原样保留）。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
  * 双击本地单文件（file://）时根本不会走到这里——单文件离线玩法零影响。
@@ -18,7 +18,7 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.8.4';
+const VERSION = 'v7.8.5';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./index.html', './manifest.webmanifest', './icon-180-v3.png', './icon-192-v3.png', './icon-512-v3.png', './icon-maskable-512-v3.png'];
 

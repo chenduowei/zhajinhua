@@ -1,9 +1,9 @@
-// v7.6.2 点击首页版本号检查更新 + 缓存刷新（v7.8.4 与「刷新更新」合一为同一枚极简状态按钮）
+// v7.6.2 点击首页版本号检查更新 + 缓存刷新（v7.8.5 与「刷新更新」合一为同一枚极简状态按钮）
 //   1) 纯函数（parseSwVersion / compareAppVersion / versionCheckVerdict / versionCheckMessage）
 //   2) 版本号按钮的可访问性与样式（button + aria-label、热区 ≥44px、tabular-nums、状态点与微环、按压微缩、减弱动效）
 //   3) 在 vm 沙盒里真跑 09 分片 PWA 脚本：同版 / 发现新版 / 已有 waiting / 下载中 / 网络失败 /
 //      连点锁 / 本地单文件 / reg.update 未拉起新 SW 的清缓存兜底 / 后台就绪即 update-ready / 关闭提示
-//   4) 首页由版本号承担更新提示（浮动条在首页隐藏）；三处同版 + sw.js 缓存名 zjh-v7.8.4
+//   4) 首页由版本号承担更新提示（浮动条在首页隐藏）；三处同版 + sw.js 缓存名 zjh-v7.8.5
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -15,7 +15,7 @@ const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 const SCRIPT_START = '/* v7.6.2 点击首页版本号检查更新';
 const scriptBegin = html.indexOf(SCRIPT_START);
 const scriptEnd = html.indexOf('</script>', scriptBegin);
-assert.ok(scriptBegin > 0 && scriptEnd > scriptBegin, 'index.html 缺 v7.8.4 PWA 脚本块');
+assert.ok(scriptBegin > 0 && scriptEnd > scriptBegin, 'index.html 缺 v7.8.5 PWA 脚本块');
 const pwaScript = html.slice(scriptBegin, scriptEnd);
 
 function pureFns() {
@@ -91,7 +91,7 @@ function loadApp(opts = {}) {
     document: { getElementById: (id) => (opts.noDom ? null : el(id)) },
     navigator: { serviceWorker: swObj },
     location: loc,
-    APP_VERSION: opts.appVersion || 'v7.8.4',
+    APP_VERSION: opts.appVersion || 'v7.8.5',
     toast: (msg) => { toasts.push(String(msg)); },
     reportErr: () => {},
     fetch: opts.noFetch ? undefined : fetchStub,
@@ -115,55 +115,55 @@ function loadApp(opts = {}) {
   return { ctx, toasts, elements, reg, swObj, swListeners, loc, caches, fetchCalls, longTimers };
 }
 
-const SW_SAME = "/* 炸金花 · 轻量 Service Worker（v7.8.4） */\nconst VERSION = 'v7.8.4';\nconst CACHE = 'zjh-' + VERSION;";
-const SW_NEWER = "/* 炸金花 · 轻量 Service Worker（v7.8.5） */\nconst VERSION = 'v7.8.5';\nconst CACHE = 'zjh-' + VERSION;";
+const SW_SAME = "/* 炸金花 · 轻量 Service Worker（v7.8.5） */\nconst VERSION = 'v7.8.5';\nconst CACHE = 'zjh-' + VERSION;";
+const SW_NEWER = "/* 炸金花 · 轻量 Service Worker（v7.8.6） */\nconst VERSION = 'v7.8.6';\nconst CACHE = 'zjh-' + VERSION;";
 
 test('parseSwVersion：单/双引号、多空格与换行都能解析，缺失/非字符串返回空串', () => {
   const { parseSwVersion } = pureFns();
-  assert.equal(parseSwVersion(SW_SAME), 'v7.8.4');
+  assert.equal(parseSwVersion(SW_SAME), 'v7.8.5');
   assert.equal(parseSwVersion('const VERSION = "v9.1.0";'), 'v9.1.0');
   assert.equal(parseSwVersion("\n  const   VERSION='v7.10.3' ;\n"), 'v7.10.3');
   assert.equal(parseSwVersion('// 没有版本号'), '');
   assert.equal(parseSwVersion(''), '');
   assert.equal(parseSwVersion(null), '');
   assert.equal(parseSwVersion(undefined), '');
-  // 真 sw.js 里只认 VERSION 常量，不认头注释里的（v7.8.4）
-  assert.equal(parseSwVersion(sw), 'v7.8.4');
+  // 真 sw.js 里只认 VERSION 常量，不认头注释里的（v7.8.5）
+  assert.equal(parseSwVersion(sw), 'v7.8.5');
 });
 
 test('compareAppVersion / versionCheckVerdict：按数字比较，远端更新才判 newer', () => {
   const { compareAppVersion, versionCheckVerdict } = pureFns();
-  assert.equal(compareAppVersion('v7.8.4', 'v7.8.4'), 0);
-  assert.equal(compareAppVersion('v7.8.4', 'v7.8.5'), -1);
-  assert.equal(compareAppVersion('v7.8.4', 'v7.10.0'), -1, '数字比较不是字符串比较');
-  assert.equal(compareAppVersion('v7.8.4', 'v7.5.99'), 1);
+  assert.equal(compareAppVersion('v7.8.5', 'v7.8.5'), 0);
+  assert.equal(compareAppVersion('v7.8.5', 'v7.8.6'), -1);
+  assert.equal(compareAppVersion('v7.8.5', 'v7.10.0'), -1, '数字比较不是字符串比较');
+  assert.equal(compareAppVersion('v7.8.5', 'v7.5.99'), 1);
   assert.equal(compareAppVersion('v8.0.0', 'v7.9.9'), 1);
-  assert.equal(compareAppVersion('7.8.4', 'v7.8.4'), 0, '无 v 前缀同样可比');
-  assert.equal(compareAppVersion('abc', 'v7.8.4'), 0, '非法版本号不判更大');
+  assert.equal(compareAppVersion('7.8.5', 'v7.8.5'), 0, '无 v 前缀同样可比');
+  assert.equal(compareAppVersion('abc', 'v7.8.5'), 0, '非法版本号不判更大');
 
-  assert.equal(versionCheckVerdict('v7.8.4', SW_SAME), 'same');
-  assert.equal(versionCheckVerdict('v7.8.4', SW_NEWER), 'newer');
-  assert.equal(versionCheckVerdict('v7.8.4', "const VERSION = 'v7.6.1';"), 'same', '远端更旧时本地已领先，按最新处理');
-  assert.equal(versionCheckVerdict('v7.8.4', 'no version here'), 'unknown');
+  assert.equal(versionCheckVerdict('v7.8.5', SW_SAME), 'same');
+  assert.equal(versionCheckVerdict('v7.8.5', SW_NEWER), 'newer');
+  assert.equal(versionCheckVerdict('v7.8.5', "const VERSION = 'v7.6.1';"), 'same', '远端更旧时本地已领先，按最新处理');
+  assert.equal(versionCheckVerdict('v7.8.5', 'no version here'), 'unknown');
 });
 
 test('versionCheckMessage：按钮文案逐字对齐（克制、有人味）', () => {
   const { versionCheckMessage } = pureFns();
-  assert.equal(versionCheckMessage('idle', 'v7.8.4'), 'v7.8.4');
-  assert.equal(versionCheckMessage('checking', 'v7.8.4'), '正在检查…');
-  assert.equal(versionCheckMessage('installing', 'v7.8.4'), '正在下载新版…');
-  assert.equal(versionCheckMessage('newer', 'v7.8.4', 'v7.8.5'), '发现新版 v7.8.5 · 正在更新…');
-  assert.equal(versionCheckMessage('updating', 'v7.8.4'), '正在换新…');
-  assert.equal(versionCheckMessage('ready', 'v7.8.4', 'v7.8.5'), '发现新版 v7.8.5 · 点此更新');
-  assert.equal(versionCheckMessage('ready', 'v7.8.4'), '发现新版 · 点此更新');
-  assert.equal(versionCheckMessage('same', 'v7.8.4'), '已是最新 v7.8.4 ✓');
-  assert.equal(versionCheckMessage('local', 'v7.8.4'), '已是最新 v7.8.4 ✓');
-  assert.equal(versionCheckMessage('fail', 'v7.8.4'), '网络开小差了，点我重试');
-  assert.equal(versionCheckMessage('unknown-kind', 'v7.8.4'), '');
+  assert.equal(versionCheckMessage('idle', 'v7.8.5'), 'v7.8.5');
+  assert.equal(versionCheckMessage('checking', 'v7.8.5'), '正在检查…');
+  assert.equal(versionCheckMessage('installing', 'v7.8.5'), '正在下载新版…');
+  assert.equal(versionCheckMessage('newer', 'v7.8.5', 'v7.8.6'), '发现新版 v7.8.6 · 正在更新…');
+  assert.equal(versionCheckMessage('updating', 'v7.8.5'), '正在换新…');
+  assert.equal(versionCheckMessage('ready', 'v7.8.5', 'v7.8.6'), '发现新版 v7.8.6 · 点此更新');
+  assert.equal(versionCheckMessage('ready', 'v7.8.5'), '发现新版 · 点此更新');
+  assert.equal(versionCheckMessage('same', 'v7.8.5'), '已是最新 v7.8.5 ✓');
+  assert.equal(versionCheckMessage('local', 'v7.8.5'), '已是最新 v7.8.5 ✓');
+  assert.equal(versionCheckMessage('fail', 'v7.8.5'), '网络开小差了，点我重试');
+  assert.equal(versionCheckMessage('unknown-kind', 'v7.8.5'), '');
 });
 
 test('首页版本号是可点按钮：保留 id/aria-label/热区 ≥44px，新增加状态点与微环、tabular-nums、按压微缩', () => {
-  assert.match(html, /<button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7\.8\.4<\/button>/);
+  assert.match(html, /<button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7\.8\.5<\/button>/);
   assert.doesNotMatch(html, /<p class="app-version">/, '旧 <p> 标签已换成按钮');
   // 基础外观：安静、等宽数字、不换行、有按压与颜色过渡
   assert.match(html, /\.app-version\{ position:relative; display:inline-block; max-width:100%; min-height:0; margin:10px 0 2px; padding:0; background:transparent; border:0; font-family:inherit; font-weight:inherit; line-height:1\.5; text-align:center; font-size:var\(--fs-12\); color:var\(--ink-dim\); opacity:\.5; letter-spacing:\.12em; font-variant-numeric:tabular-nums; white-space:nowrap; cursor:pointer; touch-action:manipulation;/);
@@ -208,17 +208,17 @@ test('接线：连点锁 + 拉 sw.js?t= 不走 HTTP 缓存 + 共用 applyUpdate 
   assert.match(html, /if\(\(location\.protocol === 'http:' \|\| location\.protocol === 'https:'\) && 'serviceWorker' in navigator\)\{/);
 });
 
-test('vm 真跑：远端同版 → 按钮原位显示「已是最新 v7.8.4 ✓」，再悄悄回到 v7.8.4，不触发 reg.update', async () => {
+test('vm 真跑：远端同版 → 按钮原位显示「已是最新 v7.8.5 ✓」，再悄悄回到 v7.8.5，不触发 reg.update', async () => {
   const app = loadApp({ swText: SW_SAME });
   await flush();
   const btn = app.elements['app-version'];
-  assert.equal(btn.textContent, 'v7.8.4');
+  assert.equal(btn.textContent, 'v7.8.5');
   assert.equal(btn.className, 'app-version');
   btn._handlers.click();
   assert.equal(btn.textContent, '正在检查…');
   assert.equal(btn.className, 'app-version is-checking');
   await flush();
-  assert.equal(btn.textContent, '已是最新 v7.8.4 ✓');
+  assert.equal(btn.textContent, '已是最新 v7.8.5 ✓');
   assert.equal(btn.className, 'app-version is-fresh');
   assert.equal(app.fetchCalls.length, 1);
   assert.match(app.fetchCalls[0].url, /^\.\/sw\.js\?t=\d+$/);
@@ -226,11 +226,11 @@ test('vm 真跑：远端同版 → 按钮原位显示「已是最新 v7.8.4 ✓�
   assert.equal(app.reg.updateCalls, 0);
   assert.equal(app.loc.reloads, 0);
   assert.equal(app.toasts.length, 0, '不再用 toast 打扰，就地反馈即可');
-  // 2 秒后柔和回到安静的 v7.8.4
+  // 2 秒后柔和回到安静的 v7.8.5
   const t = [...app.longTimers.values()].find((x) => x.ms === 2000);
   assert.ok(t, '应有 2s 回位计时器');
   t.fn();
-  assert.equal(btn.textContent, 'v7.8.4');
+  assert.equal(btn.textContent, 'v7.8.5');
   assert.equal(btn.className, 'app-version');
 });
 
@@ -243,7 +243,7 @@ test('vm 真跑：远端发现新版 → 按钮显示新版本号，reg.update �
   btn._handlers.click();
   assert.equal(btn.textContent, '正在检查…');
   await flush(40);
-  assert.ok(app.elements['app-version'].textContent.includes('发现新版 v7.8.5 · 正在更新…') || app.elements['app-version'].textContent === '正在下载新版…', '按钮进入更新中: ' + btn.textContent + ' / ' + btn.className);
+  assert.ok(app.elements['app-version'].textContent.includes('发现新版 v7.8.6 · 正在更新…') || app.elements['app-version'].textContent === '正在下载新版…', '按钮进入更新中: ' + btn.textContent + ' / ' + btn.className);
   assert.equal(app.reg.updateCalls, 1);
   assert.equal(worker.msgs.length, 0, '还没装完不抢跑');
   worker.setState('installed');
@@ -308,7 +308,7 @@ test('vm 真跑：后台静默装好新 SW（updatefound → installed）→ 版
   // 点 × 关闭提示：浮动条收起，版本号回到安静态
   app.elements['sw-update-x']._handlers.click();
   assert.equal(app.elements['sw-update'].hidden, true);
-  assert.equal(btn.textContent, 'v7.8.4');
+  assert.equal(btn.textContent, 'v7.8.5');
   assert.equal(btn.className, 'app-version');
 });
 
@@ -332,7 +332,7 @@ test('vm 真跑：网络失败 → 按钮显示「网络开小差了，点我重
   await flush();
   assert.equal(calls, 2);
   t.fn();
-  assert.equal(btn.textContent, 'v7.8.4');
+  assert.equal(btn.textContent, 'v7.8.5');
 });
 
 test('vm 真跑：远程 sw.js 里没有 VERSION → 走失败提示', async () => {
@@ -359,17 +359,17 @@ test('vm 真跑：连点三次只检查一次（checking 锁）', async () => {
   assert.equal(app.fetchCalls.length, 1);
   resolveFetch({ ok: true, status: 200, text: () => Promise.resolve(SW_SAME) });
   await flush();
-  assert.equal(btn.textContent, '已是最新 v7.8.4 ✓');
+  assert.equal(btn.textContent, '已是最新 v7.8.5 ✓');
 });
 
-test('vm 真跑：本地单文件 file:// → 不查远端，直接显示「已是最新 v7.8.4 ✓」', async () => {
+test('vm 真跑：本地单文件 file:// → 不查远端，直接显示「已是最新 v7.8.5 ✓」', async () => {
   const app = loadApp({ protocol: 'file:', swText: SW_NEWER });
   await flush();
   const btn = app.elements['app-version'];
   btn._handlers.click();
   assert.equal(btn.textContent, '正在检查…');
   await flush(40);
-  assert.equal(btn.textContent, '已是最新 v7.8.4 ✓');
+  assert.equal(btn.textContent, '已是最新 v7.8.5 ✓');
   assert.equal(btn.className, 'app-version is-fresh');
   assert.equal(app.fetchCalls.length, 0);
   assert.equal(app.swObj.registerUrl, null, 'file:// 不注册 SW');
@@ -386,11 +386,11 @@ test('vm 真跑：远端有新版但 reg.update 没拉起新 SW → 清掉 zjh- 
   assert.equal(app.elements['app-version'].textContent, '正在换新…');
 });
 
-test('v7.8.4 三处同版：APP_VERSION / 首页按钮文本 / sw.js VERSION 与缓存名', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.4';/);
-  assert.match(html, /class="app-version">v7\.8\.4<\/button>/);
-  assert.match(sw, /const VERSION = 'v7\.8\.4';/);
+test('v7.8.5 三处同版：APP_VERSION / 首页按钮文本 / sw.js VERSION 与缓存名', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.5';/);
+  assert.match(html, /class="app-version">v7\.8\.5<\/button>/);
+  assert.match(sw, /const VERSION = 'v7\.8\.5';/);
   assert.match(sw, /const CACHE = 'zjh-' \+ VERSION;/);
-  assert.match(sw, /v7\.8\.4：四项打磨/);
+  assert.match(sw, /v7\.8\.5：定版收尾/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/, '协议版本不动');
 });

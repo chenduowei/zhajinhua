@@ -1,5 +1,14 @@
 ## 更新日志 CHANGELOG
 
+## v7.8.5（2027-01-02）· 定版收尾：文档口径对齐 + 升版（无玩法改动）
+
+用户「第一条删掉不做，其余全做，定版7.8.5」：本版是 v7.8.4 之后的干净收官——只对齐文档里的过期数字与文案、升版刷新缓存，玩法、样式、联机代码一字未改；`sw.js` 缓存名升到 `zjh-v7.8.5`（`index.html` 1,009,329 字节，与 v7.8.4 等长；421 项检查 / 639 条单测，106 个测试文件）。
+
+- **文档口径对齐**：ROADMAP「版本口径」的过期质量门数字 `626 条单测` → `639 条单测`（`421 项检查` 不变）；README 的 `626 条单测（104 个文件）` → `639 条单测（106 个文件）`、目录速览 `104 个测试文件 / 626 条用例` → `106 个测试文件 / 639 条用例`；README 入口话术跟上 v7.8.2 的邀请主按钮改名（「复制邀请链接」，`▾` 还能挑一条文案）与 v7.8.4 的键鼠宽短横屏 844×390（触屏横屏仍请你转回来）。
+- **升版**：`node scripts/bump-version.mjs v7.8.5` 同步 14 处（`index.html` 首页版本标签与 `APP_VERSION`、README 徽章 / 入口表 / 当前版本、ROADMAP 当前版本、`sw.js` 头注释 / 本轮说明 / `VERSION`、`scripts/check.mjs` 的 `VERSION`、`tests/flip-sync-v697.test.mjs` 4 处）并同步 `src/03-body.html`、`src/04-arch-diag.html` 2 处；`sw.js` 本轮说明改写为 v7.8.5 定版收尾；其余测试里的版本断言随之平移到 v7.8.5（`version-check-v762` 的「更新版」fixture 移到 v7.8.6）。
+- **明确不做**：不碰 `.github/workflows/`，不启用 CloudBase 自动同步（用户明确第一条删掉不做）；`src/02-styles.html`、`src/08-network-voice.html` 一字未动；`PROTO_VERSION` 仍为 v7.2.0。
+- **验证**：`node scripts/build.mjs --check` 逐字节一致（1,009,329 字节）；`node scripts/check.mjs` 421 项全过；`node --test tests/*.test.mjs` 639 条全过（106 个文件，无新增测试文件）。国内 CloudBase 入口由用户自行覆盖上传 `index.html` / `sw.js` 即可同步到 v7.8.5。
+
 ## v7.8.4（2027-01-02）· 四项打磨（气泡换行 / 气泡 CSS 合并 / Voice 复用 AudioContext / 844×390 不裁底）
 
 用户一句「全做」：四项打磨一次收完；`sw.js` 缓存名升到 `zjh-v7.8.4`（`index.html` 1,009,329 字节；421 项检查 / 639 条单测，106 个测试文件）。
