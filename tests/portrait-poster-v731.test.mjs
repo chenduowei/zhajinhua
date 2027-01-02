@@ -61,7 +61,7 @@ test('320 档：舱宽 82/112、名牌 30/31 高、桌心 94 宽，舱高/牌宽
   assert.equal((104 - 31) - (104 - 37), 6);
 });
 
-test('换座最短弧（v7.8.10 单段）：角差归一 (-π,π]，180° 统一顺时针，时长按最大角行程', () => {
+test('换座最短弧（v7.8.11 单段）：角差归一 (-π,π]，180° 统一顺时针，时长按最大角行程', () => {
   assert.match(fn, /const wrapDelta = d => \{/);
   assert.match(fn, /if\(Math\.abs\(Math\.abs\(d\) - Math\.PI\) < 1e-6\) return Math\.PI;/);
   assert.match(fn, /const delta = wrapDelta\(p2\.a - p0\.a\);/);
@@ -82,8 +82,8 @@ test('首页海报感：三牌+标题现行分档（144/88/6rem、竖屏130/78/4
   assert.ok(poster.length > 200 && !/btn-start|home-alt-row|home-main-row/.test(poster), '海报档不碰按钮区');
 });
 
-test('版本与协议：APP v7.8.10，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.10'/);
+test('版本与协议：APP v7.8.11，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.11'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
-  assert.match(html, /class="app-version">v7\.8\.10</);
+  assert.match(html, /class="app-version">v7\.8\.11</);
 });

@@ -1,5 +1,13 @@
 ## 更新日志 CHANGELOG
 
+## v7.8.11（2027-01-02）· 亮牌整手可点
+
+用户：「收尾结束要亮牌，但是因为点手牌没反应，以为没法亮牌」；`sw.js` 缓存名升到 `zjh-v7.8.11`（`index.html` 1,019,311 字节；421 项检查 / 673 条单测，112 个测试文件）。
+
+- **整手可点亮牌**：`viewCanShowHand(view)` 亮牌资格在位时（偷池收尾、尚未亮牌、我是赢家），`.seat.me .cards` 加 `tappable reveal-ready`、`role="button"`、`tabIndex=0`、`aria-label="你的手牌，点击亮牌，把牌亮给全桌看"`，点击手牌任意位置 → `doShowHand()`（`bindRevealCards`）；与「看牌」同一 hit-area / 指针手型 / 按压提亮。
+- **不双触发**：`.reveal-tag` 胶囊仍是 `.cards` 之前的 DOM 兄弟节点，自带 `click → stopPropagation → doShowHand()`；`bindRevealCards` 里再兜一层 `target.closest('.reveal-tag')` 守卫。键盘 Enter/Space 在 `.cards` 或胶囊上都可亮牌；资格口径与已亮/下局自动消失不变。
+- **测试与验证**：新增 `tests/tap-cards-reveal-v7811.test.mjs` 4 条（`bindRevealCards` 真跑：手牌点击/胶囊守卫/Enter-Space/空守卫；接线与资格口径；兄弟结构与不双触发；`.reveal-ready` 指针/按压样式）；全仓版本平移到 v7.8.11（`version-check-v762` fixture 到 v7.8.12）；`css-slim-v780` 计数同步。`build.mjs --check` 逐字节一致；`check.mjs` 421 项全过；`node --test tests/*.test.mjs` 673 条全过（112 个文件）。不碰 `.github/workflows/` 与 CloudBase。
+
 ## v7.8.10（2027-01-02）· 结算条元素尺寸统一
 
 用户：「结算条中元素大小应该统一才好看：第几局胶囊、净胜筹码数字、连胜胶囊、偷池胶囊」；`sw.js` 缓存名升到 `zjh-v7.8.10`（`index.html` 1,017,731 字节；421 项检查 / 669 条单测，111 个测试文件）。

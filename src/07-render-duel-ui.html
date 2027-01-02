@@ -752,6 +752,16 @@
             myCardsEl.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); doAction({ type:'look' }); } });
           }
         }
+        /* v7.8.11 亮牌同看牌整手可点（Chen）：亮牌胶囊在位时，点本人手牌任意位置即亮牌，
+           与看牌同一 hit-area / 指针手型；胶囊本身是 DOM 兄弟节点（自带 click→doShowHand），
+           不会冒泡到 .cards，不双触发。键盘 Enter/Space 在 .cards 或 .reveal-tag 都可亮牌 */
+        if(myCardsEl && isMeSeat && viewCanShowHand(view)){
+          myCardsEl.classList.add('tappable','reveal-ready');
+          myCardsEl.removeAttribute('aria-hidden');
+          myCardsEl.setAttribute('role','button'); myCardsEl.tabIndex = 0;
+          myCardsEl.setAttribute('aria-label','你的手牌，点击亮牌，把牌亮给全桌看');
+          bindRevealCards(myCardsEl);
+        }
         table.appendChild(seat);
       });
        
@@ -3489,6 +3499,13 @@
 
 
 
+    /* v7.8.11 亮牌整手可点：点手牌任意处即亮牌；target 是 .reveal-tag 胶囊时交给胶囊自己的监听
+       （胶囊是 .cards 的兄弟节点，本就不会冒泡到这里，这层守卫再兜一层不双触发） */
+    function bindRevealCards(el){
+      if(!el) return;
+      el.addEventListener('click', e=>{ if(e.target && e.target.closest && e.target.closest('.reveal-tag')) return; doShowHand(); });
+      el.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); doShowHand(); } });
+    }
     const LOOK_HOLD_MS = 400;
     function bindLookPress(el){
       if(!el) return;

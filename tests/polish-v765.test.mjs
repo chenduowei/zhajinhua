@@ -108,7 +108,7 @@ test('结算条重设计：三区单行结构 + 毛玻璃墨绿底 / 香槟金�
   assert.match(html, /animation:rs-in \.26s var\(--ease-out\) both;/);
   assert.match(html, /@keyframes rs-in\{ from\{ opacity:0; translate:0 6px; \} to\{ opacity:1; translate:0 0; \} \}/);
   assert.match(html, /@media \(prefers-reduced-motion: reduce\)\{\n        \.result-strip\{ animation:none !important; \}\n        \.result-strip \.btn\{ transition:none; \}\}/);
-  // 左栏（v7.8.10 尺寸统一）：第几局胶囊 / 净额 / 连胜 / 偷池 四枚同高同字号同内距同圆角、垂直居中等宽数字
+  // 左栏（v7.8.11 尺寸统一）：第几局胶囊 / 净额 / 连胜 / 偷池 四枚同高同字号同内距同圆角、垂直居中等宽数字
   assert.match(html, /\.result-strip\{ --rs-cap-h:24px; --rs-cap-fs:12px; --rs-cap-pad:8px; \}/);
   assert.match(html, /\.result-strip \.rs-round,\s*\n\s*\.result-strip \.rs-net,\s*\n\s*\.result-strip \.rs-streak,\s*\n\s*\.result-strip \.rs-steal\{[\s\S]*?align-items:center; justify-content:center; gap:3px;[\s\S]*?height:var\(--rs-cap-h\); min-height:var\(--rs-cap-h\);[\s\S]*?padding:0 var\(--rs-cap-pad\); border-radius:999px;\s*\n\s*font-size:var\(--rs-cap-fs\); font-weight:800; line-height:1;[\s\S]*?font-variant-numeric:tabular-nums; white-space:nowrap;/);
   assert.match(html, /\.result-strip \.rs-round\{\s*\n\s*color:rgba\(201,191,165,\.86\); background:rgba\(255,255,255,\.05\);[\s\S]*?word-spacing:-\.12em;/);
@@ -135,11 +135,11 @@ test('结算条重设计：三区单行结构 + 毛玻璃墨绿底 / 香槟金�
   assert.match(html, /\.result-strip\.has-rebuy\{[\s\S]{0,420}flex-wrap:wrap; row-gap:8px;/);
 });
 
-test('版本 v7.8.10 与 sw 缓存说明 / 亮牌条件检查已同步', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.10';/);
-  assert.match(html, /class="app-version">v7\.8\.10<\/button>/);
-  assert.match(sw, /const VERSION = 'v7\.8\.10';/);
+test('版本 v7.8.11 与 sw 缓存说明 / 亮牌条件检查已同步', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.11';/);
+  assert.match(html, /class="app-version">v7\.8\.11<\/button>/);
+  assert.match(sw, /const VERSION = 'v7\.8\.11';/);
   assert.match(sw, /const CACHE = 'zjh-' \+ VERSION;/);
-  assert.match(sw, /v7\.8\.10：结算条元素尺寸统一/);
+  assert.match(sw, /v7\.8\.11：亮牌整手可点/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0';/);
 });

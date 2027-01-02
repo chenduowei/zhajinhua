@@ -32,7 +32,7 @@ test('换座克隆冻结手牌尺寸：逐牌写死计算宽与重叠距', () =>
   assert.match(html, /d\.style\.marginLeft = cs\.marginLeft;/);
 });
 
-test('版本与协议：APP v7.8.10，PROTO 保持 v7.2.0', () => {
-  assert.match(html, /const APP_VERSION = 'v7\.8\.10'/);
+test('版本与协议：APP v7.8.11，PROTO 保持 v7.2.0', () => {
+  assert.match(html, /const APP_VERSION = 'v7\.8\.11'/);
   assert.match(html, /const PROTO_VERSION = 'v7\.2\.0'/);
 });

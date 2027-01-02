@@ -1,4 +1,4 @@
-// v7.8.10 同槽位轮换统一「平滑收起 → 弹出」动效（用户要求顶级细节）：
+// v7.8.11 同槽位轮换统一「平滑收起 → 弹出」动效（用户要求顶级细节）：
 //   已亮牌胶囊 ↔ 牌型胶囊、互动表情 ↔ 互动文字 等所有同槽轮换共用一对关键帧：
 //   slot-tuck-out（160ms cubic-bezier(.4,0,1,1)：scale 1→.88、translateY 0→3px、opacity 1→0）
 //   slot-pop-in（240ms cubic-bezier(.22,1.15,.36,1)：.84/4px → 1.03/-1px → 1/0，opacity 0→1）
@@ -26,7 +26,7 @@ function declaration(text, marker) {
 
 /* ---------- 1) 共享关键帧与样式 ---------- */
 
-test('v7.8.10 一对共享关键帧：slot-tuck-out（160ms 收起）与 slot-pop-in（240ms 弹簧弹出）', () => {
+test('v7.8.11 一对共享关键帧：slot-tuck-out（160ms 收起）与 slot-pop-in（240ms 弹簧弹出）', () => {
   const tuck = html.match(/@keyframes slot-tuck-out\{[\s\S]*?\n      \}/);
   assert.ok(tuck, '缺 @keyframes slot-tuck-out');
   assert.match(tuck[0], /from\{ opacity:1; translate:0 0; scale:1; \}/);
@@ -42,7 +42,7 @@ test('v7.8.10 一对共享关键帧：slot-tuck-out（160ms 收起）与 slot-po
   assert.ok(!html.includes('animation:bubble-pop'), '不再使用 bubble-pop');
 });
 
-test('v7.8.10 全同槽位共用：气泡 / 牌型胶囊 / 已亮牌胶囊 进出场都接同一对关键帧与同一缓动', () => {
+test('v7.8.11 全同槽位共用：气泡 / 牌型胶囊 / 已亮牌胶囊 进出场都接同一对关键帧与同一缓动', () => {
   for (const sel of ['.seat .bubble.placed', '.toast.toast-near-hand.show']) {
     const esc = sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     assert.match(html, new RegExp(`${esc}\\{[^}]*animation:slot-pop-in \\.24s cubic-bezier\\(\\.22,1\\.15,\\.36,1\\) both`), sel + ' 用 slot-pop-in .24s 弹簧');
@@ -61,7 +61,7 @@ test('v7.8.10 全同槽位共用：气泡 / 牌型胶囊 / 已亮牌胶囊 进�
   assert.match(html, /\.toast\.toast-near-hand\.show\{transform:translateX\(-50%\);/);
 });
 
-test('v7.8.10 减少动效：整段关掉动画/过渡，slot-tuck 直接隐藏、slot-pop 直接显示（即时切换无弹跳）', () => {
+test('v7.8.11 减少动效：整段关掉动画/过渡，slot-tuck 直接隐藏、slot-pop 直接显示（即时切换无弹跳）', () => {
   const rm = html.slice(html.indexOf('@media (prefers-reduced-motion: reduce){\n        .seat-hand-label'), html.indexOf('.room-card[hidden]'));
   assert.ok(rm.length > 50, '缺减少动效块');
   assert.match(rm, /\.seat-hand-label, \.seat \.bubble\.placed, \.seat \.bubble\.swap-in, \.toast\.toast-near-hand\.show\{ animation:none !important; transition:none !important; \}/);
@@ -96,7 +96,7 @@ function slotHelpers(reduced) {
   return { ctx, timers, mkEl, get reflows() { return reflows; } };
 }
 
-test('v7.8.10 slotTuck / slotPop 真跑：切类前强制回流，slot-pop 320ms 自摘；减少动效直接跳过', () => {
+test('v7.8.11 slotTuck / slotPop 真跑：切类前强制回流，slot-pop 320ms 自摘；减少动效直接跳过', () => {
   const h = slotHelpers(false);
   const el = h.mkEl(['slot-pop']);
   h.ctx.slotTuck(el);
@@ -117,7 +117,7 @@ test('v7.8.10 slotTuck / slotPop 真跑：切类前强制回流，slot-pop 320ms
   assert.equal(r.timers.size, 0);
 });
 
-test('v7.8.10 tuckSlotLabel：已 swapped-out 的不重复 tuck（重渲染不闪回可见）', () => {
+test('v7.8.11 tuckSlotLabel：已 swapped-out 的不重复 tuck（重渲染不闪回可见）', () => {
   const h = slotHelpers(false);
   const lab = h.mkEl();
   h.ctx.tuckSlotLabel(lab);
@@ -175,7 +175,7 @@ function runAttachBubble(opt = {}) {
   return { ctx, entry, timers, placed, appended, label, oldBubble, seatEl };
 }
 
-test('v7.8.10 attachBubble：同槽有旧气泡时先 tuck-out，150ms 后才插入新气泡并 pop-in；牌型胶囊同时收起', () => {
+test('v7.8.11 attachBubble：同槽有旧气泡时先 tuck-out，150ms 后才插入新气泡并 pop-in；牌型胶囊同时收起', () => {
   const r = runAttachBubble({ old: true });
   assert.ok(r.oldBubble._set.has('fading') && r.oldBubble._set.has('slot-tuck'), '旧气泡先收起');
   assert.ok(r.label._set.has('swapped-out') && r.label._set.has('slot-tuck'), '牌型胶囊收起');
@@ -189,7 +189,7 @@ test('v7.8.10 attachBubble：同槽有旧气泡时先 tuck-out，150ms 后才插
   assert.equal(r.placed[0].textContent, '你好呀');
 });
 
-test('v7.8.10 attachBubble：期间被更新气泡接管则放弃本次插入；无旧气泡立即弹出；减少动效不延迟', () => {
+test('v7.8.11 attachBubble：期间被更新气泡接管则放弃本次插入；无旧气泡立即弹出；减少动效不延迟', () => {
   const r1 = runAttachBubble({ old: true });
   r1.ctx.Game.bubbles[3] = { id: 8, cls: 'emoji', text: '😂' }; // 更新气泡接管
   [...r1.timers.values()][0].fn();
@@ -209,7 +209,7 @@ test('v7.8.10 attachBubble：期间被更新气泡接管则放弃本次插入；
 
 /* ---------- 4) 已亮牌胶囊 / 气泡到期 / 牌型胶囊回场接线 ---------- */
 
-test('v7.8.10 已亮牌胶囊出入场：show 触发 pop-in、到期先 160ms slot-tuck 收再交还槽位；牌型胶囊弹回', () => {
+test('v7.8.11 已亮牌胶囊出入场：show 触发 pop-in、到期先 160ms slot-tuck 收再交还槽位；牌型胶囊弹回', () => {
   const toastFn = html.slice(html.indexOf('      const t = $(\'#toast\'); t.textContent = msg;'), html.indexOf('    (function(){\n      const box = $(\'#toast-stack\')'));
   assert.match(toastFn, /t\.classList\.remove\('slot-tuck','slot-pop'\);/);
   assert.match(toastFn, /if\(lab\) lab\.classList\.add\('swapped-out'\);\s*\n\s*if\(lab && !labOut\) slotTuck\(lab\);/);

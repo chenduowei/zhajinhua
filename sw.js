@@ -1,5 +1,5 @@
-/* 炸金花 · 轻量 Service Worker（v7.8.10）
- * v7.8.10：结算条元素尺寸统一 · 第几局胶囊、净胜筹码、连胜胶囊、偷池胶囊共用 --rs-cap-h/--rs-cap-fs/--rs-cap-pad 同一高度/字号/圆角/内距与垂直居中（≤640/≤380/≤340 三档统一收紧），净额保留极性色 + 900 字重；刷新缓存。
+/* 炸金花 · 轻量 Service Worker（v7.8.11）
+ * v7.8.11：亮牌整手可点 · 亮牌资格在位时点本人手牌任意位置即亮牌（与看牌同一 hit-area / 指针手型 / 按压提亮，bindRevealCards），胶囊自身监听保留不双触发，键盘 Enter/Space 可亮牌；刷新缓存。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
  * 双击本地单文件（file://）时根本不会走到这里——单文件离线玩法零影响。
@@ -18,7 +18,7 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.8.10';
+const VERSION = 'v7.8.11';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./index.html', './manifest.webmanifest', './icon-180-v3.png', './icon-192-v3.png', './icon-512-v3.png', './icon-maskable-512-v3.png'];
 
