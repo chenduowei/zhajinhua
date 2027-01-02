@@ -1552,7 +1552,7 @@ else bad('v7.0.2 单测缺失或 PROTO_VERSION 被改');
 if (!/navigator\.share/.test(html) && /function inviteCopyText\(room, url, pick\)/.test(html) &&
     /复制邀请链接/.test(html) && /const INVITE_LINES = \[/.test(html) && /三张牌，一桌江湖。房号 \{code\}/.test(html) &&
     readFileSync(new URL('../tests/invite-copy-v703.test.mjs', import.meta.url), 'utf8').includes('inviteCopyText'))
-  ok('v7.0.3 复制邀请链接直达剪贴板，无系统分享页，18 条文案轮换');
+  ok('v7.0.3 复制邀请链接直达剪贴板，无系统分享页，10 条精选文案轮换');
 else bad('v7.0.3 邀请文案复制未落地');
 
 // v7.0.4 已下注融入名牌 / 状态角标放大 / 手机补位行随座位下移

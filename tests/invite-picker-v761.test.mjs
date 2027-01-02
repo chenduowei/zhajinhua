@@ -1,4 +1,4 @@
-// v7.6.1 邀请文案升级（19 条）+ 开房页「选文案」轻量弹层
+// v7.6.1 邀请文案升级 + 开房页「选文案」轻量弹层（v7.8.2 收敛为 10 条精选文案）
 // 纯函数（inviteCopyText / invitePreviewText / inviteRandomIndex / invitePickArg）
 // 从 index.html 现标识符边界抽取在 vm 沙盒真跑；结构断言守住一键复制主路径与弹层接线。
 import test from 'node:test';
@@ -21,28 +21,33 @@ function inviteFns() {
 
 const URL1 = 'https://chenduowei.github.io/zhajinhua/?room=8888';
 
-test('INVITE_LINES 升级为 19 条：含 4 条新文案，每条统一房号/底注/链接占位符', () => {
+test('INVITE_LINES 收敛为 10 条精选：与定稿逐条一致，每条统一房号/底注/链接占位符', () => {
   const { INVITE_LINES } = inviteFns();
   const lines = Array.from(INVITE_LINES);
-  assert.equal(lines.length, 19);
-  assert.equal(new Set(lines).size, 19, '文案不得重复');
+  assert.equal(lines.length, 10);
+  assert.equal(new Set(lines).size, 10, '文案不得重复');
+  assert.deepEqual(lines, [
+    '🃏 炸金花开桌了！房号 {code}，底注 {ante}，点链接直接入座 👉 {url}',
+    '三张牌，一桌江湖。房号 {code}，底注 {ante} 👉 {url}',
+    '今晚不聊工作，只聊牌面。房号 {code}，底注 {ante} 👉 {url}',
+    '别潜水了，上桌摸三张。房号 {code}，底注 {ante} 👉 {url}',
+    '朋友局不拼钱，拼演技。房号 {code}，底注 {ante} 👉 {url}',
+    '刚才有人说自己从来不诈唬，你来鉴定一下？房号 {code}，底注 {ante} 👉 {url}',
+    '别怕，2-3-5 也能砍豹子。房号 {code}，底注 {ante} 👉 {url}',
+    '闷到底还是见好就收。房号 {code}，底注 {ante} 👉 {url}',
+    '不注册不下载，点开就是影帝片场。房号 {code}，底注 {ante} 👉 {url}',
+    '想玩就入座，想吃瓜也能观战。房号 {code}，底注 {ante} 👉 {url}'
+  ]);
   for (const t of lines) {
     assert.ok(t.includes('房号 {code}'), '缺房号占位符: ' + t);
     assert.ok(t.includes('底注 {ante}'), '缺底注占位符: ' + t);
     assert.ok(t.endsWith(' 👉 {url}'), '缺链接尾部: ' + t);
   }
-  // 用户点名的 4 条新文案原样保留
-  assert.ok(lines.includes('刚才有人说自己从来不诈唬，你来鉴定一下？房号 {code}，底注 {ante} 👉 {url}'));
-  assert.ok(lines.includes('别怕，2-3-5 也能砍豹子。房号 {code}，底注 {ante} 👉 {url}'));
-  assert.ok(lines.includes('不注册不下载，点开就是影帝片场。房号 {code}，底注 {ante} 👉 {url}'));
-  assert.ok(lines.includes('想玩就入座，想吃瓜也能观战。房号 {code}，底注 {ante} 👉 {url}'));
-  // 最强老文案保留，重复的「备好/等你/差你一个」已删
-  for (const keep of ['别潜水了，上桌摸三张', '今晚不聊工作，只聊牌面', '朋友局不拼钱，拼演技',
-    '三张牌，一桌江湖', '闷到底还是见好就收', '运气这事，得上桌才知道', '豹子在向你招手',
-    '炸金花开桌了', '点开链接，今晚的快乐有着落了'])
-    assert.ok(lines.some(t => t.includes(keep)), '缺保留文案: ' + keep);
-  for (const gone of ['茶已备好', '座位给你擦亮了', '差你一个，热闹就齐了'])
-    assert.ok(!lines.some(t => t.includes(gone)), '重复旧文案未清: ' + gone);
+  // 被删掉的旧文案不再回潮
+  for (const gone of ['三张牌定乾坤', '座位给你留着', '今晚的牌桌缺个主角', '闷牌还是看牌',
+    '缺一位江湖故人', '运气这事，得上桌才知道', '豹子在向你招手', '牌已切好',
+    '点开链接，今晚的快乐有着落了', '茶已备好', '座位给你擦亮了', '差你一个，热闹就齐了'])
+    assert.ok(!lines.some(t => t.includes(gone)), '旧文案未清: ' + gone);
 });
 
 test('弹层预览：渲染房号/底注、去掉链接尾，复制仍用含链接全文', () => {
@@ -72,7 +77,7 @@ test('随机/选中解析：随机码避开当前一条，选中序号原样传�
   assert.equal(inviteRandomIndex(1, 0, 0), 0, '仅一条时不越界');
   assert.equal(inviteRandomIndex(0, -1, 0.5), 0);
   // 负数/越界随机数归一化
-  assert.equal(inviteRandomIndex(n, -1, -2.25), 14);
+  assert.equal(inviteRandomIndex(n, -1, -2.25), 7);
   // 选中序号合法则原样返回；-1/越界/非整数回落到 [0,1) 随机码
   assert.equal(invitePickArg(5, 0.1), 5);
   assert.equal(invitePickArg(0, 0.1), 0);

@@ -27,7 +27,7 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | [`online-v7415.test.mjs`](online-v7415.test.mjs) | 5 | v7.4.17 联机提示条生命周期、同类合并键（换座/观战/踢人/转让）、结算页去座位调整 |
 | [`host-transfer-v717.test.mjs`](host-transfer-v717.test.mjs) | 3 | 房主转让后原房主变客人：同屏 showScreen 不误收互动盘/菜单/记录 |
 | [`invite-copy-v703.test.mjs`](invite-copy-v703.test.mjs) | 4 | 邀请文案轮换、密码不进文案、file:// 降级房号文案、复制路径 |
-| [`invite-picker-v761.test.mjs`](invite-picker-v761.test.mjs) | 5 | v7.6.1 邀请文案升级 19 条（4 条新文案）、弹层预览去链接、随机/选中解析、选文案 sheet 结构与接线 |
+| [`invite-picker-v761.test.mjs`](invite-picker-v761.test.mjs) | 5 | v7.6.1 邀请文案升级 + 弹层预览去链接、随机/选中解析、选文案 sheet 结构与接线（v7.8.2 收敛为 10 条精选文字并逐条断言） |
 | [`invite-desktop-v6100.test.mjs`](invite-desktop-v6100.test.mjs) | 8 | 邀请链接解析/清理、双渠道域名适配、桌面宽屏两档；bump-version 脚本临时副本真跑 |
 | [`seat-swap-v721.test.mjs`](seat-swap-v721.test.mjs) | 5 | 换座三修：发牌承诺随座位迁移、回房卡可关闭、选座点空白取消 |
 | [`reliability-v696.test.mjs`](reliability-v696.test.mjs) | 6 | 稳健性：reportErr 诊断环、客人稳定身份三级降级、copyText 兜底、TURN 注入、SW 更新确认（另见 PWA 与更新） |
