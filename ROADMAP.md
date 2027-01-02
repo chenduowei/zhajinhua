@@ -4,7 +4,8 @@
 
 ## 📌 现状
 
-- 当前版本为 v7.8.0。线协议 `PROTO_VERSION` 为 v7.2.0，只有协议不兼容时才升协议版，旧版客人握手提示刷新、不混桌。
+- 当前版本为 v7.8.1。线协议 `PROTO_VERSION` 为 v7.2.0，只有协议不兼容时才升协议版，旧版客人握手提示刷新、不混桌。
+- v7.8.1（2027-01-02）移动端来电 / 切后台后音频复活：`AudioFX._resumePending` 挂起 1500ms 超时解锁（iOS Safari / WKWebView resume 永不 resolve 不再卡死）；手势后 800ms 仍卡在 interrupted / suspended 时重建新 AudioContext（保留 enabled / vol / ambienceOn，旧音景停掉重建）；假 running 但 `currentTime` 冻结由 500ms 看门狗识别并重建一次（2.5s 冷却不连环重建）；statechange 校验 ctx 归属忽略旧上下文；`Voice.revive()` 仅在语音开启时恢复 `Voice.actx` 并重播被系统暂停的远端 `<audio>`（失败静默）；新增 `tests/audio-revive-v781.test.mjs` 9 条；升版刷新 sw.js 缓存为 `zjh-v7.8.1`。
 - v7.8.0（2027-01-01）工程收官四项：双入口一致性核验脚本 `scripts/check-mirrors.mjs`（带 no-cache 对比 Pages ↔ CloudBase 的字节 / SHA-256 / Last-Modified / 版本，漂移非零退出）+ 恢复 `docs/deploy-cloudbase.workflow.yml` 同步模板；AI 人设蒙特卡洛模拟 `scripts/sim-ai.mjs`（5 种子 × 1 万手，只测量）与 PERSONAS 两处最小校准（小狐 raiseP 0.20→0.12、豪哥 raiseJumps [1,2,2,2]→[2,2,3,3]）；`src/02-styles.html` 零像素变化安全瘦身（删 334 条被遮蔽死规则 + 13 个空 @media，371,087→347,652 字节，`!important` 140 与 `@keyframes` 87 一处未动，机械等价校验 + 浏览器计算样式对拍 0 差异）；升版刷新 sw.js 缓存为 `zjh-v7.8.0`。
 - v7.7.0（2026-12-31）跨年四项锦上添花：分级微震（看牌 9 / 跟注 10 / 加注 16 / 比牌赢 [14,40,18] / 道具命中 [10,30,8]，静音不震、无 API 静默跳过）、底池蓄势呼吸（大额加注与比牌揭晓前 1 秒香槟金轻脉动，减弱动效关闭）、单机 AI 人设短表情（比牌赢 / 道具砸中，2.6s 冷却、不叠文字回复）、本地高光战绩（单局最高 / 豹子 / 最长连胜，复用 zjh-career 离线持久化）；升版刷新 sw.js 缓存为 zjh-v7.7.0。
 - v7.6.11（2026-12-31）：扔道具抛物线回精「大道至简」——保留 flyProp 头像中心锚点 + 二次贝塞尔弧线（15 帧、拱顶 ≥58px、控制点 cy 保底 28px）与 .prop-hit 抖动/气泡/音效，删掉虚线轨迹 SVG、拖尾光点、落点细环与微粒；时长 800→920ms、缓动 cubic-bezier(.22,.65,.28,1)、缩放 0.95→1.15→0.94；升版刷新 sw.js 缓存为 zjh-v7.6.11。
@@ -25,10 +26,11 @@
 
 - 语义化版本：补丁随修随升，小打磨升次版本，大改版升主版本。
 - 每版改动记入 [CHANGELOG.md](CHANGELOG.md)；不发 GitHub Release，标签只留 6 个里程碑（v2.0、v3.12、v4.0、v5.0.0、v6.0.0、v7.0.0），补丁版不打标签。
-- 版本号用 `scripts/bump-version.mjs` 一键同步（14 处）；发布前过质量门：`node scripts/check.mjs` + `node --test tests/*.test.mjs`（421 项检查 + 608 条单测），CI 同步把关。
+- 版本号用 `scripts/bump-version.mjs` 一键同步（14 处）；发布前过质量门：`node scripts/check.mjs` + `node --test tests/*.test.mjs`（421 项检查 + 617 条单测），CI 同步把关。
 
 ## 🎉 已收官（摘要）
 
+- v7.8.1：移动端来电 / 切后台后音频复活——resume 挂起超时 + 僵尸 AudioContext 重建 + 冻结时钟看门狗 + Voice.revive（421 项检查 / 617 条单测）
 - v7.8.0：工程收官四项——双入口一致性核验脚本 + CloudBase 同步模板 / AI 人设模拟校准 / CSS 零像素变化瘦身（421 项检查 / 608 条单测）
 - v7.7.0：跨年四项锦上添花——分级微震 / 底池蓄势呼吸 / 单机 AI 人设短表情 / 本地高光战绩（421 项检查 / 587 条单测）
 - v7.6.11：扔道具抛物线回精「大道至简」——保留二次贝塞尔弧线与头像锚点，删装饰、放慢到 920ms（421 项检查 / 572 条单测）

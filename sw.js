@@ -1,5 +1,5 @@
-/* 炸金花 · 轻量 Service Worker（v7.8.0）
- * v7.8.0：工程收官 · 双入口一致性核验（scripts/check-mirrors.mjs）+ AI 人设模拟校准（scripts/sim-ai.mjs，小狐加注率 / 豪哥加注跳档两处微调）+ CSS 零像素变化安全瘦身（−23,435 字节）；刷新缓存。
+/* 炸金花 · 轻量 Service Worker（v7.8.1）
+ * v7.8.1：音频复活 · 移动端来电 / 切后台后自动恢复音效与语音（resume 挂起 1500ms 超时 + 僵尸 AudioContext 重建 + 冻结时钟看门狗 + Voice.revive）；刷新缓存。
  *
  * 只在 HTTP/HTTPS 部署环境注册（index.html 里按 location.protocol 判断），
  * 双击本地单文件（file://）时根本不会走到这里——单文件离线玩法零影响。
@@ -18,7 +18,7 @@
  *
  * 改版时只改 VERSION 一处，与 index.html / README / CHANGELOG 同一版本号。
  */
-const VERSION = 'v7.8.0';
+const VERSION = 'v7.8.1';
 const CACHE = 'zjh-' + VERSION;
 const SHELL = ['./index.html', './manifest.webmanifest', './icon-180-v3.png', './icon-192-v3.png', './icon-512-v3.png', './icon-maskable-512-v3.png'];
 

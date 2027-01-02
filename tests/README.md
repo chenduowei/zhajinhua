@@ -1,6 +1,6 @@
 # tests/ —— 测试索引（按功能域）
 
-本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **102 个文件 / 608 条用例**）。
+本目录是 `node --test tests/*.test.mjs` 跑的全部单测（当前 **103 个文件 / 617 条用例**）。
 文件名按历史补丁版本命名（`polish-v732` 等），为保留历史与行号引用**不重命名**；
 新测试可直接追加到对应功能域的新文件，并在本索引登记。
 
@@ -9,7 +9,7 @@
 ```bash
 node scripts/build.mjs --check   # 先确认 src/ 与 index.html 逐字节一致
 node scripts/check.mjs           # 421 项静态检查
-node --test tests/*.test.mjs     # 608 条单测
+node --test tests/*.test.mjs     # 617 条单测
 node --test tests/game-protocol.test.mjs   # 单跑某个文件
 ```
 
@@ -138,6 +138,7 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 - **安全与防作弊**：`malicious-guest.test.mjs`、`blind-privacy.test.mjs`、`commit-reveal.test.mjs`；`reliability-v696.test.mjs` 覆盖客人身份 token 与 TURN 凭证最小化。
 - **协议与联机**：`game-protocol.test.mjs`、`room-features-v720.test.mjs` 之外，换座动画几何在 `seat-swap-anim-v723` / `swap-rotate-v726` / `swap-rotate-all-v727` / `swap-simple-v729`，换座战绩在 `swap-stats-v738`。
 - **部署与双入口**：`mirrors-v780.test.mjs` 守 `scripts/check-mirrors.mjs` 与 `docs/deploy-cloudbase.workflow.yml`（双入口逐字节一致核验、CloudBase 同步模板）。
+- **音频复活**：`audio-revive-v781.test.mjs` 守 `AudioFX` 的 resume 挂起超时、僵尸 AudioContext 重建（保留 vol / enabled / ambienceOn）、冻结时钟看门狗与冷却、旧 ctx statechange 隔离，以及 `Voice.revive()` 仅语音开启时重播远端音频。
 - **共享测试工具**：多数文件直接从 `index.html`（或 `src/` 合成产物）抽取函数/标记块到 `node:vm` 沙盒真跑；`scripts/check.mjs` 的标记段（`@engine-core-begin/end`、`@diag-begin/end` 等）为抽取锚点，改版勿删。
 
 | [`polish-v7426.test.mjs`](polish-v7426.test.mjs) | 8 | v7.4.26 手机三项/退出自动移出/观战全桌可见/局间踢人/回房卡房号保存 |
@@ -166,3 +167,9 @@ node --test tests/game-protocol.test.mjs   # 单跑某个文件
 | 文件 | 用例 | 覆盖内容 |
 | --- | ---: | --- |
 | [`mirrors-v780.test.mjs`](mirrors-v780.test.mjs) | 9 | v7.8.0 双入口一致性核验脚本 `scripts/check-mirrors.mjs`：默认入口与 README 一致、零第三方依赖、版本提取、`compareMirrors`（一致 / 仅 Last-Modified 不同不算漂移 / 内容漂移 / 某侧取不到）、本机双 HTTP 服务真跑 CLI（一致退出 0、漂移退出 1、缺文件退出 2、`--json`、请求带 `Cache-Control: no-cache`）、`docs/deploy-cloudbase.workflow.yml` 模板含三个 Secret 与静态文件清单 |
+
+## 九、音频复活（v7.8.1）
+
+| 文件 | 用例 | 覆盖内容 |
+| --- | ---: | --- |
+| [`audio-revive-v781.test.mjs`](audio-revive-v781.test.mjs) | 9 | v7.8.1 移动端来电 / 切后台后音频复活：`AudioFX` resume 挂起 1500ms 超时解锁与跨 ctx 旧回调隔离、卡在 interrupted 手势 800ms 后重建新 ctx（保留 enabled / vol / ambienceOn、旧音景停止、新音景属于新 ctx）、2.5s 重建冷却不连环重建、假 running 冻结时钟 500ms 看门狗重建一次且健康时钟不动手、旧 ctx statechange 被忽略、`Voice.revive()` 仅在 Voice.on 时恢复 actx / 重播暂停音频 / 失败静默，以及六个入口接线 |

@@ -6293,7 +6293,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
             </div></div></div>
         </div>
         </div>
-        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.8.0</button>
+        <button type="button" id="app-version" aria-label="检查更新" title="点击检查更新" class="app-version">v7.8.1</button>
       </div>
     </section>
 
@@ -6637,7 +6637,7 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
     const ENGINE_PHASE = Object.freeze({ IDLE:'idle', PLAYING:'playing', ENDED:'ended' });
      
      
-    const APP_VERSION = 'v7.8.0';
+    const APP_VERSION = 'v7.8.1';
      
 
 
@@ -7403,6 +7403,11 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
 
     const AudioFX = {
       ctx:null, enabled:true, vol:0.8, master:null, buses:null, _reviveTimers:[],
+      /* v7.8.1 移动端来电/切后台后音频复活：resume 挂起超时、僵尸 ctx 重建、冻结时钟看门狗 */
+      _resumePending:false, _resumePendingAt:0, _resumePendingCtx:null, _resumeSeq:0, _resumeTimer:0,
+      _rebuildAt:0, _gen:0, _unlockCtx:null, _unlockAt:0,
+      _watchCtx:null, _watchAt:0, _watchTimer:0, _stuckTimer:0, _lastClock:null,
+      RESUME_TIMEOUT:1500, REBUILD_COOLDOWN:2500, STUCK_MS:800, WATCH_MS:500,
       BUS_LEVELS:{ ui:0.8, card:1.0, chip:0.85, ceremony:1.0, result:1.0, alert:0.7 },
       ensure(){
          
@@ -7417,6 +7422,13 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         if(!this.ctx){
           try{ this.ctx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
           if(this.ctx){
+            this._gen = (this._gen||0) + 1;
+            this._resumeSeq = (this._resumeSeq||0) + 1;
+            this._resumePending = false; this._resumePendingAt = 0; this._resumePendingCtx = null;
+            this._unlockCtx = null; this._watchCtx = null; this._watchAt = 0; this._lastClock = null;
+            if(this._resumeTimer){ try{ clearTimeout(this._resumeTimer); }catch(e){} this._resumeTimer = 0; }
+            if(this._watchTimer){ try{ clearTimeout(this._watchTimer); }catch(e){} this._watchTimer = 0; }
+            if(this._stuckTimer){ try{ clearTimeout(this._stuckTimer); }catch(e){} this._stuckTimer = 0; }
             this.master = this.ctx.createGain();
             this.master.gain.value = this.vol;
              
@@ -7448,7 +7460,14 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
             });
              
 
-            try{ this.ctx.addEventListener('statechange', ()=>{ if(!document.hidden) this._tryResume(false); }); }catch(e){}
+            const myCtx = this.ctx;
+            try{ myCtx.addEventListener('statechange', ()=>{
+              if(this.ctx !== myCtx || document.hidden) return;
+              if(myCtx.state === 'running'){
+                if(this._stuckTimer){ try{ clearTimeout(this._stuckTimer); }catch(e){} this._stuckTimer = 0; }
+                this._watchClock();
+              } else this._tryResume(false);
+            }); }catch(e){}
             if(this.ambienceOn && this.enabled){ const on=this.ambienceOn; this.ambienceOn=false; this.setAmbience(on); }
           }
         }
@@ -7464,18 +7483,93 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
 
       _tryResume(fromGesture){
         const ctx = this.ctx; if(!ctx) return;
-        if(ctx.state === 'closed'){ this.ensure(); return; }
-        if(ctx.state === 'running'){ if(fromGesture) this._unlock(); return; }
-        if(this._resumePending && !fromGesture) return;
+        if(ctx.state === 'closed'){ this._rebuild(fromGesture, true); return; }
+        if(ctx.state === 'running'){
+          if(fromGesture){ this._unlock(); this._watchClock(); }
+          return;
+        }
+        const now = Date.now();
+        const sameCtx = this._resumePendingCtx === ctx;
+        const hung = this._resumePending && sameCtx && (now - (this._resumePendingAt || 0)) >= this.RESUME_TIMEOUT;
+        if(this._resumePending && sameCtx && !hung && !fromGesture) return;
+        if(hung){ this._resumePending = false; this._resumePendingAt = 0; }
         try{
           const pr = ctx.resume();
           if(pr && pr.then){
-            this._resumePending = true;
-            pr.then(()=>{ this._resumePending = false; if(fromGesture) this._unlock(); })
-              .catch(()=>{ this._resumePending = false; });
+            this._resumePending = true; this._resumePendingAt = now; this._resumePendingCtx = ctx;
+            const tok = ++this._resumeSeq;
+            if(this._resumeTimer){ try{ clearTimeout(this._resumeTimer); }catch(e){} this._resumeTimer = 0; }
+            try{
+              this._resumeTimer = setTimeout(()=>{
+                this._resumeTimer = 0;
+                if(this._resumeSeq !== tok || this.ctx !== ctx) return;
+                this._resumePending = false; this._resumePendingAt = 0;
+              }, this.RESUME_TIMEOUT);
+            }catch(e){}
+            const done = ()=>{
+              if(this._resumeSeq !== tok || this.ctx !== ctx) return;
+              this._resumePending = false; this._resumePendingAt = 0;
+              if(this._resumeTimer){ try{ clearTimeout(this._resumeTimer); }catch(e){} this._resumeTimer = 0; }
+              if(fromGesture) this._unlock();
+              if(ctx.state === 'running') this._watchClock();
+            };
+            const fail = ()=>{
+              if(this._resumeSeq !== tok || this.ctx !== ctx) return;
+              this._resumePending = false; this._resumePendingAt = 0;
+            };
+            try{ pr.then(done, fail); }catch(e){ fail(); }
           }
-        }catch(e){ this._resumePending = false; }
-        if(fromGesture) this._unlock();
+        }catch(e){ this._resumePending = false; this._resumePendingAt = 0; }
+        if(fromGesture){ this._unlock(); this._scheduleStuckCheck(ctx); }
+      },
+      _scheduleStuckCheck(ctx){
+        const gen = this._gen;
+        if(this._stuckTimer){ try{ clearTimeout(this._stuckTimer); }catch(e){} this._stuckTimer = 0; }
+        try{
+          this._stuckTimer = setTimeout(()=>{
+            this._stuckTimer = 0;
+            if(this._gen !== gen || this.ctx !== ctx || document.hidden) return;
+            if(ctx.state === 'running'){ this._watchClock(); return; }
+            this._rebuild(true);
+          }, this.STUCK_MS);
+        }catch(e){}
+      },
+      _watchClock(){
+        const ctx = this.ctx;
+        if(!ctx || ctx.state !== 'running' || document.hidden) return;
+        if(this._watchTimer) return;
+        const gen = this._gen, t0 = ctx.currentTime;
+        this._watchCtx = ctx; this._watchAt = Date.now(); this._lastClock = t0;
+        try{
+          this._watchTimer = setTimeout(()=>{
+            this._watchTimer = 0;
+            if(this._gen !== gen || this.ctx !== ctx || document.hidden) return;
+            if(ctx.state !== 'running'){ this._tryResume(false); return; }
+            this._lastClock = ctx.currentTime;
+            if(ctx.currentTime > t0) return;
+            this._rebuild(false);
+          }, this.WATCH_MS);
+        }catch(e){}
+      },
+      _rebuild(fromGesture, force){
+        const now = Date.now();
+        if(!force && now - (this._rebuildAt || 0) < this.REBUILD_COOLDOWN) return false;
+        this._rebuildAt = now;
+        const old = this.ctx;
+        try{ this._stopAmbience(); }catch(e){}
+        if(this._reviveTimers){ this._reviveTimers.forEach(clearTimeout); this._reviveTimers = []; }
+        ['_resumeTimer','_watchTimer','_stuckTimer'].forEach(k=>{
+          if(this[k]){ try{ clearTimeout(this[k]); }catch(e){} this[k] = 0; }
+        });
+        this.ctx = null; this.master = null; this.buses = null;
+        this._resumeSeq = (this._resumeSeq || 0) + 1;
+        this._resumePending = false; this._resumePendingAt = 0; this._resumePendingCtx = null;
+        this._unlockCtx = null; this._watchCtx = null; this._watchAt = 0; this._lastClock = null;
+        if(old){ try{ if(old.close){ const p = old.close(); if(p && p.catch) p.catch(()=>{}); } }catch(e){} }
+        const ctx = this.ensure();
+        if(!ctx) return false;
+        if(fromGesture) this._tryResume(true);
+        return true;
       },
       _unlock(){
         const ctx = this.ctx; if(!ctx || ctx.state === 'closed') return;
@@ -7493,9 +7587,10 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
         if(!this.enabled && !this.ctx) return;
         this.ensure();
         this._tryResume(!!fromGesture);
+        if(this.ctx && this.ctx.state === 'running') this._watchClock();
         if(fromGesture) return;
         this._reviveTimers.forEach(clearTimeout); this._reviveTimers = [];
-        [350, 1200].forEach(ms=>{ this._reviveTimers.push(setTimeout(()=>{ if(!document.hidden) this._tryResume(false); }, ms)); });
+        [350, 1200, 2400].forEach(ms=>{ this._reviveTimers.push(setTimeout(()=>{ if(!document.hidden){ this._tryResume(false); if(this.ctx && this.ctx.state === 'running') this._watchClock(); } }, ms)); });
       },
       out(cat){ return (this.buses && this.buses[cat]) || this.master || (this.ctx && this.ctx.destination); },
       setVolume(v){ this.vol = v; if(this.master) this.master.gain.value = v; },
@@ -13697,6 +13792,25 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
           this.analysers[id] = an;
         }catch(e){}
       },
+      /* v7.8.1 来电/切后台后语音复活：恢复语音分析用 AudioContext，并把被系统暂停的远端 <audio> 重新 play() 一次（仅语音开启时调用，失败静默） */
+      revive(){
+        if(!this.on) return;
+        try{
+          if(this.actx && this.actx.state !== 'running'){
+            const pr = this.actx.resume();
+            if(pr && pr.catch) pr.catch(()=>{});
+          }
+        }catch(e){}
+        Object.keys(this.audios).forEach(id=>{
+          const a = this.audios[id];
+          if(!a || !a.paused) return;
+          try{
+            a.muted = this.muted;
+            const p = a.play();
+            if(p && p.catch) p.catch(()=>{});
+          }catch(e){}
+        });
+      },
       startLevelLoop(){
         if(this.levelTimer) return;
         const buf = new Uint8Array(64);
@@ -16387,17 +16501,18 @@ html.page-hidden .home-ambience i, html.page-hidden .turn-glow, html.page-hidden
 
      
      
-    document.addEventListener('pointerdown', ()=>AudioFX.revive(true));
-    document.addEventListener('touchend', ()=>AudioFX.revive(true), {passive:true});
-    document.addEventListener('keydown', ()=>AudioFX.revive(true));
+    document.addEventListener('pointerdown', ()=>{ AudioFX.revive(true); if(Voice.on) Voice.revive(); });
+    document.addEventListener('touchend', ()=>{ AudioFX.revive(true); if(Voice.on) Voice.revive(); }, {passive:true});
+    document.addEventListener('keydown', ()=>{ AudioFX.revive(true); if(Voice.on) Voice.revive(); });
      
 
-    window.addEventListener('pageshow', ()=>{ if(!document.hidden) AudioFX.revive(false); });
-    window.addEventListener('focus', ()=>{ if(!document.hidden) AudioFX.revive(false); });
+    window.addEventListener('pageshow', ()=>{ if(!document.hidden){ AudioFX.revive(false); if(Voice.on) Voice.revive(); } });
+    window.addEventListener('focus', ()=>{ if(!document.hidden){ AudioFX.revive(false); if(Voice.on) Voice.revive(); } });
     document.addEventListener('visibilitychange', ()=>{
       document.documentElement.classList.toggle('page-hidden', document.hidden);
       if(document.hidden) return;
-      AudioFX.revive(false);                                           
+      AudioFX.revive(false);
+      if(Voice.on) Voice.revive();                                           
       if(Game.E && Game.E.phase==='playing') keepAwake();              
       resumeOnlineAfterForeground();                                    
     });

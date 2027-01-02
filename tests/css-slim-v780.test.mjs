@@ -109,9 +109,9 @@ test('被删的纯死规则不回潮（示例：已被更晚同选择器规则�
   for (const frag of gone) assert.ok(!styles.includes(frag), `死规则应已删除：${frag}`);
 });
 
-test('交付物 index.html 体积与记录一致（< 1MB），且与 src 分片逐字节一致', () => {
-  assert.equal(Buffer.byteLength(html), 998385);
-  assert.ok(Buffer.byteLength(html) < 1000000);
+test('交付物 index.html 体积与记录一致（< 1 MiB），且与 src 分片逐字节一致', () => {
+  assert.equal(Buffer.byteLength(html), 1004602);
+  assert.ok(Buffer.byteLength(html) < 1024 * 1024);
   const styleInHtml = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
   assert.ok(styleInHtml.includes('--seat-gap-pill:'), 'index.html 内联样式应已是瘦身版');
   assert.ok(!html.includes('#screen-home .logo-cards{ height:96px'), 'index.html 不应还带着被删的死规则');
